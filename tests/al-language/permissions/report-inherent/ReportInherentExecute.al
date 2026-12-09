@@ -2,7 +2,23 @@
 // Scope: in-scope
 // Object ids 93750-93795 (reports 93750-93776, tables 93789, 93790, permission sets 93791, 93792, test codeunit 93795).
 // One report per group and entry point, so no cell runs on an object another cell already loaded (Execute is checked when the session loads an object).
-// Probe: runner PR 10501. Fixtures: Probe Observer (69160), Permissions Mock (131006).
+// Probe: runner PR 10501 (Reports: accept InherentPermissions and InherentEntitlements). One report per shape (no property, InherentPermissions = X,
+//   InherentEntitlements = X, both), each reached through Report.Run, Report.RunModal and Report.SaveAs(Xml) by id, under SetExactPermissionSet of
+//   a set that holds table data of the probe tables and nothing else (group A, no Execute on any object), and under a set with Execute on the
+//   reports and all codeunits (group C, control). The cell records the error text and code, and whether OnPreReport ran (a row it commits).
+//   Every test first runs one report with no assignment (Warm), so the platform codeunits, tables and event subscribers a report run loads are
+//   already loaded when the exact set is assigned: Execute is checked when the session loads an object, and a fresh session would end in a denial
+//   on a platform codeunit before the report is looked at.
+// Facts (BC 27.5, 28.5, 29.0), group A (no Execute grant):
+//   - no property and InherentEntitlements only: Run and RunModal raise "Sorry, the current permissions prevented the action. (Report <id> <name>
+//     Execute: AL Language Coverage Tests)", DB:ExecuteObjDenied, OnPreReport does not run;
+//   - InherentPermissions = X (alone or with InherentEntitlements = X): Run and RunModal run, OnPreReport runs;
+//   - SaveAs: the denied shapes raise no error and return false without running OnPreReport; the shapes with InherentPermissions run
+//     OnPreReport. SaveAs returns true on 27.5 and 28.5 and false on 29.0 for the ones that ran under the exact set (also in group C);
+//   - group C (Execute granted): all four shapes run through all three entry points.
+//   No assignment: all three entry points run OnPreReport (SaveAs returns true on all three versions).
+// Fixtures used: Probe Observer (69160), Permissions Mock (131006); the report layout of corpus:reports/layouts-saveas/LtAmRdlcText.rdlc.
+// BC versions: 27, 28, 29
 
 codeunit 93795 "LT RI Report Execute"
 {
@@ -22,7 +38,16 @@ codeunit 93795 "LT RI Report Execute"
         RunPlain('u_run', 25);
         RunPlain('u_modal', 26);
         RunPlain('u_save', 27);
-        Observer.Finish();
+        Observer.Expect('u_run|text', 'LT RI no error No');
+        Observer.Expect('u_run|code', 'Dialog');
+        Observer.Expect('u_run|OnPreReport rows', '1');
+        Observer.Expect('u_modal|text', 'LT RI no error No');
+        Observer.Expect('u_modal|code', 'Dialog');
+        Observer.Expect('u_modal|OnPreReport rows', '1');
+        Observer.Expect('u_save|text', 'LT RI no error Yes');
+        Observer.Expect('u_save|code', 'Dialog');
+        Observer.Expect('u_save|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -37,7 +62,19 @@ codeunit 93795 "LT RI Report Execute"
         RunExact('ae_run', 'LT RI A', 7);
         RunExact('ab_run', 'LT RI A', 10);
         RestoreMock(WasStarted);
-        Observer.Finish();
+        Observer.Expect('an_run|text', 'Sorry, the current permissions prevented the action. (Report 93750 LT RI AN Run Execute: AL Language Coverage Tests)');
+        Observer.Expect('an_run|code', 'DB:ExecuteObjDenied');
+        Observer.Expect('an_run|OnPreReport rows', '0');
+        Observer.Expect('ap_run|text', 'LT RI no error No');
+        Observer.Expect('ap_run|code', 'Dialog');
+        Observer.Expect('ap_run|OnPreReport rows', '1');
+        Observer.Expect('ae_run|text', 'Sorry, the current permissions prevented the action. (Report 93756 LT RI AE Run Execute: AL Language Coverage Tests)');
+        Observer.Expect('ae_run|code', 'DB:ExecuteObjDenied');
+        Observer.Expect('ae_run|OnPreReport rows', '0');
+        Observer.Expect('ab_run|text', 'LT RI no error No');
+        Observer.Expect('ab_run|code', 'Dialog');
+        Observer.Expect('ab_run|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -52,7 +89,19 @@ codeunit 93795 "LT RI Report Execute"
         RunExact('ae_modal', 'LT RI A', 8);
         RunExact('ab_modal', 'LT RI A', 11);
         RestoreMock(WasStarted);
-        Observer.Finish();
+        Observer.Expect('an_modal|text', 'Sorry, the current permissions prevented the action. (Report 93751 LT RI AN Modal Execute: AL Language Coverage Tests)');
+        Observer.Expect('an_modal|code', 'DB:ExecuteObjDenied');
+        Observer.Expect('an_modal|OnPreReport rows', '0');
+        Observer.Expect('ap_modal|text', 'LT RI no error No');
+        Observer.Expect('ap_modal|code', 'Dialog');
+        Observer.Expect('ap_modal|OnPreReport rows', '1');
+        Observer.Expect('ae_modal|text', 'Sorry, the current permissions prevented the action. (Report 93757 LT RI AE Modal Execute: AL Language Coverage Tests)');
+        Observer.Expect('ae_modal|code', 'DB:ExecuteObjDenied');
+        Observer.Expect('ae_modal|OnPreReport rows', '0');
+        Observer.Expect('ab_modal|text', 'LT RI no error No');
+        Observer.Expect('ab_modal|code', 'Dialog');
+        Observer.Expect('ab_modal|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -67,7 +116,27 @@ codeunit 93795 "LT RI Report Execute"
         RunExact('ae_save', 'LT RI A', 9);
         RunExact('ab_save', 'LT RI A', 12);
         RestoreMock(WasStarted);
-        Observer.Finish();
+        Observer.Expect('an_save|text', 'LT RI no error No');
+        Observer.Expect('an_save|code', 'Dialog');
+        Observer.Expect('an_save|OnPreReport rows', '0');
+#if BC29PLUS
+        Observer.Expect('ap_save|text', 'LT RI no error No');
+#else
+        Observer.Expect('ap_save|text', 'LT RI no error Yes');
+#endif
+        Observer.Expect('ap_save|code', 'Dialog');
+        Observer.Expect('ap_save|OnPreReport rows', '1');
+        Observer.Expect('ae_save|text', 'LT RI no error No');
+        Observer.Expect('ae_save|code', 'Dialog');
+        Observer.Expect('ae_save|OnPreReport rows', '0');
+#if BC29PLUS
+        Observer.Expect('ab_save|text', 'LT RI no error No');
+#else
+        Observer.Expect('ab_save|text', 'LT RI no error Yes');
+#endif
+        Observer.Expect('ab_save|code', 'Dialog');
+        Observer.Expect('ab_save|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -82,7 +151,19 @@ codeunit 93795 "LT RI Report Execute"
         RunExact('ce_run', 'LT RI C', 19);
         RunExact('cb_run', 'LT RI C', 22);
         RestoreMock(WasStarted);
-        Observer.Finish();
+        Observer.Expect('cn_run|text', 'LT RI no error No');
+        Observer.Expect('cn_run|code', 'Dialog');
+        Observer.Expect('cn_run|OnPreReport rows', '1');
+        Observer.Expect('cp_run|text', 'LT RI no error No');
+        Observer.Expect('cp_run|code', 'Dialog');
+        Observer.Expect('cp_run|OnPreReport rows', '1');
+        Observer.Expect('ce_run|text', 'LT RI no error No');
+        Observer.Expect('ce_run|code', 'Dialog');
+        Observer.Expect('ce_run|OnPreReport rows', '1');
+        Observer.Expect('cb_run|text', 'LT RI no error No');
+        Observer.Expect('cb_run|code', 'Dialog');
+        Observer.Expect('cb_run|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -97,7 +178,19 @@ codeunit 93795 "LT RI Report Execute"
         RunExact('ce_modal', 'LT RI C', 20);
         RunExact('cb_modal', 'LT RI C', 23);
         RestoreMock(WasStarted);
-        Observer.Finish();
+        Observer.Expect('cn_modal|text', 'LT RI no error No');
+        Observer.Expect('cn_modal|code', 'Dialog');
+        Observer.Expect('cn_modal|OnPreReport rows', '1');
+        Observer.Expect('cp_modal|text', 'LT RI no error No');
+        Observer.Expect('cp_modal|code', 'Dialog');
+        Observer.Expect('cp_modal|OnPreReport rows', '1');
+        Observer.Expect('ce_modal|text', 'LT RI no error No');
+        Observer.Expect('ce_modal|code', 'Dialog');
+        Observer.Expect('ce_modal|OnPreReport rows', '1');
+        Observer.Expect('cb_modal|text', 'LT RI no error No');
+        Observer.Expect('cb_modal|code', 'Dialog');
+        Observer.Expect('cb_modal|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -112,7 +205,35 @@ codeunit 93795 "LT RI Report Execute"
         RunExact('ce_save', 'LT RI C', 21);
         RunExact('cb_save', 'LT RI C', 24);
         RestoreMock(WasStarted);
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('cn_save|text', 'LT RI no error No');
+#else
+        Observer.Expect('cn_save|text', 'LT RI no error Yes');
+#endif
+        Observer.Expect('cn_save|code', 'Dialog');
+        Observer.Expect('cn_save|OnPreReport rows', '1');
+#if BC29PLUS
+        Observer.Expect('cp_save|text', 'LT RI no error No');
+#else
+        Observer.Expect('cp_save|text', 'LT RI no error Yes');
+#endif
+        Observer.Expect('cp_save|code', 'Dialog');
+        Observer.Expect('cp_save|OnPreReport rows', '1');
+#if BC29PLUS
+        Observer.Expect('ce_save|text', 'LT RI no error No');
+#else
+        Observer.Expect('ce_save|text', 'LT RI no error Yes');
+#endif
+        Observer.Expect('ce_save|code', 'Dialog');
+        Observer.Expect('ce_save|OnPreReport rows', '1');
+#if BC29PLUS
+        Observer.Expect('cb_save|text', 'LT RI no error No');
+#else
+        Observer.Expect('cb_save|text', 'LT RI no error Yes');
+#endif
+        Observer.Expect('cb_save|code', 'Dialog');
+        Observer.Expect('cb_save|OnPreReport rows', '1');
+        Observer.Verify();
     end;
 
     // The first load of an object is what the Execute check looks at, so every test first runs one report with no assignment: the platform
