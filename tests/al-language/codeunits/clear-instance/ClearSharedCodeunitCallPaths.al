@@ -1385,4 +1385,203 @@ codeunit 88422 "CNP Path Test"
         Observer.Expect('entries', 'entries[4:0;5:1;]');
         Observer.Verify();
     end;
+
+    // LibraryLocalDepth_*: the holder runs two local procedures below the public PostInvtPick of "CNP Library Local"
+    // (ClearSharedCodeunitLibraryLocal.al): PostInvtPick -> local DoPostInvtPick -> local PostPick, which does
+    // Clear(Holder); Commit(); Success := Holder.Run(Row). Four routes from the test: Direct, Interface, TableProc and
+    // TableProcInterface (a table procedure that calls the library through an interface variable). Two owner modes as above.
+    // Expected: the values of the LibraryGuarded_*_AfterCommit cells; the local depth and the frames above the library change
+    // nothing.
+
+    [Test]
+    procedure LibraryLocalDepth_Direct_NeverCalled_OwnerWritesInOnRun()
+    // CLAIM: the test calls the public PostInvtPick of a library variable; mode 1 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Library: Codeunit "CNP Library Local";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(260);
+        Header(Row);
+        Library.PostInvtPick(Row, 1, false);
+        ObserveSpy(Observer, 'result,owner,end,after,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_Direct_NeverCalled_OwnerRunsInOnRun_ThenLibraryRuns()
+    // CLAIM: the test calls the public PostInvtPick of a library variable; mode 2 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Library: Codeunit "CNP Library Local";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(261);
+        Header(Row);
+        Library.PostInvtPick(Row, 2, true);
+        ObserveSpy(Observer, 'result,owner,end,after,second,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_Interface_NeverCalled_OwnerWritesInOnRun()
+    // CLAIM: the test calls PostInvtPick through an interface variable that holds the library; mode 1 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Library: Codeunit "CNP Library Local";
+        Poster: Interface "CNP Post InvtPick";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(262);
+        Header(Row);
+        Poster := Library;
+        Poster.PostInvtPick(Row, 1, false);
+        ObserveSpy(Observer, 'result,owner,end,after,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_Interface_NeverCalled_OwnerRunsInOnRun_ThenLibraryRuns()
+    // CLAIM: the test calls PostInvtPick through an interface variable that holds the library; mode 2 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Library: Codeunit "CNP Library Local";
+        Poster: Interface "CNP Post InvtPick";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(263);
+        Header(Row);
+        Poster := Library;
+        Poster.PostInvtPick(Row, 2, true);
+        ObserveSpy(Observer, 'result,owner,end,after,second,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_TableProc_NeverCalled_OwnerWritesInOnRun()
+    // CLAIM: the test calls a table procedure that calls the public PostInvtPick of a library variable; mode 1 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Journal: Record "CNP Pick Journal";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        Journal.PostInvtPick(Row, 1, false);
+        ObserveSpy(Observer, 'result,owner,end,after,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_TableProc_NeverCalled_OwnerRunsInOnRun_ThenLibraryRuns()
+    // CLAIM: the test calls a table procedure that calls the public PostInvtPick of a library variable; mode 2 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Journal: Record "CNP Pick Journal";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(265);
+        Header(Row);
+        Journal.PostInvtPick(Row, 2, true);
+        ObserveSpy(Observer, 'result,owner,end,after,second,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_TableProcInterface_NeverCalled_OwnerWritesInOnRun()
+    // CLAIM: the test calls a table procedure that calls PostInvtPick through an interface variable (the partner app route); mode 1 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Journal: Record "CNP Pick Journal";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(266);
+        Header(Row);
+        Journal.PostInvtPickViaInterface(Row, 1, false);
+        ObserveSpy(Observer, 'result,owner,end,after,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryLocalDepth_TableProcInterface_NeverCalled_OwnerRunsInOnRun_ThenLibraryRuns()
+    // CLAIM: the test calls a table procedure that calls PostInvtPick through an interface variable (the partner app route); mode 2 gives the LibraryGuarded_*_AfterCommit values.
+    var
+        Observer: Codeunit "Probe Observer";
+        Journal: Record "CNP Pick Journal";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(267);
+        Header(Row);
+        Journal.PostInvtPickViaInterface(Row, 2, true);
+        ObserveSpy(Observer, 'result,owner,end,after,second,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
+    end;
 }

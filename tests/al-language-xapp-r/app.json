@@ -1,0 +1,44 @@
+{
+  "id": "8d5bc3ff-ae9d-4b13-9f2f-ba17e5555a2b",
+  "name": "AL Language XApp R",
+  "publisher": "Romeo Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture R: the subscriber of layout AOtherSub of the xRec layout probe; depends on XApp A.",
+  "description": "Holds one subscriber of OnBeforeVATRegistrationValidation that calls the Customer table extension of XApp A (layout AOtherSub of the xRec layout probe, al-runner issue 6924, tests/al-language/table-objects/extensions/xrec-insert-delete/XRecLayoutTests.al): the subscriber in another app than the extension. No app depends on it.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "cd6a4292-f27b-4af9-89bc-15a5956f5c71",
+      "name": "AL Language XApp A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 54480,
+      "to": 54484
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

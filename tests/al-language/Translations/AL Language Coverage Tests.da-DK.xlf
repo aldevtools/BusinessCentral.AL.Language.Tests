@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="da-DK" original="AL Language Coverage Tests">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 1451235535 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TC Row Cap</source>
+          <target>TC Række</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 1726892861 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TC Key Cap</source>
+          <target>Nøgle</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field K - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 4085362997 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoCap</source>
+          <target>UdenTekst</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field NoCap - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 3698291261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opt</source>
+          <target>Valgfelt</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field Opt - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 3698291261 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Draft Cap,Posted Cap</source>
+          <target>Kladde,Bogført</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field Opt - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 478283073 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>St</source>
+          <target>Opregning</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field St - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 982998817" maxwidth="6" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ov</source>
+          <target>Mnopqrs</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType CutByOneLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 1117537996" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Abc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType CutLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 4266826211" maxwidth="6" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ed</source>
+          <target>Stuvwx</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType ExactLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 461926420" maxwidth="10" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Short</source>
+          <target>Kort</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType ShortLbl</note>
+        </trans-unit>
+        <trans-unit id="Enum 1067166721 - EnumValue 3116416530 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>High Cap</source>
+          <target>Høj</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT DK Kind - EnumValue High - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1067166721 - EnumValue 3592530208 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Low Cap</source>
+          <target>Lav</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT DK Kind - EnumValue Low - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3284913508 - NamedType 1192223826" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LOC LabelMax Row - NamedType TableCutLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1282146147" maxwidth="10" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lw</source>
+          <target>Abcdefgh</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType LargeWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1764992278" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nb</source>
+          <target>Ab😀cd</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType NonBmpLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1047569135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nw</source>
+          <target>Abcdefgh</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType NoWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1316837821" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sw</source>
+          <target>Abcdefgh</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType SmallWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - Method 2150178801 - NamedType 767191295" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - Method LocalCut - NamedType LocalCutLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 660569691 - NamedType 1560824941" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelMax Page - NamedType PageCutLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 2805606060 - NamedType 701780136" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tb</source>
+          <target>Ab😀cd</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LOC LabelGen Row - NamedType TableNonBmpLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 2805606060 - NamedType 2367655613" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tn</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LOC LabelGen Row - NamedType TableNoWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 2805606060 - Method 2188623423 - NamedType 14669217" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tp</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LOC LabelGen Row - Method TableProcLocal - NamedType TableProcLocalLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 2774519682 - NamedType 3994171076" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tt</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LOC LabelGen Temp - NamedType TempTableLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1143465374 - Method 1665861916 - NamedType 2072839894" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Or</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen OnRun - Method OnRun - NamedType OnRunLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2758682289 - NamedType 866122342" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ca</source>
+          <target>Ab😀</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - NamedType CountAbLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2758682289 - NamedType 1920621495" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cl</source>
+          <target>😀abcd</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - NamedType CountLeadLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2758682289 - Method 1863259473 - NamedType 3195307420" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ap</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - Method AttributeProcedureLabel - NamedType AttributeProcLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2758682289 - Method 1387524280 - NamedType 1114531021" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ip</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - Method InternalProcedureLabel - NamedType InternalProcLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2758682289 - Method 734146390 - NamedType 992989116" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ln</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - Method LocalNoWidth - NamedType LocalNoWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2758682289 - Method 493867306 - NamedType 3682482923" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lp</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - Method LocalProcedureLabel - NamedType LocalProcLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2417117529 - NamedType 4147162273" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tg</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Tests - NamedType TestGlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 2732711034 - NamedType 274286466" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelGen Card - NamedType CardLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 2732711034 - NamedType 1881872371" maxwidth="10" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pw</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelGen Card - NamedType CardWideLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 370281724 - NamedType 662185940" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pl</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelGen List - NamedType ListLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 3691383655 - NamedType 2350406919" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pp</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelGen Part - NamedType PartLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1028842412 - NamedType 1927731796" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pn</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelGen Plain - NamedType PlainLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 3388503032 - NamedType 1687279216" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rp</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LOC LabelGen Report - NamedType ReportLbl</note>
+        </trans-unit>
+        <trans-unit id="Query 1375606668 - NamedType 3927764532" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Qy</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Query LOC LabelGen Query - NamedType QueryLbl</note>
+        </trans-unit>
+        <trans-unit id="XmlPort 4128274502 - NamedType 189663678" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xp</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">XmlPort LOC LabelGen XmlPort - NamedType XmlPortLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 2732711034 - NamedType 1823043340" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pe</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension LOC LabelGen Card Ext - NamedType PageExtLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 2805606060 - NamedType 3258427647" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Te</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LOC LabelGen Row Ext - NamedType TableExtLbl</note>
+        </trans-unit>
+        <trans-unit id="Report 3388503032 - NamedType 829887487" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Re</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LOC LabelGen Report Ext - NamedType ReportExtLbl</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
