@@ -42,6 +42,11 @@
 //   Rec to R2, it runs before the part's first find (P:R2=Yes), one OnAfterGetRecord of the part with R1 follows, then the reads start
 //   with '=>' at R1 as in the plain host. When it asks the part's CurrPage.Update(false) (P:Update, before any read of the part), the
 //   part reads the whole view twice, each time from '=>' at R1.
+//   The sources of review round 2 get '=>' as well, each with the FindFirst log and R1 shown: Find('-'), FindSet(), FindLast() and
+//   Next(-1) twice, GetBySystemId, Find('=') after the reverse insert, and Rec.Copy(Buffer, true) with no read on Rec. Over the normal
+//   table, Rec moved to R1 in OnInit gives I:R1;O; and then the same log, whether OnOpenPage leaves Rec or finds again. A host field
+//   whose source expression asks the part's CurrPage.Update(false) reads as the host's OnAfterGetRecord does (P:Update, then the whole
+//   view twice from '=>'); a second unlinked part leaves the first part's log as in the plain host.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -1061,7 +1066,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::FindMinus);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1069,7 +1076,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::FindSetFirst);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1077,7 +1086,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::LastBack);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1085,7 +1096,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::BySystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1093,7 +1106,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::ReverseFindEq);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1101,7 +1116,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::CopyShared);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1120,7 +1137,9 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'I:R1;O;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1139,7 +1158,9 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'I:R1;O;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1156,7 +1177,9 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1173,6 +1196,8 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }
