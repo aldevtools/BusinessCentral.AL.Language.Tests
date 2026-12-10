@@ -28,13 +28,20 @@
 //     (`read` = true, the log up to the error, nothing stored, nothing at Close). Measured on 27.5 and 28.5 in round 6
 //     (run 48239566463, whose 29.0 legs timed out while publishing the app).
 //   Asserted per cell: the call's answer, the log and the host rows right after it, and again after Close.
-//   Round 8 (observed, `Observer.Finish()`, asked by the third review of al-runner PR 10508):
+//   Round 8, asserted in round 9 (asked by the third review of al-runner PR 10508; the values of run 48533083198 on 29.0,
+//   whose 27.5 and 28.5 legs were cancelled before this codeunit ran; round 9's run asserts them on all three):
 //   - RouteCall_*: on the ListPlus host, the first call other than Visible() of the part (Editable(), First(), Last() of
 //     the part; Visible(), Value(), Editable(), AsInteger() of a column) on a row New() started after OpenNew, after
-//     OpenEdit (with a stored host and on an empty table) and after OpenView (the same two);
+//     OpenEdit (with a stored host and on an empty table) and after OpenView (the same two). After OpenNew and OpenEdit
+//     every call inserts the new row (`[H.OnInsert:/;]`, one more host row, nothing at Close): Editable() and the column's
+//     Visible() and Editable() answer true, First() and Last() false, Value() `<>` and AsInteger() 0. After OpenView no
+//     call inserts (`[]`, the host rows as before, nothing at Close): the column's Visible() answers true, Editable() of
+//     the part and of the column, First() and Last() false, Value() `<>` and AsInteger() 0;
 //   - KeyAssigned_*: a host table whose OnInsert assigns the key 'K1' to a row with a blank key; Visible() of the part on
 //     the row OpenNew opened, then the key ('A1') or a field outside the key ('N1') typed, then Close, on a ListPlus, a
-//     Card and a Document host: the log, the stored rows and what the page shows after each step.
+//     Card and a Document host. Visible() inserts the row with the key 'K1' (`[H.OnInsert:/;]`) and the page shows K1; a
+//     typed key is not kept (no trigger, the row and the page keep K1, nothing at Close); a typed name is shown, and Close
+//     saves it (`[H.OnModify:K1/N1;]`).
 // Skipped: a field-linked part (pinned by PartLineBeforeHostKey.al R6920_*; its failing OnInsert by R7031_*).
 // BC versions: 27-29
 
@@ -1828,245 +1835,525 @@ codeunit 78193 "LT NHR Route Tests"
     procedure RouteCall_ListPlus_OpenNew_New_PartEditable()
     begin
         RouteCall('OpenNew', false, 'PartEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_PartFirst()
     begin
         RouteCall('OpenNew', false, 'PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_PartLast()
     begin
         RouteCall('OpenNew', false, 'PartLast');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_ColumnVisible()
     begin
         RouteCall('OpenNew', false, 'ColumnVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_ColumnValue()
     begin
         RouteCall('OpenNew', false, 'ColumnValue');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_ColumnEditable()
     begin
         RouteCall('OpenNew', false, 'ColumnEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_ColumnAsInteger()
     begin
         RouteCall('OpenNew', false, 'ColumnAsInteger');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_PartEditable()
     begin
         RouteCall('OpenEdit', true, 'PartEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_PartFirst()
     begin
         RouteCall('OpenEdit', true, 'PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_PartLast()
     begin
         RouteCall('OpenEdit', true, 'PartLast');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnVisible()
     begin
         RouteCall('OpenEdit', true, 'ColumnVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnValue()
     begin
         RouteCall('OpenEdit', true, 'ColumnValue');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnEditable()
     begin
         RouteCall('OpenEdit', true, 'ColumnEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnAsInteger()
     begin
         RouteCall('OpenEdit', true, 'ColumnAsInteger');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_PartEditable()
     begin
         RouteCall('OpenEdit', false, 'PartEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_PartFirst()
     begin
         RouteCall('OpenEdit', false, 'PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_PartLast()
     begin
         RouteCall('OpenEdit', false, 'PartLast');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnVisible()
     begin
         RouteCall('OpenEdit', false, 'ColumnVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnValue()
     begin
         RouteCall('OpenEdit', false, 'ColumnValue');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnEditable()
     begin
         RouteCall('OpenEdit', false, 'ColumnEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnAsInteger()
     begin
         RouteCall('OpenEdit', false, 'ColumnAsInteger');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_PartEditable()
     begin
         RouteCall('OpenView', true, 'PartEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_PartFirst()
     begin
         RouteCall('OpenView', true, 'PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_PartLast()
     begin
         RouteCall('OpenView', true, 'PartLast');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnVisible()
     begin
         RouteCall('OpenView', true, 'ColumnVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnValue()
     begin
         RouteCall('OpenView', true, 'ColumnValue');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnEditable()
     begin
         RouteCall('OpenView', true, 'ColumnEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnAsInteger()
     begin
         RouteCall('OpenView', true, 'ColumnAsInteger');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_PartEditable()
     begin
         RouteCall('OpenView', false, 'PartEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_PartFirst()
     begin
         RouteCall('OpenView', false, 'PartFirst');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_PartLast()
     begin
         RouteCall('OpenView', false, 'PartLast');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnVisible()
     begin
         RouteCall('OpenView', false, 'ColumnVisible');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnValue()
     begin
         RouteCall('OpenView', false, 'ColumnValue');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', '<>');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnEditable()
     begin
         RouteCall('OpenView', false, 'ColumnEditable');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'false');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnAsInteger()
     begin
         RouteCall('OpenView', false, 'ColumnAsInteger');
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', '0');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     // ---- round 8: a host table whose OnInsert assigns the key, then a key or a name typed after Visible() ----
@@ -2103,7 +2390,17 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', KeyRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|K1/');
+        Observer.Expect('read_shown', 'K1/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|K1/');
+        Observer.Expect('typed_shown', 'K1/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|K1/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2125,7 +2422,17 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', KeyRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|K1/');
+        Observer.Expect('read_shown', 'K1/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|K1/');
+        Observer.Expect('typed_shown', 'K1/N1');
+        Observer.Expect('close_log', '[H.OnModify:K1/N1;]');
+        Observer.Expect('close_rows', '1|K1/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2147,7 +2454,17 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', KeyRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|K1/');
+        Observer.Expect('read_shown', 'K1/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|K1/');
+        Observer.Expect('typed_shown', 'K1/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|K1/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2169,7 +2486,17 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', KeyRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|K1/');
+        Observer.Expect('read_shown', 'K1/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|K1/');
+        Observer.Expect('typed_shown', 'K1/N1');
+        Observer.Expect('close_log', '[H.OnModify:K1/N1;]');
+        Observer.Expect('close_rows', '1|K1/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2191,7 +2518,17 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', KeyRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|K1/');
+        Observer.Expect('read_shown', 'K1/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|K1/');
+        Observer.Expect('typed_shown', 'K1/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|K1/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2213,7 +2550,17 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', KeyRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|K1/');
+        Observer.Expect('read_shown', 'K1/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|K1/');
+        Observer.Expect('typed_shown', 'K1/N1');
+        Observer.Expect('close_log', '[H.OnModify:K1/N1;]');
+        Observer.Expect('close_rows', '1|K1/N1');
+        Observer.Verify();
     end;
 }
 
