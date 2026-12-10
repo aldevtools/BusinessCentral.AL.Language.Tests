@@ -4,7 +4,7 @@ Captions in other languages, translation files, language and region settings.
 
 ## Topics
 
-- `app-xliff/`: app translation files (1 AL file).
+- `app-xliff/`: app translation files (5 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

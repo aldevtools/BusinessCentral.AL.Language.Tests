@@ -16,28 +16,28 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape (6 AL files).
 - `controls/`: page controls and their properties (28 AL files).
 - `cue-visible/`: visibility of cues (1 AL file).
-- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (33 AL files).
+- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
 - `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
 - `deleted-rows-navigation/`: moving through a page after its rows are deleted (1 AL file).
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
 - `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (2 AL files).
 - `expression-refresh/`: refreshing Visible and other expressions after a change (1 AL file).
-- `extensions/`: extension objects of this object type (77 AL files).
+- `extensions/`: extension objects of this object type (84 AL files).
 - `filterpagebuilder/`: FilterPageBuilder (2 AL files).
 - `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).
 - `link-filter/`: SubPageLink and RunPageLink filter values (2 AL files).
 - `link-quoted-member/`: page links that name a member in quotes (1 AL file).
 - `list-key-navigation/`: moving through a list page on a key (2 AL files).
-- `list-order/`: row order of list pages (5 AL files).
+- `list-order/`: row order of list pages (7 AL files).
 - `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (5 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).
-- `onopenpage-moves-rec/`: OnOpenPage moving the record (8 AL files).
-- `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted a row (2 AL files).
+- `onopenpage-moves-rec/`: OnOpenPage moving the record (10 AL files).
+- `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (7 AL files).
 - `or-filter-groups-on-page-rec/`: OR filter groups on the record of a page (1 AL file).
 - `page-customization/`: page customizations (1 AL file).
 - `page-handler-with-record/`: page handlers for Page.Run with a record (1 AL file).
