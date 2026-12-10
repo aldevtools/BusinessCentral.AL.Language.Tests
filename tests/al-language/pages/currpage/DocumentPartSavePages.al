@@ -3,10 +3,10 @@
 // BC versions: 27.5+
 // local object: the host owns the linked list part and read-only fact boxes, and opens a separate modal Document.
 
-page 69847 "Neutral Action Lines"
+page 69847 "PAG Doc Action Lines"
 {
     PageType = ListPart;
-    SourceTable = "Neutral Action Detail";
+    SourceTable = "PAG Doc Action Detail";
     ApplicationArea = All;
 
     layout
@@ -21,10 +21,10 @@ page 69847 "Neutral Action Lines"
     }
 }
 
-page 69848 "Neutral Action Facts"
+page 69848 "PAG Doc Action Facts"
 {
     PageType = CardPart;
-    SourceTable = "Neutral Action Detail";
+    SourceTable = "PAG Doc Action Detail";
     ApplicationArea = All;
 
     layout
@@ -36,10 +36,10 @@ page 69848 "Neutral Action Facts"
     }
 }
 
-page 69849 "Neutral Action Host"
+page 69849 "PAG Doc Action Host"
 {
     PageType = Document;
-    SourceTable = "Neutral Action Header";
+    SourceTable = "PAG Doc Action Header";
     ApplicationArea = All;
 
     layout
@@ -51,56 +51,56 @@ page 69849 "Neutral Action Host"
                 field(Id; Rec.Id) { }
                 field(Description; Rec.Description) { }
             }
-            part(Lines; "Neutral Action Lines")
+            part(Lines; "PAG Doc Action Lines")
             {
                 SubPageLink = Id = field(Id);
             }
         }
         area(FactBoxes)
         {
-            part(Details; "Neutral Action Facts")
+            part(Details; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra1; "Neutral Action Facts")
+            part(Extra1; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra2; "Neutral Action Facts")
+            part(Extra2; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra3; "Neutral Action Facts")
+            part(Extra3; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra4; "Neutral Action Facts")
+            part(Extra4; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra5; "Neutral Action Facts")
+            part(Extra5; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra6; "Neutral Action Facts")
+            part(Extra6; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra7; "Neutral Action Facts")
+            part(Extra7; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
             }
-            part(Extra8; "Neutral Action Facts")
-            {
-                SubPageLink = Id = field(Id);
-                Visible = false;
-            }
-            part(Extra9; "Neutral Action Facts")
+            part(Extra8; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
                 Visible = false;
             }
-            part(Extra10; "Neutral Action Facts")
+            part(Extra9; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+                Visible = false;
+            }
+            part(Extra10; "PAG Doc Action Facts")
             {
                 SubPageLink = Id = field(Id);
                 Visible = false;
@@ -109,10 +109,10 @@ page 69849 "Neutral Action Host"
     }
 }
 
-page 69850 "Neutral Action Modal"
+page 69850 "PAG Doc Action Modal"
 {
     PageType = Document;
-    SourceTable = "Neutral Action Detail";
+    SourceTable = "PAG Doc Action Detail";
     ApplicationArea = All;
 
     layout

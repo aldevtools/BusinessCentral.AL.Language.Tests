@@ -3,7 +3,7 @@
 // BC versions: 27.5+
 // local object: the committing worker stores a header and writes the linked value its extension FlowField reads.
 
-table 69910 "Neutral Action Header"
+table 69910 "PAG Doc Action Header"
 {
     DataClassification = SystemMetadata;
 
@@ -22,19 +22,19 @@ table 69910 "Neutral Action Header"
     end;
 }
 
-tableextension 69911 "Neutral Action Link Ext" extends "Neutral Action Header"
+tableextension 69911 "PAG Doc Action Link Ext" extends "PAG Doc Action Header"
 {
     fields
     {
         field(4; "Related Code"; Code[20])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("Neutral Action Detail"."Related Code" where(Id = field(Id)));
+            CalcFormula = lookup("PAG Doc Action Detail"."Related Code" where(Id = field(Id)));
         }
     }
 }
 
-table 69912 "Neutral Action Detail"
+table 69912 "PAG Doc Action Detail"
 {
     DataClassification = SystemMetadata;
 

@@ -42,8 +42,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     var
         ProbeTable1: Record "Action Header Row";
         ProbeTable2: Record "Action Link Row";
-        PartDetail: Record "Neutral Action Detail";
-        PartHeader: Record "Neutral Action Header";
+        PartDetail: Record "PAG Doc Action Detail";
+        PartHeader: Record "PAG Doc Action Header";
     begin
         PartDetail.DeleteAll();
         PartHeader.DeleteAll();
@@ -56,8 +56,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     procedure CleanViewDocumentWithPartsAndModalKeepsCommittedWrite()
     // CLAIM: A view-mode Document with linked parts retains the committed header write and refreshes the header after a modal action.
     var
-        Header: Record "Neutral Action Header";
-        Host: TestPage "Neutral Action Host";
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Action Host";
     begin
         Initialize();
         SeedActionSaveHeader(Header, 1);
@@ -71,8 +71,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     procedure CleanViewDocumentWithPartsKeepsCommittedWriteWithoutModal()
     // CLAIM: The same separate-buffer commit and header refresh also work without a modal page.
     var
-        Header: Record "Neutral Action Header";
-        Host: TestPage "Neutral Action Host";
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Action Host";
     begin
         Initialize();
         SeedActionSaveHeader(Header, 2);
@@ -87,8 +87,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     procedure DirtyDocumentWithPartsSavesEditBeforeAction()
     // CLAIM: An edited Document saves the client edit before the action writes the header.
     var
-        Header: Record "Neutral Action Header";
-        Host: TestPage "Neutral Action Host";
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Action Host";
     begin
         Initialize();
         SeedActionSaveHeader(Header, 3);
@@ -106,8 +106,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     procedure CleanViewDocumentKeepsCommittedWriteAfterRestoringAField()
     // CLAIM: An action that restores an assigned stored field to its old value leaves the independent commit intact.
     var
-        Header: Record "Neutral Action Header";
-        Host: TestPage "Neutral Action Host";
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Action Host";
     begin
         Initialize();
         SeedActionSaveHeader(Header, 4);
@@ -118,13 +118,13 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [ModalPageHandler]
-    procedure CloseWorkspace(var Workspace: TestPage "Neutral Action Modal")
+    procedure CloseWorkspace(var Workspace: TestPage "PAG Doc Action Modal")
     begin
         Workspace.LabelText.AssertEquals('Existing line');
         Workspace.OK().Invoke();
     end;
 
-    local procedure VerifySaved(var Header: Record "Neutral Action Header"; var Host: TestPage "Neutral Action Host")
+    local procedure VerifySaved(var Header: Record "PAG Doc Action Header"; var Host: TestPage "PAG Doc Action Host")
     begin
         Header.Get(Header.Id);
         Header.TestField(Description, 'Stored by action');
@@ -134,9 +134,9 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         Host.Close();
     end;
 
-    local procedure SeedActionSaveHeader(var Header: Record "Neutral Action Header"; Id: Integer)
+    local procedure SeedActionSaveHeader(var Header: Record "PAG Doc Action Header"; Id: Integer)
     var
-        Detail: Record "Neutral Action Detail";
+        Detail: Record "PAG Doc Action Detail";
     begin
         Header.Id := Id;
         Header.Description := 'Original';
