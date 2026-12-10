@@ -498,10 +498,43 @@ codeunit 62260 "TP CL Tests"
         Child.Insert();
     end;
 
-    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false).
+    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false), as whole words only.
     local procedure Note(var Observer: Codeunit "Probe Observer"; ObservedName: Text; Value: Text)
     begin
-        Observer.Observe(ObservedName, Value.Replace(Format(true), '<yes>').Replace(Format(false), '<no>'));
+        Observer.Observe(ObservedName, ReplaceWord(ReplaceWord(Value, Format(true), '<yes>'), Format(false), '<no>'));
+    end;
+
+    local procedure ReplaceWord(Value: Text; Word: Text; Placeholder: Text): Text
+    var
+        Result: Text;
+        Start: Integer;
+        Pos: Integer;
+        AfterWord: Integer;
+    begin
+        Start := 1;
+        while Start <= StrLen(Value) do begin
+            Pos := Value.IndexOf(Word, Start);
+            if Pos = 0 then
+                exit(Result + CopyStr(Value, Start));
+            AfterWord := Pos + StrLen(Word);
+            Result += CopyStr(Value, Start, Pos - Start);
+            if NoLetterAt(Value, Pos - 1) and NoLetterAt(Value, AfterWord) then
+                Result += Placeholder
+            else
+                Result += Word;
+            Start := AfterWord;
+        end;
+        exit(Result);
+    end;
+
+    local procedure NoLetterAt(Value: Text; Index: Integer): Boolean
+    var
+        Character: Text;
+    begin
+        if (Index < 1) or (Index > StrLen(Value)) then
+            exit(true);
+        Character := CopyStr(Value, Index, 1);
+        exit(Character.ToUpper() = Character.ToLower());
     end;
 
     [TryFunction]

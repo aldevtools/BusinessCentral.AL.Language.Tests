@@ -568,10 +568,43 @@ codeunit 93066 "TP Handed Source Tests"
         Row.Insert();
     end;
 
-    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false).
+    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false), as whole words only.
     local procedure Note(var Observer: Codeunit "Probe Observer"; ObservedName: Text; Value: Text)
     begin
-        Observer.Observe(ObservedName, Value.Replace(Format(true), '<yes>').Replace(Format(false), '<no>'));
+        Observer.Observe(ObservedName, ReplaceWord(ReplaceWord(Value, Format(true), '<yes>'), Format(false), '<no>'));
+    end;
+
+    local procedure ReplaceWord(Value: Text; Word: Text; Placeholder: Text): Text
+    var
+        Result: Text;
+        Start: Integer;
+        Pos: Integer;
+        AfterWord: Integer;
+    begin
+        Start := 1;
+        while Start <= StrLen(Value) do begin
+            Pos := Value.IndexOf(Word, Start);
+            if Pos = 0 then
+                exit(Result + CopyStr(Value, Start));
+            AfterWord := Pos + StrLen(Word);
+            Result += CopyStr(Value, Start, Pos - Start);
+            if NoLetterAt(Value, Pos - 1) and NoLetterAt(Value, AfterWord) then
+                Result += Placeholder
+            else
+                Result += Word;
+            Start := AfterWord;
+        end;
+        exit(Result);
+    end;
+
+    local procedure NoLetterAt(Value: Text; Index: Integer): Boolean
+    var
+        Character: Text;
+    begin
+        if (Index < 1) or (Index > StrLen(Value)) then
+            exit(true);
+        Character := CopyStr(Value, Index, 1);
+        exit(Character.ToUpper() = Character.ToLower());
     end;
 
     local procedure Add(var Result: Text; FieldName: Text; Value: Text)
@@ -2017,18 +2050,18 @@ codeunit 93066 "TP Handed Source Tests"
 
     // ---- the session language ----
 
-    [Test]
-    procedure Language_German_BooleanFilterText()
+    // GlobalLanguage is put back before a failure of the steps is raised, so the later tests of the codeunit do not run in German.
+    [TryFunction]
+    local procedure ObserveGerman(var Observer: Codeunit "Probe Observer")
     var
-        Observer: Codeunit "Probe Observer";
         Row: Record "TP Handed Row";
         P: TestPage "TP Handed List";
-        Language: Integer;
     begin
-        Initialize();
-        Language := GlobalLanguage();
-        GlobalLanguage(1031);
         Row.SetRange(Flag, true);
+        if Format(true) <> 'Yes' then
+            Observer.Observe('language 1031 in effect', 'yes')
+        else
+            Observer.Observe('language 1031 in effect', 'no');
         if Row.GetFilter(Flag) = Format(true) then
             Observer.Observe('record', 'Format(true)')
         else
@@ -2043,7 +2076,23 @@ codeunit 93066 "TP Handed Source Tests"
         Page.Run(Page::"TP Handed List", Row);
         Observer.Observe('handed false and Option', AllList(P));
         P.Close();
+    end;
+
+    [Test]
+    procedure Language_German_BooleanFilterText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Language: Integer;
+        Done: Boolean;
+    begin
+        Initialize();
+        Language := GlobalLanguage();
+        GlobalLanguage(1031);
+        Done := ObserveGerman(Observer);
         GlobalLanguage(Language);
+        if not Done then
+            Error(GetLastErrorText());
+        Observer.Expect('language 1031 in effect', 'yes');
         Observer.Expect('record', 'Format(true)');
         Observer.Expect('handed SetRange true', '1');
         Observer.Expect('handed false and Option', 'Flag=0 Opt=1');

@@ -7,14 +7,14 @@
 //   systemparts, a data caption, Visible expressions and page extensions. A Card action calls a table procedure that filters a record of the list's table
 //   and runs the list with it; the test reads TestPage.Filter.GetFilter on the trapped list. Companion of HandedFilterSources.al: this file changes
 //   ONE fact of the page at a time and reads the same cells on each page.
-// Area: a table of Id, Flag, Shown (Boolean), Opt (Option), OptC (Option with captions Alpha and Beta), Tag (Code) and Txt (Text), and nineteen List pages
+// Area: a table of Id, Flag, Shown (Boolean), Opt (Option), OptC (Option with captions Alpha and Beta), Tag (Code) and Txt (Text), and twenty List pages
 //   over it (the *_Reads tests): P0 baseline (Editable = false, no triggers), P1 SourceTableView sorting only, P2 SourceTableView where() on another
 //   field, P3 where() on the same Boolean field, P4 OnOpenPage Find / FindFirst, P5 OnOpenPage raising an event (the subscriber does nothing, sets a
 //   filter on another field, sets a filter on the same field), P6 field triggers OnDrillDown / OnValidate, P7 actions with OnAction, P8 systemparts
-//   Links and Notes, P9 DataCaptionExpression and DataCaptionFields, P10 controls that are not Rec fields, P11 Visible = variable on the controls of
-//   Flag and Opt, P12 OnAfterGetRecord, P12C OnAfterGetCurrRecord, P13 page extension adding a Rec field, P14 page extension with OnOpenPage, P14R page
-//   extension with OnAfterGetRecord, P15 editable List, PT temporary source table, P16 all of P1, P4, P5, P6, P7, P8, P9, P11, P13 together (the
-//   shape of Item Ledger Entries). Every page is read in the same cells: the record handed to Page.Run with Flag = true, Flag = false, Opt = Order
+//   Links and Notes, P9 DataCaptionExpression and DataCaptionFields, P10 controls that are not Rec fields, P11 the controls of Flag and Opt hidden by a
+//   Visible variable that stays false, P12 OnAfterGetRecord, P12C OnAfterGetCurrRecord, P13 page extension adding a Rec field, P14 page extension with OnOpenPage, P14R page
+//   extension with OnAfterGetRecord, P15 editable List, PT temporary source table, P16 all of P1, P4, P5, P6, P7, P8, P9 and P13 together with the control of Opt hidden
+//   by a Visible variable that stays false (the shape of Item Ledger Entries). Every page is read in the same cells: the record handed to Page.Run with Flag = true, Flag = false, Opt = Order
 //   (each with Tag = B2..D4), and a page opened with no record, then TestPage.Filter.SetFilter(Shown, 'Yes'), the same again and
 //   SetFilter(Flag, 'Yes'). P0 and PT also read Flag <> true and the range false..true. Each cell reads Flag, Shown, Opt, OptC and Tag through
 //   TestPage.Filter.GetFilter and the rows the TestPage walks. Also: the Owner Card route to P0 and P16, RunModal of a page variable after SetTableView,
@@ -25,8 +25,9 @@
 //      Option field (Flag = true reads 1, Flag = false reads 0, Opt = Order reads 1; on P0 and PT also Flag <> true reads <>1 and false..true
 //      reads 0..1) and as Rec.GetFilter reads it on a Code field (B2..D4). Nothing of the page changes that: not the SourceTableView (sorting, a where() on another field or
 //      on the same field), not an OnOpenPage that reads Rec, finds or raises an event with or without a subscriber, not field triggers, actions,
-//      systemparts, a data caption, controls that are not Rec fields, Visible = variable, OnAfterGetRecord or OnAfterGetCurrRecord, not a page
-//      extension with a field or with a trigger, not an editable page, not a temporary source table.
+//      systemparts, a data caption, controls that are not Rec fields, a Visible variable that stays false, OnAfterGetRecord or OnAfterGetCurrRecord, not a page
+//      extension with a field or with a trigger, not an editable page, not a temporary source table. The page's own where() limits the rows only: on P3
+//      (where Flag = const(true)) the handed Flag = false still reads 0 and the page walks no rows (cell ff).
 //   2. A filter on the same field that the OnOpenPage subscriber sets wins over the handed one (Flag = false handed, Flag = true set by the subscriber
 //      reads 1 and shows the rows of true); a filter on another field is added (Shown reads 1 next to the handed Flag).
 //   3. With no handed record, TestPage.Filter.SetFilter(Shown, 'Yes') reads Yes (the Boolean word of the session language), the same call again
@@ -42,6 +43,10 @@
 //   8. Option forms: SetRange, SetFilter with %1, the name, the index and the caption (Beta) all read 1 on the handed record; a range reads 0..1 and
 //      <> reads <>0. A TestPage SetFilter on a field with no filter yet with the caption or the index applies and reads the caption (Beta), the same call again
 //      reads 1; Alpha|Beta reads Alpha|Beta, <>Alpha reads <>0 and Alpha..Beta reads 0..1; the member name (Second) is not applied and raises no error.
+//   9. A page with SourceTableTemporary = true (PT), run with a database record, walks the database rows of the handed view, not its own empty
+//      temporary table: Flag = true with Tag B2..D4 walks rows 2 and 4, Opt = Order rows 2 and 3, Flag <> true rows 1 and 3, and a handed record with no
+//      filter at all walks rows 1 to 4 (PT_Reads_HandedNoFilter), so it is the handed record, not a filter, that makes the page walk the database rows.
+//      Opened with no record, the same page walks no rows.
 //   Not measured: the filter of a page extension that comes from another app (the extension here is of the same app).
 // local object: the pages, the extensions and the Spec codeunit are the shape the test checks (a page with a trigger, an event, a subscriber that
 //   sets a filter under the test's control).
@@ -128,9 +133,6 @@ page 62217 "TP PF P0"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62218 "TP PF P1"
@@ -157,9 +159,6 @@ page 62218 "TP PF P1"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62219 "TP PF P2"
@@ -186,9 +185,6 @@ page 62219 "TP PF P2"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62220 "TP PF P3"
@@ -215,9 +211,6 @@ page 62220 "TP PF P3"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62221 "TP PF P4"
@@ -245,7 +238,6 @@ page 62221 "TP PF P4"
     }
 
     var
-        Spec: Codeunit "TP PF Spec";
 
     trigger OnOpenPage()
     begin
@@ -279,7 +271,6 @@ page 62222 "TP PF P5"
     }
 
     var
-        Spec: Codeunit "TP PF Spec";
 
     trigger OnOpenPage()
     begin
@@ -331,9 +322,6 @@ page 62223 "TP PF P6"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62224 "TP PF P7"
@@ -384,9 +372,6 @@ page 62224 "TP PF P7"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62225 "TP PF P8"
@@ -417,9 +402,6 @@ page 62225 "TP PF P8"
             systempart(NotesPart; Notes) { ApplicationArea = All; }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62226 "TP PF P9"
@@ -450,7 +432,6 @@ page 62226 "TP PF P9"
 
     var
         CaptionText: Text;
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62227 "TP PF P10"
@@ -481,7 +462,6 @@ page 62227 "TP PF P10"
 
     var
         VarText: Text;
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62228 "TP PF P11"
@@ -510,7 +490,6 @@ page 62228 "TP PF P11"
 
     var
         ShowCtl: Boolean;
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62229 "TP PF P12"
@@ -602,9 +581,6 @@ page 62231 "TP PF P13"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 pageextension 62237 "TP PF P13 Ext" extends "TP PF P13"
@@ -641,9 +617,6 @@ page 62232 "TP PF P14"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 pageextension 62238 "TP PF P14 Ext" extends "TP PF P14"
@@ -680,9 +653,6 @@ page 62233 "TP PF P14R"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 pageextension 62239 "TP PF P14R Ext" extends "TP PF P14R"
@@ -718,9 +688,6 @@ page 62234 "TP PF P15"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62235 "TP PF PT"
@@ -747,9 +714,6 @@ page 62235 "TP PF PT"
             }
         }
     }
-
-    var
-        Spec: Codeunit "TP PF Spec";
 }
 
 page 62236 "TP PF P16"
@@ -828,7 +792,6 @@ page 62236 "TP PF P16"
     var
         ShowCtl: Boolean;
         CaptionText: Text;
-        Spec: Codeunit "TP PF Spec";
 
     trigger OnOpenPage()
     begin
@@ -1126,10 +1089,43 @@ codeunit 62214 "TP PF Tests"
         Row.Insert();
     end;
 
-    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false).
+    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false), as whole words only.
     local procedure Note(var Observer: Codeunit "Probe Observer"; ObservedName: Text; Value: Text)
     begin
-        Observer.Observe(ObservedName, Value.Replace(Format(true), '<yes>').Replace(Format(false), '<no>'));
+        Observer.Observe(ObservedName, ReplaceWord(ReplaceWord(Value, Format(true), '<yes>'), Format(false), '<no>'));
+    end;
+
+    local procedure ReplaceWord(Value: Text; Word: Text; Placeholder: Text): Text
+    var
+        Result: Text;
+        Start: Integer;
+        Pos: Integer;
+        AfterWord: Integer;
+    begin
+        Start := 1;
+        while Start <= StrLen(Value) do begin
+            Pos := Value.IndexOf(Word, Start);
+            if Pos = 0 then
+                exit(Result + CopyStr(Value, Start));
+            AfterWord := Pos + StrLen(Word);
+            Result += CopyStr(Value, Start, Pos - Start);
+            if NoLetterAt(Value, Pos - 1) and NoLetterAt(Value, AfterWord) then
+                Result += Placeholder
+            else
+                Result += Word;
+            Start := AfterWord;
+        end;
+        exit(Result);
+    end;
+
+    local procedure NoLetterAt(Value: Text; Index: Integer): Boolean
+    var
+        Character: Text;
+    begin
+        if (Index < 1) or (Index > StrLen(Value)) then
+            exit(true);
+        Character := CopyStr(Value, Index, 1);
+        exit(Character.ToUpper() = Character.ToLower());
     end;
 
 
@@ -2791,6 +2787,19 @@ codeunit 62214 "TP PF Tests"
         Observer.Expect('Alpha|Beta', 'flag= shown= opt= optc=Alpha|Beta tag= rows=1,2,3,4, | again flag= shown= opt= optc=Alpha|Beta tag= rows=1,2,3,4,');
         Observer.Expect('<>Alpha', 'flag= shown= opt= optc=<>0 tag= rows=2,3, | again flag= shown= opt= optc=<>0 tag= rows=2,3,');
         Observer.Expect('Alpha..Beta', 'flag= shown= opt= optc=0..1 tag= rows=1,2,3,4, | again flag= shown= opt= optc=0..1 tag= rows=1,2,3,4,');
+        Observer.Verify();
+    end;
+
+    // PT (temporary source table) run with a database record that carries no filter at all.
+    [Test]
+    procedure PT_Reads_HandedNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Spec.SetMode('');
+        Note(Observer, 'empty', RunPT(''));
+        Observer.Expect('empty', 'flag= shown= opt= optc= tag= rows=1,2,3,4,');
         Observer.Verify();
     end;
 }
