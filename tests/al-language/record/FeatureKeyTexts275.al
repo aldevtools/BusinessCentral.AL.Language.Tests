@@ -9,7 +9,7 @@
 // the ids in order and the count (Rows_IdsInOrder), filters on the three text columns (Rows_FiltersOnTextColumns), the same texts through a RecordRef (Rows_RecordRefDescription, Rows_RecordRefLearnMoreLink, Rows_RecordRefDescriptionInEnglish).
 // Not covered: writes on the platform table, other builds of 27.5, countries other than W1.
 // BC versions: 27.5
-codeunit 99990 "LT FK Texts 27.5"
+codeunit 99970 "LT FK Texts 27.5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
