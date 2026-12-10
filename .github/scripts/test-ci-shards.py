@@ -172,6 +172,11 @@ codeunit 50017 "T Delete" { Subtype = Test; [Test] procedure T() var "My Co": Re
 codeunit 50900 "Fx Helper" { trigger OnRun() var I: Codeunit "Fx Inner"; begin I.Run(); end; }
 codeunit 50901 "Fx Inner" { trigger OnRun() var C: Record Company; begin C.Rename('X'); end; }
 codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin CopyCompany('A', 'B'); end; }
+''',
+            # A must-not-compile case whose braces never close (as 5019 and 5020): parse_al gives it no text, and
+            # company_codeunits must skip it rather than fail.
+            os.path.join(fix, 'open.al'): '''
+table 50950 "Fx Open" { fields { field(1; Id; Integer) { } } var X: Integer; fieldgroups { A ( B;
 '''}
         for path, text in files.items():
             Path(path).write_text(text)

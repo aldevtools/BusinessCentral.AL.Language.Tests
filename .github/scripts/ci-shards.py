@@ -108,7 +108,10 @@ def _al_objects(root):
             if f.endswith('.al'):
                 path = os.path.join(d, f)
                 with open(path, encoding='utf-8-sig', errors='replace') as fh:
-                    objs += [o for o in st.parse_al(path, fh.read()) if o.kind and o.name]
+                    # parse_al sets text only on an object whose braces close; one that never closes (a
+                    # must-not-compile case such as 5019) is no readable object and runs no company operation.
+                    objs += [o for o in st.parse_al(path, fh.read())
+                             if o.kind and o.name and getattr(o, 'text', None) is not None]
     return objs
 
 
