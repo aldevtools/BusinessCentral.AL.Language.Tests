@@ -112,12 +112,14 @@ codeunit 70290 "TV Value Line Breaks Tests"
     local procedure Codes(Value: Text): Text
     var
         I: Integer;
+        C: Integer;
         Result: Text;
     begin
         for I := 1 to StrLen(Value) do begin
             if I > 1 then
                 Result += ',';
-            Result += Format(Value[I]);
+            C := Value[I];
+            Result += Format(C);
         end;
         exit(Result);
     end;
@@ -219,7 +221,7 @@ codeunit 70290 "TV Value Line Breaks Tests"
     local procedure Facts(Got: Text; Source: Text): Text
     begin
         exit(StrSubstNo('len %1; equal %2; equal collapsed %3; cr %4; lf %5; starts <p> %6; ends </p> %7',
-            StrLen(Got), Got = Source, Got = Collapsed(Source), CountOf(Got, 13), CountOf(Got, 10), CopyStr(Got, 1, 3) = '<p>', CopyStr(Got, StrLen(Got) - 3) = '</p>'));
+            StrLen(Got), Got = Source, Got = Collapsed(Source), CountOf(Got, 13), CountOf(Got, 10), Got.StartsWith('<p>'), Got.EndsWith('</p>')));
     end;
 
     [Test]
