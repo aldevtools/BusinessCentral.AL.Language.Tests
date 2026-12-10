@@ -32,12 +32,15 @@ The comparison runs in whichever PR's CI fires, so the collision is reported on
 the PR itself within seconds of opening, on both PRs, and neither can merge
 until one of them renumbers.
 
-Contained PRs
--------------
-Two PRs do not collide when the head commit of one is an ancestor of the
-other's head. Then the other PR already contains the first (a merge train, a
-stacked PR), so the shared ids are the same objects. The check uses
-`git merge-base --is-ancestor` on the pull/N/head refs it already fetches.
+Shared history
+--------------
+An id that two PRs both claim is not a collision when it is already declared
+at the merge base of the two heads: both got the object from the same commit,
+so it is one object. This covers a PR contained in another (a merge train: the
+merge base is the contained head) and two PRs that share a third PR's commits
+(a PR stacked on a PR that a train also merges: the merge base is that third
+PR's head). The check uses `git merge-base` on the pull/N/head refs it already
+fetches.
 
 Modes
 -----
@@ -200,14 +203,6 @@ def fetch_pr(repo_unused, number, sha):
     return ref
 
 
-def is_contained(ref_a, ref_b):
-    """True when one head commit is an ancestor of (or equal to) the other."""
-    def anc(x, y):
-        return run("git", "merge-base", "--is-ancestor", x, y,
-                   check=False).returncode == 0
-    return anc(ref_a, ref_b) or anc(ref_b, ref_a)
-
-
 def main() -> int:
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not repo:
@@ -253,18 +248,20 @@ def main() -> int:
     else:
         pairs = list(combinations(sorted(claimed), 2))
 
-    # A PR whose head commit is an ancestor of the other PR's head is CONTAINED
-    # in it (a merge train, or a PR stacked on another): the shared ids are the
-    # same objects, not two claims. Real clashes with PRs not contained stay.
-    contained = [(a, b) for a, b in pairs if is_contained(refs[a], refs[b])]
-    for a, b in contained:
-        print(f"  PR #{a} and PR #{b}: one contains the other's head, "
-              f"shared ids are the same objects — skipped")
-    pairs = [p for p in pairs if p not in contained]
-
+    # An id both PRs claim that is already declared at the merge base of the two
+    # heads came to both from the same commit (a merge train, a PR stacked on
+    # another, or two PRs that both contain a third): one object, not two claims.
     collisions = []
     for a, b in pairs:
-        for key in sorted(set(claimed[a]) & set(claimed[b])):
+        both = set(claimed[a]) & set(claimed[b])
+        if not both:
+            continue
+        shared = base_decls(refs[a], refs[b])
+        same = both & shared
+        if same:
+            print(f"  PR #{a} and PR #{b}: {len(same)} shared id(s) come from their "
+                  f"common history — the same objects, skipped")
+        for key in sorted(both - shared):
             collisions.append((a, b, key))
 
     if not collisions:
