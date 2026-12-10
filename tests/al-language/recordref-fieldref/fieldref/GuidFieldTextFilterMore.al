@@ -29,7 +29,7 @@ table 97131 "GTF Src"
     }
 }
 
-codeunit 97132 "GTF Literal Tests"
+codeunit 97132 "GTF More Literal Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -909,7 +909,7 @@ codeunit 97132 "GTF Literal Tests"
     end;
 }
 
-codeunit 97133 "GTF Text Var Tests"
+codeunit 97133 "GTF More Text Var Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1801,7 +1801,7 @@ codeunit 97133 "GTF Text Var Tests"
     end;
 }
 
-codeunit 97134 "GTF Label Tests"
+codeunit 97134 "GTF More Label Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2688,7 +2688,7 @@ codeunit 97134 "GTF Label Tests"
     end;
 }
 
-codeunit 97135 "GTF Code Var Tests"
+codeunit 97135 "GTF More Code Var Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
