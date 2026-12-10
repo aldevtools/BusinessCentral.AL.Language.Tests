@@ -227,6 +227,11 @@ codeunit 54532 "LT PLA Subs"
         Log: Codeunit "LT PLA Log";
         Row: Record "LT PLA Login Row";
     begin
+        // Only the test session's login is probed. The sessions that other tests start (StartSession, Background client
+        // type) log in too, and a write to the row there failed (permissions, read-only session) and left its error as
+        // the worker's last error, which the TestSessionHoldsLastError_* tests of "LEW Tests" and "LWO Tests" read.
+        if CurrentClientType() = ClientType::Background then
+            exit;
         Log.Mark('login start');
         if Row.Get(1) then
             Row.Delete();
