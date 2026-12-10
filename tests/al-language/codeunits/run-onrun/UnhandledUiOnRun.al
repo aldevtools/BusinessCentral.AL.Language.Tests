@@ -28,10 +28,10 @@
 // The number of OnRun runs that write a row is a harness reading (suite fill plus run, see DiscoveryOnRun.al) and is not asserted; the
 // test asserts that OnRun ran and that all its rows are equal.
 // Not measured: the TestRunnerHub route, Page.Run / Hyperlink in this shape.
-// Object ids 76530-76543 and 76550 (free on master and on every open pull request head at the time of writing).
+// Object ids 76530, 76532-76535, 76538-76543, 76550 and 76756-76759 (free on master and on every open pull request head on 2026-12-10).
 // BC versions: 27.5, 28.5, 29.0
 
-table 76530 "LT UU Log"
+table 76756 "LT UU Log"
 {
     fields
     {
@@ -78,7 +78,7 @@ codeunit 76530 "LT UU SI"
         Answer: Text;
 }
 
-codeunit 76531 "LT UU Msg"
+codeunit 76757 "LT UU Msg"
 {
     trigger OnRun()
     var
@@ -145,7 +145,7 @@ codeunit 76535 "LT UU Msg Then Error"
     end;
 }
 
-codeunit 76536 "LT UU Error Only"
+codeunit 76758 "LT UU Error Only"
 {
     trigger OnRun()
     var
@@ -156,7 +156,7 @@ codeunit 76536 "LT UU Error Only"
     end;
 }
 
-codeunit 76537 "LT UU Log Helper"
+codeunit 76759 "LT UU Log Helper"
 {
     procedure Add(P: Text; Info: Text)
     var
