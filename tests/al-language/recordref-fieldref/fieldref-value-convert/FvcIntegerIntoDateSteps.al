@@ -21,17 +21,17 @@
 //   Each cell: Initialize() (DeleteAll of the table), X := 1, ClearLastError, RR.Open, then the step and the write in the order above.
 //   Readings: <cell>|text and <cell>|code (ObserveError; for a _tryfn or _tryfnv cell whose TryFunction returned true, 'none' for both)
 //   and <cell>_after (Format(FR.Value, 0, 9) after the write). One test per cell.
-//   Asserted, all 18 cells: the _tryfn and _aserr cells of every step (CI run 47785122705) and the _aserrv cells (CI run 48350196272),
-//   each measured on 27.5, 28.5 and 29.0 and asserted verbatim. No step changes the answer, and FR.Value(X) gives the same answer as
-//   FR.Value := X after every step. Every write fails, and every TryFunction returns false (No):
+//   Asserted, all 24 cells: the _tryfn and _aserr cells of every step (CI run 47785122705), the _aserrv cells (CI run 48350196272) and
+//   the _tryfnv cells (CI run 48483608679), each measured on 27.5, 28.5 and 29.0 and asserted verbatim. No step changes the answer, and
+//   FR.Value(X) gives the same answer as FR.Value := X after every step, in both frames. Every write fails, and every TryFunction
+//   returns false (No):
 //     BC 28.5 and 29.0: 'The format of the Date '1' does not match your device's date settings.\\Make sure that the day, month, and year
 //       are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format
 //       'yyyy-mm-dd'.' (Evaluate:Conversion), the same as codeunits 73493, 73494 and 73485 measure without a step
 //     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion)
 //   The failed write leaves the field unchanged on every version: blank ('') after every step except datefirst, where the field keeps
 //   2026-01-15.
-//   Observe round (the six _tryfnv cells, FR.Value(X) in a used TryFunction after each step): these tests end with Observer.Finish(),
-//   so CI reports their readings (OBSERVE messages); the assertions follow. Not measured: a TryFunction whose result is not used.
+//   Not measured: a TryFunction whose result is not used.
 // BC versions: 27, 28, 29 by CI
 codeunit 73486 "LT FVR Date Steps Tests"
 {
@@ -616,7 +616,7 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Observer.Verify();
     end;
 
-    // Commit() between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    // Commit() between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction.
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure Commit_TryFunctionValue()
@@ -636,10 +636,19 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Ok := TryV(FR, X);
         ObserveTry(Observer, 'commit_tryfnv', Ok);
         Observer.Observe('commit_tryfnv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('commit_tryfnv_try', 'No');
+#if BC28PLUS
+        Observer.Expect('commit_tryfnv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('commit_tryfnv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48483608679 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('commit_tryfnv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('commit_tryfnv|code', 'Conversion');
+#endif
+        Observer.Expect('commit_tryfnv_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Close() and RR.Open() again before RR.Field. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    // RR.Close() and RR.Open() again before RR.Field. Write frame: FR.Value(X) in a used TryFunction.
     [Test]
     procedure Reopen_TryFunctionValue()
     var
@@ -659,10 +668,19 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Ok := TryV(FR, X);
         ObserveTry(Observer, 'reopen_tryfnv', Ok);
         Observer.Observe('reopen_tryfnv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('reopen_tryfnv_try', 'No');
+#if BC28PLUS
+        Observer.Expect('reopen_tryfnv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('reopen_tryfnv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48483608679 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('reopen_tryfnv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('reopen_tryfnv|code', 'Conversion');
+#endif
+        Observer.Expect('reopen_tryfnv_after', '');
+        Observer.Verify();
     end;
 
-    // RR2.Open(same table) between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    // RR2.Open(same table) between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction.
     [Test]
     procedure SecondRecordRef_TryFunctionValue()
     var
@@ -682,10 +700,19 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Ok := TryV(FR, X);
         ObserveTry(Observer, 'secondrr_tryfnv', Ok);
         Observer.Observe('secondrr_tryfnv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('secondrr_tryfnv_try', 'No');
+#if BC28PLUS
+        Observer.Expect('secondrr_tryfnv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('secondrr_tryfnv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48483608679 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('secondrr_tryfnv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('secondrr_tryfnv|code', 'Conversion');
+#endif
+        Observer.Expect('secondrr_tryfnv_after', '');
+        Observer.Verify();
     end;
 
-    // FR.Value := 2026-01-15 between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    // FR.Value := 2026-01-15 between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction.
     [Test]
     procedure DateFirst_TryFunctionValue()
     var
@@ -704,10 +731,19 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Ok := TryV(FR, X);
         ObserveTry(Observer, 'datefirst_tryfnv', Ok);
         Observer.Observe('datefirst_tryfnv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('datefirst_tryfnv_try', 'No');
+#if BC28PLUS
+        Observer.Expect('datefirst_tryfnv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('datefirst_tryfnv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48483608679 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('datefirst_tryfnv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('datefirst_tryfnv|code', 'Conversion');
+#endif
+        Observer.Expect('datefirst_tryfnv_after', '2026-01-15');
+        Observer.Verify();
     end;
 
-    // A call of a local procedure that does nothing between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    // A call of a local procedure that does nothing between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction.
     [Test]
     procedure NoOpCall_TryFunctionValue()
     var
@@ -726,10 +762,19 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Ok := TryV(FR, X);
         ObserveTry(Observer, 'nopcall_tryfnv', Ok);
         Observer.Observe('nopcall_tryfnv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('nopcall_tryfnv_try', 'No');
+#if BC28PLUS
+        Observer.Expect('nopcall_tryfnv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('nopcall_tryfnv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48483608679 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('nopcall_tryfnv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('nopcall_tryfnv|code', 'Conversion');
+#endif
+        Observer.Expect('nopcall_tryfnv_after', '');
+        Observer.Verify();
     end;
 
-    // asserterror Error('x') between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    // asserterror Error('x') between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction.
     [Test]
     procedure RolledBackError_TryFunctionValue()
     var
@@ -748,6 +793,15 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Ok := TryV(FR, X);
         ObserveTry(Observer, 'rolledback_tryfnv', Ok);
         Observer.Observe('rolledback_tryfnv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('rolledback_tryfnv_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rolledback_tryfnv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('rolledback_tryfnv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48483608679 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rolledback_tryfnv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('rolledback_tryfnv|code', 'Conversion');
+#endif
+        Observer.Expect('rolledback_tryfnv_after', '');
+        Observer.Verify();
     end;
 }
