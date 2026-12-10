@@ -7,7 +7,7 @@
 // Facts: the measured de-DE cells of Evaluate (Decimal, Date, Time, DateTime), Format (Decimal, Date, Time, DateTime,
 // Boolean, closing Date), a rejected Evaluate (the German Decimal text), StrSubstNo of a Decimal placeholder and a
 // Decimal filter text. Issue al-runner 10456.
-// BC versions: 27 (28 and 29 by CI)
+// BC versions: 27
 
 codeunit 71603 "LT Session Culture De"
 {
