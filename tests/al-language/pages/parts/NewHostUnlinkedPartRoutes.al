@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host tables' OnInsert, the host pages' parts and the page triggers are under test (tables 78171, 78172,
-//   78182, 78183 and 78194, log codeunit 78173, subscriber codeunit 78195, pages 78174-78181, 78184-78192, 78196-78199 and
-//   78202, test codeunit 78193).
+//   78182, 78183, 78194 and 78203, log codeunit 78173, subscriber codeunit 78195, pages 78174-78181, 78184-78192,
+//   78196-78199, 78202 and 78204-78206, test codeunit 78193).
 // Probe: a TestPage host whose part has NO link (no SubPageLink), on a new, unsaved host row, and the first Visible() (or
 //   another first call) on the part. NewHostUnlinkedPartRead.al (corpus PR 2042) and NewHostUnlinkedPartShapes.al (corpus PR
 //   2048) measure that BC inserts a host OpenNew opened, when the insert succeeds. This file measures, for al-runner issue
@@ -28,6 +28,13 @@
 //     (`read` = true, the log up to the error, nothing stored, nothing at Close). Measured on 27.5 and 28.5 in round 6
 //     (run 48239566463, whose 29.0 legs timed out while publishing the app).
 //   Asserted per cell: the call's answer, the log and the host rows right after it, and again after Close.
+//   Round 8 (observed, `Observer.Finish()`, asked by the third review of al-runner PR 10508):
+//   - RouteCall_*: on the ListPlus host, the first call other than Visible() of the part (Editable(), First(), Last() of
+//     the part; Visible(), Value(), Editable(), AsInteger() of a column) on a row New() started after OpenNew, after
+//     OpenEdit (with a stored host and on an empty table) and after OpenView (the same two);
+//   - KeyAssigned_*: a host table whose OnInsert assigns the key 'K1' to a row with a blank key; Visible() of the part on
+//     the row OpenNew opened, then the key ('A1') or a field outside the key ('N1') typed, then Close, on a ListPlus, a
+//     Card and a Document host: the log, the stored rows and what the page shows after each step.
 // Skipped: a field-linked part (pinned by PartLineBeforeHostKey.al R6920_*; its failing OnInsert by R7031_*).
 // BC versions: 27-29
 
@@ -588,12 +595,14 @@ codeunit 78193 "LT NHR Route Tests"
         ErrorHost: Record "LT NHR Error Host";
         SeedHost: Record "LT NHR Seed Host";
         SubHost: Record "LT NHR Sub Host";
+        KeyHost: Record "LT NHR Key Host";
         Line: Record "LT NHR Line";
     begin
         Host.DeleteAll();
         ErrorHost.DeleteAll();
         SeedHost.DeleteAll();
         SubHost.DeleteAll();
+        KeyHost.DeleteAll();
         Line.DeleteAll();
         Log.Take();
         Clear(Observer);
@@ -1762,6 +1771,450 @@ codeunit 78193 "LT NHR Route Tests"
         Observer.Expect('close_rows', '0');
         Observer.Verify();
     end;
+
+    // ---- round 8: the other first calls on the routes to a new host row (ListPlus host, plain part) ----
+
+    local procedure RouteCall(Open: Text; StoredHost: Boolean; Call: Text)
+    var
+        P: TestPage "LT NHR ListPlus";
+    begin
+        Initialize();
+        if StoredHost then
+            AddHost();
+        case Open of
+            'OpenNew':
+                P.OpenNew();
+            'OpenEdit':
+                P.OpenEdit();
+            'OpenView':
+                P.OpenView();
+            else
+                Error('LT NHR unknown open %1', Open);
+        end;
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', CallPart(P, Call));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+    end;
+
+    local procedure CallPart(var P: TestPage "LT NHR ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Lines.Editable()));
+            'PartFirst':
+                exit(Answer(P.Lines.First()));
+            'PartLast':
+                exit(Answer(P.Lines.Last()));
+            'ColumnVisible':
+                exit(Answer(P.Lines.Note.Visible()));
+            'ColumnValue':
+                exit('<' + P.Lines.Note.Value() + '>');
+            'ColumnEditable':
+                exit(Answer(P.Lines.Note.Editable()));
+            'ColumnAsInteger':
+                exit(Format(P.Lines."Line No.".AsInteger()));
+        end;
+        Error('LT NHR unknown call %1', Call);
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_PartEditable()
+    begin
+        RouteCall('OpenNew', false, 'PartEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_PartFirst()
+    begin
+        RouteCall('OpenNew', false, 'PartFirst');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_PartLast()
+    begin
+        RouteCall('OpenNew', false, 'PartLast');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_ColumnVisible()
+    begin
+        RouteCall('OpenNew', false, 'ColumnVisible');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_ColumnValue()
+    begin
+        RouteCall('OpenNew', false, 'ColumnValue');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_ColumnEditable()
+    begin
+        RouteCall('OpenNew', false, 'ColumnEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenNew_New_ColumnAsInteger()
+    begin
+        RouteCall('OpenNew', false, 'ColumnAsInteger');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_PartEditable()
+    begin
+        RouteCall('OpenEdit', true, 'PartEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_PartFirst()
+    begin
+        RouteCall('OpenEdit', true, 'PartFirst');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_PartLast()
+    begin
+        RouteCall('OpenEdit', true, 'PartLast');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnVisible()
+    begin
+        RouteCall('OpenEdit', true, 'ColumnVisible');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnValue()
+    begin
+        RouteCall('OpenEdit', true, 'ColumnValue');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnEditable()
+    begin
+        RouteCall('OpenEdit', true, 'ColumnEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_HostRow_New_ColumnAsInteger()
+    begin
+        RouteCall('OpenEdit', true, 'ColumnAsInteger');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_PartEditable()
+    begin
+        RouteCall('OpenEdit', false, 'PartEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_PartFirst()
+    begin
+        RouteCall('OpenEdit', false, 'PartFirst');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_PartLast()
+    begin
+        RouteCall('OpenEdit', false, 'PartLast');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnVisible()
+    begin
+        RouteCall('OpenEdit', false, 'ColumnVisible');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnValue()
+    begin
+        RouteCall('OpenEdit', false, 'ColumnValue');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnEditable()
+    begin
+        RouteCall('OpenEdit', false, 'ColumnEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenEdit_Empty_New_ColumnAsInteger()
+    begin
+        RouteCall('OpenEdit', false, 'ColumnAsInteger');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_PartEditable()
+    begin
+        RouteCall('OpenView', true, 'PartEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_PartFirst()
+    begin
+        RouteCall('OpenView', true, 'PartFirst');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_PartLast()
+    begin
+        RouteCall('OpenView', true, 'PartLast');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnVisible()
+    begin
+        RouteCall('OpenView', true, 'ColumnVisible');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnValue()
+    begin
+        RouteCall('OpenView', true, 'ColumnValue');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnEditable()
+    begin
+        RouteCall('OpenView', true, 'ColumnEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_HostRow_New_ColumnAsInteger()
+    begin
+        RouteCall('OpenView', true, 'ColumnAsInteger');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_PartEditable()
+    begin
+        RouteCall('OpenView', false, 'PartEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_PartFirst()
+    begin
+        RouteCall('OpenView', false, 'PartFirst');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_PartLast()
+    begin
+        RouteCall('OpenView', false, 'PartLast');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnVisible()
+    begin
+        RouteCall('OpenView', false, 'ColumnVisible');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnValue()
+    begin
+        RouteCall('OpenView', false, 'ColumnValue');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnEditable()
+    begin
+        RouteCall('OpenView', false, 'ColumnEditable');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RouteCall_ListPlus_OpenView_Empty_New_ColumnAsInteger()
+    begin
+        RouteCall('OpenView', false, 'ColumnAsInteger');
+        Observer.Finish();
+    end;
+
+    // ---- round 8: a host table whose OnInsert assigns the key, then a key or a name typed after Visible() ----
+
+    local procedure KeyRows(): Text
+    var
+        Host: Record "LT NHR Key Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host."No." + '/' + Host.Name;
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    [Test]
+    procedure KeyAssigned_ListPlus_PartVisible_ThenKeyTyped()
+    var
+        P: TestPage "LT NHR Key ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', KeyRows());
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
+        P."No.".SetValue('A1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', KeyRows());
+        Observer.Observe('typed_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', KeyRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure KeyAssigned_ListPlus_PartVisible_ThenNameTyped()
+    var
+        P: TestPage "LT NHR Key ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', KeyRows());
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', KeyRows());
+        Observer.Observe('typed_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', KeyRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure KeyAssigned_Card_PartVisible_ThenKeyTyped()
+    var
+        P: TestPage "LT NHR Key Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', KeyRows());
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
+        P."No.".SetValue('A1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', KeyRows());
+        Observer.Observe('typed_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', KeyRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure KeyAssigned_Card_PartVisible_ThenNameTyped()
+    var
+        P: TestPage "LT NHR Key Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', KeyRows());
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', KeyRows());
+        Observer.Observe('typed_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', KeyRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure KeyAssigned_Document_PartVisible_ThenKeyTyped()
+    var
+        P: TestPage "LT NHR Key Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', KeyRows());
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
+        P."No.".SetValue('A1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', KeyRows());
+        Observer.Observe('typed_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', KeyRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure KeyAssigned_Document_PartVisible_ThenNameTyped()
+    var
+        P: TestPage "LT NHR Key Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', KeyRows());
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', KeyRows());
+        Observer.Observe('typed_shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', KeyRows());
+        Observer.Finish();
+    end;
 }
 
 table 78194 "LT NHR Sub Host"
@@ -1915,4 +2368,103 @@ page 78202 "LT NHR Page Error Document"
 
     var
         Log: Codeunit "LT NHR Log";
+}
+
+table 78203 "LT NHR Key Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NHR Log";
+    begin
+        Log.Add('H.OnInsert:' + "No." + '/' + Name);
+        if "No." = '' then
+            "No." := 'K1';
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NHR Log";
+    begin
+        Log.Add('H.OnModify:' + "No." + '/' + Name);
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NHR Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+}
+
+page 78204 "LT NHR Key ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NHR Key Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78205 "LT NHR Key Card"
+{
+    PageType = Card;
+    SourceTable = "LT NHR Key Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78206 "LT NHR Key Document"
+{
+    PageType = Document;
+    SourceTable = "LT NHR Key Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
 }
