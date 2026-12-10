@@ -101,7 +101,7 @@ codeunit 99991 "LT FK Texts 28.5"
         FeatureKey.SetFilter("Learn More Link", '*2299833');
         Observer.Observe('learn more link linkid 2299833', Format(FeatureKey.Count()));
         FeatureKey.Reset();
-        FeatureKey.SetFilter(Description, '*(preview)');
+        FeatureKey.SetFilter(Description, '*preview*');
         Observer.Observe('description preview', Format(FeatureKey.Count()));
         Observer.Finish();
     end;
