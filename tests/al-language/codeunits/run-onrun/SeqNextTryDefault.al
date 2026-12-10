@@ -556,7 +556,7 @@ codeunit 74580 "LT SQT L3 Two Try"
 // L3 Function: 2 NumberSequence.Next through a [TryFunction], the try succeeds; RequiredTestIsolation = Function.
 // Test a takes the numbers and passes. Test b reads Current, takes Next and observes. Sequence 'LTSQTL3F' (default overloads, company-specific)
 // is made by install code with Insert(Name, 1, 1) and no Next.
-codeunit 74581 "LT SQT L3 Two Try F"
+codeunit 74592 "LT SQT L3 Two Try F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -620,7 +620,7 @@ codeunit 74581 "LT SQT L3 Two Try F"
 // L4: 2 NumberSequence.Next, then an Error, all in one [TryFunction]; the try fails and test a passes; no RequiredTestIsolation (default).
 // Test a takes the numbers and passes. Test b reads Current, takes Next and observes. Sequence 'LTSQTL4' (default overloads, company-specific)
 // is made by install code with Insert(Name, 1, 1) and no Next.
-codeunit 74582 "LT SQT L4 Two Then Error"
+codeunit 74593 "LT SQT L4 Two Then Error"
 {
     Subtype = Test;
     TestPermissions = Disabled;
