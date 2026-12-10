@@ -4,6 +4,7 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
+// local object: Enum and Option definitions provide the value members and captions under test.
 enum 74934 "LT VarNum Kind"
 {
     Extensible = true;
@@ -248,40 +249,66 @@ codeunit 74936 "LT VarNum Enum Option"
             TargetRef.GetTable(Target);
             TargetField := TargetRef.Field(2);
             V := Field.Value();
+            TargetField.Value := 'TEXT SENTINEL';
             TargetField.Value := V;
             Observer.Observe(Format(I) + ' variant text', Format(TargetField.Value));
+            ObserveTextVariable(Observer, Format(I) + ' variant', V);
+            TargetField.Value := 'TEXT SENTINEL';
             TargetField.Value := ReturnedField(Field);
             Observer.Observe(Format(I) + ' return text', Format(TargetField.Value));
+            ObserveTextVariable(Observer, Format(I) + ' return', ReturnedField(Field));
+            TargetField.Value := 'TEXT SENTINEL';
             TargetField.Value := Field.Value();
             Observer.Observe(Format(I) + ' direct text', Format(TargetField.Value));
+            TargetField.Value := 'TEXT SENTINEL';
             TargetField.Value := ReturnedOption(Source);
             Observer.Observe(Format(I) + ' option return text', Format(TargetField.Value));
+            ObserveTextVariable(Observer, Format(I) + ' option return', ReturnedOption(Source));
             TargetField := TargetRef.Field(3);
+            TargetField.Value := 'CODE SENTINEL';
             TargetField.Value := V;
             Observer.Observe(Format(I) + ' variant code', Format(TargetField.Value));
+            ObserveCodeVariable(Observer, Format(I) + ' variant', V);
+            TargetField.Value := 'CODE SENTINEL';
             TargetField.Value := ReturnedField(Field);
             Observer.Observe(Format(I) + ' return code', Format(TargetField.Value));
+            ObserveCodeVariable(Observer, Format(I) + ' return', ReturnedField(Field));
+            TargetField.Value := 'CODE SENTINEL';
             TargetField.Value := Field.Value();
             Observer.Observe(Format(I) + ' direct code', Format(TargetField.Value));
+            TargetField.Value := 'CODE SENTINEL';
             TargetField.Value := ReturnedOption(Source);
             Observer.Observe(Format(I) + ' option return code', Format(TargetField.Value));
+            ObserveCodeVariable(Observer, Format(I) + ' option return', ReturnedOption(Source));
         end;
         Observer.Expect('0 variant text', ' ');
+        ExpectTextVariableError(Observer, '0 variant');
         Observer.Expect('0 return text', ' ');
+        ExpectTextVariableError(Observer, '0 return');
         Observer.Expect('0 direct text', ' ');
         Observer.Expect('0 option return text', ' ');
+        ExpectTextVariableError(Observer, '0 option return');
         Observer.Expect('0 variant code', '');
+        ExpectCodeVariableError(Observer, '0 variant');
         Observer.Expect('0 return code', '');
+        ExpectCodeVariableError(Observer, '0 return');
         Observer.Expect('0 direct code', '');
         Observer.Expect('0 option return code', '');
+        ExpectCodeVariableError(Observer, '0 option return');
         Observer.Expect('1 variant text', 'First Caption');
+        ExpectTextVariableError(Observer, '1 variant');
         Observer.Expect('1 return text', 'First Caption');
+        ExpectTextVariableError(Observer, '1 return');
         Observer.Expect('1 direct text', 'First Caption');
         Observer.Expect('1 option return text', 'First Caption');
+        ExpectTextVariableError(Observer, '1 option return');
         Observer.Expect('1 variant code', 'FIRST CAPTION');
+        ExpectCodeVariableError(Observer, '1 variant');
         Observer.Expect('1 return code', 'FIRST CAPTION');
+        ExpectCodeVariableError(Observer, '1 return');
         Observer.Expect('1 direct code', 'FIRST CAPTION');
         Observer.Expect('1 option return code', 'FIRST CAPTION');
+        ExpectCodeVariableError(Observer, '1 option return');
         Observer.Verify();
     end;
 
@@ -290,6 +317,38 @@ codeunit 74936 "LT VarNum Enum Option"
         Row: Record "LT VarNum Opt Row" temporary;
     begin
         Row.DeleteAll();
+    end;
+
+    local procedure ObserveTextVariable(var Observer: Codeunit "Probe Observer"; Name: Text; V: Variant)
+    var
+        Value: Text;
+    begin
+        Value := 'TEXT SENTINEL';
+        if TryVar(V, Value) then
+            Observer.Observe(Name + ' text variable', Value)
+        else
+            Observer.Observe(Name + ' text variable', 'error:' + GetLastErrorText() + '|target:' + Value);
+    end;
+
+    local procedure ObserveCodeVariable(var Observer: Codeunit "Probe Observer"; Name: Text; V: Variant)
+    var
+        Value: Code[50];
+    begin
+        Value := 'CODE SENTINEL';
+        if TryCodeVariable(V, Value) then
+            Observer.Observe(Name + ' code variable', Value)
+        else
+            Observer.Observe(Name + ' code variable', 'error:' + GetLastErrorText() + '|target:' + Value);
+    end;
+
+    local procedure ExpectTextVariableError(var Observer: Codeunit "Probe Observer"; Name: Text)
+    begin
+        Observer.Expect(Name + ' text variable', 'error:The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.|target:TEXT SENTINEL');
+    end;
+
+    local procedure ExpectCodeVariableError(var Observer: Codeunit "Probe Observer"; Name: Text)
+    begin
+        Observer.Expect(Name + ' code variable', 'error:The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavCode value.|target:CODE SENTINEL');
     end;
 
     local procedure ObserveVariantErrors(var Observer: Codeunit "Probe Observer"; var Target: Record "LT VarNum Opt Row"; V: Variant; Name: Text)
@@ -312,6 +371,12 @@ codeunit 74936 "LT VarNum Enum Option"
     local procedure TryReturnedText(var Target: Record "LT VarNum Opt Row"; Field: FieldRef)
     begin
         Target."Text Value" := ReturnedField(Field);
+    end;
+
+    [TryFunction]
+    local procedure TryCodeVariable(V: Variant; var Value: Code[50])
+    begin
+        Value := V;
     end;
 
     [TryFunction]
