@@ -1769,3 +1769,7 @@ stem	area
 3923-interface-list-other-app-root-and-local-same-member	codeunits
 3924-interface-list-redeclares-other-app-root-member	codeunits
 3925-interface-list-other-app-root-to-list-and-sibling	codeunits
+5300-div-enum-operand-with-biginteger-decimal-duration	types
+5301-mod-enum-operand-with-biginteger-decimal-duration	types
+5302-div-mod-constant-zero-divisor-of-constant	types
+5303-list-dictionary-of-variant	collections

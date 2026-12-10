@@ -5,12 +5,7 @@
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
 // this folder measures the whole operator family.
-// The rule, measured over all 222 pairs below (operand kinds: Integer, BigInteger, Decimal, Char, Byte, Option, Enum, Duration, and the literals 7, 7L, 7.0; Char, Byte, Option and Enum act as Integer, a
-// literal acts as a variable of its own type):
-//   div: Decimal when an operand is Decimal; BigInteger for Duration div Duration; Decimal when only one operand is Duration; otherwise BigInteger when an operand is BigInteger; otherwise Integer.
-//   mod: Decimal when an operand is Decimal; otherwise BigInteger when an operand is BigInteger or Duration; otherwise Integer.
-//   The quotient is truncated toward zero (7 div 2 = 3; 7.5 div 2 = 3), the remainder keeps the sign of the dividend (-7 mod 2 = -1, 7.5 mod 2 = 1.5). A Variant that receives the result keeps that type
-//   (observed through the Is* flags of the Variant, Format(V) and Format(V, 0, 9)).
+// The result-type rule (div and mod, per operand pair) is measured in the matrix files of this folder; see the header of DivInteger.al.
 // This file: the result into Integer, Decimal and BigInteger variables, past the Integer / BigInteger range, with fractional operands, and a Variant holding the result read back into typed variables.
 // An Integer or BigInteger variable takes a Decimal result only when it is integral (7.5 mod 2 = 1.5 raises ConversionCast); a Decimal beyond 999,999,999,999,999.99 can be held by a Variant but not formatted.
 codeunit 50482 "LT DMR Typed Sinks 3"
@@ -198,6 +193,7 @@ codeunit 50482 "LT DMR Typed Sinks 3"
         Observer.Observe('text', Text);
         Observer.Expect('flags', 'Decimal,');
         Observer.Expect('describe_ok', 'Yes');
+        // No error: GetLastErrorText and GetLastErrorCode are empty, which ObserveError records as '' (describe_ok = Yes above).
         Observer.Expect('describe|text', '');
         Observer.Expect('describe|code', '');
         Observer.Expect('text', 'Decimal,|999,999,999,999,999|999999999999999');
