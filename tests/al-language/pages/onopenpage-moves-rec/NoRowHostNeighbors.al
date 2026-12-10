@@ -19,7 +19,13 @@
 //   Every cell opens and closes its host once first, so the measured open is not the first one of the page in the session.
 //   A cell observes 'open' (the log of the open), 'current' (the part's No. after the open) and, in (4), 'call' (what the call
 //   returned), 'call_log' (the log of the call) and 'after' (the part's No. after the call).
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike): a host that shows no row does not stop its unlinked part from reading. The self-filled
+//   temporary part reads as on a host with a row on every host: Document, ListPlus and Card with no row, and a Card with no row and an
+//   empty OnOpenPage, each F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; with R1 shown. The part over the normal table reads its
+//   rows from '=><' on the Card host with no row as on the one with a row (R1 shown); with no rows it asks '=><', finds nothing and
+//   then runs OnNewRecord (F:=><=No;W;), showing no row. After the open on the Card host with no row, the part answers the test's
+//   calls as on the Document host with a row: Filter.SetFilter reads the new view from '-' with no step back
+//   (F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;) and shows R2; First, Next and Last answer Yes with no read and show R1, R2 and R3.
 // BC versions: 27, 28, 29
 
 table 68787 "LT NRH Row"
@@ -403,7 +409,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -419,7 +427,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -435,7 +445,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +463,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -467,7 +481,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     // (2) The part over the normal table on a Card host with no row: with rows, without rows, and on a host with a row.
@@ -486,7 +502,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -502,7 +520,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=><=No;W;');
+        Observer.Expect('current', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -520,7 +540,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     // (3) The temporary part on a Card host with no row whose only trigger is an empty OnOpenPage.
@@ -537,7 +559,9 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('open', Log.Take());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     // (4) A call of the test on the part after the open, on the Card host with no row and on the Document host with a row.
@@ -558,7 +582,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', '');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('after', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -577,7 +606,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -596,7 +630,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -615,7 +654,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -635,7 +679,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', '');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('after', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -654,7 +703,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -673,7 +727,12 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -692,6 +751,11 @@ codeunit 68799 "LT NRH Tests"
         Observer.Observe('call_log', Log.Take());
         Observer.Observe('after', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R3');
+        Observer.Verify();
     end;
 }
