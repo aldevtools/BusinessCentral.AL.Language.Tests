@@ -1769,6 +1769,8 @@ stem	area
 3923-interface-list-other-app-root-and-local-same-member	codeunits
 3924-interface-list-redeclares-other-app-root-member	codeunits
 3925-interface-list-other-app-root-to-list-and-sibling	codeunits
+4020-array-of-list-dictionary	collections
+4021-array-of-secrettext-clear	collections
 4200-page-actions-before-layout	pages
 4201-page-views-before-layout	pages
 4202-page-views-before-actions	pages
