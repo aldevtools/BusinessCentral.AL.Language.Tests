@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 50458-50464 in XRecOwnWritesObjects.al (table "LT XW Row", its
+// Fixtures used: Probe Observer (codeunit 69160); own objects 50730-50736 in XRecOwnWritesObjects.al (table "LT XW Row", its
 //   table extension, log, subscribers, helper). Setup: Initialize() empties the table and the log and binds the subscribers.
 // Probe (al-runner issue 10170; the shapes al-runner pull request 10173 serves). Observed in a standalone app on BC 27.5, 28.5 and
 //   29.0: all 421 tests gave the same values on the three versions. Corpus CI repeats them on the same three versions.
@@ -28,7 +28,7 @@
 // Not measured: Modify, page triggers, several apps or extensions, Base Application tables, xRec.Insert/Modify/Delete as a write,
 //   RecordRef writes to xRec, a record passed through a Variant after the write.
 // Fmt_FilterThroughValueParam: a note on how the log helper shows filters of a record passed by var and by value.
-codeunit 50464 "LT XW Tests"
+codeunit 50736 "LT XW Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
