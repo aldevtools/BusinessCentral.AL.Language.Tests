@@ -1,13 +1,18 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-clienttype-string-objecttype-integer-table-boolean-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 76342 to 76344 and test codeunit 76345
-// Probe: al-runner issue 6924 (a partner suite). Measuring with Observer.Finish; the values are filled in from the corpus CI.
+// Probe: al-runner issue 6924 (a partner suite). Measured on BC 27.5, 28.5 and 29.0; every value below is identical on the three.
 // Facts: the bookmark= value of GetUrl(Client, Company, ObjectType::Page, Id, Record | RecordRef [, UseFilters]) for a record whose primary key is a Guid.
 //   Existing cells pin the bookmark of Code, Integer, enum plus Code and two Code keys (GetUrlBookmarkFilter.al, GetUrlBookmarkDigitCode.al,
 //   GetUrlBookmarkEnumKey.al); no cell has a Guid key. This file covers: a Guid as the only key field, a Guid before and after a Code[10] key field, ten
 //   Guid values that change one group of bytes at a time (to read the byte order), the null Guid, a row that is inserted against one that is not, the Job
 //   Queue Entry table (key: ID, a Guid) with page 673, and the forms Record and RecordRef, with 5 arguments, UseFilters false and true, for ClientType::Web,
 //   Default and Windows. Each result is shown after the base address of the same client type ('<base>'), with %20 written as <sp>.
+// Results: a Guid key is written like any other key field: the bookmark starts with a key header (NioBAACR for a Guid alone) and then
+//   the 16 bytes of the Guid in the order of a .NET Guid (the first three groups little endian: {01020304-0506-0708-090A-0B0C0D0E0F10} gives
+//   BAMCAQYFCAcJCgsMDQ4PEA), trailing zero bytes are cut (the null Guid ends after ACR) and a Code[10] before or after it adds the Code form of the
+//   other cells. Record, RecordRef, the 5-argument form, UseFilters false, Default, Windows and Web all give the same bookmark; UseFilters true gives
+//   none. An inserted row and a modified non key field give the same URL as a row that is not inserted. Job Queue Entry (page 673) gives the same shape.
 // The blocker it settles: a partner suite sends a link of a Job Queue Entry (GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, Page::"Job Queue Entry
 //   Card", JobQueueEntry)). The runner refuses a bookmark of a primary key other than the Code, Integer and two Code forms the corpus pins.
 // BC versions: 27, 28, 29
@@ -175,7 +180,36 @@ codeunit 76345 "GUG GetUrl Guid Key"
         Observer.Observe('recordref 5', RefUrl(1, Client, RecRef));
         Observer.Observe('recordref false', RefUrl(2, Client, RecRef));
         Observer.Observe('recordref true', RefUrl(3, Client, RecRef));
-        Observer.Finish();
+        case Client of
+            ClientType::Web:
+                begin
+                    Observer.Expect('record 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record true', 'ok|<base>/?company=My<sp>Company&page=21');
+                    Observer.Expect('recordref 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('recordref false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('recordref true', 'ok|<base>/?company=My<sp>Company&page=21');
+                end;
+            ClientType::Default:
+                begin
+                    Observer.Expect('record 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record true', 'ok|<base>My<sp>Company/runpage?page=21');
+                    Observer.Expect('recordref 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('recordref false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('recordref true', 'ok|<base>My<sp>Company/runpage?page=21');
+                end;
+            ClientType::Windows:
+                begin
+                    Observer.Expect('record 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record true', 'ok|<base>My<sp>Company/runpage?page=21');
+                    Observer.Expect('recordref 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('recordref false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('recordref true', 'ok|<base>My<sp>Company/runpage?page=21');
+                end;
+        end;
+        Observer.Verify();
     end;
 
     [Test]
@@ -223,7 +257,35 @@ codeunit 76345 "GUG GetUrl Guid Key"
         Observer.Observe('all bits set', RowUrl(2, Client, Row));
         Row.Id := ToGuid('{01020304-0506-0708-090A-0B0C0D0E0F10}');
         Observer.Observe('every byte different', RowUrl(2, Client, Row));
-        Observer.Finish();
+        case Client of
+            ClientType::Web:
+                begin
+                    Observer.Expect('null', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACR');
+                    Observer.Expect('00000001-', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAQ%3d%3d');
+                    Observer.Expect('01000000-', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAAAAAQ%3d%3d');
+                    Observer.Expect('-0001-', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAAAAAAE%3d');
+                    Observer.Expect('-0001- (third group)', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAAAAAAAAAQ%3d%3d');
+                    Observer.Expect('-0100-', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAAAAAAAAAAAB');
+                    Observer.Expect('-0001- (fourth group)', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAAAAAAAAAAAAAQ%3d%3d');
+                    Observer.Expect('-000000000001', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRAAAAAAAAAAAAAAAAAAAAAQ%3d%3d');
+                    Observer.Expect('all bits set', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACR%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2fw%3d%3d');
+                    Observer.Expect('every byte different', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                end;
+            ClientType::Default:
+                begin
+                    Observer.Expect('null', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACR');
+                    Observer.Expect('00000001-', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAQ%3d%3d');
+                    Observer.Expect('01000000-', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAAAAAQ%3d%3d');
+                    Observer.Expect('-0001-', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAAAAAAE%3d');
+                    Observer.Expect('-0001- (third group)', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAAAAAAAAAQ%3d%3d');
+                    Observer.Expect('-0100-', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAAAAAAAAAAAB');
+                    Observer.Expect('-0001- (fourth group)', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAAAAAAAAAAAAAQ%3d%3d');
+                    Observer.Expect('-000000000001', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRAAAAAAAAAAAAAAAAAAAAAQ%3d%3d');
+                    Observer.Expect('all bits set', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACR%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2f%2fw%3d%3d');
+                    Observer.Expect('every byte different', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                end;
+        end;
+        Observer.Verify();
     end;
 
     [Test]
@@ -259,7 +321,10 @@ codeunit 76345 "GUG GetUrl Guid Key"
         Row.Modify();
         Observer.Observe('modified equal', Format(Before = RowUrl(2, ClientType::Web, Row)));
         Row.DeleteAll();
-        Observer.Finish();
+        Observer.Expect('not inserted', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=24%3bNioBAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('inserted equal', 'Yes');
+        Observer.Expect('modified equal', 'Yes');
+        Observer.Verify();
     end;
 
     // A Guid next to a Code[10]: Guid first, Code first; Record-less RecordRef forms (UseFilters false), Web and Default.
@@ -291,7 +356,27 @@ codeunit 76345 "GUG GetUrl Guid Key"
         RecRef.GetTable(CodeGuid);
         Observer.Observe('blank code, guid', RefUrl(2, Client, RecRef));
         Observer.Observe('blank code, guid, 5 args', RefUrl(1, Client, RecRef));
-        Observer.Finish();
+        case Client of
+            ClientType::Web:
+                begin
+                    Observer.Expect('guid, code A1', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bNyoBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+                    Observer.Expect('guid, blank code', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bNyoBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+                    Observer.Expect('null guid, code A1', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bNyoBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+                    Observer.Expect('code A1, guid', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bOCoBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('blank code, guid', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bOCoBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+                    Observer.Expect('blank code, guid, 5 args', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bOCoBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+                end;
+            ClientType::Default:
+                begin
+                    Observer.Expect('guid, code A1', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bNyoBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+                    Observer.Expect('guid, blank code', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bNyoBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+                    Observer.Expect('null guid, code A1', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bNyoBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+                    Observer.Expect('code A1, guid', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bOCoBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('blank code, guid', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bOCoBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+                    Observer.Expect('blank code, guid, 5 args', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bOCoBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+                end;
+        end;
+        Observer.Verify();
     end;
 
     [Test]
@@ -318,7 +403,27 @@ codeunit 76345 "GUG GetUrl Guid Key"
         Observer.Observe('record 5', JobUrl(1, Client, JobQueueEntry));
         Observer.Observe('record false', JobUrl(2, Client, JobQueueEntry));
         Observer.Observe('record true', JobUrl(3, Client, JobQueueEntry));
-        Observer.Finish();
+        case Client of
+            ClientType::Web:
+                begin
+                    Observer.Expect('record 5', 'ok|<base>/?company=My<sp>Company&page=673&bookmark=24%3b2AEAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record false', 'ok|<base>/?company=My<sp>Company&page=673&bookmark=24%3b2AEAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record true', 'ok|<base>/?company=My<sp>Company&page=673');
+                end;
+            ClientType::Default:
+                begin
+                    Observer.Expect('record 5', 'ok|<base>My<sp>Company/runpage?page=673&bookmark=24%3b2AEAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record false', 'ok|<base>My<sp>Company/runpage?page=673&bookmark=24%3b2AEAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record true', 'ok|<base>My<sp>Company/runpage?page=673');
+                end;
+            ClientType::Windows:
+                begin
+                    Observer.Expect('record 5', 'ok|<base>My<sp>Company/runpage?page=673&bookmark=24%3b2AEAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record false', 'ok|<base>My<sp>Company/runpage?page=673&bookmark=24%3b2AEAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+                    Observer.Expect('record true', 'ok|<base>My<sp>Company/runpage?page=673');
+                end;
+        end;
+        Observer.Verify();
     end;
 
     [Test]
@@ -339,7 +444,8 @@ codeunit 76345 "GUG GetUrl Guid Key"
         JobQueueEntryForms(ClientType::Windows);
     end;
 
-    // A fresh Job Queue Entry with a generated ID (the value changes per run): only the shape is shown.
+    // A fresh Job Queue Entry with a generated ID (the value changes per run): the prefix up to bookmark= and that two IDs give two URLs. The length of
+    // the bookmark is not shown: it differs from run to run (41 and 43 characters were seen).
     [Test]
     procedure JobQueueEntry_GeneratedId_Shape()
     var
@@ -354,11 +460,11 @@ codeunit 76345 "GUG GetUrl Guid Key"
         R := GetUrl(ClientType::Web, 'My Company', ObjectType::Page, 673, JobQueueEntry);
         Rel1 := CopyStr(R, StrPos(R, '?'));
         Observer.Observe('prefix', CopyStr(Rel1, 1, StrPos(Rel1, 'bookmark=') + 8));
-        Observer.Observe('bookmark length', Format(StrLen(R) - StrPos(R, 'bookmark=') - 8));
         JobQueueEntry.ID := CreateGuid();
         Rel2 := GetUrl(ClientType::Web, 'My Company', ObjectType::Page, 673, JobQueueEntry);
         Observer.Observe('two generated ids differ', Format(R <> Rel2));
-        Observer.Observe('same length', Format(StrLen(R) = StrLen(Rel2)));
-        Observer.Finish();
+        Observer.Expect('prefix', '?company=My%20Company&page=673&bookmark=');
+        Observer.Expect('two generated ids differ', 'Yes');
+        Observer.Verify();
     end;
 }
