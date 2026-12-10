@@ -1,7 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333
-// Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced, except the cells of
+//   writer WD for review round 2 of al-runner PR 10521 (WD_DayReadHost_Trap_Refill_FindForwardFindsNothing_Close, WD_DayReadHost_*_Refill_NoFindFinds_*,
+//   WD_DayEffectHost_*, WD_DayReadHost_*_Refill_ThenHostNext_FindForwardFindsNothing_* and _ThenHostNext_NoFindFinds_*): no local tier ran them; the
+//   corpus CI legs BC 27.5, 28.5 and 29.0 measured their literals (run 48655410328 on c5b96e9: each cell green on all three legs). Other BC versions
+//   are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
 //   on an ascending view, on a descending view (Rec.Ascending(false) in OnOpenPage) and for a list without OnFindRecord, over 3 and over 25 rows
