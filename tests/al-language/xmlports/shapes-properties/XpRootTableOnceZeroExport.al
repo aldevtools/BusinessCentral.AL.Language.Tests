@@ -590,7 +590,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H1');
         Head.SetRecFilter();
         ExportRoze(Xmlport::"XP ROZE Utf16", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>T</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber>S1</MessageReferenceNumber>|    <referenceIdentification />|    <Status />|  </Line>|  <Line>|    <MessageReferenceNumber>S2</MessageReferenceNumber>|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -603,7 +604,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H3');
         Head.SetRecFilter();
         ExportRoze(Xmlport::"XP ROZE Utf16", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>P</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber>S2</MessageReferenceNumber>|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -616,7 +618,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H2');
         Head.SetRecFilter();
         ExportRoze(Xmlport::"XP ROZE Utf16", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>P</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber />|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -628,7 +631,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRoze();
         Head.SetRange("No.", 'NONE');
         ExportRoze(Xmlport::"XP ROZE Utf16", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -640,7 +644,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRoze();
         Head.SetFilter("No.", 'H2|H3');
         ExportRoze(Xmlport::"XP ROZE Utf16", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>P</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber />|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -653,7 +658,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H1');
         Head.SetRecFilter();
         ExportRoze(Xmlport::"XP ROZE Utf8", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>T</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber>S1</MessageReferenceNumber>|    <referenceIdentification />|    <Status />|  </Line>|  <Line>|    <MessageReferenceNumber>S2</MessageReferenceNumber>|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -666,7 +672,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H3');
         Head.SetRecFilter();
         ExportRoze(Xmlport::"XP ROZE Utf8", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>P</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber>S2</MessageReferenceNumber>|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -679,7 +686,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H2');
         Head.SetRecFilter();
         ExportRoze(Xmlport::"XP ROZE Utf8", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>P</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber />|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -691,7 +699,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRoze();
         Head.SetRange("No.", 'NONE');
         ExportRoze(Xmlport::"XP ROZE Utf8", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -703,7 +712,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRoze();
         Head.SetFilter("No.", 'H2|H3');
         ExportRoze(Xmlport::"XP ROZE Utf8", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <ReceiverID />|  <DocumentDate>2026010230405</DocumentDate>|  <DocumentNumber />|  <TestIndicator>P</TestIndicator>|  <Version />|  <Line>|    <MessageReferenceNumber />|    <referenceIdentification />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 }
 
