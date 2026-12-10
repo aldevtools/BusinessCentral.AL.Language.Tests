@@ -17,9 +17,10 @@
 //     _tryfn      Ok := TryW(FR, X), FR.Value := X in a TryFunction with FR by var (as in codeunits 73493 and 73494); reading <cell>_try
 //     _aserr      asserterror FR.Value := X (as in codeunit 73485)
 //     _aserrv     asserterror FR.Value(X), the method form of the _aserr write
+//     _tryfnv     Ok := TryV(FR, X), FR.Value(X) in a TryFunction with FR by var, the method form of the _tryfn write; reading <cell>_try
 //   Each cell: Initialize() (DeleteAll of the table), X := 1, ClearLastError, RR.Open, then the step and the write in the order above.
-//   Readings: <cell>|text and <cell>|code (ObserveError; for a _tryfn cell whose TryFunction returned true, 'none' for both) and
-//   <cell>_after (Format(FR.Value, 0, 9) after the write). One test per cell.
+//   Readings: <cell>|text and <cell>|code (ObserveError; for a _tryfn or _tryfnv cell whose TryFunction returned true, 'none' for both)
+//   and <cell>_after (Format(FR.Value, 0, 9) after the write). One test per cell.
 //   Asserted, all 18 cells: the _tryfn and _aserr cells of every step (CI run 47785122705) and the _aserrv cells (CI run 48350196272),
 //   each measured on 27.5, 28.5 and 29.0 and asserted verbatim. No step changes the answer, and FR.Value(X) gives the same answer as
 //   FR.Value := X after every step. Every write fails, and every TryFunction returns false (No):
@@ -29,6 +30,8 @@
 //     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion)
 //   The failed write leaves the field unchanged on every version: blank ('') after every step except datefirst, where the field keeps
 //   2026-01-15.
+//   Observe round (the six _tryfnv cells, FR.Value(X) in a used TryFunction after each step): these tests end with Observer.Finish(),
+//   so CI reports their readings (OBSERVE messages); the assertions follow. Not measured: a TryFunction whose result is not used.
 // BC versions: 27, 28, 29 by CI
 codeunit 73486 "LT FVR Date Steps Tests"
 {
@@ -39,6 +42,13 @@ codeunit 73486 "LT FVR Date Steps Tests"
     local procedure TryW(var FR: FieldRef; X: Integer)
     begin
         FR.Value := X;
+    end;
+
+    // The method form of TryW's write.
+    [TryFunction]
+    local procedure TryV(var FR: FieldRef; X: Integer)
+    begin
+        FR.Value(X);
     end;
 
     local procedure DoNothing()
@@ -604,5 +614,140 @@ codeunit 73486 "LT FVR Date Steps Tests"
 #endif
         Observer.Expect('rolledback_aserrv_after', '');
         Observer.Verify();
+    end;
+
+    // Commit() between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure Commit_TryFunctionValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        FR: FieldRef;
+        X: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        X := 1;
+        ClearLastError();
+        RR.Open(Database::"LT FVR Row");
+        FR := RR.Field(5);
+        Commit();
+        Ok := TryV(FR, X);
+        ObserveTry(Observer, 'commit_tryfnv', Ok);
+        Observer.Observe('commit_tryfnv_after', Format(FR.Value, 0, 9));
+        Observer.Finish();
+    end;
+
+    // RR.Close() and RR.Open() again before RR.Field. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    [Test]
+    procedure Reopen_TryFunctionValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        FR: FieldRef;
+        X: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        X := 1;
+        ClearLastError();
+        RR.Open(Database::"LT FVR Row");
+        RR.Close();
+        RR.Open(Database::"LT FVR Row");
+        FR := RR.Field(5);
+        Ok := TryV(FR, X);
+        ObserveTry(Observer, 'reopen_tryfnv', Ok);
+        Observer.Observe('reopen_tryfnv_after', Format(FR.Value, 0, 9));
+        Observer.Finish();
+    end;
+
+    // RR2.Open(same table) between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    [Test]
+    procedure SecondRecordRef_TryFunctionValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        FR: FieldRef;
+        X: Integer;
+        RR2: RecordRef;
+        Ok: Boolean;
+    begin
+        Initialize();
+        X := 1;
+        ClearLastError();
+        RR.Open(Database::"LT FVR Row");
+        FR := RR.Field(5);
+        RR2.Open(Database::"LT FVR Row");
+        Ok := TryV(FR, X);
+        ObserveTry(Observer, 'secondrr_tryfnv', Ok);
+        Observer.Observe('secondrr_tryfnv_after', Format(FR.Value, 0, 9));
+        Observer.Finish();
+    end;
+
+    // FR.Value := 2026-01-15 between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    [Test]
+    procedure DateFirst_TryFunctionValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        FR: FieldRef;
+        X: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        X := 1;
+        ClearLastError();
+        RR.Open(Database::"LT FVR Row");
+        FR := RR.Field(5);
+        FR.Value := 20260115D;
+        Ok := TryV(FR, X);
+        ObserveTry(Observer, 'datefirst_tryfnv', Ok);
+        Observer.Observe('datefirst_tryfnv_after', Format(FR.Value, 0, 9));
+        Observer.Finish();
+    end;
+
+    // A call of a local procedure that does nothing between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    [Test]
+    procedure NoOpCall_TryFunctionValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        FR: FieldRef;
+        X: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        X := 1;
+        ClearLastError();
+        RR.Open(Database::"LT FVR Row");
+        FR := RR.Field(5);
+        DoNothing();
+        Ok := TryV(FR, X);
+        ObserveTry(Observer, 'nopcall_tryfnv', Ok);
+        Observer.Observe('nopcall_tryfnv_after', Format(FR.Value, 0, 9));
+        Observer.Finish();
+    end;
+
+    // asserterror Error('x') between RR.Field and the write. Write frame: FR.Value(X) in a used TryFunction. Observe round.
+    [Test]
+    procedure RolledBackError_TryFunctionValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        FR: FieldRef;
+        X: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        X := 1;
+        ClearLastError();
+        RR.Open(Database::"LT FVR Row");
+        FR := RR.Field(5);
+        asserterror Error('x');
+        Ok := TryV(FR, X);
+        ObserveTry(Observer, 'rolledback_tryfnv', Ok);
+        Observer.Observe('rolledback_tryfnv_after', Format(FR.Value, 0, 9));
+        Observer.Finish();
     end;
 }
