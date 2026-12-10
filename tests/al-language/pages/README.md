@@ -17,6 +17,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `controls/`: page controls and their properties (28 AL files).
 - `cue-visible/`: visibility of cues (1 AL file).
 - `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
+- `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
 - `deleted-rows-navigation/`: moving through a page after its rows are deleted (1 AL file).
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
