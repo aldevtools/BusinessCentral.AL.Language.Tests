@@ -38,12 +38,13 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      # 60, not 45: a leg that publishes al-language (1090 s at the slowest, now allowed 1800 s) still needs its setup and tests (#1785).
-      timeout_minutes:        {type: number, default: 60}
+      # 90, not 60: a leg that publishes al-language (up to 2700 s, see publish_timeout) still needs its setup and tests.
+      timeout_minutes:        {type: number, default: 90}
       test_timeout_minutes:   {type: number, default: 30}
       # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
-      # old limit of 1200 s (#1785). 1800 s for every leg; the job's timeout_minutes still applies.
-      publish_timeout:        {type: string, default: "1800"}
+      # old limit of 1200 s (#1785). It grew with the app: master run 48145129186 (12-08) took 1119 to 1400 s on the main legs, and the
+      # BC Login Session 29.0 leg got no answer within 1800 s (also on 12-05). 2700 s for every leg; the job's timeout_minutes still applies.
+      publish_timeout:        {type: string, default: "2700"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
