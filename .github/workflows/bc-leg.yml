@@ -6,8 +6,10 @@ name: BC leg (shards of one test app on one BC version)
 # always had and reports the leg's result.
 #
 # CHECK NAMES. A caller job named "BC 29" (ci.yml names its jobs by the major, matrix field `leg`) gets the checks
-# "BC 29 / shard 1 of 3 / test" (one per shard) and "BC 29 / test" (the job `test` below). The second is the name the
-# master ruleset requires. The names carry the major only, so they stay the same when a leg moves to a newer minor.
+# "BC 29 / shard 1 of 2 / test" or "BC 29 / shard company 1 of 2 / test" (one per shard) and "BC 29 / test" (the job `test`
+# below). The second is the name the master ruleset requires, so the required checks and the names the CI batcher and
+# corpus_bump.sh read did not change when the legs were split into shards. The names carry the major only, so they stay
+# the same when a leg moves to a newer minor.
 #
 # ARTIFACT. Every shard uploads junit-test-results-<bc_version> (the name is fixed in bc-linux). The job `test` merges
 # them (also a single one), gives each <testsuite> its provenance properties (run, attempt, commit, BC build; provenance.py
@@ -38,17 +40,20 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      # 60, not 45: a leg that publishes al-language (1090 s at the slowest, now allowed 1800 s) still needs its setup and tests (#1785).
-      timeout_minutes:        {type: number, default: 60}
+      # 90, not 60: a leg that publishes al-language (up to 2700 s, see publish_timeout) still needs its setup and tests.
+      timeout_minutes:        {type: number, default: 90}
       test_timeout_minutes:   {type: number, default: 30}
       # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
-      # old limit of 1200 s (#1785). 1800 s for every leg; the job's timeout_minutes still applies.
-      publish_timeout:        {type: string, default: "1800"}
+      # old limit of 1200 s (#1785). It grew with the app: master run 48145129186 (12-08) took 1119 to 1400 s on the main legs, and the
+      # BC Login Session 29.0 leg got no answer within 1800 s (also on 12-05). 2700 s for every leg; the job's timeout_minutes still applies.
+      publish_timeout:        {type: string, default: "2700"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
       extra_apps:             {type: string, default: ""}
       server_settings:        {type: string, default: ""}
+      # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
+      sql_memory_limit_mb:    {type: number, default: 2048}
 
 jobs:
   shard:
@@ -58,7 +63,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and (in ci.yml) runner images pinned to bc-linux b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
+    # Workflow and scripts pinned to bc-linux 89312e8 = b6579272 (bump of 2026-11-10) plus only the sql_memory_limit_mb input (#269, #270; branch pin-b657927-sql-memory). The runner images in ci.yml stay at b6579272. Workflow, scripts and images at b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
     # publishes fails (#219, #220); callers can set service-tier settings (#218, #221). Before, workflow and scripts at 79d557f
     # (images at 65f6b26):
     # publish limit as an input with a timeout reported as such (#210, #206; the default 1200 s is 1800 s here, #1785); test codeunits run in ID order (#213, #209);
@@ -68,9 +73,9 @@ jobs:
     # (#175, #181); MediaSet.ImportFile stores the bare file name (#176); Directory/DirectoryInfo listings match patterns
     # case-insensitively and list in name order (#183). Earlier: #165, #166, #167. The runner images in ci.yml carry
     # the same commit until 2026-11-03.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b657927202fbffd543c38661255a2a532dbb62aa
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@89312e88f04437b9984cb6f1fdfda8bddfb13f3b
     with:
-      bc_linux_ref:           "b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_linux_ref:           "89312e88f04437b9984cb6f1fdfda8bddfb13f3b"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -90,6 +95,7 @@ jobs:
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
 
   test:
     needs: shard
