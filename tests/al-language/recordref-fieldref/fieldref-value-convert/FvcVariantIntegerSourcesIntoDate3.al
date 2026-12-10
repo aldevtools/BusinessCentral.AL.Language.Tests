@@ -6,9 +6,26 @@
 //   FvcVariantIntegerSourcesIntoDate2.al (codeunit 73489, corpus pull request 2099) measured other sources in the same shape. This
 //   file measures the sources the review of 10659 asks for: Time - Time, DateTime - DateTime, Byte arithmetic (+ and *), Char
 //   arithmetic, a Variant returned by a procedure and a Variant filled through a var parameter. Each source is meant to leave the
-//   value 1 in the Variant; the readings show what the Variant really holds (Integer, Duration, Byte, Char or another type).
-//   Observe round: every test ends with Observer.Finish(), so the CI run reports the readings (OBSERVE messages); the assertions
-//   follow.
+//   value 1 in the Variant; the readings show what the Variant really holds: six sources leave an Integer, DateTime - DateTime
+//   leaves a Duration.
+//   Measured by this pull request's CI run 48624570516 on 27.5, 28.5 and 29.0; the readings are asserted verbatim.
+//   Finding: Time - Time, Byte + 0, Byte * 1, Char + 0, a Variant returned by a procedure and a Variant filled through a var
+//   parameter (timediff, byteadd, bytemul, charadd, procret, varparam) all leave an Integer in the Variant, on every version:
+//   flags 'Integer,', IsInteger Yes, IsOption, IsDuration, IsDateTime, IsDate, IsTime, IsByte and IsChar No, Format(V) and
+//   Format(V, 0, 9) '1'. They give the typed Integer's write answers. Time - Time is an Integer in BC, not a Duration.
+//   Finding: DateTime - DateTime (dtdiff) leaves a Duration, on every version: flags '' (empty), IsDuration Yes, IsInteger and
+//   every other Is* flag No, Format(V) '1 millisecond', Format(V, 0, 9) 'P0DT0H0M0.001S'. Its writes fail with Duration texts,
+//   with the same error codes as the Integer's.
+//   Every write of every source's Variant into the Date field fails, for every frame and form (FR.Value := V and FR.Value(V));
+//   every TryFunction returns false (No) and the field stays blank (''):
+//     BC 28.5 and 29.0: 'The format of the Date '1' does not match your device's date settings.\\Make sure that the day, month, and
+//       year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format
+//       'yyyy-mm-dd'.' (Evaluate:Conversion) for the six Integer sources; for dtdiff the same text with '1 millisecond' in place
+//       of '1' (Evaluate:Conversion)
+//     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion) for the
+//       six Integer sources, 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDuration to System.DateTime.' (Conversion)
+//       for dtdiff
+//   Only the text and code lines are version-guarded; 28.5 and 29.0 agree on every reading.
 //   Table 73507: Id (Integer, the key) and DateF (field 2, a Normal Date field outside the key).
 //   Sources (<Src> in the test name, <src> in the reading keys):
 //     TimeDifference (timediff)   T1 := 080000T; T2 := T1 + 1; V := T2 - T1 (T1, T2: Time; Time - Time, one millisecond apart)
@@ -148,6 +165,7 @@ codeunit 73507 "LT VIS3 Sources Tests"
     end;
 
     // T1 := 080000T; T2 := T1 + 1; V := T2 - T1 (T1, T2: Time; Time - Time, one millisecond apart).
+    // Time - Time leaves an Integer, not a Duration, on every version (flags 'Integer,', IsInteger Yes, IsDuration No).
     [Test]
     procedure Variant_TimeDifference()
     var
@@ -161,7 +179,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         T2 := T1 + 1;
         V := T2 - T1;
         ObserveVariant(Observer, 'timediff', V);
-        Observer.Finish();
+        Observer.Expect('timediff_flags', 'Integer,');
+        Observer.Expect('timediff_isoption', 'No');
+        Observer.Expect('timediff_isinteger', 'Yes');
+        Observer.Expect('timediff_isduration', 'No');
+        Observer.Expect('timediff_isdatetime', 'No');
+        Observer.Expect('timediff_isdate', 'No');
+        Observer.Expect('timediff_istime', 'No');
+        Observer.Expect('timediff_isbyte', 'No');
+        Observer.Expect('timediff_ischar', 'No');
+        Observer.Expect('timediff_format', '1');
+        Observer.Expect('timediff_format9', '1');
+        Observer.Verify();
     end;
 
     // Source TimeDifference (timediff), then FR.Value := V into the Date field through a used TryFunction.
@@ -186,7 +215,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'timediff_tryfn_assign', Ok);
         Observer.Observe('timediff_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('timediff_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('timediff_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('timediff_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('timediff_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('timediff_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('timediff_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source TimeDifference (timediff), then FR.Value(V) into the Date field through a used TryFunction.
@@ -211,7 +249,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'timediff_tryfn_value', Ok);
         Observer.Observe('timediff_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('timediff_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('timediff_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('timediff_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('timediff_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('timediff_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('timediff_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source TimeDifference (timediff), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -235,7 +282,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('timediff_aserr_assign');
         Observer.Observe('timediff_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('timediff_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('timediff_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('timediff_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('timediff_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('timediff_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source TimeDifference (timediff), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -259,10 +314,20 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('timediff_aserr_value');
         Observer.Observe('timediff_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('timediff_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('timediff_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('timediff_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('timediff_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('timediff_aserr_value_after', '');
+        Observer.Verify();
     end;
 
     // DT1 := CreateDateTime(20240101D, 080000T); DT2 := CreateDateTime(20240101D, 080000.001T); V := DT2 - DT1.
+    // DateTime - DateTime leaves a Duration, not an Integer, on every version (flags '', IsDuration Yes, IsInteger No,
+    // Format(V) '1 millisecond').
     [Test]
     procedure Variant_DateTimeDifference()
     var
@@ -276,7 +341,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         DT2 := CreateDateTime(20240101D, 080000.001T);
         V := DT2 - DT1;
         ObserveVariant(Observer, 'dtdiff', V);
-        Observer.Finish();
+        Observer.Expect('dtdiff_flags', '');
+        Observer.Expect('dtdiff_isoption', 'No');
+        Observer.Expect('dtdiff_isinteger', 'No');
+        Observer.Expect('dtdiff_isduration', 'Yes');
+        Observer.Expect('dtdiff_isdatetime', 'No');
+        Observer.Expect('dtdiff_isdate', 'No');
+        Observer.Expect('dtdiff_istime', 'No');
+        Observer.Expect('dtdiff_isbyte', 'No');
+        Observer.Expect('dtdiff_ischar', 'No');
+        Observer.Expect('dtdiff_format', '1 millisecond');
+        Observer.Expect('dtdiff_format9', 'P0DT0H0M0.001S');
+        Observer.Verify();
     end;
 
     // Source DateTimeDifference (dtdiff), then FR.Value := V into the Date field through a used TryFunction.
@@ -301,7 +377,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'dtdiff_tryfn_assign', Ok);
         Observer.Observe('dtdiff_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('dtdiff_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('dtdiff_tryfn_assign|text', 'The format of the Date ''1 millisecond'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('dtdiff_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('dtdiff_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDuration to System.DateTime.');
+        Observer.Expect('dtdiff_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('dtdiff_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source DateTimeDifference (dtdiff), then FR.Value(V) into the Date field through a used TryFunction.
@@ -326,7 +411,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'dtdiff_tryfn_value', Ok);
         Observer.Observe('dtdiff_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('dtdiff_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('dtdiff_tryfn_value|text', 'The format of the Date ''1 millisecond'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('dtdiff_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('dtdiff_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDuration to System.DateTime.');
+        Observer.Expect('dtdiff_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('dtdiff_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source DateTimeDifference (dtdiff), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -350,7 +444,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('dtdiff_aserr_assign');
         Observer.Observe('dtdiff_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('dtdiff_aserr_assign|text', 'The format of the Date ''1 millisecond'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('dtdiff_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('dtdiff_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDuration to System.DateTime.');
+        Observer.Expect('dtdiff_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('dtdiff_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source DateTimeDifference (dtdiff), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -374,10 +476,19 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('dtdiff_aserr_value');
         Observer.Observe('dtdiff_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('dtdiff_aserr_value|text', 'The format of the Date ''1 millisecond'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('dtdiff_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('dtdiff_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavDuration to System.DateTime.');
+        Observer.Expect('dtdiff_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('dtdiff_aserr_value_after', '');
+        Observer.Verify();
     end;
 
     // B := 1; V := B + 0 (B: Byte).
+    // The Variant holds an Integer on every version (flags 'Integer,', IsInteger Yes, IsDuration, IsByte and IsChar No).
     [Test]
     procedure Variant_ByteAdd()
     var
@@ -389,7 +500,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         B := 1;
         V := B + 0;
         ObserveVariant(Observer, 'byteadd', V);
-        Observer.Finish();
+        Observer.Expect('byteadd_flags', 'Integer,');
+        Observer.Expect('byteadd_isoption', 'No');
+        Observer.Expect('byteadd_isinteger', 'Yes');
+        Observer.Expect('byteadd_isduration', 'No');
+        Observer.Expect('byteadd_isdatetime', 'No');
+        Observer.Expect('byteadd_isdate', 'No');
+        Observer.Expect('byteadd_istime', 'No');
+        Observer.Expect('byteadd_isbyte', 'No');
+        Observer.Expect('byteadd_ischar', 'No');
+        Observer.Expect('byteadd_format', '1');
+        Observer.Expect('byteadd_format9', '1');
+        Observer.Verify();
     end;
 
     // Source ByteAdd (byteadd), then FR.Value := V into the Date field through a used TryFunction.
@@ -412,7 +534,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'byteadd_tryfn_assign', Ok);
         Observer.Observe('byteadd_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('byteadd_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('byteadd_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('byteadd_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('byteadd_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('byteadd_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('byteadd_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source ByteAdd (byteadd), then FR.Value(V) into the Date field through a used TryFunction.
@@ -435,7 +566,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'byteadd_tryfn_value', Ok);
         Observer.Observe('byteadd_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('byteadd_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('byteadd_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('byteadd_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('byteadd_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('byteadd_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('byteadd_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source ByteAdd (byteadd), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -457,7 +597,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('byteadd_aserr_assign');
         Observer.Observe('byteadd_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('byteadd_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('byteadd_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('byteadd_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('byteadd_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('byteadd_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source ByteAdd (byteadd), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -479,10 +627,19 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('byteadd_aserr_value');
         Observer.Observe('byteadd_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('byteadd_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('byteadd_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('byteadd_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('byteadd_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('byteadd_aserr_value_after', '');
+        Observer.Verify();
     end;
 
     // B := 1; V := B * 1 (B: Byte).
+    // The Variant holds an Integer on every version (flags 'Integer,', IsInteger Yes, IsDuration, IsByte and IsChar No).
     [Test]
     procedure Variant_ByteMultiply()
     var
@@ -494,7 +651,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         B := 1;
         V := B * 1;
         ObserveVariant(Observer, 'bytemul', V);
-        Observer.Finish();
+        Observer.Expect('bytemul_flags', 'Integer,');
+        Observer.Expect('bytemul_isoption', 'No');
+        Observer.Expect('bytemul_isinteger', 'Yes');
+        Observer.Expect('bytemul_isduration', 'No');
+        Observer.Expect('bytemul_isdatetime', 'No');
+        Observer.Expect('bytemul_isdate', 'No');
+        Observer.Expect('bytemul_istime', 'No');
+        Observer.Expect('bytemul_isbyte', 'No');
+        Observer.Expect('bytemul_ischar', 'No');
+        Observer.Expect('bytemul_format', '1');
+        Observer.Expect('bytemul_format9', '1');
+        Observer.Verify();
     end;
 
     // Source ByteMultiply (bytemul), then FR.Value := V into the Date field through a used TryFunction.
@@ -517,7 +685,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'bytemul_tryfn_assign', Ok);
         Observer.Observe('bytemul_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('bytemul_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('bytemul_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('bytemul_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('bytemul_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('bytemul_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('bytemul_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source ByteMultiply (bytemul), then FR.Value(V) into the Date field through a used TryFunction.
@@ -540,7 +717,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'bytemul_tryfn_value', Ok);
         Observer.Observe('bytemul_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('bytemul_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('bytemul_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('bytemul_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('bytemul_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('bytemul_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('bytemul_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source ByteMultiply (bytemul), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -562,7 +748,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('bytemul_aserr_assign');
         Observer.Observe('bytemul_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('bytemul_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('bytemul_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('bytemul_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('bytemul_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('bytemul_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source ByteMultiply (bytemul), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -584,10 +778,19 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('bytemul_aserr_value');
         Observer.Observe('bytemul_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('bytemul_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('bytemul_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('bytemul_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('bytemul_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('bytemul_aserr_value_after', '');
+        Observer.Verify();
     end;
 
     // C := 1; V := C + 0 (C: Char).
+    // The Variant holds an Integer on every version (flags 'Integer,', IsInteger Yes, IsDuration, IsByte and IsChar No).
     [Test]
     procedure Variant_CharAdd()
     var
@@ -599,7 +802,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         C := 1;
         V := C + 0;
         ObserveVariant(Observer, 'charadd', V);
-        Observer.Finish();
+        Observer.Expect('charadd_flags', 'Integer,');
+        Observer.Expect('charadd_isoption', 'No');
+        Observer.Expect('charadd_isinteger', 'Yes');
+        Observer.Expect('charadd_isduration', 'No');
+        Observer.Expect('charadd_isdatetime', 'No');
+        Observer.Expect('charadd_isdate', 'No');
+        Observer.Expect('charadd_istime', 'No');
+        Observer.Expect('charadd_isbyte', 'No');
+        Observer.Expect('charadd_ischar', 'No');
+        Observer.Expect('charadd_format', '1');
+        Observer.Expect('charadd_format9', '1');
+        Observer.Verify();
     end;
 
     // Source CharAdd (charadd), then FR.Value := V into the Date field through a used TryFunction.
@@ -622,7 +836,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'charadd_tryfn_assign', Ok);
         Observer.Observe('charadd_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('charadd_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('charadd_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('charadd_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('charadd_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('charadd_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('charadd_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source CharAdd (charadd), then FR.Value(V) into the Date field through a used TryFunction.
@@ -645,7 +868,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'charadd_tryfn_value', Ok);
         Observer.Observe('charadd_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('charadd_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('charadd_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('charadd_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('charadd_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('charadd_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('charadd_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source CharAdd (charadd), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -667,7 +899,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('charadd_aserr_assign');
         Observer.Observe('charadd_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('charadd_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('charadd_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('charadd_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('charadd_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('charadd_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source CharAdd (charadd), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -689,10 +929,19 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('charadd_aserr_value');
         Observer.Observe('charadd_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('charadd_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('charadd_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('charadd_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('charadd_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('charadd_aserr_value_after', '');
+        Observer.Verify();
     end;
 
     // V := GetV() (local procedure GetV(): Variant; I: Integer := 1; exit(I)).
+    // The Variant holds an Integer on every version (flags 'Integer,', IsInteger Yes, IsDuration, IsByte and IsChar No).
     [Test]
     procedure Variant_ProcedureVariant()
     var
@@ -702,7 +951,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Initialize();
         V := GetV();
         ObserveVariant(Observer, 'procret', V);
-        Observer.Finish();
+        Observer.Expect('procret_flags', 'Integer,');
+        Observer.Expect('procret_isoption', 'No');
+        Observer.Expect('procret_isinteger', 'Yes');
+        Observer.Expect('procret_isduration', 'No');
+        Observer.Expect('procret_isdatetime', 'No');
+        Observer.Expect('procret_isdate', 'No');
+        Observer.Expect('procret_istime', 'No');
+        Observer.Expect('procret_isbyte', 'No');
+        Observer.Expect('procret_ischar', 'No');
+        Observer.Expect('procret_format', '1');
+        Observer.Expect('procret_format9', '1');
+        Observer.Verify();
     end;
 
     // Source ProcedureVariant (procret), then FR.Value := V into the Date field through a used TryFunction.
@@ -723,7 +983,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'procret_tryfn_assign', Ok);
         Observer.Observe('procret_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('procret_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('procret_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('procret_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('procret_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('procret_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('procret_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source ProcedureVariant (procret), then FR.Value(V) into the Date field through a used TryFunction.
@@ -744,7 +1013,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'procret_tryfn_value', Ok);
         Observer.Observe('procret_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('procret_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('procret_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('procret_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('procret_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('procret_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('procret_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source ProcedureVariant (procret), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -764,7 +1042,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('procret_aserr_assign');
         Observer.Observe('procret_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('procret_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('procret_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('procret_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('procret_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('procret_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source ProcedureVariant (procret), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -784,10 +1070,19 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('procret_aserr_value');
         Observer.Observe('procret_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('procret_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('procret_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('procret_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('procret_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('procret_aserr_value_after', '');
+        Observer.Verify();
     end;
 
     // Fill(V) (local procedure Fill(var V: Variant); I: Integer := 1; V := I).
+    // The Variant holds an Integer on every version (flags 'Integer,', IsInteger Yes, IsDuration, IsByte and IsChar No).
     [Test]
     procedure Variant_VarParameter()
     var
@@ -797,7 +1092,18 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Initialize();
         Fill(V);
         ObserveVariant(Observer, 'varparam', V);
-        Observer.Finish();
+        Observer.Expect('varparam_flags', 'Integer,');
+        Observer.Expect('varparam_isoption', 'No');
+        Observer.Expect('varparam_isinteger', 'Yes');
+        Observer.Expect('varparam_isduration', 'No');
+        Observer.Expect('varparam_isdatetime', 'No');
+        Observer.Expect('varparam_isdate', 'No');
+        Observer.Expect('varparam_istime', 'No');
+        Observer.Expect('varparam_isbyte', 'No');
+        Observer.Expect('varparam_ischar', 'No');
+        Observer.Expect('varparam_format', '1');
+        Observer.Expect('varparam_format9', '1');
+        Observer.Verify();
     end;
 
     // Source VarParameter (varparam), then FR.Value := V into the Date field through a used TryFunction.
@@ -818,7 +1124,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryAssign(FR, V);
         ObserveTry(Observer, 'varparam_tryfn_assign', Ok);
         Observer.Observe('varparam_tryfn_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('varparam_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('varparam_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('varparam_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('varparam_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('varparam_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('varparam_tryfn_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source VarParameter (varparam), then FR.Value(V) into the Date field through a used TryFunction.
@@ -839,7 +1154,16 @@ codeunit 73507 "LT VIS3 Sources Tests"
         Ok := TryValue(FR, V);
         ObserveTry(Observer, 'varparam_tryfn_value', Ok);
         Observer.Observe('varparam_tryfn_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+        Observer.Expect('varparam_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('varparam_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('varparam_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('varparam_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('varparam_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('varparam_tryfn_value_after', '');
+        Observer.Verify();
     end;
 
     // Source VarParameter (varparam), then FR.Value := V into the Date field through a lone asserterror in the test method.
@@ -859,7 +1183,15 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value := V;
         Observer.ObserveError('varparam_aserr_assign');
         Observer.Observe('varparam_aserr_assign_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('varparam_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('varparam_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('varparam_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('varparam_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('varparam_aserr_assign_after', '');
+        Observer.Verify();
     end;
 
     // Source VarParameter (varparam), then FR.Value(V) into the Date field through a lone asserterror in the test method.
@@ -879,6 +1211,14 @@ codeunit 73507 "LT VIS3 Sources Tests"
         asserterror FR.Value(V);
         Observer.ObserveError('varparam_aserr_value');
         Observer.Observe('varparam_aserr_value_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('varparam_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('varparam_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48624570516 on 27.5
+        Observer.Expect('varparam_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('varparam_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('varparam_aserr_value_after', '');
+        Observer.Verify();
     end;
 }
