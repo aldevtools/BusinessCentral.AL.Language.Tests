@@ -148,7 +148,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f0k3uT', 'shown=1/N1 rec=1 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f0k4uF', 'shown=1/N1 rec=0 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f0k4uT', 'shown=1/N1 rec=1 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S1_F0 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -178,7 +177,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f1k3uT', 'shown=1/N1 rec=1 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f1k4uF', 'shown=1/N1 rec=0 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f1k4uT', 'shown=1/N1 rec=1 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S1_F1 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -208,7 +206,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f2k3uT', 'shown=2/N2 rec=1 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
         Observer.Expect('f2k4uF', 'shown=2/N2 rec=0 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
         Observer.Expect('f2k4uT', 'shown=2/N2 rec=1 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S1_F2 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -238,7 +235,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f3k3uT', 'shown=1/N1 rec=1 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f3k4uF', 'shown=1/N1 rec=0 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f3k4uT', 'shown=1/N1 rec=1 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S1_F3 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -268,7 +264,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f4k3uT', 'shown=/ rec=1 next=No:/ prev=No:/ db=1,2,3,4,');
         Observer.Expect('f4k4uF', 'shown=/ rec=0 next=No:/ prev=No:/ db=1,2,3,4,');
         Observer.Expect('f4k4uT', 'shown=/ rec=1 next=No:/ prev=No:/ db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S1_F4 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -298,7 +293,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f0k3uT', 'shown=2/N2 rec=2 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
         Observer.Expect('f0k4uF', 'shown=1/N1 rec=0 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f0k4uT', 'shown=2/N2 rec=2 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S2_F0 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -328,7 +322,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f1k3uT', 'shown=2/N2 rec=2 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
         Observer.Expect('f1k4uF', 'shown=1/N1 rec=0 next=Yes:2/N2 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f1k4uT', 'shown=2/N2 rec=2 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S2_F1 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -358,7 +351,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f2k3uT', 'shown=3/N3 rec=2 next=No:3/N3 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f2k4uF', 'shown=1/N1 rec=0 next=Yes:3/N3 prev=Yes:1/N1 db=1,2,3,4,');
         Observer.Expect('f2k4uT', 'shown=3/N3 rec=2 next=No:3/N3 prev=Yes:1/N1 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S2_F2 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -388,7 +380,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f3k3uT', 'shown=2/N2 rec=2 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
         Observer.Expect('f3k4uF', 'shown=2/N2 rec=0 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
         Observer.Expect('f3k4uT', 'shown=2/N2 rec=2 next=Yes:3/N3 prev=Yes:2/N2 db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S2_F3 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
@@ -418,7 +409,6 @@ codeunit 91013 "PGU RowNav Modal"
         Observer.Expect('f4k3uT', 'shown=/ rec=2 next=No:/ prev=No:/ db=1,2,3,4,');
         Observer.Expect('f4k4uF', 'shown=/ rec=0 next=No:/ prev=No:/ db=1,2,3,4,');
         Observer.Expect('f4k4uT', 'shown=/ rec=2 next=No:/ prev=No:/ db=1,2,3,4,');
-        Observer.Expect('  Call stack:   "Probe Observer State"(CodeUnit 69163).Raise line 8 - PGU Page Row After Update by Probe version 1.0.0.0   "Probe Observer"(CodeUnit 69160).Finish line 6 - PGU Page Row After Update by Probe version 1.0.0.0   "PGU RowNav Modal"(CodeUnit 91013).RowNav_Modal_S2_F4 line 14 - PGU Page Row After Update by Probe version 1.0.0.0   "Test Runner - Mgt"(CodeUnit 130454).RunTests line 26 - Test Runner by Microsoft version 29.0.54011.59609   "Test Runner - Isol. Codeunit"(CodeUnit 130450).OnRun(Trigger) line 4 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunTests line 2 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunSelectedTests line 35 - Test Runner by Microsoft version 29.0.54011.59609   "Test Suite Mgt."(CodeUnit 130456).RunNextTest line 20 - Test Runner by Microsoft version 29.0.54011.59609   "Command Line Test Tool"(Page 130455)."RunNextTest - OnAction"(Trigger) line 7 - Test Runner by Microsoft version 29.0.54011.59609 ', '');
         Observer.Verify();
     end;
 
