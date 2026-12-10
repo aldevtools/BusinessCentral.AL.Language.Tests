@@ -2542,3 +2542,7 @@ stem	area
 5047-page-analysisviews-with-empty-analysisview-before-layout-bc27	pages
 5048-pageext-analysisviews-with-empty-analysisview-before-layout-bc27	pages
 5049-pagecustomization-analysisviews-with-empty-analysisview-before-layout-bc27	pages
+5300-div-enum-operand-with-biginteger-decimal-duration	types
+5301-mod-enum-operand-with-biginteger-decimal-duration	types
+5302-div-mod-constant-zero-divisor-of-constant	types
+5303-list-dictionary-of-variant	collections

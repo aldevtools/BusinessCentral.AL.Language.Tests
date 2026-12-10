@@ -5,12 +5,7 @@
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
 // this folder measures the whole operator family.
-// The rule, measured over all 222 pairs below (operand kinds: Integer, BigInteger, Decimal, Char, Byte, Option, Enum, Duration, and the literals 7, 7L, 7.0; Char, Byte, Option and Enum act as Integer, a
-// literal acts as a variable of its own type):
-//   div: Decimal when an operand is Decimal; BigInteger for Duration div Duration; Decimal when only one operand is Duration; otherwise BigInteger when an operand is BigInteger; otherwise Integer.
-//   mod: Decimal when an operand is Decimal; otherwise BigInteger when an operand is BigInteger or Duration; otherwise Integer.
-//   The quotient is truncated toward zero (7 div 2 = 3; 7.5 div 2 = 3), the remainder keeps the sign of the dividend (-7 mod 2 = -1, 7.5 mod 2 = 1.5). A Variant that receives the result keeps that type
-//   (observed through the Is* flags of the Variant, Format(V) and Format(V, 0, 9)).
+// The result-type rule (div and mod, per operand pair) is measured in the matrix files of this folder; see the header of DivInteger.al.
 // This file: where the mod result goes: a local Variant, a global Variant, a by-value Variant parameter, a var Variant parameter, a Variant return value (unnamed and named),
 // and the two elements of an array of Variant (a List or Dictionary of Variant does not compile: must-not-compile case 5303). Every sink keeps the type of the matrix cell.
 codeunit 50468 "LT DMR Sinks Mod DecDec"
