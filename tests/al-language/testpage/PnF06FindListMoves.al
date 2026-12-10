@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336 and 89338 to 89346, page extensions 89328, 89335 and 89337, enum 89333
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347 and 89349, page extensions 89328, 89335, 89337, 89348 and 89354, enum 89333
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -3808,6 +3808,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdCloseSteps := Steps;
         WdRefillCode := RefillCode;
         WdCancel := false;
+        WdHostNext := false;
+        WdLastDayAtSet := 0;
     end;
 
     // The day the part shows after the refill, then the log of the SetValue: the host control's OnValidate refills the part from
@@ -3904,13 +3906,18 @@ codeunit 73874 "LT PnF Find List Moves"
                 WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
     end;
 
+    // WdLastDayAtSet (when not 0): the last day the walker serves from the SetValue on. WdHostNext: after the part's steps, the
+    // host's own Next (H), whose OnAfterGetRecord asks the part's Update again.
     local procedure WD_ReadHostWalk(var Host: TestPage "TP FL Wide Day Read Host")
     var
         Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
         I: Integer;
     begin
         Log.Take();
         if WdRefillCode <> '' then begin
+            if WdLastDayAtSet <> 0 then
+                Walker.SetDays(WdLastDayAtSet, 30);
             Host.RefillCode.SetValue(WdRefillCode);
             WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
         end;
@@ -3919,6 +3926,8 @@ codeunit 73874 "LT PnF Find List Moves"
                 WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
             else
                 WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        if WdHostNext then
+            WD_PartStep('H', Host.Next(), Host.Lines."Day No.".Value());
     end;
 
     local procedure WD_ClosePartHostWalk(var Host: TestPage "TP FL Wide Day Close Part Host")
@@ -4013,12 +4022,302 @@ codeunit 73874 "LT PnF Find List Moves"
         Host.OK().Invoke();
     end;
 
+    // Writer WD, al-runner issue 10515: the ReadHost Refill cells again, with the moves the cells above do not make after the
+    // refill: none, Next, Next and Previous, and Next after the Previous walk (a period walk steps back past its target, then
+    // forward to it), by Page.RunModal, TestPage.Trap with Page.Run and OpenEdit. XR after each read of the part.
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_NoMove_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenNext_Ok()
+    begin
+        WD_SeedHostRows('N', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), 'NYes:31[],', 'R31;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenNextAndPrevious_Ok()
+    begin
+        WD_SeedHostRows('NP', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), 'NYes:31[],PYes:30[],', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenFivePrevious_ThenNext_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 5) + 'N', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_Steps('PYes', 29, 25) + 'NYes:26[],', 'R26;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenTwentyOnePrevious_ThenThreeNext_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_NoMove_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenNext_Close()
+    begin
+        WD_SeedHostRows('N', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), 'NYes:31[],', 'R31;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenFivePrevious_ThenNext_Close()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 5) + 'N', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_Steps('PYes', 29, 25) + 'NYes:26[],', 'R26;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenTwentyOnePrevious_ThenThreeNext_Close()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_NoMove_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenTwentyOnePrevious_ThenThreeNext_Close()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    // 20 Previous from day 30 to day 10, the top row held, Previous there (the step-up to day 1, XR after each read), then three
+    // Next over the rows held.
+    local procedure WD_ReadHostPreviousWalkThenNext(): Text
+    begin
+        exit(WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_WithExtReads(WD_StepUpFromTopLog(10)) + '],' + WD_Steps('NYes', 11, 13));
+    end;
+
+    local procedure WD_TrapReadHostWalk()
+    var
+        Host: TestPage "TP FL Wide Day Read Host";
+    begin
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_ReadHostWalk(Host);
+        Host.Close();
+    end;
+
+    local procedure WD_OpenEditReadHostWalk()
+    var
+        Host: TestPage "TP FL Wide Day Read Host";
+    begin
+        Host.OpenEdit();
+        WD_ReadHostWalk(Host);
+        Host.Close();
+    end;
+
+    // Writer WD, al-runner issue 10515: the FieldHost cells refill a copy of the part whose page extension also adds a field
+    // control (a Decimal page variable its OnAfterGetRecord fills from a codeunit), as a load page's lines part with an added
+    // column. The ReadsTheExtField cell reads that control after each move and before the close.
+
+    [Test]
+    [HandlerFunctions('WD_DayFieldHostHandler')]
+    procedure WD_DayFieldHost_RunModal_Refill_NoMove_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayFieldHostHandler')]
+    procedure WD_DayFieldHost_RunModal_Refill_ThenTwentyOnePrevious_ThenThreeNext_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayFieldHostHandler')]
+    procedure WD_DayFieldHost_RunModal_Refill_ThenTwentyOnePrevious_ThenThreeNext_ReadsTheExtField_Ok()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        WdReadExtField := true;
+        Page.RunModal(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+        Observer.Observe('extfield', WdExtFieldSeen);
+        Observer.Expect('extfield', WD_ExtFieldWalk());
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayFieldHost_Trap_Refill_ThenTwentyOnePrevious_ThenThreeNext_Close()
+    var
+        Host: TestPage "TP FL Wide Day Field Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_FieldHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    // The added control after the refill (day 30), after 20 Previous (days 29 to 10), Previous on the top row held (day 10)
+    // and three Next (days 11 to 13): the value OnAfterGetRecord of the extension gave the row the cursor stands on, as the
+    // control shows a Decimal (two decimals).
+    local procedure WD_ExtFieldWalk() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := '30.00,';
+        for Day := 29 downto 10 do
+            Result += Format(Day) + '.00,';
+        Result += '10.00,';
+        for Day := 11 to 13 do
+            Result += Format(Day) + '.00,';
+    end;
+
+    local procedure WD_FieldHostWalk(var Host: TestPage "TP FL Wide Day Field Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        WdExtFieldSeen := '';
+        if WdRefillCode <> '' then begin
+            Host.RefillCode.SetValue(WdRefillCode);
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+            if WdReadExtField then
+                WdExtFieldSeen += Host.Lines.ExtDay.Value() + ',';
+        end;
+        for I := 1 to StrLen(WdCloseSteps) do begin
+            if WdCloseSteps[I] = 'N' then
+                WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
+            else
+                WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+            if WdReadExtField then
+                WdExtFieldSeen += Host.Lines.ExtDay.Value() + ',';
+        end;
+        WdReadExtField := false;
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayFieldHostHandler(var Host: TestPage "TP FL Wide Day Field Host")
+    begin
+        WD_FieldHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Writer WD, al-runner issue 10515, review round 1 of al-runner PR 10521: after the refill of the part with page extension
+    // 89335, the host's own Next onto row B (its OnAfterGetRecord asks the part's Update(false) again), and a refill whose
+    // OnFindRecord('=>') finds nothing (the walker serves days 1 to 29 from the SetValue on, the part on day 30). The host
+    // shows rows A and B, opened on A.
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextLog(), 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextLog(), 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_FindForwardFindsNothing_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    // Row A of the host without a filter: the host shows rows A and B.
+    local procedure WD_HostRowAOfTwo() HostRow: Record "LT SF Day Host"
+    begin
+        HostRow.Get('A');
+    end;
+
+    // The host's Next onto row B: its OnAfterGetRecord refills the part from the day its last read left (day 10), and the part
+    // reads again as after the SetValue.
+    local procedure WD_HostNextLog(): Text
+    begin
+        exit('HYes:30[' + WD_WithExtReads(CopyStr(WD_RefillLog('B', ''), 4)) + '],');
+    end;
+
+    // The refill when OnFindRecord('=>') finds nothing: OnFindRecord('=><') finds day 29, the last day, OnNextRecord(1) finds
+    // no row after it, and the part reads back from it to day 9.
+    local procedure WD_FindBackRefillLog() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := '29|U(R):10;XV;R30;F(=>)=N:30;F(=><)=Y:29;R29;N(1)=0:29;';
+        for Day := 28 downto 9 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+    end;
+
     var
         WdPartSeen: Text;
         WdRefillSeen: Text;
         WdCloseSteps: Text;
         WdRefillCode: Code[10];
         WdCancel: Boolean;
+        WdExtFieldSeen: Text;
+        WdReadExtField: Boolean;
+        WdHostNext: Boolean;
+        WdLastDayAtSet: Integer;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -6070,6 +6369,147 @@ page 89346 "TP FL Wide Day Both Close Host"
     trigger OnClosePage()
     begin
         Log.Add('HC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10515: the day part of page extension 89335 again, for page extension 89348.
+// local object: page extension 89348 extends it.
+page 89347 "TP FL Wide Day Field Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10515: OnAfterGetRecord of a page extension of the part fills a Decimal page variable shown in a
+// control the extension adds, from a codeunit, and logs XR after each read of a row.
+// local object: its control and OnAfterGetRecord are what the tests check.
+pageextension 89348 "TP FL Wide Day Field Part Ext" extends "TP FL Wide Day Field Part"
+{
+    layout
+    {
+        addlast(Rows)
+        {
+            field(ExtDay; ExtDay) { ApplicationArea = All; Caption = 'Ext Day'; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        ExtDay := Walker.DayNo(Rec.Day);
+        Log.Add('XR');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        ExtDay: Decimal;
+}
+
+// Writer WD, al-runner issue 10515: page 89336 again, over the part of page extension 89348. Page extension 89354 adds
+// OnAfterValidate of the refill control and OnClosePage, as page extension 89337 does.
+// local object: page extension 89354 extends it.
+page 89349 "TP FL Wide Day Field Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Field Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    var
+        RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10515: OnAfterValidate of the refill control logs XV; OnClosePage logs XC.
+// local object: its triggers are what the tests check.
+pageextension 89354 "TP FL Wide Day Field Host Ext" extends "TP FL Wide Day Field Host"
+{
+    layout
+    {
+        modify(RefillCode)
+        {
+            trigger OnAfterValidate()
+            begin
+                Log.Add('XV');
+            end;
+        }
+    }
+
+    trigger OnClosePage()
+    begin
+        Log.Add('XC');
     end;
 
     var

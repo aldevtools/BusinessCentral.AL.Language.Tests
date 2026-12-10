@@ -1769,11 +1769,13 @@ stem	area
 3923-interface-list-other-app-root-and-local-same-member	codeunits
 3924-interface-list-redeclares-other-app-root-member	codeunits
 3925-interface-list-other-app-root-to-list-and-sibling	codeunits
-4020-permissionset-include-named-twice	permissions
-4021-permissionsetextension-include-named-twice	permissions
+4020-array-of-list-dictionary	collections
+4021-array-of-secrettext-clear	collections
 4022-permissionset-include-and-exclude-same-set	permissions
 4023-permissionset-include-named-three-times	permissions
 4024-permissionset-include-twice-other-case	permissions
 4025-permissionset-exclude-named-twice	permissions
 4026-permissionset-two-includes-each-twice	permissions
 4027-permissionset-exclude-before-include-other-case	permissions
+4028-permissionset-include-named-twice	permissions
+4029-permissionsetextension-include-named-twice	permissions
