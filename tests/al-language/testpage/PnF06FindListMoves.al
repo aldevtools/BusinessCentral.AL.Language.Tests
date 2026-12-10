@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347 and 89349, page extensions 89328, 89335, 89337, 89348 and 89354, enum 89333
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -3810,6 +3810,11 @@ codeunit 73874 "LT PnF Find List Moves"
         WdCancel := false;
         WdHostNext := false;
         WdLastDayAtSet := 0;
+        WdNoRowsAtSet := false;
+        WdLastDayAtHostNext := 0;
+        WdNoRowsAtHostNext := false;
+        WdEffect := 0;
+        WdStoredSeen := '';
     end;
 
     // The day the part shows after the refill, then the log of the SetValue: the host control's OnValidate refills the part from
@@ -3907,7 +3912,8 @@ codeunit 73874 "LT PnF Find List Moves"
     end;
 
     // WdLastDayAtSet (when not 0): the last day the walker serves from the SetValue on. WdHostNext: after the part's steps, the
-    // host's own Next (H), whose OnAfterGetRecord asks the part's Update again.
+    // host's own Next (H), whose OnAfterGetRecord asks the part's Update again; WdLastDayAtHostNext (when not 0) and
+    // WdNoRowsAtHostNext: the last day the walker serves, or no row at all, from that Next on.
     local procedure WD_ReadHostWalk(var Host: TestPage "TP FL Wide Day Read Host")
     var
         Log: Codeunit "LT PnF FL Log";
@@ -3918,6 +3924,8 @@ codeunit 73874 "LT PnF Find List Moves"
         if WdRefillCode <> '' then begin
             if WdLastDayAtSet <> 0 then
                 Walker.SetDays(WdLastDayAtSet, 30);
+            if WdNoRowsAtSet then
+                Walker.SetNoRows(true);
             Host.RefillCode.SetValue(WdRefillCode);
             WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
         end;
@@ -3926,8 +3934,13 @@ codeunit 73874 "LT PnF Find List Moves"
                 WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
             else
                 WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
-        if WdHostNext then
+        if WdHostNext then begin
+            if WdLastDayAtHostNext <> 0 then
+                Walker.SetDays(WdLastDayAtHostNext, 30);
+            if WdNoRowsAtHostNext then
+                Walker.SetNoRows(true);
             WD_PartStep('H', Host.Next(), Host.Lines."Day No.".Value());
+        end;
     end;
 
     local procedure WD_ClosePartHostWalk(var Host: TestPage "TP FL Wide Day Close Part Host")
@@ -4308,6 +4321,200 @@ codeunit 73874 "LT PnF Find List Moves"
             Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
     end;
 
+    // Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: the failed forward find on the Trap route; a refill
+    // whose OnFindRecord('=>') and OnFindRecord('=><') both find nothing (the walker finds no row from the SetValue on), by each
+    // route; the part of page extension 89358, whose OnAfterGetRecord changes the shared Rec's Day No. or inserts a stored row,
+    // then logs XE; and the host's own Next after the refill when '=>' finds nothing and when no find finds a row (the walker
+    // serves days 1 to 29, or no row, from that Next on). The values of these cells are measured by the corpus CI of the pull
+    // request, not on the local tier of the file's header.
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_NoFindFinds_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdNoRowsAtSet := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_NoRowRefillLog(), '', 'XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_NoFindFinds_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdNoRowsAtSet := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_NoRowRefillLog(), '', 'XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_NoFindFinds_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdNoRowsAtSet := true;
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_NoRowRefillLog(), '', 'XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayEffectHostHandler')]
+    procedure WD_DayEffectHost_RunModal_Refill_RecChange_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 1;
+        Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+        WD_VerifyEffect('1' + WD_WithEffectReads(WD_RefillLog('R', '')), '0', 'R30;XE;', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_Refill_RecChange_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 1;
+        WD_OpenEditEffectHostWalk();
+        WD_VerifyEffect('1' + WD_WithEffectReads(WD_RefillLog('R', '')), '0', 'R30;XE;', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayEffectHostHandler')]
+    procedure WD_DayEffectHost_RunModal_Refill_StoredWrite_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 2;
+        Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+        WD_VerifyEffect(WD_WithEffectReads(WD_RefillLog('R', '')), '42', 'R30;XE;', '43');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_Refill_StoredWrite_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 2;
+        WD_OpenEditEffectHostWalk();
+        WD_VerifyEffect(WD_WithEffectReads(WD_RefillLog('R', '')), '42', 'R30;XE;', '43');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_FindForwardFindsNothing_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdLastDayAtHostNext := 29;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextFindBackLog(), 'R29;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdLastDayAtHostNext := 29;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextFindBackLog(), 'R29;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_NoFindFinds_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdNoRowsAtHostNext := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextNoRowLog(), 'XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_NoFindFinds_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdNoRowsAtHostNext := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextNoRowLog(), 'XC;');
+    end;
+
+    // The refill when every find finds nothing: the part reads the row it stands on and shows no row.
+    local procedure WD_NoRowRefillLog(): Text
+    begin
+        exit('|U(R):10;XV;R30;XR;F(=>)=N:30;F(=><)=N:30;');
+    end;
+
+    // The host's Next onto row B when OnFindRecord('=>') finds nothing: the part reads from day 29 as after such a SetValue.
+    local procedure WD_HostNextFindBackLog(): Text
+    begin
+        exit('HYes:29[' + WD_WithExtReads(CopyStr(WD_FindBackRefillLog(), 4).Replace('U(R):10;XV;', 'U(B):10;')) + '],');
+    end;
+
+    // The host's Next onto row B when every find finds nothing: the part shows no row.
+    local procedure WD_HostNextNoRowLog(): Text
+    begin
+        exit('HYes:[U(B):10;R30;XR;F(=>)=N:30;F(=><)=N:30;],');
+    end;
+
+    // A log with the effect part's extension (XE) after each read of a row.
+    local procedure WD_WithEffectReads(Log: Text): Text
+    begin
+        exit(WD_WithExtReads(Log).Replace('XR;', 'XE;'));
+    end;
+
+    // On the effect host opened on row A: the effect from the SetValue on, then the SetValue; the day the part shows, the log
+    // and the number of stored rows after it.
+    local procedure WD_EffectHostWalk(var Host: TestPage "TP FL Wide Day Effect Host")
+    var
+        Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+    begin
+        Log.Take();
+        Walker.SetEffect(WdEffect);
+        Host.RefillCode.SetValue(WdRefillCode);
+        WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        WdStoredSeen := Format(Row.Count());
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayEffectHostHandler(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        WD_EffectHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    local procedure WD_OpenEditEffectHostWalk()
+    var
+        Host: TestPage "TP FL Wide Day Effect Host";
+    begin
+        Host.OpenEdit();
+        WD_EffectHostWalk(Host);
+        Host.Close();
+    end;
+
+    // The refill (day and log), the stored rows after the SetValue, the log of the close and the stored rows after it.
+    local procedure WD_VerifyEffect(ExpectRefill: Text; ExpectStored: Text; ExpectClose: Text; ExpectStoredAfterClose: Text)
+    var
+        Row: Record "LT PnF FL Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('stored', WdStoredSeen);
+        Observer.Observe('storedAfterClose', Format(Row.Count()));
+        Row.DeleteAll();
+        Observer.Expect('stored', ExpectStored);
+        Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
+        WD_VerifyClose(ExpectRefill, '', ExpectClose);
+        Observer.Verify();
+    end;
+
     var
         WdPartSeen: Text;
         WdRefillSeen: Text;
@@ -4318,6 +4525,11 @@ codeunit 73874 "LT PnF Find List Moves"
         WdReadExtField: Boolean;
         WdHostNext: Boolean;
         WdLastDayAtSet: Integer;
+        WdNoRowsAtSet: Boolean;
+        WdLastDayAtHostNext: Integer;
+        WdNoRowsAtHostNext: Boolean;
+        WdEffect: Integer;
+        WdStoredSeen: Text;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -5291,11 +5503,34 @@ codeunit 89316 "TP FL Wide Day Walker"
         Log: Codeunit "LT PnF FL Log";
         LastDayNo: Integer;
         StartDayNo: Integer;
+        NoRows: Boolean;
+        EffectKind: Integer;
 
+    // Also ends SetNoRows and SetEffect.
     procedure SetDays(NewLastDayNo: Integer; NewStartDayNo: Integer)
     begin
         LastDayNo := NewLastDayNo;
         StartDayNo := NewStartDayNo;
+        NoRows := false;
+        EffectKind := 0;
+    end;
+
+    // Every Find finds nothing until the next SetDays.
+    procedure SetNoRows(NewNoRows: Boolean)
+    begin
+        NoRows := NewNoRows;
+    end;
+
+    // What OnAfterGetRecord of page extension 89358 does (0: logs only, 1: changes Rec, 2: inserts a stored row), until the next
+    // SetDays.
+    procedure SetEffect(NewEffectKind: Integer)
+    begin
+        EffectKind := NewEffectKind;
+    end;
+
+    procedure Effect(): Integer
+    begin
+        exit(EffectKind);
     end;
 
     procedure DayNo(Day: Date): Integer
@@ -5331,6 +5566,10 @@ codeunit 89316 "TP FL Wide Day Walker"
     begin
         if Pos = 0D then
             Pos := StartDay();
+        if NoRows then begin
+            Log.Add('F(' + Which + ')=N:' + Format(DayNo(Pos)));
+            exit(false);
+        end;
         for i := 1 to StrLen(Which) do
             if not Found then
                 case Which[i] of
@@ -6514,4 +6753,124 @@ pageextension 89354 "TP FL Wide Day Field Host Ext" extends "TP FL Wide Day Fiel
 
     var
         Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: the day part again, for page extension 89358.
+// local object: page extension 89358 extends it.
+page 89357 "TP FL Wide Day Effect Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: OnAfterGetRecord of a page extension of the part that,
+// as the walker says, only logs XE (0), also changes the shared Rec's Day No. (1), or also inserts a stored row (2).
+// local object: what its OnAfterGetRecord does is what the tests check.
+pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Effect Part"
+{
+    trigger OnAfterGetRecord()
+    var
+        Row: Record "LT PnF FL Row";
+    begin
+        case Walker.Effect() of
+            1:
+                Rec."Day No." := Rec."Day No." + 100;
+            2:
+                begin
+                    Row.Init();
+                    Row.Id := Row.Count() + 1;
+                    Row.Name := Format(Rec."Day No.");
+                    Row.Insert();
+                end;
+        end;
+        Log.Add('XE');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+}
+
+// Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: a host of the part of page extension 89358, as
+// host 89336 without a page extension.
+// local object: it holds part 89357.
+page 89359 "TP FL Wide Day Effect Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Effect Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    var
+        RefillCode: Enum "TP FL Wide Day Refill Code";
 }
