@@ -3,7 +3,7 @@
 // BC versions: 27.5+
 // local object: the host owns the linked list part and read-only fact boxes, and opens a separate modal Document.
 
-page 69913 "Neutral Action Lines"
+page 69847 "Neutral Action Lines"
 {
     PageType = ListPart;
     SourceTable = "Neutral Action Detail";
@@ -21,7 +21,7 @@ page 69913 "Neutral Action Lines"
     }
 }
 
-page 69914 "Neutral Action Facts"
+page 69848 "Neutral Action Facts"
 {
     PageType = CardPart;
     SourceTable = "Neutral Action Detail";
@@ -36,7 +36,7 @@ page 69914 "Neutral Action Facts"
     }
 }
 
-page 69915 "Neutral Action Host"
+page 69849 "Neutral Action Host"
 {
     PageType = Document;
     SourceTable = "Neutral Action Header";
@@ -109,7 +109,7 @@ page 69915 "Neutral Action Host"
     }
 }
 
-page 69916 "Neutral Action Modal"
+page 69850 "Neutral Action Modal"
 {
     PageType = Document;
     SourceTable = "Neutral Action Detail";
