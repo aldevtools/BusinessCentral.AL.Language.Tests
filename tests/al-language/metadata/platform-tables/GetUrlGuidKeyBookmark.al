@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-clienttype-string-objecttype-integer-table-boolean-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 76532 to 76534 and test codeunit 76535
+// Fixtures used: Probe Observer (codeunit 69160); own tables 76342 to 76344 and test codeunit 76345
 // Probe: al-runner issue 6924 (a partner suite). Measuring with Observer.Finish; the values are filled in from the corpus CI.
 // Facts: the bookmark= value of GetUrl(Client, Company, ObjectType::Page, Id, Record | RecordRef [, UseFilters]) for a record whose primary key is a Guid.
 //   Existing cells pin the bookmark of Code, Integer, enum plus Code and two Code keys (GetUrlBookmarkFilter.al, GetUrlBookmarkDigitCode.al,
@@ -12,7 +12,7 @@
 //   Card", JobQueueEntry)). The runner refuses a bookmark of a primary key other than the Code, Integer and two Code forms the corpus pins.
 // BC versions: 27, 28, 29
 
-table 76532 "GUG Guid Row"
+table 76342 "GUG Guid Row"
 {
     // local object: a Guid as the only primary key field
     DataClassification = SystemMetadata;
@@ -29,7 +29,7 @@ table 76532 "GUG Guid Row"
     }
 }
 
-table 76533 "GUG Guid Code Row"
+table 76343 "GUG Guid Code Row"
 {
     // local object: a Guid followed by a Code[10] in the primary key
     DataClassification = SystemMetadata;
@@ -46,7 +46,7 @@ table 76533 "GUG Guid Code Row"
     }
 }
 
-table 76534 "GUG Code Guid Row"
+table 76344 "GUG Code Guid Row"
 {
     // local object: a Code[10] followed by a Guid in the primary key
     DataClassification = SystemMetadata;
@@ -63,7 +63,7 @@ table 76534 "GUG Code Guid Row"
     }
 }
 
-codeunit 76535 "GUG GetUrl Guid Key"
+codeunit 76345 "GUG GetUrl Guid Key"
 {
     Subtype = Test;
     TestPermissions = Disabled;

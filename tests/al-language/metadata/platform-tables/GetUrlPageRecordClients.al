@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-clienttype-string-objecttype-integer-recordref-boolean-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 76530 and test codeunit 76531
+// Fixtures used: Probe Observer (codeunit 69160); own table 76340 and test codeunit 76341
 // Probe: al-runner issue 6924 (a partner suite). Measuring with Observer.Finish; the values are filled in from the corpus CI.
 // Facts: GetUrl(Client, Company, ObjectType::Page, Id, Record | RecordRef) WITHOUT the UseFilters argument (the 5-argument form), for ClientType::Default and
 //   ClientType::Windows, against the 6-argument forms with UseFilters false and true and against ClientType::Web. Existing cells pin the 6-argument Default and
@@ -13,7 +13,7 @@
 //   (note texts). The runner refuses that form (UseFilters absent) for Default and Windows.
 // BC versions: 27, 28, 29
 
-table 76530 "GUP Row"
+table 76340 "GUP Row"
 {
     // local object: a Code[20] primary key and a non key text field to filter on
     DataClassification = SystemMetadata;
@@ -30,7 +30,7 @@ table 76530 "GUP Row"
     }
 }
 
-codeunit 76531 "GUP GetUrl Page Record"
+codeunit 76341 "GUP GetUrl Page Record"
 {
     Subtype = Test;
     TestPermissions = Disabled;
