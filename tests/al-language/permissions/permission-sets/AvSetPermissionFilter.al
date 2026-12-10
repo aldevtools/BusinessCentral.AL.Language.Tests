@@ -4,8 +4,10 @@
 // Probe: corpus issue 647 item 21 (writer AV). RISKY (own codeunit, one test): the test narrows its permissions with Permissions Mock to a tenant permission set
 //   it creates (read on table 80206 with a security filter) and restores them before it reports.
 // Facts: the text form Evaluate accepts for a Security Filter; Permissions Mock.Set refuses a tenant permission set ("The Permission Set does not exist.",
-//   DB:RecordNotFound) and leaves the test without read permission on the table, so a security filter cannot be put on the test session this way (the
-//   item's question, rows under a security filter, stays open); Record.SetPermissionFilter and RecordRef.SetPermissionFilter once the mock is stopped.
+//   DB:RecordNotFound), so a security filter cannot be put on the test session this way (the item's question, rows under a security filter, stays open).
+//   Not asserted: whether a plain read of table 80206 is denied after the failed Set. BC 28.5 gave Yes when this codeunit ran alone or right after
+//   80205 and No after the TestPage codeunit 79650, and the mock did not restrict reads of this table at all in the first case (a valid Set of a
+//   narrow set did not either), so the result depends on the session history and is not a fact of Permissions Mock.Set; Record.SetPermissionFilter and RecordRef.SetPermissionFilter once the mock is stopped.
 // BC versions: 27, 28, 29
 table 80206 "LT AV Secured Row"
 {
@@ -40,18 +42,6 @@ codeunit 80207 "LT AV Set Permission Filter"
     local procedure TrySet(var PermissionsMock: Codeunit "Permissions Mock")
     begin
         PermissionsMock.Set(RoleTok);
-    end;
-
-    [TryFunction]
-    local procedure TryReadAll(var Result: Text)
-    var
-        Row: Record "LT AV Secured Row";
-    begin
-        Result := 'count=' + Format(Row.Count());
-        if Row.FindSet() then
-            repeat
-                Result += ' ' + Format(Row.Id) + Row.Category;
-            until Row.Next() = 0;
     end;
 
     [TryFunction]
@@ -139,10 +129,6 @@ codeunit 80207 "LT AV Set Permission Filter"
             Observer.Observe('mock set', 'ok')
         else
             Observer.ObserveError('mock set');
-        Ok := TryReadAll(Result);
-        Observer.Observe('plain read under the mock', Format(Ok));
-        Observer.Observe('plain read under the mock|code', GetLastErrorCode());
-        ClearLastError();
         PermissionsMock.ClearAssignments();
         if not WasStarted then
             PermissionsMock.Stop();
@@ -158,8 +144,6 @@ codeunit 80207 "LT AV Set Permission Filter"
         Observer.Expect('security filter text', 'LT AV Secured Row: Category=A');
         Observer.Expect('mock set|text', 'The Permission Set does not exist. Identification fields and values: Role ID=''LTAVSECFILTER''');
         Observer.Expect('mock set|code', 'DB:RecordNotFound');
-        Observer.Expect('plain read under the mock', 'No');
-        Observer.Expect('plain read under the mock|code', 'DB:ClientReadDenied');
         Observer.Expect('record SetPermissionFilter after the mock stopped', 'filters=[] count=3 1A 2B 3A');
         Observer.Expect('recordref SetPermissionFilter after the mock stopped', 'filters=[] count=3');
         Observer.Verify();
