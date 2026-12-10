@@ -6,7 +6,7 @@
 // Array parameters at other places of the parameter list: the array is the second or third parameter, two array parameters of other shapes in one call, an array parameter beside a Text, a Boolean and a Decimal, and the same caller array passed twice (var and var, var and by value).
 //   For each procedure the callee calls only ArrayLen(M), ArrayLen(M, 1) and ArrayLen(M, 2) of every array parameter, or also writes one element, and the caller's array is read after the call.
 // BC versions: 27, 28, 29
-codeunit 84005 "LT Array Len Param Positions"
+codeunit 99709 "LT Array Len Param Positions"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -32,7 +32,17 @@ codeunit 84005 "LT Array Len Param Positions"
         Observer.Observe('third value 4x3', ThirdValue(true, 1.5, Transposed));
         Observer.Observe('third value 2x2', ThirdValue(true, 1.5, Small));
         Observer.Observe('caller after', Format(Same[1, 1]) + ' ' + Format(Transposed[1, 1]) + ' ' + Format(Small[1, 1]));
-        Observer.Finish();
+        Observer.Expect('second var 3x4', '7 12/3/4');
+        Observer.Expect('second var 4x3', '7 12/4/3');
+        Observer.Expect('second var 2x2', '7 4/2/2');
+        Observer.Expect('second value 4x3', '7 12/4/3');
+        Observer.Expect('second value 2x2', '7 4/2/2');
+        Observer.Expect('third var 4x3', '7x 12/4/3 written=9000');
+        Observer.Expect('third var 2x2', '7x 4/2/2 written=9000');
+        Observer.Expect('third value 4x3', 'Yes1.5 12/4/3 written=9000');
+        Observer.Expect('third value 2x2', 'Yes1.5 4/2/2 written=9000');
+        Observer.Expect('caller after', '11 9000 9000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -54,7 +64,13 @@ codeunit 84005 "LT Array Len Param Positions"
         Observer.Observe('value var 2x2 4x3', ValueThenVar(Small, Transposed));
         Observer.Observe('value value 4x3 2x6', TwoValue(Transposed, Flat));
         Observer.Observe('caller after', Format(Same[1, 1]) + ' ' + Format(Transposed[1, 1]) + ' ' + Format(Flat[1, 1]) + ' ' + Format(Small[1, 1]));
-        Observer.Finish();
+        Observer.Expect('var var 4x3 2x6', '12/4/3 | 12/2/6');
+        Observer.Expect('var var 2x2 3x4', '4/2/2 | 12/3/4');
+        Observer.Expect('var value 4x3 2x2', '12/4/3 | 4/2/2');
+        Observer.Expect('value var 2x2 4x3', '4/2/2 | 12/4/3');
+        Observer.Expect('value value 4x3 2x6', '12/4/3 | 12/2/6');
+        Observer.Expect('caller after', '11 11 11 11');
+        Observer.Verify();
     end;
 
     [Test]
@@ -72,7 +88,11 @@ codeunit 84005 "LT Array Len Param Positions"
         Observer.Observe('var var 2x2', WriteThroughFirst(Small, Small) + ' caller=' + Format(Small[1, 1]));
         Fill22(Small);
         Observer.Observe('var value 2x2', WriteThroughFirstValue(Small, Small) + ' caller=' + Format(Small[1, 1]));
-        Observer.Finish();
+        Observer.Expect('var var 4x3', '12/4/3 | 12/4/3 second first=9000 caller=9000');
+        Observer.Expect('var value 4x3', '12/4/3 | 12/4/3 second first=11 caller=9000');
+        Observer.Expect('var var 2x2', '4/2/2 | 4/2/2 second first=9000 caller=9000');
+        Observer.Expect('var value 2x2', '4/2/2 | 4/2/2 second first=11 caller=9000');
+        Observer.Verify();
     end;
 
     local procedure Describe(var M: array[3, 4] of Integer): Text

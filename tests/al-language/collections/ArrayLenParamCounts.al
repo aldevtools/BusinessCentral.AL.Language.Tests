@@ -9,7 +9,7 @@
 //   Per shape: ArrayLen without a dimension, with the constant dimensions 0 to rank + 1 and with run-time dimensions -1 to rank + 1, then the element at the caller's last cell and the element at the declared last cell.
 // BC versions: 27, 28, 29
 
-codeunit 84000 "LT Array Len Param Counts"
+codeunit 99705 "LT Array Len Param Counts"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -49,7 +49,24 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -84,7 +101,24 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '3');
+        Observer.Expect('all', '3');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '3');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '3');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '3');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -119,7 +153,23 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '5');
+        Observer.Expect('all', '5');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '5');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '5');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '5');
+        Observer.Expect('read declared last', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -154,7 +204,23 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '8');
+        Observer.Expect('all', '8');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '8');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '8');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '8');
+        Observer.Expect('read declared last', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -189,7 +255,24 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -224,7 +307,24 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '3');
+        Observer.Expect('all', '3');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '3');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '3');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '3');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -259,7 +359,23 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '5');
+        Observer.Expect('all', '5');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '5');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '5');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '5');
+        Observer.Expect('read declared last', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +410,23 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '8');
+        Observer.Expect('all', '8');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '8');
+        Observer.Expect('const d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('const d2|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '8');
+        Observer.Expect('rt d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('rt d2|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '8');
+        Observer.Expect('read declared last', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -329,7 +461,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '11');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -364,7 +515,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '12');
+        Observer.Expect('all', '12');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '12');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '12');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '22');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -399,7 +569,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '12');
+        Observer.Expect('all', '12');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '12');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '12');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '121');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -434,7 +623,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '12');
+        Observer.Expect('all', '12');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '6');
+        Observer.Expect('const d2', '2');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '6');
+        Observer.Expect('rt d2', '2');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '62');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -469,7 +677,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '11');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -504,7 +731,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '12');
+        Observer.Expect('all', '12');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '12');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '12');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '22');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -539,7 +785,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '12');
+        Observer.Expect('all', '12');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '12');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '12');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '121');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -574,7 +839,26 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '12');
+        Observer.Expect('all', '12');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '6');
+        Observer.Expect('const d2', '2');
+        Observer.Expect('const d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('const d3|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '6');
+        Observer.Expect('rt d2', '2');
+        Observer.Expect('rt d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('rt d3|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '62');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -609,7 +893,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '111');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -644,7 +949,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '24');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '24');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '2411');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -679,7 +1005,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '24');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '24');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '134');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -714,7 +1061,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '2');
+        Observer.Expect('const d2', '2');
+        Observer.Expect('const d3', '6');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '2');
+        Observer.Expect('rt d2', '2');
+        Observer.Expect('rt d3', '6');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '226');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -749,7 +1117,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '3');
+        Observer.Expect('const d2', '4');
+        Observer.Expect('const d3', '2');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '3');
+        Observer.Expect('rt d2', '4');
+        Observer.Expect('rt d3', '2');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '342');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -784,7 +1173,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '111');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -819,7 +1229,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '24');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '24');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '2411');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -854,7 +1285,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '24');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '24');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '134');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -889,7 +1341,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '2');
+        Observer.Expect('const d2', '2');
+        Observer.Expect('const d3', '6');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '2');
+        Observer.Expect('rt d2', '2');
+        Observer.Expect('rt d3', '6');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '226');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -924,7 +1397,28 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '24');
+        Observer.Expect('all', '24');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '3');
+        Observer.Expect('const d2', '4');
+        Observer.Expect('const d3', '2');
+        Observer.Expect('const d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('const d4|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '3');
+        Observer.Expect('rt d2', '4');
+        Observer.Expect('rt d3', '2');
+        Observer.Expect('rt d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('rt d4|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '342');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -959,7 +1453,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '1');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '1');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1111');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -994,7 +1511,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '16');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '1');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '16');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '1');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '16111');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1029,7 +1569,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '16');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '16');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1126');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1064,7 +1627,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '4');
+        Observer.Expect('const d2', '4');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '1');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '4');
+        Observer.Expect('rt d2', '4');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '1');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '4411');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,7 +1685,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '2');
+        Observer.Expect('const d3', '2');
+        Observer.Expect('const d4', '4');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '2');
+        Observer.Expect('rt d3', '2');
+        Observer.Expect('rt d4', '4');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1224');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1134,7 +1743,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '1');
+        Observer.Expect('all', '1');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '1');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '1');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1111');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1169,7 +1801,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '16');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '1');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '16');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '1');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '16111');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1204,7 +1859,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '1');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '16');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '1');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '16');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1126');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1239,7 +1917,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '4');
+        Observer.Expect('const d2', '4');
+        Observer.Expect('const d3', '1');
+        Observer.Expect('const d4', '1');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '4');
+        Observer.Expect('rt d2', '4');
+        Observer.Expect('rt d3', '1');
+        Observer.Expect('rt d4', '1');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '4411');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1274,7 +1975,30 @@ codeunit 84000 "LT Array Len Param Counts"
             Observer.Observe('read declared last', Format(Got))
         else
             Observer.ObserveError('read declared last');
-        Observer.Finish();
+        Observer.Expect('caller all', '16');
+        Observer.Expect('all', '16');
+        Observer.Expect('const d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d0|code', 'OutsidePermittedRange');
+        Observer.Expect('const d1', '1');
+        Observer.Expect('const d2', '2');
+        Observer.Expect('const d3', '2');
+        Observer.Expect('const d4', '4');
+        Observer.Expect('const d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('const d5|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d0|code', 'OutsidePermittedRange');
+        Observer.Expect('rt d1', '1');
+        Observer.Expect('rt d2', '2');
+        Observer.Expect('rt d3', '2');
+        Observer.Expect('rt d4', '4');
+        Observer.Expect('rt d5|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 5. The permitted range is: from 1 to 4.');
+        Observer.Expect('rt d5|code', 'OutsidePermittedRange');
+        Observer.Expect('read caller last', '1224');
+        Observer.Expect('read declared last|text', 'Index out of bounds.');
+        Observer.Expect('read declared last|code', 'IndexOutOfBounds');
+        Observer.Verify();
     end;
 
     [TryFunction]

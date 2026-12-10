@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-arrays
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), LT Array Transfer Other (84010), LT Array Transfer Impl (84011), LT Array Transfer Pub (84012)
+// Fixtures used: Probe Observer (codeunit 69160), LT Array Transfer Other (99710), LT Array Transfer Impl (99711), LT Array Transfer Pub (99712)
 // Probe: written against local BC 29.0, 28.5 and 27.5 service tiers (a standalone extension first, then this file); every literal asserted below is what those tiers produced. Other BC versions are checked by the corpus CI matrix.
 // Context: al-runner issue 10634 (array parameters of another shape); pull request 10204.
 // Transfers of an array parameter array[5] of Integer whose caller passed an array of another shape: the callee hands the parameter on (to a second procedure, a by-value copy, a procedure of another codeunit, an interface method, an event, a procedure result, an element-wise copy into a local).
@@ -8,7 +8,7 @@
 //   then a write at the first cell and the value read back, then (after the return) the entry parameter's first cell and the caller's first cell and ArrayLen(caller). A write reaches the caller only when every hop is a 'var' parameter.
 // BC versions: 27, 28, 29
 
-codeunit 84021 "LT Array Transfer 1D"
+codeunit 99714 "LT Array Transfer 1D"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -32,7 +32,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 1) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 1) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=9000 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=9000 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -49,7 +52,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 2) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 2) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -66,7 +72,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 3) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 3) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=3 written=9000 | entry first=9000 all=5 | caller first=9000 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=3 written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=3 written=9000 | entry first=9000 all=3 | caller first=9000 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -83,7 +92,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 4) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 4) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=3 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=3 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=3 written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -100,7 +112,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 5) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 5) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=9000 | entry first=9000 all=5 | caller first=9000 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=9000 all=3 | caller first=9000 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -117,7 +132,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 6) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 6) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -134,7 +152,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 7) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 7) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=1 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=1 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=1 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -151,7 +172,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 8) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 8) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=9000 | three first=1 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=9000 | three first=1 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=9000 | three first=1 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -168,7 +192,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 9) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 9) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=9000 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=9000 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -185,7 +212,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 10) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 10) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=9000 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=9000 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +232,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 11) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 11) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=9000 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=9000 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -219,7 +252,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 12) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 12) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 | all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 | all=8 d1=8 last=8 declared=5 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 | all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +272,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1V(A8, 13) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1V(A3, 13) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'copied | all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'copy IndexOutOfBounds | all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'copied | all=5 d1=5 last=0 declared=0 written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -253,7 +292,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 1) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 1) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -270,7 +312,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 2) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 2) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -287,7 +332,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 3) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 3) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=3 written=9000 | entry first=9000 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=3 written=9000 | entry first=9000 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=3 written=9000 | entry first=9000 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -304,7 +352,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 4) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 4) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=3 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=3 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=3 written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -321,7 +372,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 5) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 5) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=9000 | entry first=9000 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=9000 | entry first=9000 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=9000 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -338,7 +392,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 6) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 6) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -355,7 +412,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 7) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 7) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=1 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=1 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=1 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -372,7 +432,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 8) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 8) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | mid first=9000 | three first=1 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | mid first=9000 | three first=1 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | mid first=9000 | three first=1 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -389,7 +452,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 9) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 9) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -406,7 +472,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 10) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 10) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -423,7 +492,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 11) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 11) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 last=5 declared=5 written=9000 | entry first=9000 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 last=8 declared=5 written=9000 | entry first=9000 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=9000 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -440,7 +512,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 12) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 12) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'all=5 d1=5 | all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'all=8 d1=8 | all=8 d1=8 last=8 declared=5 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'all=3 d1=3 | all=3 d1=3 last=3 declared=IndexOutOfBounds written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -457,7 +532,10 @@ codeunit 84021 "LT Array Transfer 1D"
         Observer.Observe('caller 8', E1B(A8, 13) + ' | caller first=' + Format(A8[1]) + ' all=' + Format(ArrayLen(A8)));
         Fill1_3(A3);
         Observer.Observe('caller 3', E1B(A3, 13) + ' | caller first=' + Format(A3[1]) + ' all=' + Format(ArrayLen(A3)));
-        Observer.Finish();
+        Observer.Expect('caller 5', 'copied | all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=5 | caller first=1 all=5');
+        Observer.Expect('caller 8', 'copy IndexOutOfBounds | all=5 d1=5 last=5 declared=5 written=9000 | entry first=1 all=8 | caller first=1 all=8');
+        Observer.Expect('caller 3', 'copied | all=5 d1=5 last=0 declared=0 written=9000 | entry first=1 all=3 | caller first=1 all=3');
+        Observer.Verify();
     end;
 
     local procedure Fill1_5(var A: array[5] of Integer)

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-arrays
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), LT Array Transfer Other (84010), LT Array Transfer Impl (84011), LT Array Transfer Pub (84012)
+// Fixtures used: Probe Observer (codeunit 69160), LT Array Transfer Other (99710), LT Array Transfer Impl (99711), LT Array Transfer Pub (99712)
 // Probe: written against local BC 29.0, 28.5 and 27.5 service tiers (a standalone extension first, then this file); every literal asserted below is what those tiers produced. Other BC versions are checked by the corpus CI matrix.
 // Context: al-runner issue 10634 (array parameters of another shape); pull request 10204.
 // Transfers of an array parameter array[2, 3, 4] of Integer whose caller passed an array of another shape: the callee hands the parameter on (to a second procedure, a by-value copy, a procedure of another codeunit, an interface method, an event, a procedure result, an element-wise copy into a local).
@@ -8,7 +8,7 @@
 //   then a write at the first cell and the value read back, then (after the return) the entry parameter's first cell and the caller's first cell and ArrayLen(caller). A write reaches the caller only when every hop is a 'var' parameter.
 // BC versions: 27, 28, 29
 
-codeunit 84023 "LT Array Transfer 3D"
+codeunit 99716 "LT Array Transfer 3D"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -32,7 +32,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 1) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 1) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -49,7 +52,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 2) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 2) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -66,7 +72,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 3) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 3) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -83,7 +92,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 4) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 4) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -100,7 +112,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 5) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 5) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -117,7 +132,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 6) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 6) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -134,7 +152,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 7) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 7) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=111 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -151,7 +172,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 8) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 8) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=9000 | three first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=9000 | three first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=9000 | three first=111 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -168,7 +192,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 9) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 9) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -185,7 +212,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 10) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 10) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +232,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 11) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 11) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=9000 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=9000 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -219,7 +252,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 12) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 12) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 | all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 | all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 | all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +272,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3V(A4x3x2, 13) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3V(A2x2x2, 13) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'copied | all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'copy IndexOutOfBounds | all=24 d1=2 d2=3 d3=4 last=0 declared=0 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'copied | all=24 d1=2 d2=3 d3=4 last=0 declared=0 written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -253,7 +292,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 1) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 1) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -270,7 +312,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 2) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 2) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -287,7 +332,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 3) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 3) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -304,7 +352,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 4) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 4) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -321,7 +372,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 5) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 5) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=9000 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -338,7 +392,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 6) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 6) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -355,7 +412,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 7) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 7) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=111 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -372,7 +432,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 8) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 8) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | mid first=9000 | three first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | mid first=9000 | three first=111 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | mid first=9000 | three first=111 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -389,7 +452,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 9) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 9) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -406,7 +472,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 10) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 10) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -423,7 +492,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 11) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 11) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=9000 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=9000 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -440,7 +512,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 12) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 12) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'all=24 d1=2 d2=3 d3=4 | all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'all=24 d1=4 d2=3 d3=2 | all=24 d1=4 d2=3 d3=2 last=432 declared=IndexOutOfBounds written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'all=8 d1=2 d2=2 d3=2 | all=8 d1=2 d2=2 d3=2 last=222 declared=IndexOutOfBounds written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     [Test]
@@ -457,7 +532,10 @@ codeunit 84023 "LT Array Transfer 3D"
         Observer.Observe('caller 4x3x2', E3B(A4x3x2, 13) + ' | caller first=' + Format(A4x3x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A4x3x2)));
         Fill3_2x2x2(A2x2x2);
         Observer.Observe('caller 2x2x2', E3B(A2x2x2, 13) + ' | caller first=' + Format(A2x2x2[1, 1, 1]) + ' all=' + Format(ArrayLen(A2x2x2)));
-        Observer.Finish();
+        Observer.Expect('caller 2x3x4', 'copied | all=24 d1=2 d2=3 d3=4 last=234 declared=234 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 4x3x2', 'copy IndexOutOfBounds | all=24 d1=2 d2=3 d3=4 last=0 declared=0 written=9000 | entry first=111 all=24 | caller first=111 all=24');
+        Observer.Expect('caller 2x2x2', 'copied | all=24 d1=2 d2=3 d3=4 last=0 declared=0 written=9000 | entry first=111 all=8 | caller first=111 all=8');
+        Observer.Verify();
     end;
 
     local procedure Fill3_2x3x4(var A: array[2, 3, 4] of Integer)

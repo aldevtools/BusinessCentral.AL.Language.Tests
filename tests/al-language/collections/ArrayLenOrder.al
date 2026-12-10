@@ -6,7 +6,7 @@
 // Order of evaluation of the arguments of ArrayLen(Array, Dimension) and of a procedure call, when the array argument is the result of a procedure and the dimension argument is a procedure call: both write a mark into a log.
 //   The log shows which call runs, how often and in which order, also when one of the two raises an error and when the dimension is out of range.
 // BC versions: 27, 28, 29
-codeunit 84003 "LT Array Len Order"
+codeunit 99707 "LT Array Len Order"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -26,7 +26,9 @@ codeunit 84003 "LT Array Len Order"
         R := ArrayLen(Res1(), Dim(1));
         Observer.Observe('value', Format(R));
         Observer.Observe('log', Log);
-        Observer.Finish();
+        Observer.Expect('value', '3');
+        Observer.Expect('log', 'res1;dim1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -39,7 +41,9 @@ codeunit 84003 "LT Array Len Order"
         R := ArrayLen(Res2(), Dim(2));
         Observer.Observe('value', Format(R));
         Observer.Observe('log', Log);
-        Observer.Finish();
+        Observer.Expect('value', '4');
+        Observer.Expect('log', 'res2;dim2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -60,7 +64,11 @@ codeunit 84003 "LT Array Len Order"
         Log := '';
         R := ArrayLen(Res2());
         Observer.Observe('2d no dim', Format(R) + ' ' + Log);
-        Observer.Finish();
+        Observer.Expect('const dim', '3 res1;');
+        Observer.Expect('no dim', '3 res1;');
+        Observer.Expect('2d const dim', '4 res2;');
+        Observer.Expect('2d no dim', '12 res2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -77,7 +85,13 @@ codeunit 84003 "LT Array Len Order"
         asserterror R := ArrayLen(Res2(), Dim(0));
         Observer.ObserveError('2d');
         Observer.Observe('2d log', Log);
-        Observer.Finish();
+        Observer.Expect('1d|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('1d|code', 'OutsidePermittedRange');
+        Observer.Expect('1d log', 'res1;dim2;');
+        Observer.Expect('2d|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('2d|code', 'OutsidePermittedRange');
+        Observer.Expect('2d log', 'res2;dim0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -94,7 +108,13 @@ codeunit 84003 "LT Array Len Order"
         asserterror R := ArrayLen(G1, DimErr());
         Observer.ObserveError('global array');
         Observer.Observe('global array log', Log);
-        Observer.Finish();
+        Observer.Expect('result array|text', 'dimension failed');
+        Observer.Expect('result array|code', 'Dialog');
+        Observer.Expect('result array log', 'res1;dimerr;');
+        Observer.Expect('global array|text', 'dimension failed');
+        Observer.Expect('global array|code', 'Dialog');
+        Observer.Expect('global array log', 'dimerr;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -115,7 +135,16 @@ codeunit 84003 "LT Array Len Order"
         asserterror R := ArrayLen(ResErr());
         Observer.ObserveError('no dim');
         Observer.Observe('no dim log', Log);
-        Observer.Finish();
+        Observer.Expect('runtime dim|text', 'result failed');
+        Observer.Expect('runtime dim|code', 'Dialog');
+        Observer.Expect('runtime dim log', 'reserr;');
+        Observer.Expect('constant dim|text', 'result failed');
+        Observer.Expect('constant dim|code', 'Dialog');
+        Observer.Expect('constant dim log', 'reserr;');
+        Observer.Expect('no dim|text', 'result failed');
+        Observer.Expect('no dim|code', 'Dialog');
+        Observer.Expect('no dim log', 'reserr;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -142,7 +171,14 @@ codeunit 84003 "LT Array Len Order"
         asserterror R := ArrayLen(L2, Dim(3));
         Observer.ObserveError('local 2d out of range');
         Observer.Observe('local 2d out of range log', Log);
-        Observer.Finish();
+        Observer.Expect('local 1d', '3 dim1;');
+        Observer.Expect('local 2d', '4 dim2;');
+        Observer.Expect('global 1d', '3 dim1;');
+        Observer.Expect('global 2d', '4 dim2;');
+        Observer.Expect('local 2d out of range|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('local 2d out of range|code', 'OutsidePermittedRange');
+        Observer.Expect('local 2d out of range log', 'dim3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,7 +200,14 @@ codeunit 84003 "LT Array Len Order"
         asserterror ParamVarOut(A);
         Observer.ObserveError('var 4x3 out of range');
         Observer.Observe('var 4x3 out of range log', Log);
-        Observer.Finish();
+        Observer.Expect('var 4x3', '3 dim2;');
+        Observer.Expect('value 4x3', '3 dim2;');
+        Observer.Expect('var 2x2', '2 dim2;');
+        Observer.Expect('value 2x2', '2 dim2;');
+        Observer.Expect('var 4x3 out of range|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('var 4x3 out of range|code', 'OutsidePermittedRange');
+        Observer.Expect('var 4x3 out of range log', 'dim3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -185,7 +228,11 @@ codeunit 84003 "LT Array Len Order"
         Log := '';
         R := TakeDimThenArray2(Dim(2), Res2());
         Observer.Observe('2d dim then array', Format(R) + ' ' + Log);
-        Observer.Finish();
+        Observer.Expect('array then dim', '3 res1;dim1;');
+        Observer.Expect('dim then array', '3 dim1;res1;');
+        Observer.Expect('2d array then dim', '4 res2;dim2;');
+        Observer.Expect('2d dim then array', '4 dim2;res2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -203,7 +250,10 @@ codeunit 84003 "LT Array Len Order"
         Log := '';
         R := ArrayLen(Res2(), ArrayLen(Res1(), Dim(1)) - 2);
         Observer.Observe('nested', Format(R) + ' ' + Log);
-        Observer.Finish();
+        Observer.Expect('sum', '4 dim1;res1;dim1;');
+        Observer.Expect('sum reversed', '4 res1;dim1;dim1;');
+        Observer.Expect('nested', '3 res2;res1;dim1;');
+        Observer.Verify();
     end;
 
     local procedure Dim(V: Integer): Integer

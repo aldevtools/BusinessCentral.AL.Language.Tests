@@ -8,7 +8,7 @@
 //   for a 'var' parameter and for a by-value parameter. Each observation is ArrayLen(M) / ArrayLen(M, 1) / ... of the callee.
 // BC versions: 27, 28, 29
 
-codeunit 84001 "LT Array Len Param Unread"
+codeunit 99706 "LT Array Len Param Unread"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -48,7 +48,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenInteger4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenInteger4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenInteger4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -86,7 +106,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenText4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenText4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenText4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +164,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenDecimal4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenDecimal4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenDecimal4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -162,7 +222,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenBoolean4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenBoolean4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenBoolean4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -200,7 +280,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenRecord4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenRecord4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenRecord4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +338,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenVariant4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenVariant4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenVariant4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -276,7 +396,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenCodeunit4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenCodeunit4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenCodeunit4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -314,7 +454,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenJsonObject4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenJsonObject4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenJsonObject4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -352,7 +512,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenRecordRef4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenRecordRef4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenRecordRef4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -390,7 +570,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenTextBuilder4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenTextBuilder4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenTextBuilder4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -428,7 +628,27 @@ codeunit 84001 "LT Array Len Param Unread"
         Observer.Observe('4D value caller 1x2x2x4', LenEnum4B(A4_1x2x2x4));
         Observer.Observe('4D var caller 2x1x2x2', LenEnum4V(A4_2x1x2x2));
         Observer.Observe('4D value caller 2x1x2x2', LenEnum4B(A4_2x1x2x2));
-        Observer.Finish();
+        Observer.Expect('1D var caller 2', '2/2');
+        Observer.Expect('1D value caller 2', '2/2');
+        Observer.Expect('1D var caller 3', '3/3');
+        Observer.Expect('1D value caller 3', '3/3');
+        Observer.Expect('1D var caller 5', '5/5');
+        Observer.Expect('1D value caller 5', '5/5');
+        Observer.Expect('2D var caller 4x3', '12/4/3');
+        Observer.Expect('2D value caller 4x3', '12/4/3');
+        Observer.Expect('2D var caller 3x4', '12/3/4');
+        Observer.Expect('2D value caller 3x4', '12/3/4');
+        Observer.Expect('2D var caller 2x2', '4/2/2');
+        Observer.Expect('2D value caller 2x2', '4/2/2');
+        Observer.Expect('3D var caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D value caller 4x3x2', '24/4/3/2');
+        Observer.Expect('3D var caller 2x2x2', '8/2/2/2');
+        Observer.Expect('3D value caller 2x2x2', '8/2/2/2');
+        Observer.Expect('4D var caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D value caller 1x2x2x4', '16/1/2/2/4');
+        Observer.Expect('4D var caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Expect('4D value caller 2x1x2x2', '8/2/1/2/2');
+        Observer.Verify();
     end;
 
     local procedure LenInteger1V(var M: array[3] of Integer): Text

@@ -14,7 +14,7 @@ interface "LT Array Transfer Itf"
     procedure Snap4V(var M: array[2, 2, 2, 2] of Integer): Text;
 }
 
-codeunit 84010 "LT Array Transfer Other"
+codeunit 99710 "LT Array Transfer Other"
 {
     var
         Got: Integer;
@@ -189,7 +189,7 @@ codeunit 84010 "LT Array Transfer Other"
 
 }
 
-codeunit 84011 "LT Array Transfer Impl" implements "LT Array Transfer Itf"
+codeunit 99711 "LT Array Transfer Impl" implements "LT Array Transfer Itf"
 {
 
     procedure Snap1V(var M: array[5] of Integer): Text
@@ -222,7 +222,7 @@ codeunit 84011 "LT Array Transfer Impl" implements "LT Array Transfer Itf"
 
 }
 
-codeunit 84012 "LT Array Transfer Pub"
+codeunit 99712 "LT Array Transfer Pub"
 {
 
     procedure Raise1(var M: array[5] of Integer): Text
@@ -279,7 +279,7 @@ codeunit 84012 "LT Array Transfer Pub"
 
 }
 
-codeunit 84013 "LT Array Transfer Sub"
+codeunit 99713 "LT Array Transfer Sub"
 {
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT Array Transfer Pub", 'OnSnap1', '', false, false)]
