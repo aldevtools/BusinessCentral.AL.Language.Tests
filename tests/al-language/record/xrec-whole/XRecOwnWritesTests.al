@@ -27,7 +27,7 @@
 //   7. Otherwise stored and temporary records give the same results. A Blob or Media written to xRec reaches the later sites.
 // Not measured: Modify, page triggers, several apps or extensions, Base Application tables, xRec.Insert/Modify/Delete as a write,
 //   RecordRef writes to xRec, a record passed through a Variant after the write.
-// Fmt_FilterThroughValueParam: a note on how the log helper shows filters of a record passed by var and by value.
+// Fmt_FilterAndKeyOfVarParam: a note on how the log helper (Fmt and FmtV, both take the record by var) shows the filter and current key of a record.
 codeunit 50736 "LT XW Tests"
 {
     Subtype = Test;
@@ -13871,7 +13871,7 @@ codeunit 50736 "LT XW Tests"
     end;
 
     [Test]
-    procedure Fmt_FilterThroughValueParam()
+    procedure Fmt_FilterAndKeyOfVarParam()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XW Row";
