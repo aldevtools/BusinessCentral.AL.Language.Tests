@@ -17,6 +17,10 @@
 //   Update(false), and keeping its rows; a Card host by OpenEdit and OpenView; the procedure called from the host's OnOpenPage
 //   instead of OnAfterGetRecord; a plain part (rows from its OnOpenPage, no OnFindRecord) by OpenEdit and OpenView; after
 //   OpenEdit the part's Next, Previous, First and Last; two host rows and the host's Next.
+//   Then (al-runner PR 10509, review round 2 of its third pass) the part's Next, Next twice, Previous, First and Last after the
+//   second read, then Close, on OpenView, with Update(true), with two Update(false) and on the Card host by OpenEdit and
+//   OpenView; and the host's Next over two host rows after the test changed what the procedure asks (Update(true), two
+//   Update(false), no Update, rows kept). Their logs write each whole window of 40 rows from day d as W<d>;.
 // Result (BC 27.5, 28.5 and 29.0 alike): the part reads twice (the open read, then R30;F(=>)=Y:30; and the same window again) on
 //   OpenEdit and OpenView, on the ListPlus and the Card host, with Update(true), with two Update(false), with its rows kept, and
 //   with two host rows; once when the procedure asks no Update or when the host's OnOpenPage calls it. Close then reads the row
@@ -418,6 +422,29 @@ codeunit 69909 "PAG OR Open Read Tests"
         HostRow.DeleteAll();
     end;
 
+    // The window the part reads from day Day: day Day, forward 19 days, day Day again, back 20 days.
+    local procedure MovesWindow(Day: Integer) Result: Text
+    var
+        i: Integer;
+    begin
+        Result := 'R' + Format(Day) + ';';
+        for i := Day + 1 to Day + 19 do
+            Result += 'N(1)=1:' + Format(i) + ';R' + Format(i) + ';';
+        Result += 'R' + Format(Day) + ';';
+        for i := Day - 1 downto Day - 20 do
+            Result += 'N(-1)=-1:' + Format(i) + ';R' + Format(i) + ';';
+    end;
+
+    // The log with each whole window from days 21 to 40 written W<day>; (two whole windows do not fit one observation).
+    local procedure MovesSqueeze(Log: Text) Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := Log;
+        for Day := 21 to 40 do
+            Result := Result.Replace(MovesWindow(Day), 'W' + Format(Day) + ';');
+    end;
+
     [Test]
     procedure OpenEdit_Open_PartReadsTwice()
     var
@@ -714,6 +741,582 @@ codeunit 69909 "PAG OR Open Read Tests"
         Observer.Expect('hostnext', 'Yes|B|30|U(G);R30;F(=>)=Y:30;' + WindowFromDay30());
         Observer.Expect('close', 'R30;');
         Observer.Verify();
+    end;
+
+
+    // After the second read on the ListPlus host by OpenView: the part's Next, then Close.
+    [Test]
+    procedure OpenView_ListPlus_PartNext_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenView: the part's Next then Next, then Close.
+    [Test]
+    procedure OpenView_ListPlus_PartNextTwice_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next again', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenView: the part's Previous, then Close.
+    [Test]
+    procedure OpenView_ListPlus_PartPrevious_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Previous();
+        Observer.Observe('Lines.Previous', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenView: the part's First, then Close.
+    [Test]
+    procedure OpenView_ListPlus_PartFirst_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.First();
+        Observer.Observe('Lines.First', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenView: the part's Last, then Close.
+    [Test]
+    procedure OpenView_ListPlus_PartLast_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Last();
+        Observer.Observe('Lines.Last', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Next, then Close.
+    [Test]
+    procedure OpenEdit_UpdateTrue_PartNext_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(1, true, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Next then Next, then Close.
+    [Test]
+    procedure OpenEdit_UpdateTrue_PartNextTwice_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(1, true, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next again', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Previous, then Close.
+    [Test]
+    procedure OpenEdit_UpdateTrue_PartPrevious_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(1, true, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Previous();
+        Observer.Observe('Lines.Previous', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's First, then Close.
+    [Test]
+    procedure OpenEdit_UpdateTrue_PartFirst_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(1, true, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.First();
+        Observer.Observe('Lines.First', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Last, then Close.
+    [Test]
+    procedure OpenEdit_UpdateTrue_PartLast_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(1, true, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Last();
+        Observer.Observe('Lines.Last', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Next, then Close.
+    [Test]
+    procedure OpenEdit_TwoUpdates_PartNext_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(2, false, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Next then Next, then Close.
+    [Test]
+    procedure OpenEdit_TwoUpdates_PartNextTwice_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(2, false, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next again', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Previous, then Close.
+    [Test]
+    procedure OpenEdit_TwoUpdates_PartPrevious_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(2, false, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Previous();
+        Observer.Observe('Lines.Previous', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's First, then Close.
+    [Test]
+    procedure OpenEdit_TwoUpdates_PartFirst_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(2, false, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.First();
+        Observer.Observe('Lines.First', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Last, then Close.
+    [Test]
+    procedure OpenEdit_TwoUpdates_PartLast_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Walker.SetAsk(2, false, false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Last();
+        Observer.Observe('Lines.Last', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenEdit: the part's Next, then Close.
+    [Test]
+    procedure OpenEdit_CardHost_PartNext_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenEdit: the part's Next then Next, then Close.
+    [Test]
+    procedure OpenEdit_CardHost_PartNextTwice_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next again', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenEdit: the part's Previous, then Close.
+    [Test]
+    procedure OpenEdit_CardHost_PartPrevious_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Previous();
+        Observer.Observe('Lines.Previous', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenEdit: the part's First, then Close.
+    [Test]
+    procedure OpenEdit_CardHost_PartFirst_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.First();
+        Observer.Observe('Lines.First', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenEdit: the part's Last, then Close.
+    [Test]
+    procedure OpenEdit_CardHost_PartLast_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Last();
+        Observer.Observe('Lines.Last', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenView: the part's Next, then Close.
+    [Test]
+    procedure OpenView_CardHost_PartNext_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenView: the part's Next then Next, then Close.
+    [Test]
+    procedure OpenView_CardHost_PartNextTwice_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Next();
+        Observer.Observe('Lines.Next again', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenView: the part's Previous, then Close.
+    [Test]
+    procedure OpenView_CardHost_PartPrevious_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Previous();
+        Observer.Observe('Lines.Previous', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenView: the part's First, then Close.
+    [Test]
+    procedure OpenView_CardHost_PartFirst_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.First();
+        Observer.Observe('Lines.First', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // After the second read on the Card host by OpenView: the part's Last, then Close.
+    [Test]
+    procedure OpenView_CardHost_PartLast_ThenClose()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Card Host";
+        Moved: Boolean;
+    begin
+        Initialize(false);
+        Host.OpenView();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Moved := Host.Lines.Last();
+        Observer.Observe('Lines.Last', Format(Moved) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Two host rows by OpenEdit: after the open the procedure asks Update(true); the host's Next, then Close.
+    [Test]
+    procedure OpenEdit_TwoHostRows_HostNextAsksUpdateTrue()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(true);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Walker.SetAsk(1, true, false);
+        Moved := Host.Next();
+        Observer.Observe('Next', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Two host rows by OpenEdit: after the open the procedure asks two Update(false); the host's Next, then Close.
+    [Test]
+    procedure OpenEdit_TwoHostRows_HostNextAsksTwoUpdates()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(true);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Walker.SetAsk(2, false, false);
+        Moved := Host.Next();
+        Observer.Observe('Next', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Two host rows by OpenEdit: after the open the procedure asks no Update; the host's Next, then Close.
+    [Test]
+    procedure OpenEdit_TwoHostRows_HostNextAsksNoUpdate()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(true);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Walker.SetAsk(0, false, false);
+        Moved := Host.Next();
+        Observer.Observe('Next', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Two host rows by OpenEdit: after the open the procedure asks one Update(false) and keeps its rows; the host's Next, then Close.
+    [Test]
+    procedure OpenEdit_TwoHostRows_HostNextKeepsRows()
+    var
+        Walker: Codeunit "PAG OR Walker";
+        Host: TestPage "PAG OR Host";
+        Moved: Boolean;
+    begin
+        Initialize(true);
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Walker.SetAsk(1, false, true);
+        Moved := Host.Next();
+        Observer.Observe('Next', Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Finish();
     end;
 
 }
