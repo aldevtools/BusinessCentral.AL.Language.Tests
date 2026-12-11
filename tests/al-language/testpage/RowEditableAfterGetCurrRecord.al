@@ -25,7 +25,8 @@
 //   inserted by the test, no OnOpenPage) with no OnAfterGetCurrRecord either: 69878; then InsertAllowed left on (69879); no
 //   Editable expression (69887); a List with neither, opened with OpenView (69888, the shape of corpus:"PNL Last On Long List").
 //   69869: a temporary tree (ExpandAll) of 60 rows filled in OnOpenPage.
-// Result (27.5, 28.5 and 29.0 alike): on every page Editable() and Enabled() answer the value of the row the TestPage landed on,
+// Result (27.5, 28.5 and 29.0 alike: the Editable values in run 48758795937, every test in run 48869283845): on every page
+//   Editable() and Enabled() answer the value of the row the TestPage landed on,
 //   after every move, Expand, and the walk past row 20 and back with First: IsOrderRow as OnAfterGetRecord and then
 //   OnAfterGetCurrRecord left it for that row (69893 answers the opposite of the row's kind on every row, the others the row's kind).
 //   With or without OnAfterGetCurrRecord, tree or flat, temporary or stored, ExpandAll or CollapseAll: the same. A tree page shows
@@ -34,11 +35,16 @@
 //   The open reads the whole view of 30 rows: the window of 20, the row it opens on, then rows 20 to 30 (a tree runs
 //   OnAfterGetCurrRecord on the row it opens on before it reads on, a flat page after). Every later move reads the row it lands
 //   on twice, then runs OnAfterGetCurrRecord (`RO1;RO1;CO1;`), also after the walk past row 20 and back; Expand runs no trigger.
-//   The open of each flat neighbor 69871 to 69876 and of 69897 with OpenView reads the same: the window, the row it opens on, the
-//   last row of the window again and up to 20 rows after it (60 rows: up to row 40), then the row it opens on twice and
-//   OnAfterGetCurrRecord; Last then reads the last row it holds again and every row after it, then the last row and
-//   OnAfterGetCurrRecord.
-//   The _OpenLog_ tests of 69878, 69879, 69887, 69888 and 69869: observe round.
+//   The open of each flat neighbor 69871 to 69876 and of 69897 with OpenView reads the same rows: the window, the row it opens
+//   on, the last row of the window again and up to 20 rows after it (60 rows: up to row 40). A page with OnAfterGetCurrRecord
+//   then reads the row it opens on twice and runs OnAfterGetCurrRecord; Last reads the last row it holds again and every row
+//   after it, then the last row once more and OnAfterGetCurrRecord. 69874 (no OnAfterGetCurrRecord) ends the open with the
+//   rows read on, and its Last and First read nothing.
+//   What decides the read on: a repeater control with an Editable expression. 69878 (no OnOpenPage, no OnAfterGetCurrRecord) and
+//   69879 (InsertAllowed left on) read on as 69871 does; 69887 (no Editable expression) and 69888 (a List with no Editable
+//   expression, OpenView) read the window and the row they open on only, and Last reads the last row of the window again and
+//   every row after it. A tree reads its whole view when it opens: 69869 (60 rows) reads every row after the window, and Last
+//   reads the last level-0 row twice and runs OnAfterGetCurrRecord.
 // BC versions: 27, 28, 29
 
 table 69890 "TP RE Agcr Row"
@@ -2445,7 +2451,8 @@ codeunit 69899 "TP RE Agcr Tests"
         P.Close();
         Initialize();
         Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
-        Observer.Expect('last log', 'Yes|C34|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH21;RO21;RC21;RH22;RO22;RC22;RH23;RO23;RC23;RH24;RO24;RC24;RH25;RO25;RC25;RH26;RO26;RC26;RH27;RO27;RC27;RH28;RO28;RC28;RH29;RO29;RC29;RH30;RO30;RC30;RH31;RO31;RC31');
+        Observer.Expect('last log', 'Yes|C34|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH21;RO21;RC21;RH22;RO22;RC22;RH23;RO23;RC23;RH24;RO24;RC24;RH25;RO25;RC25;RH26;RO26;RC26;RH27;RO27;RC27;RH28;RO28;RC28;RH29;RO29;RC29;RH30;RO30;RC30;RH31;RO31;RC31;RH32;RO32;RC32;RH33;RO33;RC33;RH34;RO34;RC34;RC34;CC34;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
         Observer.Verify();
     end;
 
@@ -2487,7 +2494,10 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('last log', 'Yes|C10|');
+        Observer.Expect('first log', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of page 69879, then Last and First, with the page triggers each runs.
@@ -2506,7 +2516,10 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('last log', 'Yes|C10|');
+        Observer.Expect('first log', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of page 69887, then Last and First, with the page triggers each runs.
@@ -2525,7 +2538,10 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;');
+        Observer.Expect('last log', 'Yes|C10|RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('first log', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenView of page 69888, then Last and First, with the page triggers each runs.
@@ -2544,7 +2560,10 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;');
+        Observer.Expect('last log', 'Yes|C10|RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('first log', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of page 69869, then Last and First, with the page triggers each runs.
@@ -2560,7 +2579,10 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;');
+        Observer.Expect('last log', 'Yes|H20|RH20;RH20;CH20;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenView of page 69897, then Last and First, with the page triggers each runs.
