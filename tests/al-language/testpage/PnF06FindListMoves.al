@@ -19,7 +19,10 @@
 //   error cells. Run 48820986249 on 1c600cb, alike on BC 27.5, 28.5 and 29.0: 47 green; the host's CurrPage.Close() action runs no
 //   OnAfterGetRecord of the host before the close read (R30;), Cancel in the modal handler is followed by the close read (R30;), and a
 //   failed Get at the refill leaves the host open. Those 7 cells now assert what BC showed and are otherwise as before; a summary line
-//   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run.
+//   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run. Review round 5b adds an
+//   error in the part's own OnAfterGetRecord at the close read (WD_DayEffectHost_*_ErrorAtPartRead_AtClose_*), and the close read after
+//   Cancel in the modal handler with no effect, a message and each kind of AL error (WD_DayEffectHost_RunModal_*_AtClose_ByCancel),
+//   written from the values BC showed in round 5.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -5134,6 +5137,79 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_VerifyErrorAtCloseLog(3, 'R30;', 'WD effect error on day 30');
     end;
 
+    // Review round 5b: an error in the part's own OnAfterGetRecord at the close read.
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 15, true, false, '', 'R', 1);
+        WD_VerifyErrorAtCloseLog(1, '', 'WD R error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 15, true, false, '', 'R', 1);
+        WD_VerifyErrorAtCloseLog(2, '', 'WD R error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, true, false, '', 'R', 1);
+        WD_VerifyErrorAtCloseLog(3, '', 'WD R error on day 30');
+    end;
+
+    // Review round 5b: Cancel in the modal handler raises its own error; the close read after it, with no effect, a message and each
+    // kind of AL error.
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_NoEffect_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 0, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 7, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;M(WD effect message on day 30);XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 12, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 13, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 14, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 15, true, false, 'Cancel', 'R', 1);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', '', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
     [Test]
     procedure WD_DayEffectHost_OpenEdit_ErrorAtFoundRow_AtRefill_Close()
     begin
@@ -5484,7 +5560,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdSetError := '';
         WdRouteError := '';
         WdAfterCloseError := '';
-        if WD_IsErrorEffect(Effect) and AtClose and (Route = 3) then begin
+        // Review round 5b: Cancel in the modal handler raises, so RunModal raises its error whatever the effect.
+        if ((WD_IsErrorEffect(Effect) and AtClose) or (CloseKind = 'Cancel')) and (Route = 3) then begin
             asserterror WD_EffectRoute(Route);
             WdRouteError := GetLastErrorText();
         end else
@@ -5570,8 +5647,13 @@ codeunit 73874 "LT PnF Find List Moves"
             else
                 WdPartSeen := 'error=' + GetLastErrorText() + '|' + Log.Take();
         end;
-        if WdEffectAtClose then
-            Walker.SetEffect(WdEffect);
+        if WdEffectAtClose then begin
+            if WdEffect <> 15 then
+                Walker.SetEffect(WdEffect);
+            // Review round 5b: an error in the part's own trigger at the close read.
+            if WdErrorTrigger <> '' then
+                Walker.SetErrorAt(WdErrorTrigger, WdErrorNth);
+        end;
     end;
 
     // An error effect at the refill: the host may be closed after it, so what reads or closes it runs in a TryFunction.
