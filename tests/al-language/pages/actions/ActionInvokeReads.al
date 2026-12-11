@@ -51,16 +51,16 @@ codeunit 96047 "LT AIR Log"
     // Round 2: whether OnAfterGetRecord of page 96050 asks its part's CurrPage.Update(false).
     procedure SetHostAsks(NewHostAsks: Boolean)
     begin
-        HostAsks := NewHostAsks;
+        AsksFromHost := NewHostAsks;
     end;
 
     procedure HostAsks(): Boolean
     begin
-        exit(HostAsks);
+        exit(AsksFromHost);
     end;
 
     var
-        HostAsks: Boolean;
+        AsksFromHost: Boolean;
 }
 
 // local object: the triggers and actions are what is under test.
