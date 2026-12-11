@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83633, log
-//   codeunit 83634, pages 83327-83343, 83347-83350, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
+//   codeunit 83634, pages 83327-83343, 83347-83353, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
 //   NewHostNoSourcePartFields.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures TwoParts_*: a ListPlus host on the row OpenNew
 //   opened with the line part next to one part without a SourceTable), asked by the eighth review of al-runner PR 10508:
@@ -27,8 +27,12 @@
 //   field declared before the line part, and the ten- and two-field CardParts after it; Multi_Typed3Lines_*: one typed
 //   CardPart before the line part and two after it. Each is read line part first and line part last.
 // Result (round 6): asserted with the values round 3 measured one sibling count and one field bound at a time (the line
-//   part's first Visible() inserts the host; the other parts' Visible() runs nothing); the CI of this commit measures
-//   them on 27.5, 28.5 and 29.0.
+//   part's first Visible() inserts the host; the other parts' Visible() runs nothing); run 48849077633 measured them
+//   green on 27.5, 28.5 and 29.0.
+// Probe: round 7, asked by the eleventh review of al-runner PR 10508: Multi_LinesMixTen_*, Multi_MixTenLines_*: the line
+//   part next to three CardParts "LT NNC Info Mixed Ten" whose ten fields mix Text, Integer, Boolean and Date, declared
+//   before them and after them, read line part first and last.
+// Result (round 7): asserted with the values of round 6; the CI of this commit measures them on 27.5, 28.5 and 29.0.
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
@@ -593,6 +597,87 @@ page 83350 "LT NNC Typed3 Lines ListPlus"
             part(Lines; "LT NNS Lines") { ApplicationArea = All; }
             part(TypedB; "LT NNC Info Typed") { ApplicationArea = All; }
             part(TypedC; "LT NNC Info Typed") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83351 "LT NNC Info Mixed Ten"
+{
+    PageType = CardPart;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note1; Note1Value) { ApplicationArea = All; }
+            field(Note2; Note2Value) { ApplicationArea = All; }
+            field(Note3; Note3Value) { ApplicationArea = All; }
+            field(Note4; Note4Value) { ApplicationArea = All; }
+            field(Qty1; Qty1Value) { ApplicationArea = All; }
+            field(Qty2; Qty2Value) { ApplicationArea = All; }
+            field(Flag1; Flag1Value) { ApplicationArea = All; }
+            field(Flag2; Flag2Value) { ApplicationArea = All; }
+            field(Day1; Day1Value) { ApplicationArea = All; }
+            field(Day2; Day2Value) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Note1Value: Text[30];
+        Note2Value: Text[30];
+        Note3Value: Text[30];
+        Note4Value: Text[30];
+        Qty1Value: Integer;
+        Qty2Value: Integer;
+        Flag1Value: Boolean;
+        Flag2Value: Boolean;
+        Day1Value: Date;
+        Day2Value: Date;
+}
+
+page 83352 "LT NNC Lines MixTen ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(MixA; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
+            part(MixB; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
+            part(MixC; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83353 "LT NNC MixTen Lines ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(MixA; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
+            part(MixB; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
+            part(MixC; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
         }
     }
 }
@@ -3240,6 +3325,134 @@ codeunit 83346 "LT NNC Sibling Tests"
         Observer.Expect('read3_TypedC', 'true');
         Observer.Expect('read3_TypedC_log', '[]');
         Observer.Expect('read3_TypedC_rows', '0');
+        Observer.Expect('read4_Lines', 'true');
+        Observer.Expect('read4_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read4_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesMixTen_Lines_Mixes()
+    var
+        P: TestPage "LT NNC Lines MixTen ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_MixA', Answer(P.MixA.Visible()));
+        AfterRead('read3_MixB', Answer(P.MixB.Visible()));
+        AfterRead('read4_MixC', Answer(P.MixC.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_MixA', 'true');
+        Observer.Expect('read2_MixA_log', '[]');
+        Observer.Expect('read2_MixA_rows', '1|/');
+        Observer.Expect('read3_MixB', 'true');
+        Observer.Expect('read3_MixB_log', '[]');
+        Observer.Expect('read3_MixB_rows', '1|/');
+        Observer.Expect('read4_MixC', 'true');
+        Observer.Expect('read4_MixC_log', '[]');
+        Observer.Expect('read4_MixC_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesMixTen_Mixes_Lines()
+    var
+        P: TestPage "LT NNC Lines MixTen ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_MixA', Answer(P.MixA.Visible()));
+        AfterRead('read2_MixB', Answer(P.MixB.Visible()));
+        AfterRead('read3_MixC', Answer(P.MixC.Visible()));
+        AfterRead('read4_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_MixA', 'true');
+        Observer.Expect('read1_MixA_log', '[]');
+        Observer.Expect('read1_MixA_rows', '0');
+        Observer.Expect('read2_MixB', 'true');
+        Observer.Expect('read2_MixB_log', '[]');
+        Observer.Expect('read2_MixB_rows', '0');
+        Observer.Expect('read3_MixC', 'true');
+        Observer.Expect('read3_MixC_log', '[]');
+        Observer.Expect('read3_MixC_rows', '0');
+        Observer.Expect('read4_Lines', 'true');
+        Observer.Expect('read4_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read4_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_MixTenLines_Lines_Mixes()
+    var
+        P: TestPage "LT NNC MixTen Lines ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_MixA', Answer(P.MixA.Visible()));
+        AfterRead('read3_MixB', Answer(P.MixB.Visible()));
+        AfterRead('read4_MixC', Answer(P.MixC.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_MixA', 'true');
+        Observer.Expect('read2_MixA_log', '[]');
+        Observer.Expect('read2_MixA_rows', '1|/');
+        Observer.Expect('read3_MixB', 'true');
+        Observer.Expect('read3_MixB_log', '[]');
+        Observer.Expect('read3_MixB_rows', '1|/');
+        Observer.Expect('read4_MixC', 'true');
+        Observer.Expect('read4_MixC_log', '[]');
+        Observer.Expect('read4_MixC_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_MixTenLines_Mixes_Lines()
+    var
+        P: TestPage "LT NNC MixTen Lines ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_MixA', Answer(P.MixA.Visible()));
+        AfterRead('read2_MixB', Answer(P.MixB.Visible()));
+        AfterRead('read3_MixC', Answer(P.MixC.Visible()));
+        AfterRead('read4_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_MixA', 'true');
+        Observer.Expect('read1_MixA_log', '[]');
+        Observer.Expect('read1_MixA_rows', '0');
+        Observer.Expect('read2_MixB', 'true');
+        Observer.Expect('read2_MixB_log', '[]');
+        Observer.Expect('read2_MixB_rows', '0');
+        Observer.Expect('read3_MixC', 'true');
+        Observer.Expect('read3_MixC_log', '[]');
+        Observer.Expect('read3_MixC_rows', '0');
         Observer.Expect('read4_Lines', 'true');
         Observer.Expect('read4_Lines_log', '[H.OnInsert:/;]');
         Observer.Expect('read4_Lines_rows', '1|/');
