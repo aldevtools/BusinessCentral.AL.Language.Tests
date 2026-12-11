@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333, report 89361
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333, reports 89361 to 89363 (layout files testpage/PnF06WideDayRdlc.rdlc and testpage/PnF06WideDayWord.docx)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced, except the cells of
 //   writer WD for review round 2 of al-runner PR 10521 (WD_DayReadHost_Trap_Refill_FindForwardFindsNothing_Close, WD_DayReadHost_*_Refill_NoFindFinds_*,
 //   WD_DayEffectHost_*, WD_DayReadHost_*_Refill_ThenHostNext_FindForwardFindsNothing_* and _ThenHostNext_NoFindFinds_*): no local tier ran them; the
@@ -9,7 +9,9 @@
 //   either: they were written from al-runner's values and measured by the corpus CI. On BC 29.0 (run 48774759509 on 6cabb86) 36 were green, and
 //   the six ErrorOnce cells showed that an error at the refill closes the host ("The TestPage is not open.") and that one at the close comes
 //   wrapped in the close's error; those cells now assert BC's values and read or close the host in a TryFunction after an error at the refill.
-//   On BC 28.5 (run 48780762608 on bdd0f9c) all 42 are green. Every literal is measured on BC 27.5, 28.5 and 29.0 by this file's corpus CI.
+//   On BC 28.5 (run 48780762608 on bdd0f9c) all 42 are green, and on BC 27.5, 28.5 and 29.0 (run 48787647552 on ee81b4c). Review round 4
+//   adds the cells of reports that render (WD_DayEffectHost_*_{Rdlc,Word}ReportOnce_*, reports 89362 and 89363) and what a second Close
+//   raises after the close's error (afterClose); they were written from al-runner's values, and the corpus CI legs measure them.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -4556,6 +4558,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_Close()
     begin
         WD_EffectOnce(1, 3, true);
+        WdExpectAfterClose := 'The TestPage is not open.';
         WD_VerifyEffectOnce(
             WD_EffectRefillLog(''),
             '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
@@ -4565,6 +4568,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_Close()
     begin
         WD_EffectOnce(2, 3, true);
+        WdExpectAfterClose := 'The TestPage is not open.';
         WD_VerifyEffectOnce(
             WD_EffectRefillLog(''),
             '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
@@ -4920,6 +4924,118 @@ codeunit 73874 "LT PnF Find List Moves"
             '', '0', 'R30;XG0;XE;', '', '0');
     end;
 
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_RdlcReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 10, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPR;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_RdlcReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 10, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPR;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 10, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPR;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_RdlcReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 10, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPR;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_RdlcReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 10, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPR;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 10, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPR;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_WordReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 11, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPW;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_WordReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 11, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPW;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 11, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPW;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_WordReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 11, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPW;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_WordReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 11, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPW;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 11, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPW;XE;', '', '0');
+    end;
+
     // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
     // first read of the refill (AtClose false) or of the host's close (AtClose true), on the effect host opened by Route (1: OpenEdit,
     // 2: TestPage.Trap with Page.Run(Id, Rec), 3: Page.RunModal(Id, Rec)). An error of the SetValue, and one of the route (the close),
@@ -4931,7 +5047,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdEffectAtClose := AtClose;
         WdSetError := '';
         WdRouteError := '';
-        if (Effect = 3) and AtClose then begin
+        WdAfterCloseError := '';
+        if (Effect = 3) and AtClose and (Route = 3) then begin
             asserterror WD_EffectRoute(Route);
             WdRouteError := GetLastErrorText();
         end else
@@ -5017,6 +5134,14 @@ codeunit 73874 "LT PnF Find List Moves"
     // Closes the host as the route does (OK in the modal handler); after the error effect at the refill, its error is the close's.
     local procedure WD_EffectClose(var Host: TestPage "TP FL Wide Day Effect Host"; Ok: Boolean)
     begin
+        // The error effect at the close, by OpenEdit or Trap: the close's error, then what a second Close of the host raises.
+        if (WdEffect = 3) and WdEffectAtClose and not Ok then begin
+            if not WD_TryCloseHost(Host) then
+                WdRouteError := GetLastErrorText();
+            if not WD_TryCloseHost(Host) then
+                WdAfterCloseError := GetLastErrorText();
+            exit;
+        end;
         if not WD_RefillErred() then begin
             if Ok then
                 Host.OK().Invoke()
@@ -5057,11 +5182,14 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Observe('setError', WdSetError);
         Observer.Observe('stored', WdStoredSeen);
         Observer.Observe('closeError', WdRouteError);
+        Observer.Observe('afterClose', WdAfterCloseError);
         Observer.Observe('storedAfterClose', Format(Row.Count()));
         Row.DeleteAll();
         Observer.Expect('setError', ExpectSetError);
         Observer.Expect('stored', ExpectStored);
         Observer.Expect('closeError', ExpectCloseError);
+        Observer.Expect('afterClose', WdExpectAfterClose);
+        WdExpectAfterClose := '';
         Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
         WD_VerifyClose(ExpectRefill, '', ExpectClose);
         Observer.Verify();
@@ -5092,6 +5220,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdSetError: Text;
         WdRouteError: Text;
         WdDaySeen: Text;
+        WdAfterCloseError: Text;
+        WdExpectAfterClose: Text;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -7418,6 +7548,10 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
                         Log.Add('XG1')
                     else
                         Log.Add('XG0');
+                10:
+                    Report.Run(Report::"TP FL Wide Day Rdlc Report", false);
+                11:
+                    Report.Run(Report::"TP FL Wide Day Word Report", false);
             end;
         end;
         Log.Add('XE');
@@ -7491,4 +7625,78 @@ report 89361 "TP FL Wide Day Effect Report"
     begin
         Log.Add('XP');
     end;
+}
+
+// Writer WD, review round 4 of al-runner PR 10521: a report that renders, by an RDLC layout, run by page extension 89358 (kind 10).
+report 89362 "TP FL Wide Day Rdlc Report"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = WdRdlc;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 1));
+            column(AmNum; Number) { }
+            column(AmReq; ReqText) { }
+            column(AmMark; 'AMMARK') { }
+        }
+    }
+
+    rendering
+    {
+        layout(WdRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './testpage/PnF06WideDayRdlc.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('XPR');
+    end;
+
+    var
+        ReqText: Text[50];
+}
+
+// Writer WD, review round 4 of al-runner PR 10521: a report that renders, by a Word layout, run by page extension 89358 (kind 11).
+report 89363 "TP FL Wide Day Word Report"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = WdWord;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 1));
+            column(AmNum; Number) { }
+            column(AmReq; ReqText) { }
+            column(AmMark; 'AMMARK') { }
+        }
+    }
+
+    rendering
+    {
+        layout(WdWord)
+        {
+            Type = Word;
+            LayoutFile = './testpage/PnF06WideDayWord.docx';
+        }
+    }
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('XPW');
+    end;
+
+    var
+        ReqText: Text[50];
 }
