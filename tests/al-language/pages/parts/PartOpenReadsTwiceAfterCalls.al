@@ -9,8 +9,9 @@
 //   reads the part twice, and measured one move after that: the part's First, Last, Next or Previous, or the host's Next,
 //   then Close. This file measures the TestPage lifecycle after that second read: two moves of the part, the part's GoToKey,
 //   the host's GoToRecord, First, Last, Previous and two Nexts, and a move of the part and of the host in either order, each
-//   followed by Close. Log as in PartOpenReadsTwiceShapes.al. Each step is observed apart: what it returned, the host's row,
-//   the part's row and the log.
+//   followed by Close. Log as in PartOpenReadsTwiceShapes.al, each whole window of 40 rows from day d (d, forward 19 days, d
+//   again, back 20 days) written W<d>;. Each step is observed apart: what it returned, the host's row, the part's row and the
+//   log.
 // Result: observe round.
 // BC versions: 27-29
 
@@ -257,7 +258,30 @@ codeunit 69929 "PAG OC After Open Tests"
     var
         Walker: Codeunit "PAG OC Walker";
     begin
-        Observer.Observe(Name, Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe(Name, Format(Moved) + '|' + Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
+    end;
+
+    // The window the part reads from day Day: day Day, forward 19 days, day Day again, back 20 days.
+    local procedure Window(Day: Integer) Result: Text
+    var
+        i: Integer;
+    begin
+        Result := 'R' + Format(Day) + ';';
+        for i := Day + 1 to Day + 19 do
+            Result += 'N(1)=1:' + Format(i) + ';R' + Format(i) + ';';
+        Result += 'R' + Format(Day) + ';';
+        for i := Day - 1 downto Day - 20 do
+            Result += 'N(-1)=-1:' + Format(i) + ';R' + Format(i) + ';';
+    end;
+
+    // The log with each whole window from days 21 to 40 written W<day>; (the whole log does not fit one observation).
+    local procedure Squeeze(Log: Text) Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := Log;
+        for Day := 21 to 40 do
+            Result := Result.Replace(Window(Day), 'W' + Format(Day) + ';');
     end;
 
     // Initialize deletes the host rows too; this keeps the table empty for the other files that use it.
@@ -279,12 +303,12 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(2);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         HostRow.Get('B');
         Moved := Host.GoToRecord(HostRow);
         Step('GoToRecord(B)', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -300,12 +324,12 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(2);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         HostRow.Get('A');
         Moved := Host.GoToRecord(HostRow);
         Step('GoToRecord(A)', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -321,14 +345,14 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(3);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         HostRow.Get('B');
         Moved := Host.GoToRecord(HostRow);
         Step('GoToRecord(B)', Moved, Host);
         Moved := Host.Next();
         Step('Next', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -344,14 +368,14 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(3);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Next();
         Step('Next', Moved, Host);
         HostRow.Get('A');
         Moved := Host.GoToRecord(HostRow);
         Step('GoToRecord(A)', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -366,13 +390,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(3);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Next();
         Step('Next', Moved, Host);
         Moved := Host.Next();
         Step('Next', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -387,11 +411,11 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(2);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.First();
         Step('First', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -406,11 +430,11 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(3);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Last();
         Step('Last', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -425,11 +449,11 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(2);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Previous();
         Step('Previous', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -444,13 +468,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Lines.Next();
         Step('Lines.Next', Moved, Host);
         Moved := Host.Lines.Next();
         Step('Lines.Next', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -465,13 +489,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Lines.Previous();
         Step('Lines.Previous', Moved, Host);
         Moved := Host.Lines.Previous();
         Step('Lines.Previous', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -486,13 +510,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Lines.Next();
         Step('Lines.Next', Moved, Host);
         Moved := Host.Lines.Previous();
         Step('Lines.Previous', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -507,13 +531,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Lines.First();
         Step('Lines.First', Moved, Host);
         Moved := Host.Lines.Next();
         Step('Lines.Next', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -528,11 +552,11 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Lines.GoToKey(Walker.DayOf(35));
         Step('Lines.GoToKey(35)', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -547,13 +571,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(2);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Next();
         Step('Next', Moved, Host);
         Moved := Host.Lines.Next();
         Step('Lines.Next', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
@@ -568,13 +592,13 @@ codeunit 69929 "PAG OC After Open Tests"
     begin
         Initialize(2);
         Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
         Moved := Host.Lines.Next();
         Step('Lines.Next', Moved, Host);
         Moved := Host.Next();
         Step('Next', Moved, Host);
         Host.Close();
-        Observer.Observe('close', Walker.Take());
+        Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
         Observer.Finish();
     end;
