@@ -40,7 +40,7 @@
 //   second line part and "LT NNS Info" (Multi_LinesMix_*), next to a CardPart with a Decimal field (Multi_LinesDecimal_*),
 //   and next to "LT NNS Info" in the FactBoxes (Multi_LinesFB_*); each read line part first and line part last.
 // Result (round 8): asserted with the values of the earlier rounds (the first Visible() of a line part inserts the host,
-//   every other Visible() runs nothing); the CI of this commit measures them on 27.5, 28.5 and 29.0.
+//   every other Visible() runs nothing); run 48868793618 measured them green on 27.5, 28.5 and 29.0.
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
