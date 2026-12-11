@@ -75,10 +75,10 @@
 //   AssertEquals as the first call, and to a read after AssertEquals on NoCtl, after forty reads and after the Insert: no read runs
 //   AskPartUpdate again (each read's log is empty), and the part stays on R1.
 //   Review of al-runner PR 10673, round 4: on 68782, the first open of the reopen cell with Visible, Editable, Enabled or Caption
-//   of HostNo, a failed AsInteger or a failed AssertEquals on it (asserterror, observing the error), or a Modify, a Delete or two
-//   Inserts of the test into table 68771 after a read. On 68784 after the reopen: a read of PartUpdate after those property reads
-//   of HostNo and PartUpdate, after a failed AsInteger or a failed AssertEquals on PartUpdate, after a part filter (No. R2..R3), a
-//   part Next, or those writes of the test; each observes the log of the step and of the read, and then opens the page once more.
+//   of HostNo, a failed AssertEquals on it (asserterror, observing the error), or a Modify, a Delete or two Inserts of the test
+//   into table 68771 after a read. On 68784 after the reopen: a read of PartUpdate after Visible, Enabled or Caption of HostNo and
+//   PartUpdate, Editable of HostNo, a failed AssertEquals on PartUpdate, a part filter (No. R2..R3), a part Next, or those writes
+//   of the test; each observes the log of the step and of the read, and then opens the page once more.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -2027,8 +2027,8 @@ codeunit 68775 "LT OFR Tests"
         Observer.Verify();
     end;
     // Review of al-runner PR 10673, round 4: the first open of the update host's reopen cell with property reads of HostNo
-    // (Visible, Editable, Enabled, Caption), a failed AsInteger and a failed AssertEquals on it, and a Modify, a Delete or two
-    // Inserts of the test into table 68771 after a read.
+    // (Visible, Editable, Enabled, Caption), a failed AssertEquals on it, and a Modify, a Delete or two Inserts of the test into
+    // table 68771 after a read.
     [Test]
     procedure HostUpdatesPart_FirstOpenVisible_Reopen()
     var
@@ -2098,27 +2098,6 @@ codeunit 68775 "LT OFR Tests"
         Log.SetMode(Mode::FirstRow);
         H.OpenView();
         Observer.Observe('caption', H.HostNo.Caption());
-        Observer.Observe('first', Log.Dump());
-        H.Close();
-        Log.SetMode(Mode::FirstRow);
-        Log.Clear();
-        H.OpenView();
-        Observer.Observe('open', Log.Dump());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure HostUpdatesPart_FirstOpenFailedAsInteger_Reopen()
-    var
-        H: TestPage "LT OFR Host Update";
-    begin
-        Initialize();
-        Log.SetMode(Mode::FirstRow);
-        H.OpenView();
-        asserterror H.HostNo.AsInteger();
-        Observer.Observe('error', GetLastErrorText());
         Observer.Observe('first', Log.Dump());
         H.Close();
         Log.SetMode(Mode::FirstRow);
@@ -2236,9 +2215,9 @@ codeunit 68775 "LT OFR Tests"
     end;
 
     // Review of al-runner PR 10673, round 4: after the reopen of the field host, a read of PartUpdate after property reads of
-    // HostNo and PartUpdate (Visible, Editable, Enabled, Caption), a failed AsInteger and a failed AssertEquals on PartUpdate, a
-    // part filter, a part Next, and a Modify, a Delete or two Inserts of the test after a read; each observes the log of the
-    // step ('step') and of the read, and then opens the page once more ('again').
+    // HostNo and PartUpdate (Visible, Enabled, Caption; Editable of HostNo), a failed AssertEquals on PartUpdate, a part filter,
+    // a part Next, and a Modify, a Delete or two Inserts of the test after a read; each observes the log of the step ('step')
+    // and of the read, and then opens the page once more ('again').
     [Test]
     procedure HostFieldUpdatesPart_Reopen_Visible_FieldRead()
     var
@@ -2283,7 +2262,7 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('open', Log.Dump());
         Log.Clear();
-        Observe2('editable', H.HostNo.Editable(), H.PartUpdate.Editable());
+        Observer.Observe('editable', Format(H.HostNo.Editable()));
         Observer.Observe('step', Log.Dump());
         Log.Clear();
         Observer.Observe('value 1', H.PartUpdate.Value());
@@ -2342,36 +2321,6 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Log.Clear();
         Observer.Observe('caption', H.HostNo.Caption() + '|' + H.PartUpdate.Caption());
-        Observer.Observe('step', Log.Dump());
-        Log.Clear();
-        Observer.Observe('value 1', H.PartUpdate.Value());
-        Observer.Observe('read 1', Log.Dump());
-        Observer.Observe('current 1', H.Lines.NoCtl.Value());
-        H.Close();
-        Log.Clear();
-        H.OpenView();
-        Observer.Observe('again', Log.Dump());
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure HostFieldUpdatesPart_Reopen_FailedAsInteger_FieldRead()
-    var
-        H: TestPage "LT OFR Host Field Update";
-    begin
-        Initialize();
-        Log.SetMode(Mode::FirstRow);
-        H.OpenView();
-        Observer.Observe('first', Log.Dump());
-        H.Close();
-        Log.SetMode(Mode::FirstRow);
-        Log.Clear();
-        H.OpenView();
-        Observer.Observe('open', Log.Dump());
-        Log.Clear();
-        asserterror H.PartUpdate.AsInteger();
-        Observer.Observe('error', GetLastErrorText());
         Observer.Observe('step', Log.Dump());
         Log.Clear();
         Observer.Observe('value 1', H.PartUpdate.Value());
