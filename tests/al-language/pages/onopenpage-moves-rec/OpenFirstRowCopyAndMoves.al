@@ -29,7 +29,8 @@
 //   OnFindRecord (F:=>=Yes@B), and the first part reads as with the plain second part. The host's Get onto R2 or R3 runs before the
 //   part's first read, one OnAfterGetRecord of the part with R1 follows (P:R2=Yes;R:R1; and P:R3=Yes;R:R1;), then the reads start
 //   with '=>' at R1 as on the plain host, over three and four rows; a Get onto R1 runs no OnAfterGetRecord of its own
-//   (P:R1=Yes;F:=>=Yes;...). The part shows R1 in every host cell.
+//   (P:R1=Yes;F:=>=Yes;...). The part shows R1 in every host cell. With two or three plain later parts the first part reads as
+//   with one (F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;, R1 shown).
 // BC versions: 27, 28, 29
 
 table 68833 "LT OFC Row"
@@ -909,7 +910,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -926,7 +929,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     // B: the host's OnAfterGetRecord moves the part's Rec with Get, three and four rows; the plain host as control.
