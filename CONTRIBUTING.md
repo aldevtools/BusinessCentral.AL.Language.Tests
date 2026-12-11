@@ -269,15 +269,33 @@ end;
 #endif
 ```
 
-The CI matrix defines these symbols per version:
+The CI matrix defines these symbols per version. They come from one list, `.github/released-minors.txt` (every released minor from 27.0
+on); `.github/scripts/ci-legs.py` derives the legs (the newest minor of each major) and each version's symbols from it, and the results
+manifest records both. A new minor is one line in that list.
 
 | Symbol | Meaning |
 |--------|---------|
 | `BC27PLUS` | Available from BC 27.0 onwards (always defined) |
 | `BC28PLUS` | Available from BC 28.0 onwards |
 | `BC29PLUS` | Available from BC 29.0 onwards |
+| `BC<n>_<m>PLUS` | One per released minor with `m` of at least 1 (`BC27_1PLUS` ... `BC27_5PLUS`, `BC28_1PLUS` ... `BC28_5PLUS`, `BC29_1PLUS`): that minor, every later minor of its major and every later major |
 
-The guard comment must explain **why** the guard exists — which API or behavior changed.
+Minor symbols have the form `BC<major>_<minor>PLUS`. Use one when a value or a behavior changed in a minor update. Guard newest first and
+keep the older values, they document the older builds:
+
+```al
+#if BC29_1PLUS
+    // version change: 29.1-page-part-refresh
+    Observer.Expect('send', '...');   // 29.1 and later
+#elif BC29PLUS
+    Observer.Expect('send', '...');   // 29.0
+#else
+    Observer.Expect('send', '...');   // 27 and 28
+#endif
+```
+
+The guard comment must explain **why** the guard exists — which API or behavior changed. A guard for a version change names the change
+with a short id (`// version change: <minor>-<short-id>`), the id the version-changes page of the docs links to.
 
 If you are writing a test for a feature available in all supported BC versions (27.5+), **no guard is needed**.
 
@@ -438,7 +456,7 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 
 Each test job of `ci.yml` (one test app on one BC version, a "leg") calls `.github/workflows/bc-leg.yml`. That workflow runs the leg in one or more shards, each in a BC container of its own, and then merges their JUnit. The `al-language` legs run in two shards plus two company shards; the other test apps run in one.
 
-- **Check names.** The leg "BC 29.0" has the checks `BC 29.0 / shard 1 of 2 / test`, `BC 29.0 / shard 2 of 2 / test`, `BC 29.0 / shard company 1 of 2 / test` and `BC 29.0 / shard company 2 of 2 / test`, one per shard, and `BC 29.0 / test`. The last one is the job that merges and reports; it is the check the master ruleset requires. It fails when any shard failed or was cancelled.
+- **Check names.** A leg is named by its major only (matrix field `leg`), so the names stay the same when the leg moves to a newer minor. The leg "BC 29" (it runs 29.1) has the checks `BC 29 / shard 1 of 2 / test`, `BC 29 / shard 2 of 2 / test`, `BC 29 / shard company 1 of 2 / test` and `BC 29 / shard company 2 of 2 / test`, one per shard, and `BC 29 / test`. The last one is the job that merges and reports; it is the check the master ruleset requires. It fails when any shard failed or was cancelled.
 - **Artifact.** Each shard uploads `junit-test-results-<bc version>`. The merging job merges them (also when there is only one), adds the provenance of each codeunit (see "BC build and result provenance"), uploads the result under the same name and deletes the shards' artifacts, so each leg still has one artifact with one JUnit file. After **Re-run failed jobs**, the merge takes the earlier merged file and replaces the codeunits of the re-run shard.
 - **Company shards.** A test codeunit that copies, creates, renames, deletes or locks a company runs in a company shard, never beside the other codeunits (issue 1919). `ci-shards.py` finds these codeunits in the source on every run: code that calls `CopyCompany`, runs the Copy Company report, or inserts, modifies, renames, deletes or locks a `Record Company` that is not temporary, directly or through any object under `tests/` that it names. So a new company test needs no list entry and cannot land in a normal shard. `python3 .github/scripts/ci-shards.py company --app tests/al-language` lists them. Why: a company operation creates or drops one table per table of the app in one transaction and takes 100 to 600 s in CI. In a normal shard they failed at random ("Transaction was rolled back by the server", "An unexpected error occurred after a database command was cancelled", "a record in table 'Company' is being updated in a transaction done by another session"), and they were half of each leg's test time, which pushed their shards to the 100-minute job limit. SQL Server also ran out of memory in them: every copy creates a table per table of the app, and after 12 to 18 company operations in one container the next `CREATE TABLE` failed with SQL error 701 ("insufficient system memory in resource pool") at bc-linux's default cap of 2048 MB. So the al-language leg sets `sql_memory_limit_mb: 4096` (`ci.yml`, passed on by `bc-leg.yml`). `.github/ci-shards.json` holds the company shard boundaries under `company`; an app without them runs its company codeunits in one company shard.
 - **Shard ranges.** A shard is a range of codeunit ids. `.github/ci-shards.json` holds the first id of each shard per BC major. The ranges are balanced by the wall time of each codeunit in a full master run. A new codeunit falls into the shard of its neighbours, so adding tests needs no edit there. When the shards' times drift apart (see the "Run AL tests" step of each shard), measure them again from the JUnit files of a green master run:
@@ -450,10 +468,10 @@ Each test job of `ci.yml` (one test app on one BC version, a "leg") calls `.gith
     --file .github/ci-shards.json --sharded-by /tmp/used.json --source 'master run <run id>' \
     --junit 27=/tmp/junit/junit-test-results-27.5/junit-al-language.xml \
     --junit 28=/tmp/junit/junit-test-results-28.5/junit-al-language.xml \
-    --junit 29=/tmp/junit/junit-test-results-29.0/junit-al-language.xml
+    --junit 29=/tmp/junit/junit-test-results-29.1/junit-al-language.xml
   ```
 
-- **How many.** Each shard compiles and publishes every app again, about 8 to 12 minutes before its first test. The organization can run 20 jobs at once for this repository and al-runtime-rs together. Each version runs in two shards plus two company shards. Measured on master run 47311509807 (2026-12-04): 30 to 33 minutes of tests per normal shard and 34 to 44 per company shard; before, the company codeunits sat in the normal shards and those ran up to 78 minutes of tests. With the OnPrem and OnPrem DotNet legs that is 18 BC containers. The TestLibraries legs start when the OnPrem legs are done. Measured on run 41290024388 (three shards each): the shards took 23 to 35 minutes, of which 6 to 9 minutes publish and 15 to 24 minutes tests.
+- **How many.** Each shard compiles and publishes every app again, about 8 to 12 minutes before its first test. The organization can run 20 jobs at once for this repository and al-runtime-rs together. Each version (27.5, 28.5, 29.1) runs in two shards plus two company shards. Measured on master run 47311509807 (2026-12-04): 30 to 33 minutes of tests per normal shard and 34 to 44 per company shard; before, the company codeunits sat in the normal shards and those ran up to 78 minutes of tests. With the OnPrem and OnPrem DotNet legs that is 18 BC containers. The TestLibraries legs start when the OnPrem legs are done. Measured on run 41290024388 (three shards each): the shards took 23 to 35 minutes, of which 6 to 9 minutes publish and 15 to 24 minutes tests.
 - **Subset runs.** In a run with a test selection (a pull request, or a dispatched run with `select_codeunits` or `select_base`), a leg whose app has nothing affected (its selection is the sentinel only) starts no shard, and its check reports success. An app with at most 250 selected codeunits runs them in one shard, plus the sentinel (`SINGLE_SHARD_MAX` in `ci-shards.py`; each shard costs 9 to 14 minutes of setup before its first test, and 250 codeunits are about 5 minutes of tests). A larger selection runs, per shard range, the selected codeunits of that range plus the sentinel; a range with no selected codeunit does not start. Selected company codeunits run in their company shards; when nothing else is selected, the sentinel runs with them.
 
 To see the shards of a run without CI:
@@ -461,15 +479,15 @@ To see the shards of a run without CI:
 ```bash
 python3 .github/scripts/select-tests.py --base origin/master --head HEAD --json /tmp/sel.json
 python3 .github/scripts/ci-shards.py plan --ci-yml .github/workflows/ci.yml --file .github/ci-shards.json \
-  --event pull_request --selection /tmp/sel.json --versions '{"include":[{"bc_version":"29.0"}]}'
+  --event pull_request --selection /tmp/sel.json --versions '{"include":[{"bc_version":"29.1"}]}'
 ```
 
 ## BC build and result provenance
 
 al-runtime-rs takes the JUnit files of a green master run as its oracle. These files now say which BC build produced each result, and a green master run writes a manifest of its results.
 
-- **One build per version and run attempt.** The `prepare` job resolves the BC build of each version once (`provenance.py resolve`). For a short version like `27.5` it takes the newest `27.5.x` build from Microsoft's index file, the same way bc-linux does: the released storage, and the insider storage only when the released index was read and has no build of the minor. A read error is retried; it never moves the run to an insider build. A full build like `28.5.54151.58194` is used as it is. Every leg and shard of the run gets the same `bc_artifact_url` from the matrix; the matrix also carries `bc_build` for the job summary and the manifest. Before, each shard resolved the newest build on its own, so two shards of one run could run different builds when Microsoft published a build during the run. The job summary of `prepare` lists the builds. When a version has no build in either index, `prepare` fails and no BC container starts. **Re-run failed jobs** keeps the builds of the first attempt. **Re-run all jobs** resolves again, so one attempt can run another build than the attempt before it. A codeunit that keeps the stamp of an earlier attempt must name the same build, or the merging job fails.
-- **The BC 29 pin.** `PINNED` in `provenance.py` holds the artifact URL that every `29.x` version uses, with the reason (#561). It used to be written into each test job of `ci.yml`.
+- **One build per version and run attempt.** The `prepare` job resolves the BC build of each version once (`provenance.py resolve`). For a short version without a pin (see below) it takes the newest build of the minor from Microsoft's index file, the same way bc-linux does: the released storage, and the insider storage only when the released index was read and has no build of the minor. A read error is retried; it never moves the run to an insider build. A full build like `28.5.54151.58194` is used as it is. Every leg and shard of the run gets the same `bc_artifact_url` from the matrix; the matrix also carries `bc_build` for the job summary and the manifest. Before, each shard resolved the newest build on its own, so two shards of one run could run different builds when Microsoft published a build during the run. The job summary of `prepare` lists the builds. When a version has no build in either index, `prepare` fails and no BC container starts. **Re-run failed jobs** keeps the builds of the first attempt. **Re-run all jobs** resolves again, so one attempt can run another build than the attempt before it. A codeunit that keeps the stamp of an earlier attempt must name the same build, or the merging job fails.
+- **One pinned build per leg.** `PINNED` in `provenance.py` holds one artifact URL per default leg (27.5, 28.5, 29.1), plus 29.0 for dispatched 29.0 runs (#561). So the results change only with a corpus change, never because Microsoft published a new build of the minor. Moving a leg to a newer build of its minor is a pull request that changes its entry; its CI run shows every result the new build changes. `test-provenance.py` fails when a default leg of `ci-legs.py` has no entry. A pin matches the minor exactly, and a dispatched full build is used as it is.
 - **Provenance in the JUnit file.** The merging job of each leg (`bc-leg.yml`) gives every `<testsuite>` (one per codeunit) a `<properties>` element (`provenance.py stamp`):
 
   | Property | Value |
@@ -481,14 +499,14 @@ al-runtime-rs takes the JUnit files of a green master run as its oracle. These f
   | `app` | `full`: the run published the full test app |
 
   After **Re-run failed jobs**, a codeunit that the earlier attempt stamped keeps its stamp; a codeunit of a re-run shard gets the new attempt. The test results and the timestamps do not change.
-- **Results manifest.** When every leg of a full master run succeeded (push runs of master wrote it too, until 2026-12-02), the job `manifest` writes `results-manifest.json` and uploads it as the artifact `results-manifest` (`provenance.py manifest`). It names the run, the attempt, the commit and, per BC version, the build, the artifact URL and, per leg, the number of codeunits. The job fails when a leg has no JUnit file or no codeunit, or a codeunit lacks this run's provenance (run, commit, `app` full) or names another build. The manifest of a full run has `base_run` null. The job "Nightly comparison" of the full master run adds the comparison to it (see "Scheduled full runs"). Pull request runs and dispatched runs with an input do not write a manifest.
+- **Results manifest.** When every leg of a full master run succeeded (push runs of master wrote it too, until 2026-12-02), the job `manifest` writes `results-manifest.json` and uploads it as the artifact `results-manifest` (`provenance.py manifest`). It names the run, the attempt, the commit, the list of released minors (`released_minors`, from `.github/released-minors.txt`) and, per BC version, the build, the artifact URL, the preprocessor symbols the run compiled with (`preprocessor_symbols`, a list) and, per leg, the number of codeunits. al-runtime-rs refuses a bump when its own symbols of a version differ from the recorded ones. The job fails when a leg has no JUnit file or no codeunit, or a codeunit lacks this run's provenance (run, commit, `app` full) or names another build. The manifest of a full run has `base_run` null. The job "Nightly comparison" of the full master run adds the comparison to it (see "Scheduled full runs"). Pull request runs and dispatched runs with an input do not write a manifest.
 - **When a manifest counts.** Only for the run's latest attempt, and only when the run's conclusion is success. A later attempt (**Re-run all jobs**, or a re-run of one job) replaces the legs' JUnit files; when it ends red, the job `manifest` is skipped and the manifest of the earlier attempt stays. Every reader checks this with `provenance.py check-manifest --manifest results-manifest.json --run-json run.json`, where `run.json` is `gh api repos/<repo>/actions/runs/<run id>`.
 - **Downloads.** The merging job and the job `manifest` download the run's artifacts with `.github/scripts/run-artifacts.sh`. A download that answers HTTP 404 is skipped only when the artifact itself is gone, that is when `gh api repos/<repo>/actions/artifacts/<id>` also answers HTTP 404: another leg's merging job deleted that shard artifact after the listing. A 404 download of an artifact that still exists fails the job, and so does every other failure, including any other answer of that metadata call.
 
 To see the builds a run would use, and to check a JUnit file:
 
 ```bash
-python3 .github/scripts/provenance.py resolve --versions '{"include":[{"bc_version":"27.5"},{"bc_version":"28.5"},{"bc_version":"29.0"}]}'
+python3 .github/scripts/provenance.py resolve --versions '{"include":[{"bc_version":"27.5"},{"bc_version":"28.5"},{"bc_version":"29.1"}]}'
 python3 .github/scripts/provenance.py stamp --run 1 --attempt 1 --commit HEAD --app full \
   --bc-artifact-url https://bcartifacts-exdbf9fwegejdqak.b02.azurefd.net/sandbox/27.5.0.0/w1 /tmp/junit-al-language.xml
 ```
