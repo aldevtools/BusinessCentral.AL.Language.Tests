@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/moduleinfo/moduleinfo-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 76550 and codeunits 76551, 76552, 76554 below (own objects, no data), test codeunit 76553
+// Fixtures used: Probe Observer (69160); table 97994 and codeunits 97975, 97976, 97978 below (own objects, no data), test codeunit 97977
 // Probe: al-runner issue 10271. A standalone extension was measured first on a local BC on Linux (27.5, 28.5 and 29.0, CI setup of each
 //   leg, results identical on all three), then translated here and observed again in the corpus app on the same three versions (identical
 //   again); the Expect lines were written by script from that observation.
@@ -23,9 +23,9 @@
 //   - Control: a found module (the current app) reads its own name, id, publisher, versions, package id and dependency count.
 //   Already pinned elsewhere: the result false and the statement-form error of an unknown id (W5ModuleInfo.al, TestNavAppExtended.al),
 //   the null app id (PnAModuleInfoNull.al), BC 29 members of a never-assigned variable (ACBc29ModuleNavApp.al).
-// BC versions: 27, 28, 29 (members 21 to 24 only on 29). Object ids 76550 to 76554.
+// BC versions: 27, 28, 29 (members 21 to 24 only on 29). Object ids 97975 to 97978 (table 97994).
 
-table 76550 "LT MIE Arg"
+table 97994 "LT MIE Arg"
 {
     TableType = Temporary;
     DataClassification = SystemMetadata;
@@ -42,7 +42,7 @@ table 76550 "LT MIE Arg"
 }
 
 // Runs one case through Codeunit.Run, so a catchable error would come back as Codeunit.Run's false result.
-codeunit 76551 "LT MIE Runner"
+codeunit 97975 "LT MIE Runner"
 {
     TableNo = "LT MIE Arg";
 
@@ -54,7 +54,7 @@ codeunit 76551 "LT MIE Runner"
     end;
 }
 
-codeunit 76552 "LT MIE Helper"
+codeunit 97976 "LT MIE Helper"
 {
     procedure ViaCodeunitRun(CaseNo: Integer): Text
     var
@@ -84,7 +84,7 @@ codeunit 76552 "LT MIE Helper"
 // 15 failed lookup then assigned a never-assigned variable. Members: 1 Name, 2 Id, 3 Publisher, 4 AppVersion, 5 DataVersion,
 // 6 PackageId, 7 Dependencies().Count(), 21 ContextSensitiveHelpUrl, 22 EULA, 23 Help, 24 PrivacyStatement (21-24 BC 29 and later).
 // Cases 99xx are shapes that do not read a member.
-codeunit 76554 "LT MIE Cases"
+codeunit 97978 "LT MIE Cases"
 {
     var
         UnknownIdTok: Label '{0D6F1E2A-0000-4000-8000-0000000000AB}', Locked = true;
@@ -339,7 +339,7 @@ codeunit 76554 "LT MIE Cases"
     end;
 }
 
-codeunit 76553 "LT MIE ModuleInfo Empty Tests"
+codeunit 97977 "LT MIE ModuleInfo Empty Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
