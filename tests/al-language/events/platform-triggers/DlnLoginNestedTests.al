@@ -17,11 +17,14 @@
 //   (fill count 1), for the nested and the direct subscriber, for Boolean, Dictionary [Integer, Boolean], the typed Dictionaries, and
 //   the memo in the lower app. Later tests and the next test codeunit see the same instance (no refill; a key added by a test stays).
 //   The GlobalTriggerManagement subscriber sees the memos filled when a test writes a table the session has not asked for.
-// Ask order (codeunit "LT DLN Ask Order", tests DLN_C01 to DLN_C03; 27.5, 28.5, 29.0 identical): the subscriber of
+// Ask order (codeunit "LT DLN Ask Order", tests DLN_C01 to DLN_C03; the same on 27.5, 28.5 and 29.0 except the first ask for 130450,
+//   see below): the subscriber of
 //   GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup in XApp B numbers every ask in one sequence with the marks of the login.
 //   Every ask before the login saw the four memos unfilled (the memos fill during the login, after those asks). The test session never asks
-//   for tables 130450 and 130451 (Test Method Line) before the first test; the first ask for each comes at the first write to it, by a
-//   test, after the login, and sees all four memos filled. A second write to the same table, and the next test, ask again for neither
+//   for tables 130450 and 130451 (Test Method Line) before the login; on 28.5 and 29.0 the first ask for each comes at the first write
+//   to it, by a test, after the login, and sees all four memos filled. On 27.5 the first ask for 130450 comes after the login and before
+//   the first test ("fill direct" is the last mark before it; who asks is not measured), so DLN_C01 reads one ask for 130450 and DLN_C02
+//   adds one ask (130451) instead of two; the first ask for 130451 comes at the test's write on all three versions. A second write to the same table, and the next test, ask again for neither
 //   (one ask per table in the session). Not measured: the state of Change Log Management's ChangeLogSetupRead (a local variable of
 //   codeunit 423, not readable from AL), writes to these tables by the runner itself (only tests write them here).
 // Not measured: a nested event raised by a login subscriber of an app that is not a dependency of the memo's app; a login subscriber
@@ -278,9 +281,17 @@ codeunit 54523 "LT DLN Ask Order"
         Observer.Observe('first ask for 130451', Seq.FirstAskFor(130451));
         Observer.Expect('marks in order', 'login start < fill nested < login end < fill direct');
         Observer.Expect('states of asks before login start', 'nb0 nd0 db0 dd0');
+#if BC28PLUS
         Observer.Expect('asks for 130450', '0');
+#else
+        Observer.Expect('asks for 130450', '1');
+#endif
         Observer.Expect('asks for 130451', '0');
+#if BC28PLUS
         Observer.Expect('first ask for 130450', 'none');
+#else
+        Observer.Expect('first ask for 130450', 'after fill direct');
+#endif
         Observer.Expect('first ask for 130451', 'none');
         Observer.Verify();
     end;
@@ -306,7 +317,11 @@ codeunit 54523 "LT DLN Ask Order"
         Observer.Observe('asks for 130450 after again', Format(Seq.AsksFor(130450)));
         Observer.Expect('insert 130450', 'inserted');
         Observer.Expect('insert 130451', 'inserted');
+#if BC28PLUS
         Observer.Expect('asks added', '2');
+#else
+        Observer.Expect('asks added', '1');
+#endif
         Observer.Expect('asks for 130450', '1');
         Observer.Expect('asks for 130451', '1');
         Observer.Expect('first ask for 130450', 'after fill direct');

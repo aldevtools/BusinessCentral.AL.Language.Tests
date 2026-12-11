@@ -12,13 +12,19 @@
 //   - the test runner's tables 130450 and 130451: asked before the login or not;
 //   - a login subscriber that writes its own table: when that table is asked, and how often;
 //   - a test that writes a table twice: asked once.
-// BC result (27.5, 28.5, 29.0 identical; fresh database as on a CI container): one ask comes before OnCompanyOpen (a platform
-//   write, User Personalization 2000000073 in the standalone measurement). Every ask until OnCompanyOpenCompleted sees a company
-//   and the Normal execution context, so Microsoft's lazy caches that the ask subscribers fill (Change Log Management) fill at the
-//   first ask, before the login. Each table is asked once. User Login (9008) is asked iff the client type is interactive, and that
-//   ask falls between OnCompanyOpen and OnCompanyOpenCompleted (inside System Initialization's own OnAfterLogin subscriber).
-//   Tables 130450 and 130451 are not asked before the login. A login subscriber's write to its own table is asked once, inside
-//   that subscriber. A test that writes a fresh table asks once (at its DeleteAll), and two inserts add no ask.
+// BC result (corpus CI route, a fresh database as on a CI container; measured on 27.5, 28.5 and 29.0, 28.5 and 29.0 identical):
+//   Every ask until OnCompanyOpenCompleted sees a company and the Normal execution context, so Microsoft's lazy caches that the ask
+//   subscribers fill (Change Log Management) fill at the first ask, before the login. Each table is asked once. Tables 130450 and 130451
+//   are not asked before the login. A login subscriber's write to its own table is asked once, inside that subscriber. A test that
+//   writes a fresh table asks once (at its DeleteAll), and two inserts add no ask. The marks come in the order company open, login
+//   start, login end, company open completed.
+//   27.5: one ask comes before OnCompanyOpen (a platform write, User Personalization 2000000073 in the standalone measurement), and
+//   User Login (9008) is asked once in the window, between OnCompanyOpen and OnCompanyOpenCompleted (inside System Initialization's own
+//   OnAfterLogin subscriber), which Microsoft's subscriber does for interactive client types only.
+//   28.5 and 29.0: no ask comes before OnCompanyOpen, and User Login is not asked until OnCompanyOpenCompleted although the test session
+//   is a Web session (BjNoClientRecords.al; the relation "asked iff interactive" breaks there). The asks of the standalone measurement below were taken on
+//   another test route (page 130455 and 130450 of BcContainerHelper); the session start differs between routes and versions, so
+//   these cells describe the corpus CI route (websocket runner on 27.5, altool on 28.5 and 29.0) and are guarded by version.
 // Measured outside CI (standalone apps, same versions): on the BcContainerHelper route (page 130455, 130450, client type Web,
 //   fresh database) the asks before the test app's OnAfterLogin are 2000000073, then 9008, 9150, 9152, 9151, 9153, 472,
 //   2000000175, 2000000184, 2000000185, 1990, 3712, 1997, 1991, 1992, 1996; after the login only 130450 is asked before the
@@ -271,17 +277,28 @@ codeunit 54533 "LT PLA PreLogin Ask"
         Observer.Observe('every ask until open completed in Normal context', Format(Log.AllBeforeNormal(Done)));
         Observer.Observe('each table asked once until open completed', Format(Log.EachTableOnceBefore(Done)));
         Observer.Observe('User Login asked until open completed = interactive client', Format((Log.AsksForBefore(9008, Done) = 1) = IsInteractive()));
+        Observer.Observe('asks for User Login until open completed', Format(Log.AsksForBefore(9008, Done)));
         Observer.Observe('User Login ask, when made, between company open and open completed', Format((UserLoginAsk = 0) or ((UserLoginAsk > Opened) and (UserLoginAsk < Done))));
         Observer.Observe('asks for 130450 before login start', Format(Log.AsksForBefore(130450, LoginStart)));
         Observer.Observe('asks for 130451 before login start', Format(Log.AsksForBefore(130451, LoginStart)));
         Observer.Observe('asks for own login table', Format(Log.AsksFor(Database::"LT PLA Login Row")));
         Observer.Observe('own login table asked inside own login subscriber', Format((OwnAsk > LoginStart) and (OwnAsk < LoginEnd)));
         Observer.Expect('marks in order', 'company open < login start < login end < company open completed');
+#if BC28PLUS
+        Observer.Expect('asks before company open', '0');
+#else
         Observer.Expect('asks before company open', '1');
+#endif
         Observer.Expect('every ask until open completed saw a company', 'Yes');
         Observer.Expect('every ask until open completed in Normal context', 'Yes');
         Observer.Expect('each table asked once until open completed', 'Yes');
+#if BC28PLUS
+        Observer.Expect('User Login asked until open completed = interactive client', 'No');
+        Observer.Expect('asks for User Login until open completed', '0');
+#else
         Observer.Expect('User Login asked until open completed = interactive client', 'Yes');
+        Observer.Expect('asks for User Login until open completed', '1');
+#endif
         Observer.Expect('User Login ask, when made, between company open and open completed', 'Yes');
         Observer.Expect('asks for 130450 before login start', '0');
         Observer.Expect('asks for 130451 before login start', '0');
