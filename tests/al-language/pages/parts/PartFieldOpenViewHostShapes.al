@@ -13,7 +13,13 @@
 //   covers the CER host under OpenEdit). Each read is written
 //   host=<host Editable()>;note=<host page-variable control Editable()>;part=<TestPart Editable()>;qty=<Quantity Editable()>/
 //   <Quantity Enabled()>;no=<"No." Editable()>.
-// Result: observe round.
+// Result (BC 27.5, 28.5 and 29.0 alike, observe run 48773936171): under OpenView a field of the part reads Editable() as the
+//   host's source table decides, not its page type, its part link or the read position: on a host without a source table
+//   (Card, Document, a Card showing a CardPart) Quantity reads Editable() Yes; on a Card with a source table, its part
+//   linked or not, Quantity reads No. Read after TP.Lines.First() the answers are the same. Enabled() is Yes, the host's
+//   Editable() No, its page-variable control Yes, the TestPart's Editable() No on every OpenView host. Under OpenEdit every
+//   read is Yes ("No." No, its own Editable = false). SetValue of Quantity through the part writes and stores 9 under
+//   OpenView on both the host that reads Yes and the one that reads No.
 // BC versions: 27, 28, 29
 
 table 67379 "LT POV Line"
@@ -325,7 +331,8 @@ codeunit 67379 "LT POV Part OpenView Tests"
         TP.OpenView();
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=Yes/Yes;no=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -338,7 +345,8 @@ codeunit 67379 "LT POV Part OpenView Tests"
         TP.OpenEdit();
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('read', 'host=Yes;note=Yes;part=Yes;qty=Yes/Yes;no=No');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -370,7 +378,10 @@ codeunit 67379 "LT POV Part OpenView Tests"
         if not TryClose(TP) then
             Observer.ObserveError('close');
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('value', '9.00');
+        Observer.Expect('stored', '9');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +395,9 @@ codeunit 67379 "LT POV Part OpenView Tests"
         Observer.Observe('at', TP."No.".Value());
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('at', 'H1');
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=No/Yes;no=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -398,7 +411,9 @@ codeunit 67379 "LT POV Part OpenView Tests"
         Observer.Observe('at', TP."No.".Value() + '|' + TP.Lines."No.".Value());
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('at', 'H1|L1');
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=No/Yes;no=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -411,7 +426,8 @@ codeunit 67379 "LT POV Part OpenView Tests"
         TP.OpenView();
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=Yes/Yes;no=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +440,8 @@ codeunit 67379 "LT POV Part OpenView Tests"
         TP.OpenView();
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=Yes/Yes;no=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -438,7 +455,9 @@ codeunit 67379 "LT POV Part OpenView Tests"
         Observer.Observe('first', Format(TP.Lines.First()));
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=Yes/Yes;no=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -453,7 +472,10 @@ codeunit 67379 "LT POV Part OpenView Tests"
         Observer.Observe('at', TP."No.".Value() + '|' + TP.Lines."No.".Value());
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('at', 'H1|L1');
+        Observer.Expect('read', 'host=No;note=Yes;part=No;qty=No/Yes;no=No');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -485,7 +507,10 @@ codeunit 67379 "LT POV Part OpenView Tests"
         if not TryCloseLinked(TP) then
             Observer.ObserveError('close');
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('value', '9.00');
+        Observer.Expect('stored', '9');
+        Observer.Verify();
     end;
 
     [Test]
@@ -499,6 +524,8 @@ codeunit 67379 "LT POV Part OpenView Tests"
         Observer.Observe('at', TP."No.".Value() + '|' + TP.Lines."No.".Value());
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('at', 'H1|L1');
+        Observer.Expect('read', 'host=Yes;note=Yes;part=Yes;qty=Yes/Yes;no=No');
+        Observer.Verify();
     end;
 }
