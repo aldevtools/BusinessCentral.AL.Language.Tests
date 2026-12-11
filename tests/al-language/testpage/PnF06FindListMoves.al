@@ -6,8 +6,10 @@
 //   WD_DayEffectHost_*, WD_DayReadHost_*_Refill_ThenHostNext_FindForwardFindsNothing_* and _ThenHostNext_NoFindFinds_*): no local tier ran them; the
 //   corpus CI legs BC 27.5, 28.5 and 29.0 measured their literals (run 48655410328 on c5b96e9: each cell green on all three legs). The cells of
 //   review round 3 (WD_DayEffectHost_*Once_*: an effect of page extension 89358 once, at the refill or at the close) were not run on a local tier
-//   either: their literals are what al-runner gives, and the corpus CI legs BC 27.5, 28.5 and 29.0 measure them. Other BC versions are checked
-//   by the corpus CI matrix.
+//   either: they were written from al-runner's values, and the corpus CI leg BC 29.0 measured them (run 48774759509 on 6cabb86: 36 green; the
+//   error effect closes the host when it errs at the refill, "The TestPage is not open.", and comes wrapped in the close's error at the close,
+//   so the six ErrorOnce cells now assert that and read or close the host in a TryFunction after an error at the refill). The corpus CI legs
+//   BC 27.5, 28.5 and 29.0 measure every literal. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
 //   on an ascending view, on a descending view (Rec.Ascending(false) in OnOpenPage) and for a list without OnFindRecord, over 3 and over 25 rows
@@ -4526,8 +4528,8 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_EffectOnce(1, 3, false);
         WD_VerifyEffectOnce(
-            '30|U(R):10;R30;',
-            'WD effect error on day 30', '0', '', '', '0');
+            'error=The TestPage is not open.|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
     end;
 
     [Test]
@@ -4535,8 +4537,8 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_EffectOnce(2, 3, false);
         WD_VerifyEffectOnce(
-            '30|U(R):10;R30;',
-            'WD effect error on day 30', '0', '', '', '0');
+            'error=The TestPage is not open.|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
     end;
 
     [Test]
@@ -4545,8 +4547,8 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_EffectOnce(3, 3, false);
         WD_VerifyEffectOnce(
-            '30|U(R):10;R30;',
-            'WD effect error on day 30', '0', '', '', '0');
+            'error=The TestPage is not open.|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
     end;
 
     [Test]
@@ -4555,7 +4557,7 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_EffectOnce(1, 3, true);
         WD_VerifyEffectOnce(
             WD_EffectRefillLog(''),
-            '', '0', 'R30;', 'WD effect error on day 30', '0');
+            '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
     end;
 
     [Test]
@@ -4564,7 +4566,7 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_EffectOnce(2, 3, true);
         WD_VerifyEffectOnce(
             WD_EffectRefillLog(''),
-            '', '0', 'R30;', 'WD effect error on day 30', '0');
+            '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
     end;
 
     [Test]
@@ -4574,7 +4576,7 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_EffectOnce(3, 3, true);
         WD_VerifyEffectOnce(
             WD_EffectRefillLog(''),
-            '', '0', 'R30;', 'WD effect error on day 30', '0');
+            '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
     end;
 
     [Test]
@@ -4944,14 +4946,14 @@ codeunit 73874 "LT PnF Find List Moves"
                 begin
                     Host.OpenEdit();
                     WD_EffectOnceWalk(Host);
-                    Host.Close();
+                    WD_EffectClose(Host, false);
                 end;
             2:
                 begin
                     Host.Trap();
                     Page.Run(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
                     WD_EffectOnceWalk(Host);
-                    Host.Close();
+                    WD_EffectClose(Host, false);
                 end;
             3:
                 Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
@@ -4975,17 +4977,65 @@ codeunit 73874 "LT PnF Find List Moves"
         end else
             Host.RefillCode.SetValue(WdRefillCode);
         Walker.SetEffect(0);
-        WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        if WD_RefillErred() then begin
+            if WD_TryReadDay(Host) then
+                WdRefillSeen := WdDaySeen + '|' + Log.Take()
+            else
+                WdRefillSeen := 'error=' + GetLastErrorText() + '|' + Log.Take();
+        end else
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
         WdStoredSeen := Format(Row.Count());
         if WdEffectAtClose then
             Walker.SetEffect(WdEffect);
+    end;
+
+    // The error effect at the refill: the host may be closed after it, so what reads or closes it runs in a TryFunction.
+    local procedure WD_RefillErred(): Boolean
+    begin
+        exit((WdEffect = 3) and not WdEffectAtClose);
+    end;
+
+    [TryFunction]
+    local procedure WD_TryReadDay(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        WdDaySeen := Host.Lines."Day No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure WD_TryCloseHost(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure WD_TryOkHost(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        Host.OK().Invoke();
+    end;
+
+    // Closes the host as the route does (OK in the modal handler); after the error effect at the refill, its error is the close's.
+    local procedure WD_EffectClose(var Host: TestPage "TP FL Wide Day Effect Host"; Ok: Boolean)
+    begin
+        if not WD_RefillErred() then begin
+            if Ok then
+                Host.OK().Invoke()
+            else
+                Host.Close();
+            exit;
+        end;
+        if Ok then begin
+            if not WD_TryOkHost(Host) then
+                WdRouteError := GetLastErrorText();
+        end else
+            if not WD_TryCloseHost(Host) then
+                WdRouteError := GetLastErrorText();
     end;
 
     [ModalPageHandler]
     procedure WD_EffectOnceHostHandler(var Host: TestPage "TP FL Wide Day Effect Host")
     begin
         WD_EffectOnceWalk(Host);
-        Host.OK().Invoke();
+        WD_EffectClose(Host, true);
     end;
 
     [MessageHandler]
@@ -5040,6 +5090,7 @@ codeunit 73874 "LT PnF Find List Moves"
         WdEffectAtClose: Boolean;
         WdSetError: Text;
         WdRouteError: Text;
+        WdDaySeen: Text;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
