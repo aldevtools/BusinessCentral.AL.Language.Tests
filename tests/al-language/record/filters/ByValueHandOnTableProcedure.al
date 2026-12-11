@@ -19,7 +19,7 @@
 //   copy is not temporary); Rec in the trigger and the caller afterwards keep the page's or the helper's view. A_Validate_TabPage_CardSourceTableView_
 //   OpenNewIdTyped: the key typed inserts the row; Rec counts 3 under the SourceTableView (rows 1 and 3 are Open, the new row 7 has the default
 //   Status Open), the copy counts all 5 rows.
-// BC versions: 27.5, 28.5, 29.0
+// BC versions: values observed on BC 29.0; 27.5 and 28.5 come from the CI of corpus pull request 2060
 // Objects of the cells A_Validate_TabPage_* and A_Validate_TabRead_* (al-runner issue 10500, round 3 of corpus pull request 2060):
 // the same matrix as the A_Validate_TabPage_* and A_Validate_TabRead_* cells, but the OnValidate of Code hands Rec on by value to a
 // procedure of its own table (Take, as the cells of BVH Own Row do), not to a helper codeunit. Own log (BVH Tab Log) and own test

@@ -36,7 +36,7 @@
 //   - OpenNew with the key typed: plain, DelayedInsert and OnNewRecord store the row (stored Count 5, page Rec and copy Count 5; OnNewRecord's Name
 //     NEWREC is in the copy). With OnInsertRecord returning false the row is not stored (Count 4 in the page Rec, the copy and the table) and the
 //     page closes itself: Close() raises 'The TestPage is not open', so the test does not call it.
-// BC versions: 27.5, 28.5, 29.0
+// BC versions: values observed on BC 29.0; 27.5 and 28.5 come from the CI of corpus pull request 2060
 table 89854 "BVH Edge Row"
 {
     DataClassification = SystemMetadata;
