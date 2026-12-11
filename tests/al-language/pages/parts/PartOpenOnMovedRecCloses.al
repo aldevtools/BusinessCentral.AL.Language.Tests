@@ -18,7 +18,7 @@
 //   procedure, P<n> for each OnAfterGetRecord of the part. Each test opens the host once and closes it (a warm open), then
 //   observes the part's row and the log of the second open, the result and log of each call after it, and the log of Close (or
 //   of the OK action).
-// Result: observe round.
+// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48811171728).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -308,6 +308,19 @@ codeunit 76801 "LT OPC Close Tests"
     var
         Observer: Codeunit "Probe Observer";
 
+    // The log of OnAfterGetRecord (P<n>) from row FromNo to row ToNo, either way.
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
+    end;
+
     // Host rows A and B; the part's setup; an empty log.
     local procedure Initialize(Rows: Integer; Target: Integer; AskKind: Integer; OrderKind: Integer)
     var
@@ -354,7 +367,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('hostnext', 'Yes|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's GoToRecord of row B, then Close; a ListPart on a host that asks nothing.
@@ -380,7 +396,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('gotorecord', 'Yes|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The part's Last, then its Next (No), then Close; a ListPart on a host that asks nothing.
@@ -412,7 +431,11 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|30|P2;' + Reads('P', 21, 30));
+        Observer.Expect('next', 'No|30|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The part's First, then its Previous (No), then Close; a ListPart on a host that asks nothing.
@@ -444,7 +467,11 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('first', 'Yes|1|');
+        Observer.Expect('previous', 'No|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A SetValue of the host's Note, then Close; a ListPart on a host that asks nothing.
@@ -470,7 +497,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'X|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's OK action in place of Close; a ListPart on a host that asks nothing.
@@ -493,7 +523,9 @@ codeunit 76801 "LT OPC Close Tests"
             Observer.Observe('ok', Walker.Take());
         end;
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('ok', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's Next to row B, then Close; a ListPart on a host that asks Update(false).
@@ -519,7 +551,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('hostnext', 'Yes|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's GoToRecord of row B, then Close; a ListPart on a host that asks Update(false).
@@ -545,7 +580,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('gotorecord', 'Yes|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The part's Last, then its Next (No), then Close; a ListPart on a host that asks Update(false).
@@ -577,7 +615,11 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|30|P2;' + Reads('P', 21, 30));
+        Observer.Expect('next', 'No|30|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The part's First, then its Previous (No), then Close; a ListPart on a host that asks Update(false).
@@ -609,7 +651,11 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('first', 'Yes|1|');
+        Observer.Expect('previous', 'No|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A SetValue of the host's Note, then Close; a ListPart on a host that asks Update(false).
@@ -635,7 +681,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'X|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's OK action in place of Close; a ListPart on a host that asks Update(false).
@@ -658,7 +707,9 @@ codeunit 76801 "LT OPC Close Tests"
             Observer.Observe('ok', Walker.Take());
         end;
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('ok', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's Next to row B, then Close; a CardPart on a host that asks nothing.
@@ -684,7 +735,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('hostnext', 'Yes|2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host's GoToRecord of row B, then Close; a CardPart on a host that asks nothing.
@@ -710,7 +764,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('gotorecord', 'Yes|2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The part's Last, then its Next (No), then Close; a CardPart on a host that asks nothing.
@@ -742,7 +799,11 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('last', 'No|2|');
+        Observer.Expect('next', 'Yes|3|P3;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The part's First, then its Previous (No), then Close; a CardPart on a host that asks nothing.
@@ -774,7 +835,11 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('first', 'Yes|1|P1;');
+        Observer.Expect('previous', 'No|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A SetValue of the host's Note, then Close; a CardPart on a host that asks nothing.
@@ -800,7 +865,10 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('setvalue', 'X|2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host's OK action in place of Close; a CardPart on a host that asks nothing.
@@ -823,7 +891,9 @@ codeunit 76801 "LT OPC Close Tests"
             Observer.Observe('ok', Walker.Take());
         end;
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('ok', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq ascending, row 5 of rows 1 to 7; nothing asks.
@@ -842,7 +912,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq ascending, row 5 of rows 1 to 7; the host asks Update(false).
@@ -861,7 +933,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;U(G);P5;P5;P5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq descending, row 5 of rows 1 to 7; nothing asks.
@@ -880,7 +954,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq descending, row 5 of rows 1 to 7; the host asks Update(false).
@@ -899,7 +975,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;U(G);P5;P5;P5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7; nothing asks.
@@ -918,7 +996,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7; the host asks Update(false).
@@ -937,7 +1017,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;U(G);P5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq ascending, row 5 of rows 1 to 7; nothing asks.
@@ -956,7 +1038,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq ascending, row 5 of rows 1 to 7; the host asks Update(false).
@@ -975,7 +1059,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;U(G);P5;P5;P6;P7;' + Reads('P', 5, 1) + 'P5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq descending, row 5 of rows 1 to 7; the host asks Update(false).
@@ -994,7 +1080,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;U(G);P5;' + Reads('P', 5, 1) + 'P5;P6;P7;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A ListPart with MarkedOnly on rows 2, 4, 5 and 6, row 5; nothing asks.
@@ -1013,7 +1101,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P6;P5;P4;P2;');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A ListPart over the primary key descending, row 5 of rows 1 to 7; nothing asks.
@@ -1032,7 +1122,9 @@ codeunit 76801 "LT OPC Close Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A call after the open; false when it raises (the test records the error and goes on).
