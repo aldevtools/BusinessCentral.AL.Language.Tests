@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83633, log
-//   codeunit 83634, pages 83327-83343, 83347-83353, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
+//   codeunit 83634, pages 83327-83343, 83347-83359, 83540-83544, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
 //   NewHostNoSourcePartFields.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures TwoParts_*: a ListPlus host on the row OpenNew
 //   opened with the line part next to one part without a SourceTable), asked by the eighth review of al-runner PR 10508:
@@ -32,7 +32,15 @@
 // Probe: round 7, asked by the eleventh review of al-runner PR 10508: Multi_LinesMixTen_*, Multi_MixTenLines_*: the line
 //   part next to three CardParts "LT NNC Info Mixed Ten" whose ten fields mix Text, Integer, Boolean and Date, declared
 //   before them and after them, read line part first and last.
-// Result (round 7): asserted with the values of round 6; the CI of this commit measures them on 27.5, 28.5 and 29.0.
+// Result (round 7): asserted with the values of round 6; run 48862189234 measured them green on 27.5, 28.5 and 29.0.
+// Probe: round 8, asked by the twelfth review of al-runner PR 10508 (a count is not a shape: measure past the earlier
+//   sizes, and the sibling shapes the earlier rounds left out): on a ListPlus host on the row OpenNew opened, the line
+//   part next to four, five and twelve CardParts "LT NNS Info" (Multi_LinesFour_*, Multi_LinesFive_*, Multi_LinesTwelve_*),
+//   next to a CardPart with eleven and with twenty-five Text fields (Multi_LinesEleven_*, Multi_LinesF25_*), next to a
+//   second line part and "LT NNS Info" (Multi_LinesMix_*), next to a CardPart with a Decimal field (Multi_LinesDecimal_*),
+//   and next to "LT NNS Info" in the FactBoxes (Multi_LinesFB_*); each read line part first and line part last.
+// Result (round 8): asserted with the values of the earlier rounds (the first Visible() of a line part inserts the host,
+//   every other Visible() runs nothing); the CI of this commit measures them on 27.5, 28.5 and 29.0.
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
@@ -678,6 +686,315 @@ page 83353 "LT NNC MixTen Lines ListPlus"
             part(MixB; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
             part(MixC; "LT NNC Info Mixed Ten") { ApplicationArea = All; }
             part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83354 "LT NNC Info Eleven"
+{
+    PageType = CardPart;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note1; Note1Value) { ApplicationArea = All; }
+            field(Note2; Note2Value) { ApplicationArea = All; }
+            field(Note3; Note3Value) { ApplicationArea = All; }
+            field(Note4; Note4Value) { ApplicationArea = All; }
+            field(Note5; Note5Value) { ApplicationArea = All; }
+            field(Note6; Note6Value) { ApplicationArea = All; }
+            field(Note7; Note7Value) { ApplicationArea = All; }
+            field(Note8; Note8Value) { ApplicationArea = All; }
+            field(Note9; Note9Value) { ApplicationArea = All; }
+            field(Note10; Note10Value) { ApplicationArea = All; }
+            field(Note11; Note11Value) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Note1Value: Text[30];
+        Note2Value: Text[30];
+        Note3Value: Text[30];
+        Note4Value: Text[30];
+        Note5Value: Text[30];
+        Note6Value: Text[30];
+        Note7Value: Text[30];
+        Note8Value: Text[30];
+        Note9Value: Text[30];
+        Note10Value: Text[30];
+        Note11Value: Text[30];
+}
+
+page 83355 "LT NNC Info TwentyFive"
+{
+    PageType = CardPart;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note1; Note1Value) { ApplicationArea = All; }
+            field(Note2; Note2Value) { ApplicationArea = All; }
+            field(Note3; Note3Value) { ApplicationArea = All; }
+            field(Note4; Note4Value) { ApplicationArea = All; }
+            field(Note5; Note5Value) { ApplicationArea = All; }
+            field(Note6; Note6Value) { ApplicationArea = All; }
+            field(Note7; Note7Value) { ApplicationArea = All; }
+            field(Note8; Note8Value) { ApplicationArea = All; }
+            field(Note9; Note9Value) { ApplicationArea = All; }
+            field(Note10; Note10Value) { ApplicationArea = All; }
+            field(Note11; Note11Value) { ApplicationArea = All; }
+            field(Note12; Note12Value) { ApplicationArea = All; }
+            field(Note13; Note13Value) { ApplicationArea = All; }
+            field(Note14; Note14Value) { ApplicationArea = All; }
+            field(Note15; Note15Value) { ApplicationArea = All; }
+            field(Note16; Note16Value) { ApplicationArea = All; }
+            field(Note17; Note17Value) { ApplicationArea = All; }
+            field(Note18; Note18Value) { ApplicationArea = All; }
+            field(Note19; Note19Value) { ApplicationArea = All; }
+            field(Note20; Note20Value) { ApplicationArea = All; }
+            field(Note21; Note21Value) { ApplicationArea = All; }
+            field(Note22; Note22Value) { ApplicationArea = All; }
+            field(Note23; Note23Value) { ApplicationArea = All; }
+            field(Note24; Note24Value) { ApplicationArea = All; }
+            field(Note25; Note25Value) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Note1Value: Text[30];
+        Note2Value: Text[30];
+        Note3Value: Text[30];
+        Note4Value: Text[30];
+        Note5Value: Text[30];
+        Note6Value: Text[30];
+        Note7Value: Text[30];
+        Note8Value: Text[30];
+        Note9Value: Text[30];
+        Note10Value: Text[30];
+        Note11Value: Text[30];
+        Note12Value: Text[30];
+        Note13Value: Text[30];
+        Note14Value: Text[30];
+        Note15Value: Text[30];
+        Note16Value: Text[30];
+        Note17Value: Text[30];
+        Note18Value: Text[30];
+        Note19Value: Text[30];
+        Note20Value: Text[30];
+        Note21Value: Text[30];
+        Note22Value: Text[30];
+        Note23Value: Text[30];
+        Note24Value: Text[30];
+        Note25Value: Text[30];
+}
+
+page 83356 "LT NNC Info Decimal"
+{
+    PageType = CardPart;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Amount; AmountValue) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        AmountValue: Decimal;
+}
+
+page 83357 "LT NNC Lines Four ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(InfoA; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoB; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoC; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoD; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83358 "LT NNC Lines Five ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(InfoA; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoB; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoC; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoD; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoE; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83359 "LT NNC Lines Twelve ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(InfoA; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoB; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoC; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoD; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoE; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoF; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoG; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoH; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoI; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoJ; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoK; "LT NNS Info") { ApplicationArea = All; }
+            part(InfoL; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83540 "LT NNC Lines Eleven ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Eleven; "LT NNC Info Eleven") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83541 "LT NNC Lines F25 ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(TwentyFive; "LT NNC Info TwentyFive") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83542 "LT NNC Lines Mix ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Lines2; "LT NNS Lines") { ApplicationArea = All; }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83543 "LT NNC Lines Decimal ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Amount; "LT NNC Info Decimal") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83544 "LT NNC Lines FB ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
         }
     }
 }
@@ -3456,6 +3773,542 @@ codeunit 83346 "LT NNC Sibling Tests"
         Observer.Expect('read4_Lines', 'true');
         Observer.Expect('read4_Lines_log', '[H.OnInsert:/;]');
         Observer.Expect('read4_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesFour_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines Four ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_InfoA', Answer(P.InfoA.Visible()));
+        AfterRead('read3_InfoB', Answer(P.InfoB.Visible()));
+        AfterRead('read4_InfoC', Answer(P.InfoC.Visible()));
+        AfterRead('read5_InfoD', Answer(P.InfoD.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_InfoA', 'true');
+        Observer.Expect('read2_InfoA_log', '[]');
+        Observer.Expect('read2_InfoA_rows', '1|/');
+        Observer.Expect('read3_InfoB', 'true');
+        Observer.Expect('read3_InfoB_log', '[]');
+        Observer.Expect('read3_InfoB_rows', '1|/');
+        Observer.Expect('read4_InfoC', 'true');
+        Observer.Expect('read4_InfoC_log', '[]');
+        Observer.Expect('read4_InfoC_rows', '1|/');
+        Observer.Expect('read5_InfoD', 'true');
+        Observer.Expect('read5_InfoD_log', '[]');
+        Observer.Expect('read5_InfoD_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesFour_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines Four ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_InfoA', Answer(P.InfoA.Visible()));
+        AfterRead('read2_InfoB', Answer(P.InfoB.Visible()));
+        AfterRead('read3_InfoC', Answer(P.InfoC.Visible()));
+        AfterRead('read4_InfoD', Answer(P.InfoD.Visible()));
+        AfterRead('read5_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_InfoA', 'true');
+        Observer.Expect('read1_InfoA_log', '[]');
+        Observer.Expect('read1_InfoA_rows', '0');
+        Observer.Expect('read2_InfoB', 'true');
+        Observer.Expect('read2_InfoB_log', '[]');
+        Observer.Expect('read2_InfoB_rows', '0');
+        Observer.Expect('read3_InfoC', 'true');
+        Observer.Expect('read3_InfoC_log', '[]');
+        Observer.Expect('read3_InfoC_rows', '0');
+        Observer.Expect('read4_InfoD', 'true');
+        Observer.Expect('read4_InfoD_log', '[]');
+        Observer.Expect('read4_InfoD_rows', '0');
+        Observer.Expect('read5_Lines', 'true');
+        Observer.Expect('read5_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read5_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesFive_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines Five ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_InfoA', Answer(P.InfoA.Visible()));
+        AfterRead('read3_InfoB', Answer(P.InfoB.Visible()));
+        AfterRead('read4_InfoC', Answer(P.InfoC.Visible()));
+        AfterRead('read5_InfoD', Answer(P.InfoD.Visible()));
+        AfterRead('read6_InfoE', Answer(P.InfoE.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_InfoA', 'true');
+        Observer.Expect('read2_InfoA_log', '[]');
+        Observer.Expect('read2_InfoA_rows', '1|/');
+        Observer.Expect('read3_InfoB', 'true');
+        Observer.Expect('read3_InfoB_log', '[]');
+        Observer.Expect('read3_InfoB_rows', '1|/');
+        Observer.Expect('read4_InfoC', 'true');
+        Observer.Expect('read4_InfoC_log', '[]');
+        Observer.Expect('read4_InfoC_rows', '1|/');
+        Observer.Expect('read5_InfoD', 'true');
+        Observer.Expect('read5_InfoD_log', '[]');
+        Observer.Expect('read5_InfoD_rows', '1|/');
+        Observer.Expect('read6_InfoE', 'true');
+        Observer.Expect('read6_InfoE_log', '[]');
+        Observer.Expect('read6_InfoE_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesFive_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines Five ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_InfoA', Answer(P.InfoA.Visible()));
+        AfterRead('read2_InfoB', Answer(P.InfoB.Visible()));
+        AfterRead('read3_InfoC', Answer(P.InfoC.Visible()));
+        AfterRead('read4_InfoD', Answer(P.InfoD.Visible()));
+        AfterRead('read5_InfoE', Answer(P.InfoE.Visible()));
+        AfterRead('read6_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_InfoA', 'true');
+        Observer.Expect('read1_InfoA_log', '[]');
+        Observer.Expect('read1_InfoA_rows', '0');
+        Observer.Expect('read2_InfoB', 'true');
+        Observer.Expect('read2_InfoB_log', '[]');
+        Observer.Expect('read2_InfoB_rows', '0');
+        Observer.Expect('read3_InfoC', 'true');
+        Observer.Expect('read3_InfoC_log', '[]');
+        Observer.Expect('read3_InfoC_rows', '0');
+        Observer.Expect('read4_InfoD', 'true');
+        Observer.Expect('read4_InfoD_log', '[]');
+        Observer.Expect('read4_InfoD_rows', '0');
+        Observer.Expect('read5_InfoE', 'true');
+        Observer.Expect('read5_InfoE_log', '[]');
+        Observer.Expect('read5_InfoE_rows', '0');
+        Observer.Expect('read6_Lines', 'true');
+        Observer.Expect('read6_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read6_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesTwelve_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines Twelve ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_InfoA', Answer(P.InfoA.Visible()));
+        AfterRead('read3_InfoB', Answer(P.InfoB.Visible()));
+        AfterRead('read4_InfoC', Answer(P.InfoC.Visible()));
+        AfterRead('read5_InfoD', Answer(P.InfoD.Visible()));
+        AfterRead('read6_InfoE', Answer(P.InfoE.Visible()));
+        AfterRead('read7_InfoF', Answer(P.InfoF.Visible()));
+        AfterRead('read8_InfoG', Answer(P.InfoG.Visible()));
+        AfterRead('read9_InfoH', Answer(P.InfoH.Visible()));
+        AfterRead('read10_InfoI', Answer(P.InfoI.Visible()));
+        AfterRead('read11_InfoJ', Answer(P.InfoJ.Visible()));
+        AfterRead('read12_InfoK', Answer(P.InfoK.Visible()));
+        AfterRead('read13_InfoL', Answer(P.InfoL.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_InfoA', 'true');
+        Observer.Expect('read2_InfoA_log', '[]');
+        Observer.Expect('read2_InfoA_rows', '1|/');
+        Observer.Expect('read3_InfoB', 'true');
+        Observer.Expect('read3_InfoB_log', '[]');
+        Observer.Expect('read3_InfoB_rows', '1|/');
+        Observer.Expect('read4_InfoC', 'true');
+        Observer.Expect('read4_InfoC_log', '[]');
+        Observer.Expect('read4_InfoC_rows', '1|/');
+        Observer.Expect('read5_InfoD', 'true');
+        Observer.Expect('read5_InfoD_log', '[]');
+        Observer.Expect('read5_InfoD_rows', '1|/');
+        Observer.Expect('read6_InfoE', 'true');
+        Observer.Expect('read6_InfoE_log', '[]');
+        Observer.Expect('read6_InfoE_rows', '1|/');
+        Observer.Expect('read7_InfoF', 'true');
+        Observer.Expect('read7_InfoF_log', '[]');
+        Observer.Expect('read7_InfoF_rows', '1|/');
+        Observer.Expect('read8_InfoG', 'true');
+        Observer.Expect('read8_InfoG_log', '[]');
+        Observer.Expect('read8_InfoG_rows', '1|/');
+        Observer.Expect('read9_InfoH', 'true');
+        Observer.Expect('read9_InfoH_log', '[]');
+        Observer.Expect('read9_InfoH_rows', '1|/');
+        Observer.Expect('read10_InfoI', 'true');
+        Observer.Expect('read10_InfoI_log', '[]');
+        Observer.Expect('read10_InfoI_rows', '1|/');
+        Observer.Expect('read11_InfoJ', 'true');
+        Observer.Expect('read11_InfoJ_log', '[]');
+        Observer.Expect('read11_InfoJ_rows', '1|/');
+        Observer.Expect('read12_InfoK', 'true');
+        Observer.Expect('read12_InfoK_log', '[]');
+        Observer.Expect('read12_InfoK_rows', '1|/');
+        Observer.Expect('read13_InfoL', 'true');
+        Observer.Expect('read13_InfoL_log', '[]');
+        Observer.Expect('read13_InfoL_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesTwelve_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines Twelve ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_InfoA', Answer(P.InfoA.Visible()));
+        AfterRead('read2_InfoB', Answer(P.InfoB.Visible()));
+        AfterRead('read3_InfoC', Answer(P.InfoC.Visible()));
+        AfterRead('read4_InfoD', Answer(P.InfoD.Visible()));
+        AfterRead('read5_InfoE', Answer(P.InfoE.Visible()));
+        AfterRead('read6_InfoF', Answer(P.InfoF.Visible()));
+        AfterRead('read7_InfoG', Answer(P.InfoG.Visible()));
+        AfterRead('read8_InfoH', Answer(P.InfoH.Visible()));
+        AfterRead('read9_InfoI', Answer(P.InfoI.Visible()));
+        AfterRead('read10_InfoJ', Answer(P.InfoJ.Visible()));
+        AfterRead('read11_InfoK', Answer(P.InfoK.Visible()));
+        AfterRead('read12_InfoL', Answer(P.InfoL.Visible()));
+        AfterRead('read13_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_InfoA', 'true');
+        Observer.Expect('read1_InfoA_log', '[]');
+        Observer.Expect('read1_InfoA_rows', '0');
+        Observer.Expect('read2_InfoB', 'true');
+        Observer.Expect('read2_InfoB_log', '[]');
+        Observer.Expect('read2_InfoB_rows', '0');
+        Observer.Expect('read3_InfoC', 'true');
+        Observer.Expect('read3_InfoC_log', '[]');
+        Observer.Expect('read3_InfoC_rows', '0');
+        Observer.Expect('read4_InfoD', 'true');
+        Observer.Expect('read4_InfoD_log', '[]');
+        Observer.Expect('read4_InfoD_rows', '0');
+        Observer.Expect('read5_InfoE', 'true');
+        Observer.Expect('read5_InfoE_log', '[]');
+        Observer.Expect('read5_InfoE_rows', '0');
+        Observer.Expect('read6_InfoF', 'true');
+        Observer.Expect('read6_InfoF_log', '[]');
+        Observer.Expect('read6_InfoF_rows', '0');
+        Observer.Expect('read7_InfoG', 'true');
+        Observer.Expect('read7_InfoG_log', '[]');
+        Observer.Expect('read7_InfoG_rows', '0');
+        Observer.Expect('read8_InfoH', 'true');
+        Observer.Expect('read8_InfoH_log', '[]');
+        Observer.Expect('read8_InfoH_rows', '0');
+        Observer.Expect('read9_InfoI', 'true');
+        Observer.Expect('read9_InfoI_log', '[]');
+        Observer.Expect('read9_InfoI_rows', '0');
+        Observer.Expect('read10_InfoJ', 'true');
+        Observer.Expect('read10_InfoJ_log', '[]');
+        Observer.Expect('read10_InfoJ_rows', '0');
+        Observer.Expect('read11_InfoK', 'true');
+        Observer.Expect('read11_InfoK_log', '[]');
+        Observer.Expect('read11_InfoK_rows', '0');
+        Observer.Expect('read12_InfoL', 'true');
+        Observer.Expect('read12_InfoL_log', '[]');
+        Observer.Expect('read12_InfoL_rows', '0');
+        Observer.Expect('read13_Lines', 'true');
+        Observer.Expect('read13_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read13_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesEleven_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines Eleven ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_Eleven', Answer(P.Eleven.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Eleven', 'true');
+        Observer.Expect('read2_Eleven_log', '[]');
+        Observer.Expect('read2_Eleven_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesEleven_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines Eleven ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Eleven', Answer(P.Eleven.Visible()));
+        AfterRead('read2_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Eleven', 'true');
+        Observer.Expect('read1_Eleven_log', '[]');
+        Observer.Expect('read1_Eleven_rows', '0');
+        Observer.Expect('read2_Lines', 'true');
+        Observer.Expect('read2_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read2_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesF25_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines F25 ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_TwentyFive', Answer(P.TwentyFive.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_TwentyFive', 'true');
+        Observer.Expect('read2_TwentyFive_log', '[]');
+        Observer.Expect('read2_TwentyFive_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesF25_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines F25 ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_TwentyFive', Answer(P.TwentyFive.Visible()));
+        AfterRead('read2_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_TwentyFive', 'true');
+        Observer.Expect('read1_TwentyFive_log', '[]');
+        Observer.Expect('read1_TwentyFive_rows', '0');
+        Observer.Expect('read2_Lines', 'true');
+        Observer.Expect('read2_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read2_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesMix_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines Mix ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_Info', Answer(P.Info.Visible()));
+        AfterRead('read3_Lines2', Answer(P.Lines2.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Info', 'true');
+        Observer.Expect('read2_Info_log', '[]');
+        Observer.Expect('read2_Info_rows', '1|/');
+        Observer.Expect('read3_Lines2', 'true');
+        Observer.Expect('read3_Lines2_log', '[]');
+        Observer.Expect('read3_Lines2_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesMix_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines Mix ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Info', Answer(P.Info.Visible()));
+        AfterRead('read2_Lines2', Answer(P.Lines2.Visible()));
+        AfterRead('read3_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Info', 'true');
+        Observer.Expect('read1_Info_log', '[]');
+        Observer.Expect('read1_Info_rows', '0');
+        Observer.Expect('read2_Lines2', 'true');
+        Observer.Expect('read2_Lines2_log', '[H.OnInsert:/;]');
+        Observer.Expect('read2_Lines2_rows', '1|/');
+        Observer.Expect('read3_Lines', 'true');
+        Observer.Expect('read3_Lines_log', '[]');
+        Observer.Expect('read3_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesDecimal_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines Decimal ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_Amount', Answer(P.Amount.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Amount', 'true');
+        Observer.Expect('read2_Amount_log', '[]');
+        Observer.Expect('read2_Amount_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesDecimal_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines Decimal ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Amount', Answer(P.Amount.Visible()));
+        AfterRead('read2_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Amount', 'true');
+        Observer.Expect('read1_Amount_log', '[]');
+        Observer.Expect('read1_Amount_rows', '0');
+        Observer.Expect('read2_Lines', 'true');
+        Observer.Expect('read2_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read2_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesFB_Lines_Rest()
+    var
+        P: TestPage "LT NNC Lines FB ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Lines', Answer(P.Lines.Visible()));
+        AfterRead('read2_Info', Answer(P.Info.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Info', 'true');
+        Observer.Expect('read2_Info_log', '[]');
+        Observer.Expect('read2_Info_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Multi_LinesFB_Rest_Lines()
+    var
+        P: TestPage "LT NNC Lines FB ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        AfterRead('read1_Info', Answer(P.Info.Visible()));
+        AfterRead('read2_Lines', Answer(P.Lines.Visible()));
+        P.Close();
+        AfterClose();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Info', 'true');
+        Observer.Expect('read1_Info_log', '[]');
+        Observer.Expect('read1_Info_rows', '0');
+        Observer.Expect('read2_Lines', 'true');
+        Observer.Expect('read2_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read2_Lines_rows', '1|/');
         Observer.Expect('close_log', '[]');
         Observer.Expect('close_rows', '1|/');
         Observer.Verify();
