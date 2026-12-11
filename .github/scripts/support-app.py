@@ -22,6 +22,7 @@ report lists what only an id token reaches ("weak") so the owner can check them.
 """
 import argparse
 import re
+import shutil
 import collections
 import importlib.util
 import json
@@ -128,11 +129,16 @@ def label(o):
     return '%s %s "%s" (%s)' % (o.kind, o.id, o.display, o.path[len(MAIN) + 1:])
 
 
-def compute(root, min_folders=2, use_ids=True, prefixes=()):
+def compute(root, min_folders=2, use_ids=True, prefixes=(), keep=None):
+    """keep: {object key: reason}; those objects stay in al-language (they are treated like a test codeunit)."""
+    keep = keep or {}
     g = Graph(read_app(root, MAIN))
     deps = dependents(root)
     why = {}  # key -> reason
     order = []
+
+    def cannot_move(o):
+        return immovable(o) or keep.get(key(o))
 
     def add(o, reason):
         if key(o) not in why:
@@ -154,8 +160,8 @@ def compute(root, min_folders=2, use_ids=True, prefixes=()):
                         for x in g.by_id.get((kind, num), ()):
                             side_hits[key(x)].add(app[len('tests/'):] + ' (typed id)')
     by_key = {key(o): o for o in g.objs}
-    side_seed = {k: v for k, v in side_hits.items() if immovable(by_key[k]) is None}
-    side_blocked = {k: v for k, v in side_hits.items() if immovable(by_key[k]) is not None}
+    side_seed = {k: v for k, v in side_hits.items() if cannot_move(by_key[k]) is None}
+    side_blocked = {k: v for k, v in side_hits.items() if cannot_move(by_key[k]) is not None}
     # seeds: shared (files of >= min_folders top folders name it; by name only)
     users = collections.defaultdict(set)
     for p, objs in g.files.items():
@@ -164,9 +170,9 @@ def compute(root, min_folders=2, use_ids=True, prefixes=()):
             for x in g.by_name.get(t_, ()):
                 if x.path != p:
                     users[key(x)].add(top_folder(p))
-    shared_seed = {k: v for k, v in users.items() if len(v) >= min_folders and immovable(by_key[k]) is None}
+    shared_seed = {k: v for k, v in users.items() if len(v) >= min_folders and cannot_move(by_key[k]) is None}
     for o in g.objs:  # whole folders asked for (what-if: move all of _fixtures)
-        if any(o.path.startswith(MAIN + '/' + pf) for pf in prefixes) and immovable(o) is None:
+        if any(o.path.startswith(MAIN + '/' + pf) for pf in prefixes) and cannot_move(o) is None:
             add(o, 'prefix')
     for k in sorted(side_seed):
         add(by_key[k], 'side: ' + ', '.join(sorted(side_seed[k])))
@@ -180,23 +186,274 @@ def compute(root, min_folders=2, use_ids=True, prefixes=()):
         i += 1
         strong, weak = g.refs(o, use_ids)
         for x in strong:
-            r = immovable(x)
+            r = cannot_move(x)
             if r is None:
                 add(x, 'closure: named by %s' % label(o))
             else:
-                edges.append({'from': label(o), 'to': label(x), 'why': r, 'strength': 'name'})
+                edges.append({'from': label(o), 'to': label(x), 'why': r, 'strength': 'name', 'from_key': key(o)})
         for x in weak:
-            r = immovable(x)
+            r = cannot_move(x)
             if r is None:
                 if add(x, 'closure (id token only): named by %s' % label(o)):
                     pass
             else:
-                edges.append({'from': label(o), 'to': label(x), 'why': r, 'strength': 'id token only'})
+                edges.append({'from': label(o), 'to': label(x), 'why': r, 'strength': 'id token only', 'from_key': key(o)})
     return g, deps, why, order, side_hits, side_blocked, shared_seed, edges
 
 
+STRING = re.compile(r"'(?:[^']|'')*'")
+FRAME = re.compile(r'\(\s*(?:codeunit|table|page|report|query|xmlport|enum)\s+(\d+)\s*\)([^\']*?\bline\s+\d+)?', re.I)
+ORDER_WORDS = re.compile(r'install\s*order|subscriber\s*order|app\s*order', re.I)
+UBIQUITOUS = 20  # an object that more files than this name is judged by what its literals say, not by who names it
+
+
+def all_texts(root):
+    """Every .al file of every test app: path -> text."""
+    out = {}
+    for name in sorted(os.listdir(os.path.join(root, 'tests'))):
+        if os.path.isfile(os.path.join(root, 'tests', name, 'app.json')):
+            out.update(read_app(root, 'tests/' + name))
+    return out
+
+
+def literals(text):
+    """The string literals of an AL text, comments left out, lower-cased."""
+    return [m.group(0).lower() for m in STRING.finditer(strip_comments(text))]
+
+
+def names_in(o, lits):
+    """True when one of the literals names the object: its name as a whole phrase, or its id as a whole number."""
+    pat = []
+    if o.display:
+        pat.append(r'(?<![\w])' + re.escape(o.display.lower()) + r'(?![\w])')
+    if o.id:
+        pat.append(r'(?<!\d)' + o.id + r'(?!\d)')
+    rx = re.compile('|'.join(pat)) if pat else None
+    return [l for l in lits if rx and rx.search(l)]
+
+
+def risk_keep(g, order, texts):
+    """Members that must stay in al-language, because a test could see a different result when they move: {key: reason}.
+    The risk classes are the ones of the design note (corpus-support-app.md section 5), checked by what a test asserts:
+      app-name    a file whose literals name an app ('AL Language ...') and also name the member, or that names a member
+                  that fewer than UBIQUITOUS files name. BC prints the owning app in permission and call-stack texts.
+      call-stack  a literal that has the shape of a frame of the member: Name(CodeUnit 123).Proc line 7
+      order       a file that tests install order or subscriber order and names the member in a literal
+      subscribers the member has an automatic event subscriber (its place in the subscriber order would change)
+      dependency-list  a consumer app reads its own dependency list (see self_reading_apps): it cannot gain the support app
+      lines       the member shares a file with test code that asserts a frame with a line number
+                  (the file would lose lines, and the line numbers of the staying code would shift)"""
+    keep = {}
+    per_file = {}
+    for p, t in texts.items():
+        lits = literals(t)
+        has_app = any('al language' in l for l in lits)
+        has_order = bool(ORDER_WORDS.search(strip_comments(t)))
+        per_file[p] = (lits, has_app, has_order)
+    named_by = collections.defaultdict(set)
+    for p, t in texts.items():
+        toks = set().union(*[o.tokens for o in st.parse_al(p, t)] or [set()])
+        for o in order:
+            if o.name in toks:
+                named_by[key(o)].add(p)
+    members = {key(o) for o in order}
+    for o in order:
+        k = key(o)
+        if o.subscriptions and not (o.manual and not o.single):
+            keep[k] = 'subscribers: has an automatic event subscriber'
+            continue
+        for p, (lits, has_app, has_order) in per_file.items():
+            if not (has_app or has_order or any(FRAME.search(l) for l in lits)):
+                continue
+            frames = [l for l in lits if any(m.group(1) == o.id for m in FRAME.finditer(l))] if o.id else []
+            hits = names_in(o, lits)
+            if hits and has_app:
+                keep[k] = 'app-name: %s names it in a literal and also names an app' % p[len('tests/'):]
+            elif frames:
+                keep[k] = 'call-stack: %s has a frame text that names it' % p[len('tests/'):]
+            elif hits and has_order:
+                keep[k] = 'order: %s tests an order and names it in a literal' % p[len('tests/'):]
+            elif has_app and p != o.path and p in named_by[k] and len(named_by[k]) <= UBIQUITOUS:
+                keep[k] = 'app-name: %s names an app and uses it' % p[len('tests/'):]
+            if k in keep:
+                break
+    for p in sorted({o.path for o in order}):
+        staying = [x for x in g.files[p] if key(x) not in members]
+        if not staying:
+            continue
+        if any(m.group(2) for l in literals(texts[p]) for m in FRAME.finditer(l)):
+            for o in order:
+                if o.path == p and key(o) not in keep:
+                    keep[key(o)] = 'lines: %s keeps test code that asserts a frame with a line number' % p[len('tests/'):]
+    return keep
+
+
+def self_reading_apps(root, deps, texts):
+    """Dependents that read their own dependency list (their app id is in a file that reads Dependencies): they cannot gain
+    a dependency on the support app without a different result. Their short names, e.g. al-language-implied-app."""
+    out = set()
+    for app in deps:
+        with open(os.path.join(root, app, 'app.json'), encoding='utf-8-sig') as f:
+            app_id = json.load(f)['id']
+        if any(app_id in t and re.search(r'Dependenc', t) for t in texts.values()):
+            out.add(app[len('tests/'):])
+    return out
+
+
+def plan(root, min_folders=2, use_ids=True, prefixes=(), keepback=True):
+    """compute() plus the keep-back fixed point: a member with a risk stays, and so does every member that names it."""
+    keep = {}
+    texts = all_texts(root) if keepback else {}
+    readers = self_reading_apps(root, dependents(root), texts) if keepback else set()
+    while True:
+        res = compute(root, min_folders, use_ids, prefixes, keep)
+        g, order, edges = res[0], res[3], res[7]
+        new = risk_keep(g, order, texts) if keepback else {}
+        if keepback:
+            for o in order:
+                apps = sorted(x.split(' ')[0] for x in res[4].get(key(o), ()) if x.split(' ')[0] in readers)
+                if apps and key(o) not in new:
+                    new[key(o)] = 'dependency-list: %s reads its own dependency list and would gain a dependency' % ', '.join(apps)
+        for e in edges:
+            new.setdefault(e['from_key'], 'names a kept-back object: ' + e['to'])
+        new = {k: v for k, v in new.items() if k not in keep}
+        if not new:
+            return res, keep
+        keep.update(new)
+
+
+SUPPORT = 'tests/al-language-support'
+
+
+def object_spans(text):
+    """[(start, end)] of the top-level objects of one .al file, as offsets into the text.
+    An object starts at its first token (an attribute or the keyword) and ends after its closing brace. Comments
+    right before it (no blank line between) belong to it; any other text between two objects stays with the first one."""
+    spans = []
+    depth = 0
+    start = None
+    prev_end = 0
+    for m in st.LEX.finditer(text):
+        t = m.group(0)
+        if t.startswith('//') or t.startswith('/*'):
+            continue
+        if depth == 0:
+            if t == '{':
+                depth = 1
+            elif start is None and t.strip():
+                start = m.start() + (len(t) - len(t.lstrip()))
+            continue
+        if t == '{':
+            depth += 1
+        elif t == '}':
+            depth -= 1
+            if depth == 0:
+                spans.append((start, m.end()))
+                start = None
+    # pull the comment block right before each object into it
+    out = []
+    prev_end = 0
+    for a, b in spans:
+        gap = text[prev_end:a]
+        cut = gap.rfind('\n\n')
+        a2 = prev_end + (cut + 2 if cut >= 0 else (0 if prev_end == 0 else gap.find('\n') + 1 if '\n' in gap else len(gap)))
+        out.append((a2, b))
+        prev_end = b
+    return out
+
+
+def split_file(text, spans, moving):
+    """(staying text, moving text) of one file; moving is a set of span indexes. Every byte goes to exactly one side;
+    the file header stays."""
+    stay, move, pos = [], [], 0
+    for i, (a, b) in enumerate(spans):
+        # the text before the first object (the file header) stays with the test code
+        (move if i in moving and i > 0 else stay).append(text[pos:a])
+        (move if i in moving else stay).append(text[a:b])
+        pos = b
+    tail = text[pos:]
+    stay.append(tail)
+    return ''.join(stay), ''.join(move)
+
+
+LAYOUT = re.compile(r"(?:LayoutFile|RDLCLayout|WordLayout|ExcelLayout)\s*=\s*'([^']+)'", re.I)
+
+
+def cmd_split(a):
+    """Move the members into tests/al-language-support (the files of the working tree change; run it once)."""
+    (g, deps, why, order, _sh, _sb, _ss, edges), keep = plan(a.repo, a.min_folders, not a.no_ids, a.seed_prefix, not a.no_keepback)
+    if edges:
+        print('cycle edges: nothing moved')
+        return 1
+    members = {key(o) for o in order}
+    by_file = collections.defaultdict(list)
+    for o in order:
+        by_file[o.path].append(o)
+    texts = read_app(a.repo, MAIN)
+    layouts = set()
+    for path, objs in sorted(by_file.items()):
+        text = open(os.path.join(a.repo, path), encoding='utf-8', newline='').read()
+        spans = object_spans(text)
+        parsed = st.parse_al(path, text)
+        if len(parsed) != len(spans):
+            raise SystemExit('%s: %d objects but %d spans' % (path, len(parsed), len(spans)))
+        moving = {i for i, o in enumerate(parsed) if key(o) in members}
+        rel = path[len(MAIN) + 1:]
+        target = os.path.join(a.repo, SUPPORT, rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if len(moving) == len(parsed):
+            os.rename(os.path.join(a.repo, path), target)
+            layouts.update(m for o in objs for m in LAYOUT.findall(o.text))
+            continue
+        stay, move = split_file(text, spans, moving)
+        for i in moving:
+            layouts.update(LAYOUT.findall(parsed[i].text))
+        with open(target, 'w', encoding='utf-8', newline='') as f:
+            f.write(move)
+        with open(os.path.join(a.repo, path), 'w', encoding='utf-8', newline='') as f:
+            f.write(stay)
+    for lay in sorted(layouts):
+        src = os.path.join(a.repo, MAIN, lay.lstrip('./'))
+        dst = os.path.join(a.repo, SUPPORT, lay.lstrip('./'))
+        if not os.path.exists(src):
+            print('layout file not found: ' + lay)
+            continue
+        users = [p for p, t in texts.items() if lay in t and not any(key(o) in members for o in g.files[p] if lay in o.text) and p not in by_file]
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if users:
+            print('layout %s is also used by %s: copied' % (lay, users))
+            shutil.copy(src, dst)
+        else:
+            os.rename(src, dst)
+    print('moved %d objects of %d files; layout files %d' % (len(order), len(by_file), len(layouts)))
+    return 0
+
+
+def cmd_check(a):
+    """The support app compiles alone: no object of tests/al-language-support names an object of tests/al-language (exit 1).
+    Names and typed ids are read the way select-tests.py reads them, so a hit can be a false alarm: rename the object."""
+    sup = Graph(read_app(a.repo, SUPPORT))
+    main = Graph(read_app(a.repo, MAIN))
+    bad = set()
+    for o in sup.objs:
+        strong, weak = main.refs(o, True)
+        for x in strong + weak:
+            bad.add('%s names %s' % (label_in(o, SUPPORT), label(x)))
+    for o in sup.objs:
+        if o.id and main.by_id.get((o.kind, o.id)):
+            bad.add('%s %s is declared in both apps' % (o.kind, o.id))
+    for b in sorted(bad):
+        print('support app edge back into al-language: ' + b)
+    print('support app: %d objects in %d files; edges back into al-language: %d' % (len(sup.objs), len(sup.files), len(bad)))
+    return 1 if bad else 0
+
+
+def label_in(o, base):
+    return '%s %s "%s" (%s)' % (o.kind, o.id, o.display, o.path[len(base) + 1:])
+
+
 def cmd_members(a):
-    g, deps, why, order, side_hits, side_blocked, shared_seed, edges = compute(a.repo, a.min_folders, not a.no_ids, a.seed_prefix)
+    (g, deps, why, order, side_hits, side_blocked, shared_seed, edges), keep = plan(a.repo, a.min_folders, not a.no_ids, a.seed_prefix, not a.no_keepback)
     files = sorted({o.path for o in order})
     mixed = []
     members = {key(o) for o in order}
@@ -208,7 +465,7 @@ def cmd_members(a):
     for o in order:
         strong, weak = g.refs(o, not a.no_ids)
         for x in strong + weak:
-            if key(x) not in members and immovable(x) is None:
+            if key(x) not in members and immovable(x) is None and key(x) not in keep:
                 violations.append({'from': label(o), 'to': label(x)})
     kinds = collections.Counter(o.kind for o in order)
     reasons = collections.Counter(why[key(o)].split(':')[0].split(' (')[0] for o in order)
@@ -217,6 +474,7 @@ def cmd_members(a):
     out = {
         'min_folders': a.min_folders, 'dependents': deps, 'objects_total_main': len(g.objs),
         'members': len(order), 'files': len(files), 'by_kind': dict(kinds), 'by_reason': dict(reasons),
+        'kept_back': [{'object': k[1] + ' ' + str(k[2]) + ' "' + str(k[3]) + '"', 'path': k[0], 'reason': v} for k, v in sorted(keep.items(), key=lambda kv: kv[0][0])],
         'files_mixed_need_split': mixed, 'cycle_edges': edges, 'closure_violations': violations,
         'side_blocked_by_immovable': [[label(by) if False else k[0], k[3], sorted(v)] for k, v in sorted(side_blocked.items())],
         'automatic_subscribers_in_members': subs, 'single_instance_in_members': singles,
@@ -234,7 +492,15 @@ def cmd_members(a):
         a.min_folders, not a.no_ids, len(order), len(files), len(g.objs), len(mixed), len(edges)))
     print('by reason:', dict(reasons))
     print('by kind:', dict(kinds))
-    print('closure violations: %d, cycle edges: %d' % (len(violations), len(edges)))
+    # which dependents can switch: those that name nothing that stays in al-language
+    for app in deps:
+        short = app[len('tests/'):]
+        blockers = sorted({'%s %s "%s"' % (k[1], k[2], k[3]) for k, apps in side_blocked.items()
+                           if any(x.split(' ')[0] == short for x in apps)})
+        print('dependent %-34s %s' % (short, 'can switch' if not blockers else 'stays on al-language, names: ' + ', '.join(blockers)))
+    print('closure violations: %d, cycle edges: %d; kept back in al-language: %d' % (len(violations), len(edges), len(keep)))
+    for k, v in sorted(keep.items(), key=lambda kv: (kv[0][0], str(kv[0][2]))):
+        print('  kept back: %s %s "%s": %s' % (k[1], k[2], k[3], v))
     for e in edges[:20]:
         print('  cycle edge: %(from)s -> %(to)s [%(why)s, %(strength)s]' % e)
     return 1 if violations or edges else 0
@@ -390,16 +656,21 @@ def cmd_risks(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('cmd', choices=['members', 'risks'])
+    ap.add_argument('cmd', choices=['members', 'risks', 'split', 'check'])
     ap.add_argument('--repo', default='.')
     ap.add_argument('--min-folders', type=int, default=2)
     ap.add_argument('--no-ids', action='store_true', help='count only name tokens as references')
     ap.add_argument('--seed-prefix', action='append', default=[], help='what-if: also move every movable object under this folder of tests/al-language (e.g. _fixtures/)')
+    ap.add_argument('--no-keepback', action='store_true', help='skip the risk scan: every member of the rule moves')
     ap.add_argument('--json')
     ap.add_argument('--tsv')
     a = ap.parse_args(argv)
     if a.cmd == 'members':
         return cmd_members(a)
+    if a.cmd == 'split':
+        return cmd_split(a)
+    if a.cmd == 'check':
+        return cmd_check(a)
     return cmd_risks(a)
 
 
