@@ -1,0 +1,39 @@
+{
+  "id": "f7af68b9-19c8-5ca0-a8c6-2ce4dcb6f819",
+  "name": "AL Language Implied H",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Implied Application dependency probe fixture H (al-runner issue 10121, PR 10138 matrix): declares System Application + Base Application, no `application` (the form of XHandler Lib).",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62795,
+      "to": 62799
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

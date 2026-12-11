@@ -1,0 +1,33 @@
+{
+  "id": "66b34308-aa1d-5c5e-be31-b6893948e709",
+  "name": "AL Language Login F",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Login and setup-ask probe fixture F (al-runner issue 9977): setup-ask-only app without a login subscriber; its subscriber fails the ask of its own table ML F Boom.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 80914,
+      "to": 80917
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
