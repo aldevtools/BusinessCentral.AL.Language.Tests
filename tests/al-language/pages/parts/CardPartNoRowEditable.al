@@ -10,7 +10,10 @@
 //     a Card without a source table whose parts show a table with rows and without (NoSrc_Rows, NoSrc_Empty);
 //   each opened with OpenEdit. Each read writes one row per phase: per part its name and one letter per value (Y or N):
 //   <Quantity Editable()><Quantity Enabled()><"No." Editable()><TestPart Editable()>. "No." says Editable = false itself.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same): a CardPart that shows no row reads Editable() No for its fields, on a linked
+//   host on a row without lines, on a host on no row and on a host without a source table over an empty table. Its
+//   Enabled() stays Yes, and TestPart.Editable() Yes. A ListPart that shows no row reads Editable() Yes. Once the CardPart
+//   shows a row again (the host moves back to a row with lines), its fields read Editable() Yes. No read raised.
 // BC versions: 27, 28, 29
 
 table 80085 "LT PCN Line"
@@ -227,7 +230,10 @@ codeunit 80089 "LT PCN CardPart No Row Tests"
         TP.GoToKey('H1');
         ReadLnk(TP, 'back');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('rows', 'CP YYNY LP YYNY');
+        Observer.Expect('none', 'CP NYNY LP YYNY');
+        Observer.Expect('back', 'CP YYNY LP YYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -241,7 +247,8 @@ codeunit 80089 "LT PCN CardPart No Row Tests"
         TP.OpenEdit();
         ReadLnk(TP, 'host');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('host', 'CP NYNY LP YYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -253,7 +260,8 @@ codeunit 80089 "LT PCN CardPart No Row Tests"
         TP.OpenEdit();
         ReadNoSrc(TP, 'rows');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('rows', 'CP YYNY LP YYNY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -265,6 +273,7 @@ codeunit 80089 "LT PCN CardPart No Row Tests"
         TP.OpenEdit();
         ReadNoSrc(TP, 'empty');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('empty', 'CP NYNY LP YYNY');
+        Observer.Verify();
     end;
 }
