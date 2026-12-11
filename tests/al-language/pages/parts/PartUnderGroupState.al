@@ -13,7 +13,13 @@
 //   letter per value (Y or N): <Quantity Editable()><Quantity Enabled()><"No." Editable()><"No." Enabled()><Mark Enabled()>
 //   <TestPart Editable()><TestPart Enabled()>. "No." says Editable = false itself; Mark is an action of the part page without
 //   properties.
-// Result: observe round.
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run 48808943086): a group's Editable decides Editable() of every field of a
+//   part control inside it, also through a group without the property: false reads No, true leaves the field's own answer;
+//   its Enabled decides Enabled() the same way. An expression is evaluated at the read. Neither property changes the other
+//   read, nor Enabled() of the part's action (Mark reads Yes everywhere). TestPart.Editable() does not follow the group;
+//   TestPart.Enabled() follows its Enabled. A part control's own Enabled inside a group with Editable = false decides
+//   Enabled(), the group Editable(). The same on the Card without a source table and on the Document with CardParts.
+//   Opened with OpenView, every part field reads Editable() No and TestPart.Editable() No.
 // BC versions: 27, 28, 29
 
 table 79830 "LT PGS Line"
@@ -403,7 +409,11 @@ codeunit 79835 "LT PGS Group Tests"
         TP.SwitchField.SetValue(true);
         ReadCard(TP, '2');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'Plain YYNYYYY EdOffPart NYNYYYY EnOffPart YNNNYYN EdVarPart NYNYYYY EnVarPart YNNNYYN ' +
+            'NestedPart NYNYYYY EdOffEnPart NNNNYYN');
+        Observer.Expect('2', 'Plain YYNYYYY EdOffPart NYNYYYY EnOffPart YNNNYYN EdVarPart YYNYYYY EnVarPart YYNYYYY ' +
+            'NestedPart NYNYYYY EdOffEnPart NYNYYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -416,7 +426,9 @@ codeunit 79835 "LT PGS Group Tests"
         TP.GoToKey('H1');
         ReadCard(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'Plain NYNYYNY EdOffPart NYNYYNY EnOffPart NNNNYNN EdVarPart NYNYYNY EnVarPart NNNNYNN ' +
+            'NestedPart NYNYYNY EdOffEnPart NNNNYNN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -428,7 +440,8 @@ codeunit 79835 "LT PGS Group Tests"
         TP.OpenEdit();
         ReadNoSrc(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'Plain YYNYYYY EdOffPart NYNYYYY EnOffPart YNNNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -441,6 +454,7 @@ codeunit 79835 "LT PGS Group Tests"
         TP.GoToKey('H1');
         ReadDoc(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'Plain YYNYYYY EdOffPart NYNYYYY EnOffPart YNNNYYN');
+        Observer.Verify();
     end;
 }
