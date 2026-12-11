@@ -133,6 +133,7 @@ codeunit 99749 "CEM Lookup Matrix Change Tests"
         Cfg: Codeunit "CEM Cfg";
         Help: Codeunit "CEM Help";
         Sw: Codeunit "CEM Draft Switch";
+        CodeOnly: Boolean;
 
     // CLAIM: ListFieldPageD: page D (OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord), from the repeater of a List page opened with OpenEdit, the field is blank, lookup handler modifies the second code row before GoToKey to the second row, then OK.Invoke.
     [Test]
@@ -460,7 +461,12 @@ codeunit 99749 "CEM Lookup Matrix Change Tests"
             O.Observe('closed', Cfg.Peek() + '| ' + NamesT());
             Error('CEM_NO_ERROR');
         end;
-        O.ObserveError('end');
+        if CodeOnly then begin
+            O.Observe('end|code', GetLastErrorCode());
+            ClearLastError();
+            CodeOnly := false;
+        end else
+            O.ObserveError('end');
         O.Observe('log', Cfg.Take());
         O.Observe('rows', NamesT());
         if not Closed then
@@ -713,8 +719,8 @@ codeunit 99749 "CEM Lookup Matrix Change Tests"
     var
         O: Codeunit "Probe Observer";
     begin
+        CodeOnly := true;
         LookupDraftT(O, 'false', 2);
-        O.Ignore('end|text');
         O.Expect('end|code', 'TestValidation');
         O.Expect('log', 'I-listyT  ; ');
         O.Expect('rows', 'Y1=start (1 rows)');
