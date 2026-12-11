@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 87960-87964, table extensions 87965-87966 on Sales Invoice Header and
 //   Sales Header, codeunit 87967; round 2: own tables 87968-87972, table extensions 87973-87974 on Customer and Contact (field 87990), codeunit 87975;
-//   round 3: own table 87976, codeunit 87977; round 4: own table 87978 "TFX Live Src Text30", codeunit 87979 "TFX TransferFields Narrow"
+//   round 3: own table 87976, codeunit 87977; round 4: own table 87978 "TFX Live Src Text30", codeunit 87979 "TFX TransferFields Narrow"; round 5: codeunit 87980 "TFX TransferFields Other Var"
 // local object: the facts are about fields declared ObsoleteState = Removed, which only a table's or table extension's own definition can declare
 // Probe: al-runner issues 10194, 10187 and 10001, after record/TransferFieldsRemovedField.al and TransferFieldsRemovedOption.al. Source and target
 //   tables are of one app; the cross-app cells of removed Code[10] and Text[30] fields are in record/transferfields-cross-app/. Every literal
@@ -13,7 +13,7 @@
 //   for each call form (default, InitPrimaryKeyFields true or false, SkipFieldsNotMatchingType true) and from a temporary source record.
 //   Every target field is seeded to a non-blank value before the call and keeps it; nothing raises; the live fields are copied, the
 //   primary key unless InitPrimaryKeyFields is false. The same for table extension fields of one app on two Base Application tables
-//   (a removed Code[20] field on Sales Invoice Header into a live Code[20] field on Sales Header).
+//   (a removed Code[20] field on Sales Invoice Header into a live Code[20] field on Sales Header). Round 5: the row is inserted by another variable and only Get, or SetRange and FindFirst, is called on the source; the Commit cells insert and commit by a helper variable, read with Get after the Commit, and remove and commit the rows again in Cleanup().
 //   Round 3: the same default call from a source buffer that is never inserted, inserted and modified, read back with Get (all three
 //   temporary), or stored and filled by TransferFields from a second record; a live Code[10] source field into a live Code[20] field is the control. Round 4: three live controls into the live Code[5] field of table TFX Db Tgt Code5: a live Text[30] with 8 characters raises DB:TypeMisMatch and keeps Keep=3; a live Text[30] with 2 characters copies; a live Code[10] with 10 characters raises DB:TypeMisMatch.
 // Results: see the Expect lines of each test.
