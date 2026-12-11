@@ -1,9 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); from pages/parts/PartOpenReadsTwiceOpenPage.al the walker codeunit 69924 "PAG OP Walker", the plain
-//   Get part 69913 and its host 69918; own table 71976, pages 71977 to 71983, 71985 to 71987, page extension 71984, test codeunit
-//   71988
+//   "LT SF Day Host" (89311); own table 71976, pages 71977 to 71983, 71985 to 71987, 71990 and 71991, page extension 71984,
+//   codeunit 71989 (a copy of the walker of pages/parts/PartOpenReadsTwiceOpenPage.al), test codeunit 71988
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view.
 // Probe (al-runner issue 10534, review of runner PR 10543): PartOpenReadsTwiceOpenPage.al measured one shape: the plain ListPart
 //   69913, whose OnOpenPage fills days 1 to 30 and ends with Get on day 2, on the ListPlus host 69918 by OpenEdit, whose
@@ -35,7 +34,113 @@ table 71976 "LT OPF Stored Day"
     }
 }
 
-// Part 69913 with its procedure asking Update(true).
+// A copy of the walker codeunit 69924 of PartOpenReadsTwiceOpenPage.al (Add, Take, DayNo, DayOf): a SingleInstance codeunit serves
+// one test codeunit, so this file has its own.
+codeunit 71989 "LT OPF Walker"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+
+    procedure DayNo(Day: Date): Integer
+    begin
+        exit(Day - DMY2Date(1, 1, 2030) + 1);
+    end;
+
+    procedure DayOf(No: Integer): Date
+    begin
+        exit(DMY2Date(1, 1, 2030) + No - 1);
+    end;
+}
+
+// A copy of PartOpenReadsTwiceOpenPage.al page 69913 "PAG OP Plain Get Part" (the cell OpenEdit_ListPlus_PlainPartGetDay2), on
+// this file's walker.
+page 71990 "LT OPF Plain Get Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 1 to 30 do begin
+            Rec.Init();
+            Rec.Day := Walker.DayOf(No);
+            Rec."Day No." := No;
+            Rec.Insert();
+        end;
+        Rec.Get(Walker.DayOf(2));
+        Walker.Add('O' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Add('P' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "LT OPF Walker";
+
+    procedure Ask(Who: Text)
+    begin
+        Walker.Add('U(' + Who + ')');
+        CurrPage.Update(false);
+    end;
+}
+
+// A copy of PartOpenReadsTwiceOpenPage.al page 69918 "PAG OP Plain Get Host", with this file's part.
+page 71991 "LT OPF Plain Get Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "LT OPF Plain Get Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G');
+    end;
+}
+
+// Part 71990 with its procedure asking Update(true).
 page 71977 "LT OPF True Part"
 {
     PageType = ListPart;
@@ -76,7 +181,7 @@ page 71977 "LT OPF True Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
 
     procedure Ask(Who: Text)
     begin
@@ -108,7 +213,7 @@ page 71978 "LT OPF True Host"
     end;
 }
 
-// Host 69918 without its OnAfterGetRecord: nothing asks the part's Update.
+// Host 71991 without its OnAfterGetRecord: nothing asks the part's Update.
 page 71979 "LT OPF Quiet Host"
 {
     PageType = ListPlus;
@@ -122,12 +227,12 @@ page 71979 "LT OPF Quiet Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "PAG OP Plain Get Part") { ApplicationArea = All; }
+            part(Lines; "LT OPF Plain Get Part") { ApplicationArea = All; }
         }
     }
 }
 
-// Host 69918 as a Card.
+// Host 71991 as a Card.
 page 71980 "LT OPF Card Host"
 {
     PageType = Card;
@@ -141,7 +246,7 @@ page 71980 "LT OPF Card Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "PAG OP Plain Get Part") { ApplicationArea = All; }
+            part(Lines; "LT OPF Plain Get Part") { ApplicationArea = All; }
         }
     }
 
@@ -151,7 +256,7 @@ page 71980 "LT OPF Card Host"
     end;
 }
 
-// Part 69913 as a CardPart.
+// Part 71990 as a CardPart.
 page 71981 "LT OPF Card Part"
 {
     PageType = CardPart;
@@ -189,7 +294,7 @@ page 71981 "LT OPF Card Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
 
     procedure Ask(Who: Text)
     begin
@@ -221,7 +326,7 @@ page 71982 "LT OPF Card Part Host"
     end;
 }
 
-// Part 69913 without an OnOpenPage of its own; page extension 71984 adds the same OnOpenPage.
+// Part 71990 without an OnOpenPage of its own; page extension 71984 adds the same OnOpenPage.
 page 71983 "LT OPF Ext Part"
 {
     PageType = ListPart;
@@ -248,7 +353,7 @@ page 71983 "LT OPF Ext Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
 
     procedure Ask(Who: Text)
     begin
@@ -274,7 +379,7 @@ pageextension 71984 "LT OPF Ext Part Open" extends "LT OPF Ext Part"
     end;
 
     var
-        ExtWalker: Codeunit "PAG OP Walker";
+        ExtWalker: Codeunit "LT OPF Walker";
 }
 
 page 71985 "LT OPF Ext Host"
@@ -333,7 +438,7 @@ page 71986 "LT OPF Stored Part"
     end;
 
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
 
     procedure Ask(Who: Text)
     begin
@@ -377,7 +482,7 @@ codeunit 71988 "LT OPF Shape Tests"
     var
         HostRow: Record "LT SF Day Host";
         Stored: Record "LT OPF Stored Day";
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         No: Integer;
     begin
         HostRow.DeleteAll();
@@ -395,7 +500,6 @@ codeunit 71988 "LT OPF Shape Tests"
             Stored."Day No." := No;
             Stored.Insert();
         end;
-        Walker.SetAsk(1, false, false);
         Walker.Take();
     end;
 
@@ -412,8 +516,8 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenView_ListPlus_PlainPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Plain Get Host";
+        Walker: Codeunit "LT OPF Walker";
+        Host: TestPage "LT OPF Plain Get Host";
     begin
         Initialize(1);
         Host.OpenView();
@@ -430,8 +534,8 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_ListPlus_TwoHostRows_PlainPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
-        Host: TestPage "PAG OP Plain Get Host";
+        Walker: Codeunit "LT OPF Walker";
+        Host: TestPage "LT OPF Plain Get Host";
     begin
         Initialize(2);
         Host.OpenEdit();
@@ -448,7 +552,7 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_ListPlus_UpdateTrue_PlainPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         Host: TestPage "LT OPF True Host";
     begin
         Initialize(1);
@@ -466,7 +570,7 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_ListPlus_NoAsk_PlainPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         Host: TestPage "LT OPF Quiet Host";
     begin
         Initialize(1);
@@ -484,7 +588,7 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_Card_PlainPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         Host: TestPage "LT OPF Card Host";
     begin
         Initialize(1);
@@ -502,7 +606,7 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_ListPlus_CardPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         Host: TestPage "LT OPF Card Part Host";
     begin
         Initialize(1);
@@ -520,7 +624,7 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_ListPlus_ExtensionOnOpenPageGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         Host: TestPage "LT OPF Ext Host";
     begin
         Initialize(1);
@@ -538,7 +642,7 @@ codeunit 71988 "LT OPF Shape Tests"
     [Test]
     procedure OpenEdit_ListPlus_LinkedStoredPartGetDay2()
     var
-        Walker: Codeunit "PAG OP Walker";
+        Walker: Codeunit "LT OPF Walker";
         Host: TestPage "LT OPF Stored Host";
     begin
         Initialize(1);
