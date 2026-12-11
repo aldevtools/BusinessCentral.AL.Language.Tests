@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope (Cloud)
 // local object: the page shapes (OnAfterGetCurrRecord, ShowAsTree, a temporary source table) and their triggers are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898, test codeunit 69899
+// Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898, test codeunit 69899, trigger log codeunit 69889
 // Probe (al-runner issue 5808, follow-up): a repeater control with Editable = IsOrderRow (and a second one with Enabled = IsOrderRow), the page
 //   variable set in OnAfterGetRecord from the row (true on an order row). What TestPage <control>.Editable() and Enabled() answer, and the
 //   control's value, on the row the TestPage lands on after First, Next, Previous, Last, GoToKey, GoToRecord and Expand, when the page ALSO
@@ -16,11 +16,14 @@
 //   row that is not expanded (a flat page: First and Next only); reaching O9 passes row 20, and the walk back to H1 starts with First.
 //   Last is read on the flat pages and after the walk only: where Last lands on a tree longer than a window is measured on its own.
 //   Each read is <code>:<Editable of Quantity>/<Enabled of Description>/<Quantity>; a move's read starts with its return value.
+//   The _WalkLog_ tests read no Editable: they log the page triggers (codeunit 69889: R<code> for OnAfterGetRecord, C<code> for
+//   OnAfterGetCurrRecord) of the open, the first Next, and the moves after the walk back to H1.
 // Result (27.5, 28.5 and 29.0 alike): on every page Editable() and Enabled() answer the value of the row the TestPage landed on,
 //   after every move, Expand, and the walk past row 20 and back with First: IsOrderRow as OnAfterGetRecord and then
 //   OnAfterGetCurrRecord left it for that row (69893 answers the opposite of the row's kind on every row, the others the row's kind).
 //   With or without OnAfterGetCurrRecord, tree or flat, temporary or stored, ExpandAll or CollapseAll: the same. A tree page shows
 //   its level-0 rows only until Expand(true); GoToKey and GoToRecord of a row it does not show answer No and stay on the row.
+//   The _WalkLog_ tests: observe round.
 // BC versions: 27, 28, 29
 
 table 69890 "TP RE Agcr Row"
@@ -68,6 +71,32 @@ table 69890 "TP RE Agcr Row"
         Rec.Insert();
     end;
 }
+// The page triggers that ran: R<code> for OnAfterGetRecord, C<code> for OnAfterGetCurrRecord, in order.
+codeunit 69889 "TP RE Agcr Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    // The entries since the last Take or Reset.
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries;
+        Entries := '';
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+    end;
+}
+
 page 69891 "TP RE Agcr Tree Temp"
 {
     PageType = Worksheet;
@@ -111,14 +140,17 @@ page 69891 "TP RE Agcr Tree Temp"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -166,9 +198,11 @@ page 69892 "TP RE NoAgcr Tree Temp"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
 }
 
@@ -215,14 +249,17 @@ page 69893 "TP RE AgcrInv Tree Temp"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         IsOrderRow := Rec.Kind <> Rec.Kind::Order;
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
 }
 
@@ -269,14 +306,17 @@ page 69894 "TP RE AgcrSame Tree Temp"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
 }
 
@@ -318,14 +358,17 @@ page 69895 "TP RE Agcr Flat Temp"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -372,14 +415,17 @@ page 69896 "TP RE Agcr Tree Stored"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -421,14 +467,17 @@ page 69897 "TP RE Agcr Flat Stored"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -476,14 +525,17 @@ page 69898 "TP RE Agcr Collapsed Temp"
     trigger OnAfterGetRecord()
     begin
         IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
     end;
 
     var
+        TriggerLog: Codeunit "TP RE Agcr Log";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -495,6 +547,7 @@ codeunit 69899 "TP RE Agcr Tests"
 
     var
         Observer: Codeunit "Probe Observer";
+        TriggerLog: Codeunit "TP RE Agcr Log";
 
     // Deletes the rows of the stored table: at the start of a test and before its Verify.
     local procedure Initialize()
@@ -502,6 +555,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Row: Record "TP RE Agcr Row";
     begin
         Row.DeleteAll();
+        TriggerLog.Reset();
     end;
 
     // A record that names row LineNo by its key only (GoToRecord finds the row the page holds with that key).
@@ -1472,5 +1526,201 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
         Observer.Expect('first2', 'Yes|H1:No/No/100');
         Observer.Verify();
+    end;
+
+    // The page triggers on page 69891: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrTreeTemp_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE Agcr Tree Temp";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Expand(true);
+        Observer.Observe('expand log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrTreeTemp(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrTreeTemp(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrTreeTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69892: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure NoAgcrTreeTemp_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE NoAgcr Tree Temp";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Expand(true);
+        Observer.Observe('expand log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToNoAgcrTreeTemp(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToNoAgcrTreeTemp(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToNoAgcrTreeTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69893: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrInverseTreeTemp_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE AgcrInv Tree Temp";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Expand(true);
+        Observer.Observe('expand log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrInverseTreeTemp(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrInverseTreeTemp(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrInverseTreeTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69894: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrSameTreeTemp_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE AgcrSame Tree Temp";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Expand(true);
+        Observer.Observe('expand log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrSameTreeTemp(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrSameTreeTemp(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrSameTreeTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69895: the open, Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrFlatTemp_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE Agcr Flat Temp";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrFlatTemp(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrFlatTemp(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrFlatTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69896: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrTreeStored_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE Agcr Tree Stored";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Expand(true);
+        Observer.Observe('expand log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrTreeStored(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrTreeStored(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrTreeStored(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69897: the open, Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrFlatStored_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE Agcr Flat Stored";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrFlatStored(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrFlatStored(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrFlatStored(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // The page triggers on page 69898: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
+    // Next, the walk to H2, Last and First. Each cell is the move's return value, the code of the row landed on and the triggers.
+    [Test]
+    procedure AgcrCollapsedTemp_WalkLog_TriggersOfLandedRow()
+    var
+        P: TestPage "TP RE Agcr Collapsed Temp";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Expand(true);
+        Observer.Observe('expand log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('next log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        WalkToAgcrCollapsedTemp(P, 'O10');
+        TriggerLog.Take();
+        Observer.Observe('walkH1 log', WalkToAgcrCollapsedTemp(P, 'H1') + '|' + TriggerLog.Take());
+        Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('walkH2 log', WalkToAgcrCollapsedTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
     end;
 }
