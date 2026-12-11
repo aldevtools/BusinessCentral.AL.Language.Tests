@@ -1,6 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 93645, pages 93646 and 93649, codeunit 93647 (log, used by this test codeunit only), test codeunit 93648 (writer Y67); the page type matrix at the end of the test codeunit: codeunit 93665, pages 93666 to 93674
+// Fixtures used: Probe Observer (codeunit 69160); first part: table 93645, pages 93646 and 93649, codeunit 93647 (log, used by this test codeunit only),
+//   test codeunit 93648 (writer Y67), the page type matrix at the end of the test codeunit: codeunit 93665, pages 93666 to 93674; round 2 (after
+//   codeunit 93648): codeunit 93676 (its log), test codeunit 93677, table 93675, pages 93716 to 93740. The objects of rounds 3 and 4 are in
+//   Y67CloseSaveErrorCleanSave.al and Y67CloseSaveErrorDelayed.al
 // Probe (al-runner NP lane probe R1): TestPage.Close() on an Edit page whose save is refused by an AL error (an error in the table's OnModify
 //   after a SetValue, an error in the page's OnModifyRecord, an error in OnQueryClosePage), inside asserterror. Then: the error text and code,
 //   whether the page is still open (a field read, a second Close()), what a second Close() does after the cause is removed, and, when the
@@ -9,7 +12,9 @@
 //   SingleInstance log (tests of one codeunit run in declaration order in one session). The explicit Close() of a clean page and the
 //   test end Close() of an open page are pinned by testpageclose/Y47CloseAtTestEnd.al; an error in OnQueryClosePage without asserterror by
 //   handlers/TestPageQueryCloseError_Tests.al.
-// BC versions: 27, 28, 29
+// Order: group D of test codeunit 93677 depends on the order of the tests: a TestPage variable left open by one test is read and closed by the next one, so
+//   the tests of that codeunit must run in declaration order in one session (running only the second test of a pair gives other values).
+// BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
 
 table 93645 "LT Y67 CS Row"
 {

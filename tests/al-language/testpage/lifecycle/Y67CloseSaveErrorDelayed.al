@@ -1,3 +1,14 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); table 93783, codeunit 93784 (log, used by test codeunit 93782 only), pages 93780 and 93781, test
+//   codeunit 93782 (writer Y67)
+// Probe (al-runner NP lane probe R1, round 4): TestPage.Close() on a ConfirmationDialog with DelayedInsert = true, with a clean save and with a table
+//   OnModify or OnInsert error: OpenEdit + GoToRecord + SetValue of Name + Close(), and OpenEdit + New() + key + value + Close(); whether Close() raises,
+//   which triggers run, what OnQueryClosePage gets, the row as stored, and whether the page is closed afterwards. The same clean cells on a page without
+//   an OnModifyRecord trigger. The cells without DelayedInsert are in Y67CloseSaveError.al (codeunit 93677) and Y67CloseSaveErrorCleanSave.al.
+// BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
+
+// local object: own table with an OnInsert and an OnModify error, for the DelayedInsert cells
 table 93783 "LT Y67 CS Row4"
 {
     DataClassification = SystemMetadata;
@@ -33,6 +44,7 @@ table 93783 "LT Y67 CS Row4"
     end;
 }
 
+// local object: the log of the objects below (a SingleInstance codeunit is used by one test codeunit only)
 codeunit 93784 "LT Y67 CS Log4"
 {
     SingleInstance = true;
@@ -55,6 +67,7 @@ codeunit 93784 "LT Y67 CS Log4"
     end;
 }
 
+// local object: the page type with DelayedInsert is the cell under test
 page 93780 "LT Y67 CS R4 CDlg D"
 {
     PageType = ConfirmationDialog;
@@ -126,6 +139,7 @@ page 93780 "LT Y67 CS R4 CDlg D"
     end;
 }
 
+// local object: the page type with DelayedInsert and without an OnModifyRecord trigger is the cell under test
 page 93781 "LT Y67 CS R4 CDlg D NoMod"
 {
     PageType = ConfirmationDialog;
@@ -187,6 +201,7 @@ page 93781 "LT Y67 CS R4 CDlg D NoMod"
     end;
 }
 
+// the test codeunit of the round 4 cells
 codeunit 93782 "LT Y67 CS Tests 4"
 {
     Subtype = Test;

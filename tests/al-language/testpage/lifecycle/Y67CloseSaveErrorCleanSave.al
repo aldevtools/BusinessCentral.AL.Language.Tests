@@ -1,3 +1,16 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); table 93785, codeunit 93786 (log, used by test codeunit 93779 only), pages 93787, 93788, 93797, 93798,
+//   93777 and 93778, test codeunit 93779 (writer Y67)
+// Probe (al-runner NP lane probe R1, round 3): TestPage.Close() whose save does NOT fail. A ConfirmationDialog and an API page (with and without an
+//   OnModifyRecord trigger), OpenEdit + GoToRecord + SetValue of a non-key field + Close(), and OpenEdit + New() + key + value + Close(): whether Close()
+//   raises, whether the page OnModifyRecord and OnInsertRecord and the table OnModify and OnInsert run, what OnQueryClosePage gets as the close action,
+//   and the row as stored. A PromptDialog and a Card: how many times OnNewRecord runs for OpenEdit + New(), OpenNew() and further New() calls.
+//   Moved here from Y67CloseSaveError.al, so that the test codeunits 93677 and 93779 do not share a SingleInstance log; the trigger bodies and the test
+//   code are those of the first measurement, only the object names differ. The failing-save cells are in Y67CloseSaveError.al.
+// BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
+
+// local object: own table with an OnInsert and an OnModify error, for the clean-save cells
 table 93785 "LT Y67 CS Row5"
 {
     DataClassification = SystemMetadata;
@@ -33,6 +46,7 @@ table 93785 "LT Y67 CS Row5"
     end;
 }
 
+// local object: the log of the objects below (a SingleInstance codeunit is used by one test codeunit only)
 codeunit 93786 "LT Y67 CS Log5"
 {
     SingleInstance = true;
@@ -55,6 +69,7 @@ codeunit 93786 "LT Y67 CS Log5"
     end;
 }
 
+// local object: the page type is the cell under test
 page 93787 "LT Y67 CS R5 ConfirmDlg"
 {
     PageType = ConfirmationDialog;
@@ -125,6 +140,7 @@ page 93787 "LT Y67 CS R5 ConfirmDlg"
     end;
 }
 
+// local object: the page type is the cell under test
 page 93788 "LT Y67 CS R5 Api"
 {
     PageType = API;
@@ -202,6 +218,7 @@ page 93788 "LT Y67 CS R5 Api"
     end;
 }
 
+// local object: the page type is the cell under test
 page 93797 "LT Y67 CS R5 Prompt"
 {
     PageType = PromptDialog;
@@ -274,6 +291,7 @@ page 93797 "LT Y67 CS R5 Prompt"
     end;
 }
 
+// local object: the page type is the cell under test
 page 93798 "LT Y67 CS R5 Card"
 {
     PageType = Card;
@@ -344,6 +362,7 @@ page 93798 "LT Y67 CS R5 Card"
     end;
 }
 
+// local object: the page type without an OnModifyRecord trigger is the cell under test
 page 93777 "LT Y67 CS R3 ConfirmDlg NoMod"
 {
     PageType = ConfirmationDialog;
@@ -404,6 +423,7 @@ page 93777 "LT Y67 CS R3 ConfirmDlg NoMod"
     end;
 }
 
+// local object: the page type without an OnModifyRecord trigger is the cell under test
 page 93778 "LT Y67 CS R3 Api NoMod"
 {
     PageType = API;
@@ -471,6 +491,7 @@ page 93778 "LT Y67 CS R3 Api NoMod"
     end;
 }
 
+// the test codeunit of the round 3 cells
 codeunit 93779 "LT Y67 CS Tests 3"
 {
     Subtype = Test;
