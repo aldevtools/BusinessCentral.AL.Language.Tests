@@ -10,6 +10,10 @@
 // The asserted values match Windows BC 28.5 and 29.0 (Windows runs 2026-10-20, all six tests passed). They were held on Linux under
 //   bc-linux #165 (LT_HELD_BCLINUX_165) while the image showed the approval StrMenu or returned status 200 OK for the .invalid host
 //   (PR run 39475237141); the hold is lifted with the bc-linux pin bcc60c1c (corpus bump 42), which answers that prompt.
+// Correction (bc-linux #268): a Windows sandbox container does show the outbound-request approval prompt (Windows nightly, BC 28.4 sandbox);
+//   the 'never shows it' finding came from an onprem tier. Under LT_HELD_BCLINUX_HTTP_PROMPT (the Windows nightly on sandbox artifacts) the tests
+//   that send a real request bind an Allow Once StrMenuHandler; the asserted values are the Allow Once values the Linux image produced when it
+//   answered the prompt itself (bc-linux patch 43). Linux CI defines the symbol once the bc-linux pin is past the change that turned patch 43 off.
 #if BC28PLUS
 codeunit 85660 "LT DA Send Failure"
 {
@@ -33,6 +37,9 @@ codeunit 85660 "LT DA Send Failure"
         Resp.Content.ReadAs(Body);
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure Get_UnresolvableHost_ReturnsFalse()
     var
@@ -50,6 +57,9 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure Send_UnresolvableHost_ReturnsFalse()
     var
@@ -71,6 +81,9 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure Get_UnusedReturnValue_RaisesError()
     var
@@ -87,6 +100,9 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure Send_UnusedReturnValue_RaisesError()
     var
@@ -105,6 +121,9 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure Send_CustomMethods_UnresolvableHost()
     var
@@ -137,6 +156,14 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Expect('get', 'ok=No status=0 reason=[NavHttpClient Request Failed] success=No blocked=No read=Yes body=[] keys=0 method=get err=There was an error while executing the HTTP request. Make sure you are connecting to a valid endpoint.');
         Observer.Verify();
     end;
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt (a Windows sandbox does; see LtDaSendFailure.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
+    end;
+#endif
 }
 #endif
 
@@ -147,6 +174,9 @@ codeunit 85661 "LT DA Policy AllowAll"
     TestPermissions = Disabled;
     TestHttpRequestPolicy = AllowAllOutboundRequests;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure AllowAll_UnresolvableHost_IsSentForReal()
     var
@@ -163,5 +193,13 @@ codeunit 85661 "LT DA Policy AllowAll"
         Observer.Expect('lastError', 'There was an error while executing the HTTP request. Make sure you are connecting to a valid endpoint.|HttpRequest:Socket');
         Observer.Verify();
     end;
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt (a Windows sandbox does; see LtDaSendFailure.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
+    end;
+#endif
 }
 #endif
