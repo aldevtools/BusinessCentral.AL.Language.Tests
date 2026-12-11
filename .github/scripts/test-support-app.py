@@ -114,6 +114,26 @@ class SplitAndCheck(unittest.TestCase):
             put(root, 'tests/al-language-support/H.al', 'codeunit 50000 "Helper2"\n{\n}\n')
             self.assertEqual(sa.cmd_check(self.args(root)), 1)
 
+    def test_translated_object_stays(self):
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/Status.al': 'enum 50000 "RX Status"\n{\n value(0; Draft) { Caption = \'Draft\'; }\n}\n',
+                        'a/Plain.al': 'enum 50001 "RX Plain"\n{\n value(0; Draft) { Caption = \'Draft\'; }\n}\n'},
+                 {'T.al': 'codeunit 51000 "T"\n{\n Subtype = Test;\n var A: Enum "RX Status"; B: Enum "RX Plain";\n}\n'})
+            put(root, 'tests/al-language/Translations/X.nl-NL.xlf',
+                '<note from="Xliff Generator" annotates="general" priority="3">Enum RX Status - EnumValue Draft - Property Caption</note>')
+            (_g, _d, _w, order, *_rest), keep = sa.plan(root, 99)
+            self.assertEqual([o.display for o in order], ['RX Plain'])
+            self.assertEqual([v.split(':')[0] for v in keep.values()], ['translation'])
+
+    def test_check_reports_a_support_app_with_the_publisher_of_al_language(self):
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {}, {})
+            put(root, 'tests/al-language/app.json', json.dumps({'id': MAIN_ID, 'publisher': 'AL Language', 'dependencies': []}))
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'publisher': 'AL Language', 'dependencies': []}))
+            self.assertEqual(sa.cmd_check(self.args(root)), 1)
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'publisher': 'AL Language Support', 'dependencies': []}))
+            self.assertEqual(sa.cmd_check(self.args(root)), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

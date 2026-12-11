@@ -232,7 +232,22 @@ def names_in(o, lits):
     return [l for l in lits if rx and rx.search(l)]
 
 
-def risk_keep(g, order, texts):
+XLF_NOTE = re.compile(r'<note\b[^>]*from="Xliff Generator"[^>]*>\s*(\w+) ([^<]*?) - ', re.I)
+
+
+def translated_objects(root):
+    """{(kind, name)} lower-cased: the objects a translation file of any test app has a unit for (a unit's note reads
+    `Enum RX Xl Status - EnumValue Draft - Property Caption`)."""
+    out = set()
+    for d, _dirs, files in os.walk(os.path.join(root, 'tests')):
+        for f in files:
+            if f.endswith('.xlf'):
+                with open(os.path.join(d, f), encoding='utf-8-sig', errors='replace') as fh:
+                    out.update((k.lower(), n.strip().lower()) for k, n in XLF_NOTE.findall(fh.read()))
+    return out
+
+
+def risk_keep(g, order, texts, translated=()):
     """Members that must stay in al-language, because a test could see a different result when they move: {key: reason}.
     The risk classes are the ones of the design note (corpus-support-app.md section 5), checked by what a test asserts:
       app-name    a file whose literals name an app ('AL Language ...') and also name the member, or that names a member
@@ -240,6 +255,8 @@ def risk_keep(g, order, texts):
       call-stack  a literal that has the shape of a frame of the member: Name(CodeUnit 123).Proc line 7
       order       a file that tests install order or subscriber order and names the member in a literal
       subscribers the member has an automatic event subscriber (its place in the subscriber order would change)
+      translation the app ships a translation unit for it (BC resolves a caption or label translation through the app that owns the
+                  object, and the unit stays in the al-language file)
       dependency-list  a consumer app reads its own dependency list (see self_reading_apps): it cannot gain the support app
       lines       the member shares a file with test code that asserts a frame with a line number
                   (the file would lose lines, and the line numbers of the staying code would shift)"""
@@ -261,6 +278,9 @@ def risk_keep(g, order, texts):
         k = key(o)
         if o.subscriptions and not (o.manual and not o.single):
             keep[k] = 'subscribers: has an automatic event subscriber'
+            continue
+        if (o.kind, (o.display or '').lower()) in translated:
+            keep[k] = 'translation: a translation file has a unit for it'
             continue
         for p, (lits, has_app, has_order) in per_file.items():
             if not (has_app or has_order or any(FRAME.search(l) for l in lits)):
@@ -305,10 +325,11 @@ def plan(root, min_folders=2, use_ids=True, prefixes=(), keepback=True):
     keep = {}
     texts = all_texts(root) if keepback else {}
     readers = self_reading_apps(root, dependents(root), texts) if keepback else set()
+    translated = translated_objects(root) if keepback else set()
     while True:
         res = compute(root, min_folders, use_ids, prefixes, keep)
         g, order, edges = res[0], res[3], res[7]
-        new = risk_keep(g, order, texts) if keepback else {}
+        new = risk_keep(g, order, texts, translated) if keepback else {}
         if keepback:
             for o in order:
                 apps = sorted(x.split(' ')[0] for x in res[4].get(key(o), ()) if x.split(' ')[0] in readers)
@@ -447,6 +468,12 @@ def cmd_check(a):
     for o in sup.objs:
         if o.id and main.by_id.get((o.kind, o.id)):
             bad.add('%s %s is declared in both apps' % (o.kind, o.id))
+    with open(os.path.join(a.repo, SUPPORT, 'app.json'), encoding='utf-8-sig') as f:
+        sup_publisher = json.load(f).get('publisher')
+    with open(os.path.join(a.repo, MAIN, 'app.json'), encoding='utf-8-sig') as f:
+        if sup_publisher and sup_publisher == json.load(f).get('publisher'):
+            bad.add('the support app has the publisher of al-language: tests that count the installed apps of a publisher '
+                    '(NAV App Installed App, R7169) would count it')
     for b in sorted(bad):
         print('support app edge back into al-language: ' + b)
     print('support app: %d objects in %d files; edges back into al-language: %d' % (len(sup.objs), len(sup.files), len(bad)))
