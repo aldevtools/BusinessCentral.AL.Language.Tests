@@ -22,7 +22,9 @@
 //   Filter.SetFilter("No.", 'R2..R3') in the part with OnAfterGetCurrRecord; control: Filter.SetFilter("No.", 'R2..R3').
 //   Every cell but those of (1) opens and closes its host once first, so the open it observes is not the first one of the page.
 //   A cell observes 'open' (the log of the open), 'current' (the part's No. after the open) and, in (4), 'first' and 'first_log'
-//   (First's answer and log), 'call_log' (the log of the SetFilter) and 'after' (the part's No. after it).
+//   (First's answer and log), 'call' (ok, or the error of the SetFilter), 'call_log' (the log of the SetFilter) and 'after' (the
+//   part's No. after it). Each read of the part and each call runs in a TryFunction: an error is observed (ObserveError) and the
+//   cell goes on.
 // Result: observe round.
 // BC versions: 27, 28, 29
 
@@ -1135,6 +1137,436 @@ codeunit 68641 "LT NRX Tests"
         Clear(Observer);
     end;
 
+    [TryFunction]
+    local procedure TryCurrent68585(var H: TestPage "LT NRX Card Host No Row"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68585(Name: Text; var H: TestPage "LT NRX Card Host No Row")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68585(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryFirst68585(var H: TestPage "LT NRX Card Host No Row"; var Found: Boolean)
+    begin
+        Found := H.Lines.First();
+    end;
+
+    local procedure ObserveFirst68585(Name: Text; var H: TestPage "LT NRX Card Host No Row")
+    var
+        Found: Boolean;
+    begin
+        ClearLastError();
+        if TryFirst68585(H, Found) then
+            Observer.Observe(Name, Format(Found))
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterKey68585(var H: TestPage "LT NRX Card Host No Row")
+    begin
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+    end;
+
+    local procedure ObserveSetFilterKey68585(Name: Text; var H: TestPage "LT NRX Card Host No Row")
+    begin
+        ClearLastError();
+        if TrySetFilterKey68585(H) then
+            Observer.Observe(Name, 'ok')
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterName68585(var H: TestPage "LT NRX Card Host No Row")
+    begin
+        H.Lines.Filter.SetFilter(Name, 'bravo|charlie');
+    end;
+
+    local procedure ObserveSetFilterName68585(Name: Text; var H: TestPage "LT NRX Card Host No Row")
+    begin
+        ClearLastError();
+        if TrySetFilterName68585(H) then
+            Observer.Observe(Name, 'ok')
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68586(var H: TestPage "LT NRX Doc Host Row"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68586(Name: Text; var H: TestPage "LT NRX Doc Host Row")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68586(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryFirst68586(var H: TestPage "LT NRX Doc Host Row"; var Found: Boolean)
+    begin
+        Found := H.Lines.First();
+    end;
+
+    local procedure ObserveFirst68586(Name: Text; var H: TestPage "LT NRX Doc Host Row")
+    var
+        Found: Boolean;
+    begin
+        ClearLastError();
+        if TryFirst68586(H, Found) then
+            Observer.Observe(Name, Format(Found))
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterKey68586(var H: TestPage "LT NRX Doc Host Row")
+    begin
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+    end;
+
+    local procedure ObserveSetFilterKey68586(Name: Text; var H: TestPage "LT NRX Doc Host Row")
+    begin
+        ClearLastError();
+        if TrySetFilterKey68586(H) then
+            Observer.Observe(Name, 'ok')
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterName68586(var H: TestPage "LT NRX Doc Host Row")
+    begin
+        H.Lines.Filter.SetFilter(Name, 'bravo|charlie');
+    end;
+
+    local procedure ObserveSetFilterName68586(Name: Text; var H: TestPage "LT NRX Doc Host Row")
+    begin
+        ClearLastError();
+        if TrySetFilterName68586(H) then
+            Observer.Observe(Name, 'ok')
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68587(var H: TestPage "LT NRX Card Host Stored"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68587(Name: Text; var H: TestPage "LT NRX Card Host Stored")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68587(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68588(var H: TestPage "LT NRX Card Host Stored Row"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68588(Name: Text; var H: TestPage "LT NRX Card Host Stored Row")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68588(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68589(var H: TestPage "LT NRX Doc Host Open"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68589(Name: Text; var H: TestPage "LT NRX Doc Host Open")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68589(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68590(var H: TestPage "LT NRX ListPlus Host Open"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68590(Name: Text; var H: TestPage "LT NRX ListPlus Host Open")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68590(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68592(var H: TestPage "LT NRX Card Host Cur"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68592(Name: Text; var H: TestPage "LT NRX Card Host Cur")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68592(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterKey68592(var H: TestPage "LT NRX Card Host Cur")
+    begin
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+    end;
+
+    local procedure ObserveSetFilterKey68592(Name: Text; var H: TestPage "LT NRX Card Host Cur")
+    begin
+        ClearLastError();
+        if TrySetFilterKey68592(H) then
+            Observer.Observe(Name, 'ok')
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68593(var H: TestPage "LT NRX Doc Host Cur Row"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68593(Name: Text; var H: TestPage "LT NRX Doc Host Cur Row")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68593(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterKey68593(var H: TestPage "LT NRX Doc Host Cur Row")
+    begin
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+    end;
+
+    local procedure ObserveSetFilterKey68593(Name: Text; var H: TestPage "LT NRX Doc Host Cur Row")
+    begin
+        ClearLastError();
+        if TrySetFilterKey68593(H) then
+            Observer.Observe(Name, 'ok')
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68594(var H: TestPage "LT NRX Card Host Open"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68594(Name: Text; var H: TestPage "LT NRX Card Host Open")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68594(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68624(var H: TestPage "LT NRX CH DocNoRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68624(Name: Text; var H: TestPage "LT NRX CH DocNoRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68624(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68626(var H: TestPage "LT NRX CH ListPlusNoRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68626(Name: Text; var H: TestPage "LT NRX CH ListPlusNoRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68626(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68628(var H: TestPage "LT NRX CH CardNoRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68628(Name: Text; var H: TestPage "LT NRX CH CardNoRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68628(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68630(var H: TestPage "LT NRX CH CardOpenNoRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68630(Name: Text; var H: TestPage "LT NRX CH CardOpenNoRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68630(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68632(var H: TestPage "LT NRX CH CardStoredRows"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68632(Name: Text; var H: TestPage "LT NRX CH CardStoredRows")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68632(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68634(var H: TestPage "LT NRX CH CardStoredEmpty"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68634(Name: Text; var H: TestPage "LT NRX CH CardStoredEmpty")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68634(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68636(var H: TestPage "LT NRX CH DocRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68636(Name: Text; var H: TestPage "LT NRX CH DocRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68636(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68638(var H: TestPage "LT NRX CH ListPlusRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68638(Name: Text; var H: TestPage "LT NRX CH ListPlusRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68638(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryCurrent68640(var H: TestPage "LT NRX CH CardStoredRow"; var Value: Text)
+    begin
+        Value := H.Lines.NoCtl.Value();
+    end;
+
+    local procedure ObserveCurrent68640(Name: Text; var H: TestPage "LT NRX CH CardStoredRow")
+    var
+        Value: Text;
+    begin
+        ClearLastError();
+        if TryCurrent68640(H, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+
     // (1) The first open of the host and of its part in the session.
     [Test]
     procedure FirstOpen_DocHostNoRow_OpenView_SelfFilledPart()
@@ -1145,7 +1577,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68624('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1159,7 +1591,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68626('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1173,7 +1605,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68628('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1187,7 +1619,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68630('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1203,7 +1635,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68632('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1217,7 +1649,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68634('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1231,7 +1663,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68636('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1245,7 +1677,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68638('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1261,7 +1693,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68640('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1278,7 +1710,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68589('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1294,7 +1726,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68590('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1310,7 +1742,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68594('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1329,7 +1761,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68587('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1347,7 +1779,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68587('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1365,7 +1797,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68588('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1383,7 +1815,7 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
+        ObserveCurrent68588('current', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1400,10 +1832,10 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        ObserveCurrent68585('current', H);
+        ObserveSetFilterKey68585('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68585('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1419,12 +1851,12 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        Observer.Observe('first', Format(H.Lines.First()));
+        ObserveCurrent68585('current', H);
+        ObserveFirst68585('first', H);
         Observer.Observe('first_log', Log.Take());
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        ObserveSetFilterKey68585('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68585('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1440,10 +1872,10 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Lines.Filter.SetFilter(Name, 'bravo|charlie');
+        ObserveCurrent68585('current', H);
+        ObserveSetFilterName68585('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68585('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1459,10 +1891,10 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        ObserveCurrent68592('current', H);
+        ObserveSetFilterKey68592('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68592('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1478,10 +1910,10 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        ObserveCurrent68586('current', H);
+        ObserveSetFilterKey68586('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68586('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1497,12 +1929,12 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        Observer.Observe('first', Format(H.Lines.First()));
+        ObserveCurrent68586('current', H);
+        ObserveFirst68586('first', H);
         Observer.Observe('first_log', Log.Take());
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        ObserveSetFilterKey68586('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68586('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1518,10 +1950,10 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Lines.Filter.SetFilter(Name, 'bravo|charlie');
+        ObserveCurrent68586('current', H);
+        ObserveSetFilterName68586('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68586('after', H);
         H.Close();
         Observer.Finish();
     end;
@@ -1537,10 +1969,10 @@ codeunit 68641 "LT NRX Tests"
         Log.Clear();
         H.OpenView();
         Observer.Observe('open', Log.Take());
-        Observer.Observe('current', H.Lines.NoCtl.Value());
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        ObserveCurrent68593('current', H);
+        ObserveSetFilterKey68593('call', H);
         Observer.Observe('call_log', Log.Take());
-        Observer.Observe('after', H.Lines.NoCtl.Value());
+        ObserveCurrent68593('after', H);
         H.Close();
         Observer.Finish();
     end;
