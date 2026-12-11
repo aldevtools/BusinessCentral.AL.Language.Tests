@@ -126,4 +126,16 @@ codeunit 80006 "LT AT Get Integer On Code Key"
         Observer.Expect('bare|code', 'DB:RecordNotFound');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure SlimTest_ComputedTableNumber()
+    var
+        SlimProbeRef: RecordRef;
+        SlimProbeBase: Integer;
+    begin
+        // Slim-build test only (never merged): the table is named nowhere, so a slim app drops it and this fails there; the full app has it.
+        SlimProbeBase := 65159;
+        SlimProbeRef.Open(SlimProbeBase + 12345);
+        SlimProbeRef.Close();
+    end;
 }
