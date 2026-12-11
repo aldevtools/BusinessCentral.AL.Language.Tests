@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
 //   "LT SF Day Host" (89311); from pages/parts/PartOpenReadsTwiceOpenPage.al the walker codeunit 69924 "PAG OP Walker", the plain
-//   Get part 69913 and its host 69918; own table 67862, pages 67863 to 67869, 67871 to 67873, page extension 67870, test codeunit
-//   67874
+//   Get part 69913 and its host 69918; own table 71976, pages 71977 to 71983, 71985 to 71987, page extension 71984, test codeunit
+//   71988
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view.
 // Probe (al-runner issue 10534, review of runner PR 10543): PartOpenReadsTwiceOpenPage.al measured one shape: the plain ListPart
 //   69913, whose OnOpenPage fills days 1 to 30 and ends with Get on day 2, on the ListPlus host 69918 by OpenEdit, whose
@@ -18,7 +18,7 @@
 //   log of Close.
 // BC versions: 27-29
 
-table 67862 "LT OPF Stored Day"
+table 71976 "LT OPF Stored Day"
 {
     DataClassification = SystemMetadata;
 
@@ -36,7 +36,7 @@ table 67862 "LT OPF Stored Day"
 }
 
 // Part 69913 with its procedure asking Update(true).
-page 67863 "LT OPF True Part"
+page 71977 "LT OPF True Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -85,7 +85,7 @@ page 67863 "LT OPF True Part"
     end;
 }
 
-page 67864 "LT OPF True Host"
+page 71978 "LT OPF True Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -109,7 +109,7 @@ page 67864 "LT OPF True Host"
 }
 
 // Host 69918 without its OnAfterGetRecord: nothing asks the part's Update.
-page 67865 "LT OPF Quiet Host"
+page 71979 "LT OPF Quiet Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -128,7 +128,7 @@ page 67865 "LT OPF Quiet Host"
 }
 
 // Host 69918 as a Card.
-page 67866 "LT OPF Card Host"
+page 71980 "LT OPF Card Host"
 {
     PageType = Card;
     SourceTable = "LT SF Day Host";
@@ -152,7 +152,7 @@ page 67866 "LT OPF Card Host"
 }
 
 // Part 69913 as a CardPart.
-page 67867 "LT OPF Card Part"
+page 71981 "LT OPF Card Part"
 {
     PageType = CardPart;
     SourceTable = "LT SF Day Row";
@@ -198,7 +198,7 @@ page 67867 "LT OPF Card Part"
     end;
 }
 
-page 67868 "LT OPF Card Part Host"
+page 71982 "LT OPF Card Part Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -221,8 +221,8 @@ page 67868 "LT OPF Card Part Host"
     end;
 }
 
-// Part 69913 without an OnOpenPage of its own; page extension 67870 adds the same OnOpenPage.
-page 67869 "LT OPF Ext Part"
+// Part 69913 without an OnOpenPage of its own; page extension 71984 adds the same OnOpenPage.
+page 71983 "LT OPF Ext Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -257,7 +257,7 @@ page 67869 "LT OPF Ext Part"
     end;
 }
 
-pageextension 67870 "LT OPF Ext Part Open" extends "LT OPF Ext Part"
+pageextension 71984 "LT OPF Ext Part Open" extends "LT OPF Ext Part"
 {
     trigger OnOpenPage()
     var
@@ -277,7 +277,7 @@ pageextension 67870 "LT OPF Ext Part Open" extends "LT OPF Ext Part"
         ExtWalker: Codeunit "PAG OP Walker";
 }
 
-page 67871 "LT OPF Ext Host"
+page 71985 "LT OPF Ext Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -300,9 +300,9 @@ page 67871 "LT OPF Ext Host"
     end;
 }
 
-// A ListPart over the stored table 67862, linked to its host by Code; its OnOpenPage gets row A, day 2 (the test stores days 1
+// A ListPart over the stored table 71976, linked to its host by Code; its OnOpenPage gets row A, day 2 (the test stores days 1
 // to 30 of host row A).
-page 67872 "LT OPF Stored Part"
+page 71986 "LT OPF Stored Part"
 {
     PageType = ListPart;
     SourceTable = "LT OPF Stored Day";
@@ -342,7 +342,7 @@ page 67872 "LT OPF Stored Part"
     end;
 }
 
-page 67873 "LT OPF Stored Host"
+page 71987 "LT OPF Stored Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -365,7 +365,7 @@ page 67873 "LT OPF Stored Host"
     end;
 }
 
-codeunit 67874 "LT OPF Shape Tests"
+codeunit 71988 "LT OPF Shape Tests"
 {
     Subtype = Test;
 
