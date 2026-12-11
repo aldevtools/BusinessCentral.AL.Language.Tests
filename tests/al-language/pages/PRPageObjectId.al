@@ -7,20 +7,7 @@
 // Fixtures used: self-contained table 69543, codeunit 69547 (log), pages 69545 and 69546, codeunit 69548 (tests)
 // BC versions: 27.5
 
-table 69543 "PR Oid Row"
-{
-    DataClassification = SystemMetadata;
 
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 69547 "PR Oid Log"
 {

@@ -362,6 +362,11 @@ def object_spans(text):
     return out
 
 
+def tidy(moved):
+    """The moved text of a split file: no blank lines in front, one line end at the end."""
+    return moved.lstrip('\r\n').rstrip() + '\n'
+
+
 def split_file(text, spans, moving):
     """(staying text, moving text) of one file; moving is a set of span indexes. Every byte goes to exactly one side;
     the file header stays."""
@@ -409,7 +414,7 @@ def cmd_split(a):
         for i in moving:
             layouts.update(LAYOUT.findall(parsed[i].text))
         with open(target, 'w', encoding='utf-8', newline='') as f:
-            f.write(move)
+            f.write(tidy(move))
         with open(os.path.join(a.repo, path), 'w', encoding='utf-8', newline='') as f:
             f.write(stay)
     for lay in sorted(layouts):

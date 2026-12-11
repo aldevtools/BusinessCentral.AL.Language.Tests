@@ -16,16 +16,6 @@ enum 92010 "ERK Kind"
     value(1; Beta) { }
 }
 
-table 92010 "ERK Code"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; F1; Code[20]) { }
-    }
-    keys { key(PK; F1) { Clustered = true; } }
-}
-
 table 92011 "ERK Text"
 {
     DataClassification = SystemMetadata;

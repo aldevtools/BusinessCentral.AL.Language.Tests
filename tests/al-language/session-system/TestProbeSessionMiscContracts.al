@@ -504,10 +504,12 @@ codeunit 69815 "PA Misc Contracts"
         O.Expect('packageid_equals_id', 'No');
         O.Expect('dataversion_equals_appversion', 'Yes');
         O.Expect('publisher_isempty', 'No');
-        // 9 since the three cross-app fixtures (CONTRIBUTING.md, "Multi-app fixtures") became dependencies of this app. Dependencies()
-        // lists the apps in ascending app id order (the six earlier entries were already in that order).
-        O.Expect('dependencies_count', '9');
+        // 9 since the three cross-app fixtures (CONTRIBUTING.md, "Multi-app fixtures") became dependencies of this app, 10 since the
+        // support app (CONTRIBUTING.md, "Support app") did. Dependencies() lists the apps in ascending app id order (the earlier
+        // entries were already in that order).
+        O.Expect('dependencies_count', '10');
         O.Expect('dependency_AL Language XApp C', '{0DF0FADC-D339-4B0F-A1D5-51DC51F10900} Bravo Probe Publisher');
+        O.Expect('dependency_AL Language Coverage Tests Support', '{3F6A9C52-8D1E-4B7A-9C40-5E2B7D1A6F38} AL Language');
         O.Expect('dependency_Permissions Mock', '{40860557-A18D-42AD-AECB-22B7DD80DC80} Microsoft');
         O.Expect('dependency_Base Application', '{437DBF0E-84FF-417A-965D-ED2BB9650972} Microsoft');
         O.Expect('dependency_System Application', '{63CA2FA4-4F03-4F2B-A480-172FEF340D3F} Microsoft');

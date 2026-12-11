@@ -76,5 +76,44 @@ class Members(unittest.TestCase):
         self.assertEqual(sorted(members), ['Row'])
 
 
+class SplitAndCheck(unittest.TestCase):
+    MIXED = ('// header\ncodeunit 50010 "T1"\n{\n Subtype = Test;\n var H: Codeunit "Helper";\n}\n\n'
+             '// the helper\ncodeunit 50000 "Helper"\n{\n procedure Go() begin end;\n}\n')
+
+    def args(self, root):
+        return sa.argparse.Namespace(repo=root, min_folders=99, no_ids=False, seed_prefix=[], no_keepback=True)
+
+    def test_split_moves_objects_by_file_and_by_object(self):
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/Mixed.al': self.MIXED, 'a/Row.al': 'table 50001 "Row"\n{\n fields { field(1; "No."; Code[20]) {} }\n}\n'},
+                 {'S.al': 'codeunit 51000 "S"\n{\n Subtype = Test;\n var H: Codeunit "Helper"; R: Record "Row";\n}\n'})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'dependencies': []}))
+            self.assertEqual(sa.cmd_split(self.args(root)), 0)
+            read = lambda rel: open(os.path.join(root, rel), encoding='utf-8').read()
+            # a mixed file keeps its test codeunit; the moved object takes its comment with it
+            self.assertEqual(read('tests/al-language/a/Mixed.al'), self.MIXED[:self.MIXED.index('\n\n// the helper') + 1])
+            self.assertEqual(read('tests/al-language-support/a/Mixed.al'),
+                             '// the helper\ncodeunit 50000 "Helper"\n{\n procedure Go() begin end;\n}\n')
+            # a file whose objects all move is renamed
+            self.assertFalse(os.path.exists(os.path.join(root, 'tests/al-language/a/Row.al')))
+            self.assertTrue(os.path.exists(os.path.join(root, 'tests/al-language-support/a/Row.al')))
+            self.assertEqual(sa.cmd_check(self.args(root)), 0)
+
+    def test_check_reports_an_edge_back_into_al_language(self):
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n}\n'}, {})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'dependencies': []}))
+            put(root, 'tests/al-language-support/H.al',
+                'codeunit 50000 "Helper"\n{\n var T: Codeunit "T1";\n procedure Go() begin end;\n}\n')
+            self.assertEqual(sa.cmd_check(self.args(root)), 1)
+
+    def test_check_reports_an_object_declared_in_both_apps(self):
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/H.al': 'codeunit 50000 "Helper"\n{\n}\n'}, {})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'dependencies': []}))
+            put(root, 'tests/al-language-support/H.al', 'codeunit 50000 "Helper2"\n{\n}\n')
+            self.assertEqual(sa.cmd_check(self.args(root)), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

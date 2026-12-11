@@ -438,7 +438,28 @@ def touch(path):
     return {path: BASE_FILES[path] + '\n// changed\n'}
 
 
+def support_app_cases():
+    """The support app is in the reference graph: a change selects the users of its objects, not a full run."""
+    files = dict(BASE_FILES)
+    files['.github/workflows/ci.yml'] = CI.replace('app_dirs:             "tests/fixture"',
+                                                   'app_dirs: |\n        tests/fixture\n        tests/al-language-support')
+    files['tests/al-language-support/app.json'] = '{}'
+    files['tests/al-language-support/Sup.al'] = 'codeunit 70010 "Support Helper"\n{\n    procedure Help() begin end;\n}\n'
+    files['tests/main/T4.al'] = ('codeunit 50016 "Uses Support"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                 '    var H: Codeunit "Support Helper";\n    begin H.Help(); end;\n}\n')
+    r = make({'tests/al-language-support/Sup.al': files['tests/al-language-support/Sup.al'].replace('Help()', 'Help2()')}, files)
+    check('support app: a changed object selects the codeunits that name it', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50016], r['reasons'])
+    r = make({'tests/al-language-support/app.json': '{"x": 1}'}, files)
+    check('support app: a changed manifest is a full run', r['mode'] == 'full'
+          and any('manifest' in x for x in r['reasons']), r['reasons'])
+    r = make(touch('tests/fixture/Fix.al'), files)
+    check('support app: another dependency app is still a full run', r['mode'] == 'full'
+          and any('dependency app' in x for x in r['reasons']), r['reasons'])
+
+
 def main():
+    support_app_cases()
     r = make(touch('tests/main/T1.al'))
     check('changed test codeunit runs alone', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010], r)
     check('app with nothing selected runs only its sentinel', r['apps']['tests/onprem'].get('sentinel')
