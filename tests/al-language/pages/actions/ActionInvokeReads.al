@@ -13,7 +13,11 @@
 //   Result (round 1, run 48830053637 on e5dbdbb, alike on BC 27.5, 28.5 and 29.0): the Card runs OnAfterGetRecord before the action,
 //   twice after a plain one and once after CurrPage.Close(), with or without the SetValue before it: the 4 Card cells, written from
 //   al-runner's values, are green.
-//   The literals of round 2 were written from al-runner's values; the corpus CI legs measure them.
+//   Result (round 2, run 48848761909 on 613af74, alike on BC 27.5, 28.5 and 29.0): the bare ListPlus and the ListPlus with a part,
+//   with or without a SetValue that asks nothing, run OnAfterGetRecord before the action as the Card does (6 cells green). The part's
+//   own CurrPage.Update(false), asked from the host's OnValidate, runs the part's OnAfterGetRecord at once (set V;U;L;), and the
+//   host's OnAfterGetRecord asking it makes the open read the part twice (G;U;L;L;). Each cell's summary, observed first, holds every
+//   step, so the next run shows the remaining steps of those 6 cells; their later literals are still al-runner's values.
 // BC versions: 27, 28, 29 (measured by the corpus CI)
 
 // local object: the rows the card shows.
@@ -353,29 +357,38 @@ codeunit 96049 "LT AIR Action Reads"
         if Card.Code.Value() = '' then;
     end;
 
-
-    // Round 2: the same steps on ListPlus page 96050 (SetKind 0: no SetValue).
+    // Round 2: the same steps on ListPlus page 96050 (SetKind 0: no SetValue). The summary, observed first, holds every step's log,
+    // so a cell that differs shows all of BC's steps at once.
     local procedure RunPlus(SetKind: Integer; Close: Boolean; ExpectOpen: Text; ExpectSet: Text; ExpectInvoke: Text; ExpectAfter: Text)
     var
         Plus: TestPage "LT AIR Plus";
         Observer: Codeunit "Probe Observer";
+        Opened: Text;
+        SetLog: Text;
+        Invoked: Text;
         After: Text;
     begin
         Plus.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Opened := Log.Take();
         if SetKind <> 0 then
             if not TrySetPlus(Plus, SetKind) then
                 Log.Add('error=' + GetLastErrorText());
-        Observer.Observe('set', Log.Take());
+        SetLog := Log.Take();
         if not TryInvokePlus(Plus, Close) then
             Log.Add('error=' + GetLastErrorText());
-        Observer.Observe('invoke', Log.Take());
+        Invoked := Log.Take();
         if TryReadPlusCode(Plus) then begin
             After := 'open';
             Plus.Close();
         end else
             After := GetLastErrorText();
-        Observer.Observe('after', After + '|' + Log.Take());
+        After += '|' + Log.Take();
+        Observer.Observe('summary', Opened + ' / ' + SetLog + ' / ' + Invoked + ' / ' + After);
+        Observer.Observe('open', Opened);
+        Observer.Observe('set', SetLog);
+        Observer.Observe('invoke', Invoked);
+        Observer.Observe('after', After);
+        Observer.Expect('summary', ExpectOpen + ' / ' + ExpectSet + ' / ' + ExpectInvoke + ' / ' + ExpectAfter);
         Observer.Expect('open', ExpectOpen);
         Observer.Expect('set', ExpectSet);
         Observer.Expect('invoke', ExpectInvoke);
@@ -517,14 +530,14 @@ codeunit 96049 "LT AIR Action Reads"
     procedure ListPlusWithPart_OpenEdit_SetPartUpdate_ThenInvokeLogOnly()
     begin
         Initialize();
-        RunPlus(2, false, 'G;L;', 'V;U;', 'G;A;G;G;L;', 'open|X;');
+        RunPlus(2, false, 'G;L;', 'V;U;L;', 'G;A;G;G;L;', 'open|X;');
     end;
 
     [Test]
     procedure ListPlusWithPart_OpenEdit_SetPartUpdate_ThenInvokeCurrPageClose()
     begin
         Initialize();
-        RunPlus(2, true, 'G;L;', 'V;U;', 'G;A;X;B;G;', 'The TestPage is not open.|');
+        RunPlus(2, true, 'G;L;', 'V;U;L;', 'G;A;X;B;G;', 'The TestPage is not open.|');
     end;
 
     [Test]
@@ -532,7 +545,7 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(0, false, 'G;U;L;', '', 'G;U;A;G;U;G;U;L;', 'open|X;');
+        RunPlus(0, false, 'G;U;L;L;', '', 'G;U;A;G;U;G;U;L;', 'open|X;');
     end;
 
     [Test]
@@ -540,7 +553,7 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(0, true, 'G;U;L;', '', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
+        RunPlus(0, true, 'G;U;L;L;', '', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
     end;
 
     [Test]
@@ -548,7 +561,7 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(2, false, 'G;U;L;', 'V;U;', 'G;U;A;G;U;G;U;L;', 'open|X;');
+        RunPlus(2, false, 'G;U;L;L;', 'V;U;', 'G;U;A;G;U;G;U;L;', 'open|X;');
     end;
 
     [Test]
@@ -556,6 +569,6 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(2, true, 'G;U;L;', 'V;U;', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
+        RunPlus(2, true, 'G;U;L;L;', 'V;U;', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
     end;
 }
