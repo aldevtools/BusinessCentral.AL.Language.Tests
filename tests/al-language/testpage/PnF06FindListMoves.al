@@ -49,6 +49,12 @@ codeunit 73869 "LT PnF FL Log"
         Entries := '';
         exit(Result);
     end;
+
+    // The entries so far, left in the log.
+    procedure Peek(): Text
+    begin
+        exit(Entries);
+    end;
 }
 
 table 73870 "LT PnF FL Row"
@@ -3869,13 +3875,6 @@ codeunit 73874 "LT PnF Find List Moves"
     local procedure WD_VerifyClose(ExpectRefill: Text; ExpectWalk: Text; ExpectClose: Text)
     var
         Log: Codeunit "LT PnF FL Log";
-    begin
-        WD_VerifyCloseSeen(ExpectRefill, ExpectWalk, ExpectClose, Log.Take());
-    end;
-
-    // WD_VerifyClose with the log of the close already taken (CloseSeen).
-    local procedure WD_VerifyCloseSeen(ExpectRefill: Text; ExpectWalk: Text; ExpectClose: Text; CloseSeen: Text)
-    var
         HostRow: Record "LT SF Day Host";
         Observer: Codeunit "Probe Observer";
     begin
@@ -3883,7 +3882,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Observe('refill2', CopyStr(WdRefillSeen, 401, 400));
         Observer.Observe('refill3', CopyStr(WdRefillSeen, 801));
         Observer.Observe('walk', WdPartSeen);
-        Observer.Observe('close', CloseSeen);
+        Observer.Observe('close', Log.Take());
         HostRow.Reset();
         HostRow.DeleteAll();
         WD_ResetDays();
@@ -5665,12 +5664,10 @@ codeunit 73874 "LT PnF Find List Moves"
         Row: Record "LT PnF FL Row";
         Log: Codeunit "LT PnF FL Log";
         Observer: Codeunit "Probe Observer";
-        CloseSeen: Text;
         ExpectWalk: Text;
     begin
         // Review round 5: first one line of the short values, so a cell that differs shows them all in one run.
-        CloseSeen := Log.Take();
-        Observer.Observe('summary', WD_Summary(WdSetError, WdRouteError, WdAfterCloseError, WdRefillSeen, WdPartSeen, CloseSeen));
+        Observer.Observe('summary', WD_Summary(WdSetError, WdRouteError, WdAfterCloseError, WdRefillSeen, WdPartSeen, Log.Peek()));
         Observer.Expect('summary', WD_Summary(ExpectSetError, ExpectCloseError, WdExpectAfterClose, ExpectRefill, WdExpectWalk, ExpectClose));
         Observer.Observe('setError', WdSetError);
         Observer.Observe('stored', WdStoredSeen);
@@ -5687,7 +5684,7 @@ codeunit 73874 "LT PnF Find List Moves"
         ExpectWalk := WdExpectWalk;
         WdExpectWalk := '';
         Observer.Verify();
-        WD_VerifyCloseSeen(ExpectRefill, ExpectWalk, ExpectClose, CloseSeen);
+        WD_VerifyClose(ExpectRefill, ExpectWalk, ExpectClose);
     end;
 
     // The SetValue's (or the host Next's) error, the close's error, what a second Close raised, the start of the refill and of the walk,
