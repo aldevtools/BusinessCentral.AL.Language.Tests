@@ -18,5 +18,16 @@
     "table metadata",
     "xmlport metadata"
   ],
-  "_full_tokens_comment": "Names that list the objects of the whole app (a slim app lists fewer). NavApp.GetCurrentModuleInfo, NavApp.ListResources (resources are always kept), the apps table and permission sets (always kept) read the same in a slim app."
+  "_full_tokens_comment": "Names that list the objects of the whole app (a slim app lists fewer). NavApp.GetCurrentModuleInfo, NavApp.ListResources (resources are always kept), the apps table and permission sets (always kept) read the same in a slim app.",
+  "full_tables": [
+    "Event Subscription",
+    "Field",
+    "Key",
+    "Table Relations Metadata",
+    "Object Metadata",
+    "Report Layout List",
+    "Tenant Report Layout",
+    "Table Information"
+  ],
+  "_full_tables_comment": "System tables whose rows list the objects, fields, keys, relations, subscribers or report layouts of the whole app. A file that uses one as `Record <name>` or `Database::<name>` takes the full path; so does any number literal 2000000000..2000000999 (platform system tables). Reviewed list, not exhaustive: add a table when a test reads it for the whole app."
 }

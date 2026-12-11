@@ -24,7 +24,8 @@ def check(name, cond, detail=''):
 APP = 'tests/app'
 CONFIG = {'app': APP, 'max_seeds': 5, 'max_keep_ratio': 0.9,
           'always_prefixes': {APP + '/_fixtures/': 'shared fixtures'},
-          'full_tokens': ['allobj']}
+          'full_tokens': ['allobj'],
+          'full_tables': ['Event Subscription', 'Field']}
 
 
 def codeunit(id_, name, body='', attrs=''):
@@ -57,6 +58,7 @@ TREE = {
     'g/ManualSub.al': 'codeunit 50023 "Manual Sub"\n{\n    EventSubscriberInstance = Manual;\n'
                       '    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n'
                       '    local procedure X() begin end;\n}\n',
+    'g/BaseExt.al': 'tableextension 50040 "Base Ext" extends Customer\n{\n    fields { field(50040; X; Integer) { } }\n}\n',
     'c/Unrelated.al': codeunit(50030, 'Unrelated'),
     'c/Meta.al': codeunit(50031, 'Meta', 'AllObj.FindFirst();', 'Subtype = Test;'),
 }
@@ -182,6 +184,44 @@ except SystemExit:
     check('seeds: an unsafe path is refused', True)
 
 # --- the real tree and the real config
+# --- whole-app listings (review r1, finding 2)
+check('whole-app read: Record "Event Subscription"', sa.whole_app_reads('var R: Record "Event Subscription";', ['Event Subscription']) == ['Event Subscription'])
+check('whole-app read: Database::Field and Record Field', sa.whole_app_reads('x := Database::Field; var F: Record Field;', ['Field']) == ['Field'])
+check('whole-app read: a field(...) declaration is not a read', sa.whole_app_reads('fields { field(1; Id; Integer) { } }', ['Field']) == [])
+check('whole-app read: a comment is not a read', sa.whole_app_reads('// Record Field\nx := 1;', ['Field']) == [])
+check('whole-app read: Record FieldX is another table', sa.whole_app_reads('var R: Record FieldX;', ['Field']) == [])
+check('whole-app read: a platform system table number', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [])))
+check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', []) == [])
+texts = paths()
+texts[APP + '/a/LibA.al'] = codeunit(50002, 'Lib A', '"Table A".Init(); EventSubscr.FindSet();').replace('{\n', '{\n    var EventSubscr: Record "Event Subscription";\n', 1)
+p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
+check('full: a kept file reads a listing of the whole app (Record "Event Subscription")',
+      p['mode'] == 'full' and any('Event Subscription' in r for r in p['reasons']), p)
+texts = paths()
+texts[APP + '/g/PlatformSub.al'] = texts[APP + '/g/PlatformSub.al'].replace('local procedure X() begin end;', 'local procedure X() var R: Record "Event Subscription"; begin end;')
+p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
+check('slim: an always file nothing reached does not force the full app', p['mode'] == 'slim', p)
+
+# --- extensions of objects outside the app (finding 3)
+t = tree()
+check('always: an extension of a Base Application object', APP + '/g/BaseExt.al' in t.always, sorted(t.always))
+check('always: an extension of an object of this app is not always', APP + '/a/ExtA.al' not in t.always)
+check('kept in every slim app: the extension of a Base Application object', 'g/BaseExt.al' in rel(kept(['b/TestB.al'])))
+
+# --- the slim run must have run tests (finding 5)
+with tempfile.TemporaryDirectory() as d:
+    def junit(name, tests):
+        f = Path(d) / name
+        f.write_text('<testsuites><testsuite name="x" tests="%d"/></testsuites>' % tests, encoding='utf-8')
+        return str(f)
+    check('check: one shard with tests', sa.check_results([junit('a.xml', 3)], 1)[0])
+    check('check: a shard with zero tests fails', not sa.check_results([junit('b.xml', 0)], 1)[0])
+    check('check: a missing shard file fails', not sa.check_results([junit('c.xml', 3)], 2)[0])
+    check('check: an unreadable file fails', not sa.check_results([str(Path(d) / 'none.xml')], 1)[0])
+    check('check: command line, exit code', sa.main(['check', '--expected', '1', junit('d.xml', 2)]) == 0
+          and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
+
+
 ROOT = HERE.parent.parent
 cfg = sa.load_config(str(ROOT / '.github' / 'slim-app.json'))
 app_dir = ROOT / cfg['app']

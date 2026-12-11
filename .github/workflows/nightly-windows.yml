@@ -326,6 +326,10 @@ jobs:
           $major = [int]($env:BC_VERSION -split '\.')[0]
           $symbols = @()
           foreach ($v in 27, 28, 29) { if ($v -le $major) { $symbols += "BC${v}PLUS" } }
+          # A sandbox tier asks the outbound HttpClient approval prompt; an onprem tier does not. The HTTP tests that send a real
+          # request bind an Allow Once StrMenuHandler under this symbol (bc-linux #268). ci.yml defines it too once its bc-linux pin
+          # is past the change that stopped the Linux image answering the prompt by itself.
+          if ($env:ARTIFACT_TYPE -eq 'sandbox') { $symbols += 'LT_HELD_BCLINUX_HTTP_PROMPT' }
           Write-Host ("preprocessor symbols: {0}" -f ($symbols -join ','))
 
           # Order matters: the fixture and the cross-app fixtures A, B and C (CONTRIBUTING.md, "Multi-app fixtures") are
