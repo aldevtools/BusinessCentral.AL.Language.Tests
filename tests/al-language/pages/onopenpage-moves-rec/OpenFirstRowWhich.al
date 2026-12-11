@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68786, test codeunit 68775
+// Fixtures used: Probe Observer (69160); own objects tables 68770 and 68701, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68786, test
+//   codeunit 68775
 //   (writer OFR)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10481: the Which the first OnFindRecord of an open gets when OnOpenPage left Rec on the first row of the view.
@@ -58,6 +59,13 @@
 //   The part filter No. R2..R3 reads the part again from '-': F:-=Yes;R:R2;N:1=1;R:R3;N:1=0; (no Next(-1) after it). PartUpdate
 //   reads U in the first open and after the reopen, once and twice: no read runs AskPartUpdate again (each read's log is empty), and
 //   the part stays on R1.
+//   Review of al-runner PR 10673, round 3: the reopen cells of 68782 and 68784 with more steps on the part in the first open: a
+//   filter No. Z (no row left), a filter on Name (bravo), two Next, a filter No. R2..R3 then Next, Next then that filter, and the
+//   filters No. R1..R2 and Name bravo; each Next observes its answer. On 68782, the first open with AssertEquals on HostNo and on
+//   the part's NoCtl, with forty reads (HostNo and NoCtl twenty times), or with an Insert by the test into table 68701 (a table of
+//   its own with no code) between two reads. On 68784 after the reopen: AssertEquals on PartUpdate as the first call, AssertEquals
+//   on the part's NoCtl and then PartUpdate read, forty reads and then PartUpdate read, and that Insert between two reads and then
+//   PartUpdate read; each observes the log of the step, and then opens the page once more ('again').
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -68,6 +76,21 @@ table 68770 "LT OFR Row"
     {
         field(1; "No."; Code[10]) { }
         field(2; Name; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+// A table of its own with no code, for the test's Insert between two reads.
+table 68701 "LT OFR Other"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
     }
     keys
     {
@@ -1468,6 +1491,447 @@ codeunit 68775 "LT OFR Tests"
         Observer.Verify();
     end;
 
+    // Review of al-runner PR 10673, round 3: the first open of the reopen cells with more steps on the part: a filter that leaves
+    // no row, a filter on Name, two Next, a filter then Next, Next then a filter, and two filters.
+    [Test]
+    procedure HostUpdatesPart_FirstOpenPartFilterNoRow_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter("No.", 'Z');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenPartFilterName_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter(Name, 'bravo');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenPartTwoNext_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('next 1', Format(H.Lines.Next()));
+        Observer.Observe('next 2', Format(H.Lines.Next()));
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenPartFilterNext_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('next 1', Format(H.Lines.Next()));
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenPartNextFilter_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('next 1', Format(H.Lines.Next()));
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenPartTwoFilters_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter("No.", 'R1..R2');
+        H.Lines.Filter.SetFilter(Name, 'bravo');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_FirstOpenPartFilterNoRow_Reopen()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter("No.", 'Z');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_FirstOpenPartFilterName_Reopen()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter(Name, 'bravo');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_FirstOpenPartTwoNext_Reopen()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('next 1', Format(H.Lines.Next()));
+        Observer.Observe('next 2', Format(H.Lines.Next()));
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_FirstOpenPartFilterNext_Reopen()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('next 1', Format(H.Lines.Next()));
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_FirstOpenPartNextFilter_Reopen()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('next 1', Format(H.Lines.Next()));
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_FirstOpenPartTwoFilters_Reopen()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Lines.Filter.SetFilter("No.", 'R1..R2');
+        H.Lines.Filter.SetFilter(Name, 'bravo');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    // Review of al-runner PR 10673, round 3: the first open of the update host's reopen cell with other reads: AssertEquals on the
+    // host's and the part's field, forty reads, and an Insert by the test into another table between two reads.
+    [Test]
+    procedure HostUpdatesPart_FirstOpenAssertEquals_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.HostNo.AssertEquals('H');
+        H.Lines.NoCtl.AssertEquals('R1');
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenFortyReads_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+        I: Integer;
+        Reads: Text;
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        for I := 1 to 20 do
+            Reads += H.HostNo.Value() + H.Lines.NoCtl.Value();
+        Observer.Observe('reads', Format(StrLen(Reads)));
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_FirstOpenTestInsert_Reopen()
+    var
+        H: TestPage "LT OFR Host Update";
+        Other: Record "LT OFR Other";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        Other.DeleteAll();
+        H.OpenView();
+        Observer.Observe('first host', H.HostNo.Value());
+        Other.Init();
+        Other."No." := 'X';
+        Other.Insert();
+        Observer.Observe('first current', H.Lines.NoCtl.Value());
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    // Review of al-runner PR 10673, round 3: after the reopen of the field host, AssertEquals on its field, AssertEquals on the
+    // part's field and then a read of the field, forty reads and then a read of the field, and an Insert by the test into another
+    // table between two reads; each cell then opens the page once more ('again').
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FieldAssertEquals()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        H.PartUpdate.AssertEquals('U');
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PartAssertEquals_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        H.Lines.NoCtl.AssertEquals('R1');
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FortyReads_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        I: Integer;
+        Reads: Text;
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        for I := 1 to 20 do
+            Reads += H.HostNo.Value() + H.Lines.NoCtl.Value();
+        Observer.Observe('reads', Format(StrLen(Reads)));
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_TestInsert_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+    begin
+        Initialize();
+        Other.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Log.Clear();
+        Other.Init();
+        Other."No." := 'X';
+        Other.Insert();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Finish();
+    end;
     [Test]
     procedure HostTwoParts_OpenView_PartFirstRow()
     var
