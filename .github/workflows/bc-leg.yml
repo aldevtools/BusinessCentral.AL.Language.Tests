@@ -59,7 +59,7 @@ on:
 
 jobs:
   # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the full run's commit plus only the
-  # pre_compile_script input (MsDyn365Bc.On.Linux #244), branch SLIM_PIN_PENDING.
+  # pre_compile_script input (MsDyn365Bc.On.Linux #244), branch pin-89312e8-pre-compile (89312e8 plus only that cherry-pick, commit b8ba7d4).
   shard_slim:
     if: ${{ inputs.slim_seeds_b64 != '' && inputs.shards != '[]' }}
     name: slim shard ${{ matrix.shard.n }}
@@ -67,9 +67,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@SLIM_PIN_PENDING
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b8ba7d4088c967c94b16df499c03fdcc0fb3a680
     with:
-      bc_linux_ref:           "SLIM_PIN_PENDING"
+      bc_linux_ref:           "b8ba7d4088c967c94b16df499c03fdcc0fb3a680"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -92,10 +92,40 @@ jobs:
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
       pre_compile_script:     ${{ format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64) }}
 
+  # Slim and full shards upload the same artifact name, and the merge job lets the newest per codeunit win. A failed slim run may have
+  # uploaded results for codeunits that the full run then does not reach (a full shard that dies before its tests), so a slim result
+  # could survive next to a red full run. When the slim run did not succeed, delete this leg's artifacts before the full run starts:
+  # only the full run's results are left to merge.
+  drop_slim_results:
+    needs: shard_slim
+    if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' && needs.shard_slim.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Delete the slim run's JUnit artifacts of this leg
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: junit-test-results-${{ inputs.bc_version }}
+          TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
+        run: |
+          set -euo pipefail
+          xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
+          bash .github/scripts/run-artifacts.sh "$NAME" slim "$xml" > folders.txt
+          while read -r f; do
+            id="${f##*-}"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
+          done < folders.txt
+
   # The full run: always when no slim app was planned, otherwise only when the slim run did not succeed.
   shard:
-    needs: shard_slim
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.shard_slim.result != 'success') }}
+    needs: [shard_slim, drop_slim_results]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.shard_slim.result != 'success') && needs.drop_slim_results.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
@@ -136,7 +166,7 @@ jobs:
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
 
   test:
-    needs: [shard_slim, shard]
+    needs: [shard_slim, drop_slim_results, shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

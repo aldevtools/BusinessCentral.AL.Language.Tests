@@ -437,7 +437,7 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 
 ## Slim app in pull requests
 
-Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, the same leg runs the full app and its result decides. A missed reference costs time, never a wrong result.
+Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, the same leg runs the full app and its result decides. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
 
 `.github/scripts/slim-app.py` (self-test `test-slim-app.py`, config `.github/slim-app.json`) picks the files:
 
