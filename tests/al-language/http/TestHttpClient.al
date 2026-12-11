@@ -25,10 +25,10 @@ codeunit 60874 "Test HttpClient"
     var
         Assert: Codeunit Assert;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure HttpClient_Get_ValidUrl_ReturnsSuccessResponse()
     var
         Client: HttpClient;

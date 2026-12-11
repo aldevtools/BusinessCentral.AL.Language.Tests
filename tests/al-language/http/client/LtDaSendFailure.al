@@ -37,10 +37,10 @@ codeunit 85660 "LT DA Send Failure"
         Resp.Content.ReadAs(Body);
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure Get_UnresolvableHost_ReturnsFalse()
     var
         Observer: Codeunit "Probe Observer";
@@ -57,10 +57,10 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure Send_UnresolvableHost_ReturnsFalse()
     var
         Observer: Codeunit "Probe Observer";
@@ -81,10 +81,10 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure Get_UnusedReturnValue_RaisesError()
     var
         Observer: Codeunit "Probe Observer";
@@ -100,10 +100,10 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure Send_UnusedReturnValue_RaisesError()
     var
         Observer: Codeunit "Probe Observer";
@@ -121,10 +121,10 @@ codeunit 85660 "LT DA Send Failure"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure Send_CustomMethods_UnresolvableHost()
     var
         Observer: Codeunit "Probe Observer";
@@ -174,10 +174,10 @@ codeunit 85661 "LT DA Policy AllowAll"
     TestPermissions = Disabled;
     TestHttpRequestPolicy = AllowAllOutboundRequests;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure AllowAll_UnresolvableHost_IsSentForReal()
     var
         Observer: Codeunit "Probe Observer";

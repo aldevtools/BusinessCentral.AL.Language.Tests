@@ -85,10 +85,10 @@ codeunit 85601 "LT CZ Http Outbound"
         exit('ok=' + Format(Ok) + ' status=' + Format(Resp.HttpStatusCode) + ' blocked=' + Format(Resp.IsBlockedByEnvironment) + ' code=' + GetLastErrorCode());
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure InternalAddresses()
     var
         Observer: Codeunit "Probe Observer";
@@ -148,10 +148,10 @@ codeunit 85601 "LT CZ Http Outbound"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure GetAndDeleteWithBody()
     var
         Observer: Codeunit "Probe Observer";
@@ -190,10 +190,10 @@ codeunit 85601 "LT CZ Http Outbound"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure SameRequestMessageSentTwice()
     var
         Observer: Codeunit "Probe Observer";
@@ -221,10 +221,10 @@ codeunit 85601 "LT CZ Http Outbound"
         exit(Client.Get('https://example.com/', Response));
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure ResponseFilledInCallee_ReadInCaller()
     var
         Observer: Codeunit "Probe Observer";
@@ -322,10 +322,10 @@ codeunit 85601 "LT CZ Http Outbound"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure SecretDefaultHeader_AfterSend()
     var
         Observer: Codeunit "Probe Observer";

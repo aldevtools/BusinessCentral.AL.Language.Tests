@@ -758,10 +758,10 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
 #if BC28PLUS
     // ---- e: the response of a failed call ----
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure CellE_FailedCallResponse()
     var
         Client: HttpClient;
@@ -820,10 +820,10 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure CellE_FailedSend_RequestHeadersAndContent()
     var
         Client: HttpClient;
@@ -866,10 +866,10 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
 
     // ---- a text write on Request.Content after the request was sent ----
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure AfterSend_TextWriteOnWrittenRequestContent()
     var
         Client: HttpClient;
@@ -898,10 +898,10 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure AfterSend_TextWriteOnRequestWithoutContent()
     var
         Client: HttpClient;

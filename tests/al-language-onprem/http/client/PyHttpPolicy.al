@@ -83,10 +83,10 @@ codeunit 98700 "LT PY Http Default Policy"
         Observer.Observe('calls', Format(Calls) + ' menu=' + Format(MenuCalls) + ' ' + MenuSeen);
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure NoHandler_ConnectionRefused()
     var
         Observer: Codeunit "Probe Observer";
@@ -99,10 +99,10 @@ codeunit 98700 "LT PY Http Default Policy"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure NoHandler_StrMenuAllowOnce_ConnectionRefused()
     var
         Observer: Codeunit "Probe Observer";
@@ -292,10 +292,10 @@ codeunit 98701 "LT PY Http Allow All"
         Observer.Observe('calls', Format(Calls) + ' menu=' + Format(MenuCalls) + ' ' + MenuSeen);
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure NoHandler_ConnectionRefused()
     var
         Observer: Codeunit "Probe Observer";
@@ -308,10 +308,10 @@ codeunit 98701 "LT PY Http Allow All"
         Observer.Verify();
     end;
 
-    [Test]
 #if LT_HELD_BCLINUX_HTTP_PROMPT
     [HandlerFunctions('ApprovalPromptAllowOnce')]
 #endif
+    [Test]
     procedure NoHandler_StrMenuAllowOnce_ConnectionRefused()
     var
         Observer: Codeunit "Probe Observer";
