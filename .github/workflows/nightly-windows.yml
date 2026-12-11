@@ -789,6 +789,9 @@ jobs:
             @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
             @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
             @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
+            # Number sequences after a failed test with an earlier Commit() in the shapes of a partner test (80450..80499, SqRollbackNp.al;
+            # AL Runner issue 10125): each cell codeunit's tests ending in b_FailsOnPurpose fail on purpose, test c asserts. Measured under 130450 only.
+            @{ runner = '130450'; range = '80450..80499'; out = 'xunit-sequence-rollback-np-130450.xml' },
             # NumberSequence after seven commit kinds before or after a Next (93111..93159, SqCommitKindFunction.al; AL Runner
             # PR 10177): each cell codeunit asserts the Function readings in its Z_Report; under 61301 the row-writing cells
             # fail and their messages carry the Codeunit readings.
