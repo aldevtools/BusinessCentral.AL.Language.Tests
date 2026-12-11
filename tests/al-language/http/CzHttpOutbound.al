@@ -18,6 +18,10 @@
 //  - 301, 302, 307 and 308 are followed: the caller sees the final 200. The Authorization default header is dropped on the redirected request.
 //  - A SecretText default header (Authorization) is copied into the request's headers by Send as plain text: GetValues returns the value,
 //    ContainsSecret is false. The client's default header stays secret.
+// Correction (bc-linux #268): a Windows sandbox container does show the outbound-request approval prompt (Windows nightly, BC 28.4 sandbox);
+//   the 'never shows it' finding came from an onprem tier. Under LT_HELD_BCLINUX_HTTP_PROMPT (the Windows nightly on sandbox artifacts) the tests
+//   that send a real request bind an Allow Once StrMenuHandler; the asserted values are the Allow Once values the Linux image produced when it
+//   answered the prompt itself (bc-linux patch 43). Linux CI defines the symbol once the bc-linux pin is past the change that turned patch 43 off.
 codeunit 85601 "LT CZ Http Outbound"
 {
     Subtype = Test;
@@ -82,6 +86,9 @@ codeunit 85601 "LT CZ Http Outbound"
     end;
 
     [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     procedure InternalAddresses()
     var
         Observer: Codeunit "Probe Observer";
@@ -142,6 +149,9 @@ codeunit 85601 "LT CZ Http Outbound"
     end;
 
     [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     procedure GetAndDeleteWithBody()
     var
         Observer: Codeunit "Probe Observer";
@@ -181,6 +191,9 @@ codeunit 85601 "LT CZ Http Outbound"
     end;
 
     [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     procedure SameRequestMessageSentTwice()
     var
         Observer: Codeunit "Probe Observer";
@@ -209,6 +222,9 @@ codeunit 85601 "LT CZ Http Outbound"
     end;
 
     [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     procedure ResponseFilledInCallee_ReadInCaller()
     var
         Observer: Codeunit "Probe Observer";
@@ -307,6 +323,9 @@ codeunit 85601 "LT CZ Http Outbound"
     end;
 
     [Test]
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     procedure SecretDefaultHeader_AfterSend()
     var
         Observer: Codeunit "Probe Observer";
@@ -342,4 +361,12 @@ codeunit 85601 "LT CZ Http Outbound"
         Observer.Expect('client_after_plain', 'No');
         Observer.Verify();
     end;
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt (a Windows sandbox does; see LtDaSendFailure.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
+    end;
+#endif
 }
