@@ -29,8 +29,8 @@
 //   written from the values BC showed in round 5; run 48832654091 on 9d89996 has those 11 cells green on BC 27.5, 28.5 and 29.0.
 //   Review round 6 adds a TestField and a FieldError at each position the round-5 Error cells measure (the walker's SetErrorKind:
 //   WD_DayEffectHost_*_{TestField,FieldError}At*_AtRefill_*, and *_{TestField,FieldError}Once_AtHostNext_*), a row not found by
-//   FindFirst, Modify, Delete, a relation check (table 73870's field 3), Rename and GetBySystemId at the close read and after the modal handler's error
-//   (WD_DayEffectHost_*_Failed{FindFirst,Modify,Delete,Relation,Rename,GetBySystemId}Once_AtClose_*), and each other effect of the extension at the close
+//   FindFirst, Modify, Delete, a relation check (table 73870's field 3), Rename, GetBySystemId, ChangeCompany and a relation to the Field table (field 4) at the close read and after the modal handler's error
+//   (WD_DayEffectHost_*_Failed{FindFirst,Modify,Delete,Relation,Rename,GetBySystemId,ChangeCompany,FieldRelation}Once_AtClose_*), and each other effect of the extension at the close
 //   read after Cancel in the modal handler and after its own error (WD_DayEffectHost_RunModal_*_AtClose_By{Cancel,HandlerError}).
 //   They were written from al-runner's values where it runs them; the FindFirst and relation texts follow the corpus's texts of those
 //   errors, and the GetBySystemId text writes the Guid as Format does (al-runner masks it).
@@ -81,6 +81,8 @@ table 73870 "LT PnF FL Row"
         field(2; Name; Text[30]) { }
         // Review round 6 of al-runner PR 10521: the relation effect 19 of page extension 89358 validates against.
         field(3; "Parent Id"; Integer) { TableRelation = "LT PnF FL Row".Id; }
+        // The relation to the Field table effect 23 validates against.
+        field(4; "Field No"; Integer) { TableRelation = Field."No." where(TableNo = const(73870)); }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
@@ -6048,6 +6050,66 @@ codeunit 73874 "LT PnF Find List Moves"
     end;
 
     [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedChangeCompanyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 22, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The company "NoSuchCompany" does not exist.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedChangeCompanyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 22, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The company "NoSuchCompany" does not exist.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedChangeCompanyOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 22, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The company "NoSuchCompany" does not exist.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedChangeCompanyOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 22, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedFieldRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 23, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The field Field No of table LT PnF FL Row contains a value (99) that cannot be found in the related table (Field).');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedFieldRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 23, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The field Field No of table LT PnF FL Row contains a value (99) that cannot be found in the related table (Field).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFieldRelationOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 23, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The field Field No of table LT PnF FL Row contains a value (99) that cannot be found in the related table (Field).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFieldRelationOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 23, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
     [HandlerFunctions('WD_EffectOnceHostHandler')]
     procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_ByCancel()
     begin
@@ -6202,10 +6264,10 @@ codeunit 73874 "LT PnF Find List Moves"
     end;
 
     // The effects that raise an error: 3 (Error), 12 (TestField), 13 (Get), 14 (FieldError), 15 (the walker's SetErrorAt), and 16 to
-    // 21 (a failed FindFirst, Modify, Delete, relation check, Rename and GetBySystemId).
+    // 23 (a failed FindFirst, Modify, Delete, relation check, Rename, GetBySystemId, ChangeCompany and relation to the Field table).
     local procedure WD_IsErrorEffect(Effect: Integer): Boolean
     begin
-        exit(Effect in [3, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+        exit(Effect in [3, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
     end;
 
     local procedure WD_EffectAtRefill(): Boolean
@@ -7546,7 +7608,7 @@ codeunit 89316 "TP FL Wide Day Walker"
     // SetDays; kinds 3 to 9 (an error, a stored row and a Commit, CurrPage.Update(false), an error a TryFunction catches, a Message, a
     // report run, a read of CurrPage.Editable) run once, at the next read, which sets the kind back to 0, as do 10 to 19 (see the
     // extension: report layouts, TestField, Get, FieldError, and from review round 6 a failed FindFirst, Modify, Delete, relation check,
-    // Rename and GetBySystemId).
+    // Rename, GetBySystemId, ChangeCompany and relation to the Field table).
     procedure SetEffect(NewEffectKind: Integer)
     begin
         EffectKind := NewEffectKind;
@@ -8935,6 +8997,14 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
                     end;
                 21:
                     Row.GetBySystemId('{00000000-0000-0000-0000-000000000007}');
+                22:
+                    Row.ChangeCompany('NoSuchCompany');
+                23:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.Validate("Field No", 99);
+                    end;
             end;
         end;
         Log.Add('XE');
