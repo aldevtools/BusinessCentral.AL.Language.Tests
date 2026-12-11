@@ -3884,6 +3884,1372 @@ codeunit 89853 "BVH Hand On Tests"
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
         Observer.Verify();
     end;
+
+    // ---- Group A, page routes and reads for the Validate in a helper (al-runner issue 10500, review round 4 of the runner pull request) ----
+    // Fixtures: own objects BVH Hop Row (table, Code.OnValidate hands Rec on by value to BVH Hop Helper.Take), BVH Hop Reader, BVH Hop Reads,
+    // pages BVH Hop Card View and BVH Hop List View (SourceTableView sorting(Name) where(Status = const(Open))), BVH Hop Card, BVH Hop List.
+    // Rows 1 (C-NAME, Open), 2 (B-NAME, Posted), 3 (A-NAME, Open), 4 (D-NAME, Posted); lines for the FlowField Total.
+    // Slots: 'page rec' is the page's Rec when its action starts, 'copy' the by-value copy in the helper codeunit, 'trigger rec' Rec in the
+    // trigger, 'caller after' Rec after the Validate. A_Validate_HopPage_*: the action of the page validates Code on its Rec;
+    // A_Validate_HopRead_*: a helper codeunit reads a row (stored record, or temporary record with the rows 11 to 15) and validates.
+
+    [Test]
+    procedure A_Validate_HopPage_CardSourceTableView_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card View";
+    begin
+        SeedHop();
+        CardPage.OpenEdit();
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_CardSourceTableView_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card View";
+    begin
+        SeedHop();
+        CardPage.OpenView();
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_CardSourceTableView_OpenNew()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card View";
+    begin
+        SeedHop();
+        CardPage.OpenNew();
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=0 name= status=0 amt=0 total=0 code= pos=Id=CONST(0)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_CardSourceTableView_OpenNewIdTyped()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card View";
+    begin
+        SeedHop();
+        CardPage.OpenNew();
+        CardPage.Id.SetValue(7);
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=3 key=Name asc=true mo=false id=7 name= status=0 amt=0 total=0 code= pos=Id=CONST(7)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=3 key=Name asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=3 key=Name asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_Card_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card";
+    begin
+        SeedHop();
+        CardPage.OpenEdit();
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_Card_OpenNew()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card";
+    begin
+        SeedHop();
+        CardPage.OpenNew();
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code= pos=Id=CONST(0)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_Card_OpenNewIdTyped()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card";
+    begin
+        SeedHop();
+        CardPage.OpenNew();
+        CardPage.Id.SetValue(7);
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code= pos=Id=CONST(7)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_CardSourceTableView_OpenEditGoToKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        CardPage: TestPage "BVH Hop Card View";
+    begin
+        SeedHop();
+        CardPage.OpenEdit();
+        CardPage.GoToKey(1);
+        CardPage.ValidateCode.Invoke();
+        CardPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_ListSourceTableView_OpenEditGoToKeySecondRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List View";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.GoToKey(1);
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_ListSourceTableView_OpenEditFirstRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List View";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_ListSourceTableView_OpenViewGoToKeySecondRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List View";
+    begin
+        SeedHop();
+        ListPage.OpenView();
+        ListPage.GoToKey(1);
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_List_OpenEditGoToKeySecondRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.GoToKey(2);
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code= pos=Id=CONST(2)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_List_OpenEditFirstRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_List_OpenEditNext()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.Next();
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code= pos=Id=CONST(2)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_List_OpenEditLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.Last();
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code= pos=Id=CONST(4)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_List_OpenEditGoToKeyThirdRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        ListPage: TestPage "BVH Hop List";
+    begin
+        SeedHop();
+        ListPage.OpenEdit();
+        ListPage.GoToKey(3);
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopPage_List_RunFilteredGoToKeyThirdRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVH Hop Row";
+        ListPage: TestPage "BVH Hop List";
+    begin
+        SeedHop();
+        Row.SetRange(Status, Row.Status::Open);
+        ListPage.Trap();
+        Page.Run(Page::"BVH Hop List", Row);
+        ListPage.GoToKey(3);
+        ListPage.ValidateCode.Invoke();
+        ListPage.Close();
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HopCardHandler')]
+    procedure A_Validate_HopPage_Card_RunModalFiltered()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVH Hop Row";
+    begin
+        SeedHop();
+        Row.SetRange(Status, Row.Status::Open);
+        Page.RunModal(Page::"BVH Hop Card", Row);
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HopCardHandler')]
+    procedure A_Validate_HopPage_Card_RunModalFilteredAfterGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVH Hop Row";
+    begin
+        SeedHop();
+        Row.SetRange(Status, Row.Status::Open);
+        Row.Get(3);
+        Page.RunModal(Page::"BVH Hop Card", Row);
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HopCardHandler')]
+    procedure A_Validate_HopPage_Card_RunModalUnfilteredAfterGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVH Hop Row";
+    begin
+        SeedHop();
+        Row.Get(2);
+        Page.RunModal(Page::"BVH Hop Card", Row);
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code= pos=Id=CONST(2)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HopListHandler')]
+    procedure A_Validate_HopPage_List_RunModalFilteredGoToKeyThirdRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVH Hop Row";
+    begin
+        SeedHop();
+        Row.SetRange(Status, Row.Status::Open);
+        Page.RunModal(Page::"BVH Hop List", Row);
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HopListHandler')]
+    procedure A_Validate_HopPage_List_RunModalUnfilteredGoToKeyThirdRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVH Hop Row";
+    begin
+        SeedHop();
+        Page.RunModal(Page::"BVH Hop List", Row);
+        ObserveHop(Observer, true);
+        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
+        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(1, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindPlus()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(2, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindGreaterFromRow2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(3, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLessFromRow2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(4, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindMinus()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(5, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindFirstThenNext()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(6, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLastThenNextFails()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(7, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_GetSetRecFilterFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(8, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Id: 2;} grp=0 n=1 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Id: 2;} grp=0 n=1 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_GetSetRecFilterNoRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(9, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Id: 2;} grp=0 n=1 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Id: 2;} grp=0 n=1 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindFirstCalcFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(10, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=12 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=12 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=12 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLastCalcFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(11, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=17 code=X pos=Id=CONST(4)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=17 code=X pos=Id=CONST(4)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=17 code=X pos=Id=CONST(4)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLast_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(1, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindPlus_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(2, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindGreaterFromRow2_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(3, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLessFromRow2_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(4, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindMinus_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(5, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindFirstThenNext_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(6, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLastThenNextFails_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(7, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_GetSetRecFilterFindFirst_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(8, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Id: 2, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2),Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Id: 2, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2),Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_GetSetRecFilterNoRead_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(9, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Id: 2, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2),Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Id: 2, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(2),Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindFirstCalcFields_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(10, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=12 code=X pos=Id=CONST(1)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=12 code=X pos=Id=CONST(1)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=12 code=X pos=Id=CONST(1)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Stored_FindLastCalcFields_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Stored(11, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=3 code=X pos=Id=CONST(3)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=3 code=X pos=Id=CONST(3)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=3 code=X pos=Id=CONST(3)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(1, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindPlus()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(2, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindGreaterFromRow2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(3, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLessFromRow2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(4, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindMinus()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(5, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindFirstThenNext()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(6, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLastThenNextFails()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(7, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(15)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_GetSetRecFilterFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(8, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Id: 12;} grp=0 n=1 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Id: 12;} grp=0 n=1 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_GetSetRecFilterNoRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(9, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Id: 12;} grp=0 n=1 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Id: 12;} grp=0 n=1 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindFirstCalcFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(10, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=11 code=X pos=Id=CONST(11)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=11 code=X pos=Id=CONST(11)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=11 code=X pos=Id=CONST(11)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLastCalcFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(11, false);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=13 code=X pos=Id=CONST(15)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=13 code=X pos=Id=CONST(15)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=true temp=true gs={} grp=0 n=5 key=Id asc=true mo=false id=15 name=E-TEMP status=1 amt=0 total=13 code=X pos=Id=CONST(15)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLast_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(1, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindPlus_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(2, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindGreaterFromRow2_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(3, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLessFromRow2_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(4, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindMinus_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(5, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(11)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindFirstThenNext_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(6, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLastThenNextFails_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(7, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_GetSetRecFilterFindFirst_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(8, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Id: 12, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12),Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Id: 12, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12),Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_GetSetRecFilterNoRead_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(9, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Id: 12, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12),Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Id: 12, Status: Open;} grp=0 n=0 key=Id asc=true mo=false id=12 name=B-TEMP status=1 amt=0 total=0 code=X pos=Id=CONST(12)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(12),Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindFirstCalcFields_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(10, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=11 code=X pos=Id=CONST(11)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=11 code=X pos=Id=CONST(11)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=11 name=C-TEMP status=0 amt=0 total=11 code=X pos=Id=CONST(11)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_HopRead_Temp_FindLastCalcFields_Group0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "BVH Hop Reads";
+    begin
+        SeedHop();
+        Reads.Temp(11, true);
+        ObserveHop(Observer, false);
+        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=true temp=true gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=13 name=A-TEMP status=0 amt=0 total=0 code=X pos=Id=CONST(13)');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure HopCardHandler(var ModalPage: TestPage "BVH Hop Card")
+    begin
+        ModalPage.ValidateCode.Invoke();
+        ModalPage.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HopListHandler(var ModalPage: TestPage "BVH Hop List")
+    begin
+        ModalPage.GoToKey(3);
+        ModalPage.ValidateCode.Invoke();
+        ModalPage.OK().Invoke();
+    end;
+
+    // Rows 1 (C-NAME, Open), 2 (B-NAME, Posted), 3 (A-NAME, Open), 4 (D-NAME, Posted); lines: row 1 twice, rows 3 and 4, rows 11 and 15 (temporary ids).
+    local procedure SeedHop()
+    var
+        Row: Record "BVH Hop Row";
+        Line: Record "BVH Line";
+    begin
+        Row.DeleteAll();
+        Line.DeleteAll();
+        AddHopRow(1, 'C-NAME', 0, 30);
+        AddHopRow(2, 'B-NAME', 1, 20);
+        AddHopRow(3, 'A-NAME', 0, 10);
+        AddHopRow(4, 'D-NAME', 1, 40);
+        AddHopLine(1, 1, 5);
+        AddHopLine(2, 1, 7);
+        AddHopLine(3, 3, 3);
+        AddHopLine(6, 4, 17);
+        AddHopLine(4, 11, 11);
+        AddHopLine(5, 15, 13);
+        Log.Reset();
+    end;
+
+    local procedure AddHopRow(Id: Integer; Name: Text[20]; Status: Option; Amount: Decimal)
+    var
+        Row: Record "BVH Hop Row";
+    begin
+        Row.Init();
+        Row.Id := Id;
+        Row.Name := Name;
+        Row.Status := Status;
+        Row.Amount := Amount;
+        Row.Insert();
+    end;
+
+    local procedure AddHopLine(Id: Integer; RowId: Integer; Amt: Decimal)
+    var
+        Line: Record "BVH Line";
+    begin
+        Line.Init();
+        Line.Id := Id;
+        Line.RowId := RowId;
+        Line.Day := 1;
+        Line.Amt := Amt;
+        Line.Insert();
+    end;
+
+    local procedure ObserveHop(var Observer: Codeunit "Probe Observer"; WithPage: Boolean)
+    begin
+        if WithPage then
+            ObserveSlot(Observer, 'page rec');
+        ObserveSlot(Observer, 'copy');
+        ObserveSlot(Observer, 'trigger rec');
+        ObserveSlot(Observer, 'caller after');
+    end;
 }
 
 // Validates Code of BVH Row (whose OnValidate hands Rec on by value) from a codeunit that is not a test codeunit, after the views of
@@ -5217,4 +6583,359 @@ page 67877 "BVH Own Temp Card"
         Rec.SetRange(Status, Rec.Status::Open);
         Rec.FindFirst();
     end;
+}
+
+// Objects of the cells A_Validate_HopPage_* and A_Validate_HopRead_* (al-runner issue 10500, review round 4 of the runner pull request):
+// a table whose OnValidate of Code hands Rec on by value to a procedure of a helper codeunit (BVH Hop Helper), its reader, the helper
+// that reads a row in a given way and validates (BVH Hop Reads), and four pages with an action that validates Code on the page's Rec.
+table 67878 "BVH Hop Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[20]) { }
+        field(3; Status; Option) { OptionMembers = Open,Posted; }
+        field(4; Amount; Decimal) { }
+        field(5; Total; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum("BVH Line".Amt where(RowId = field(Id)));
+        }
+        field(6; Code; Code[10])
+        {
+            trigger OnValidate()
+            var
+                Helper: Codeunit "BVH Hop Helper";
+                Reader: Codeunit "BVH Hop Reader";
+            begin
+                Helper.Take(Rec, 'copy');
+                Reader.Record('trigger rec', Rec);
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(ByName; Name) { }
+    }
+}
+
+// The procedure the OnValidate of BVH Hop Row.Code hands Rec on to by value.
+codeunit 67880 "BVH Hop Helper"
+{
+    procedure Take(R: Record "BVH Hop Row"; Slot: Text)
+    var
+        Reader: Codeunit "BVH Hop Reader";
+    begin
+        Reader.Record(Slot, R);
+    end;
+}
+
+codeunit 67879 "BVH Hop Reader"
+{
+    procedure Describe(var R: Record "BVH Hop Row"): Text
+    var
+        Result: Text;
+        Group: Integer;
+        WasMarkedOnly: Boolean;
+    begin
+        Result := 'ld=' + Format(R.AreFieldsLoaded(Name), 0, 9);
+        Group := R.FilterGroup();
+        WasMarkedOnly := R.MarkedOnly();
+        Result += ' temp=' + Format(R.IsTemporary(), 0, 9);
+        Result += ' gs={' + Groups(R) + '}';
+        R.FilterGroup(Group);
+        Result += ' grp=' + Format(Group) + ' n=' + Format(R.Count()) + ' key=' + R.CurrentKey() + ' asc=' + Format(R.Ascending(), 0, 9);
+        Result += ' mo=' + Format(WasMarkedOnly, 0, 9);
+        Result += ' id=' + Format(R.Id) + ' name=' + R.Name + ' status=' + Format(R.Status, 0, 9) + ' amt=' + Format(R.Amount, 0, 9);
+        Result += ' total=' + Format(R.Total, 0, 9) + ' code=' + R.Code + ' pos=' + R.GetPosition();
+        exit(Result);
+    end;
+
+    local procedure Groups(var R: Record "BVH Hop Row"): Text
+    var
+        G: Integer;
+        Result: Text;
+    begin
+        for G := -1 to 7 do begin
+            R.FilterGroup(G);
+            if R.GetFilters() <> '' then
+                Result += Format(G) + ':' + R.GetFilters() + ';';
+        end;
+        R.FilterGroup(0);
+        exit(Result);
+    end;
+
+    procedure Record(Slot: Text; var R: Record "BVH Hop Row")
+    var
+        Log: Codeunit "BVH Log";
+    begin
+        Log.Put(Slot, Describe(R));
+        Log.Put(Slot + ' view', R.GetView());
+    end;
+}
+
+// Reads a row of BVH Hop Row in the way Shape says, on a record variable of the procedure (Stored) or on a temporary one filled with the
+// rows 11 (C-TEMP, Open) to 15 (E-TEMP, Posted) (Temp; the stored table has 4 rows), then validates Code in the helper. Group0Filter:
+// SetRange(Status, Open) before the read. Shapes: 1 FindLast, 2 Find('+'), 3 Find('>') from Id 2 (12), 4 Find('<') from Id 2 (12),
+// 5 Find('-'), 6 FindFirst then Next, 7 FindLast then Next (finds nothing), 8 Get(2) (12), SetRecFilter, FindFirst (the result is not
+// checked: with Group0Filter it finds nothing), 9 Get(2) (12), SetRecFilter without a read, 10 FindFirst then CalcFields(Total),
+// 11 FindLast then CalcFields(Total).
+codeunit 67881 "BVH Hop Reads"
+{
+    var
+        Reader: Codeunit "BVH Hop Reader";
+
+    procedure Stored(Shape: Integer; Group0Filter: Boolean)
+    var
+        R: Record "BVH Hop Row";
+    begin
+        ReadShape(R, Shape, Group0Filter, 0);
+        ValidateCode(R);
+    end;
+
+    procedure Temp(Shape: Integer; Group0Filter: Boolean)
+    var
+        R: Record "BVH Hop Row" temporary;
+    begin
+        AddRow(R, 11, 'C-TEMP', 0);
+        AddRow(R, 12, 'B-TEMP', 1);
+        AddRow(R, 13, 'A-TEMP', 0);
+        AddRow(R, 14, 'D-TEMP', 1);
+        AddRow(R, 15, 'E-TEMP', 1);
+        ReadShape(R, Shape, Group0Filter, 10);
+        ValidateCode(R);
+    end;
+
+    local procedure AddRow(var R: Record "BVH Hop Row" temporary; Id: Integer; Name: Text[20]; Status: Option)
+    begin
+        R.Init();
+        R.Id := Id;
+        R.Name := Name;
+        R.Status := Status;
+        R.Insert();
+    end;
+
+    local procedure ReadShape(var R: Record "BVH Hop Row"; Shape: Integer; Group0Filter: Boolean; Base: Integer)
+    begin
+        if Group0Filter then
+            R.SetRange(Status, R.Status::Open);
+        case Shape of
+            1:
+                R.FindLast();
+            2:
+                R.Find('+');
+            3:
+                begin
+                    R.Id := Base + 2;
+                    R.Find('>');
+                end;
+            4:
+                begin
+                    R.Id := Base + 2;
+                    R.Find('<');
+                end;
+            5:
+                R.Find('-');
+            6:
+                begin
+                    R.FindFirst();
+                    R.Next();
+                end;
+            7:
+                begin
+                    R.FindLast();
+                    if R.Next() <> 0 then
+                        exit;
+                end;
+            8:
+                begin
+                    R.Get(Base + 2);
+                    R.SetRecFilter();
+                    if R.FindFirst() then;
+                end;
+            9:
+                begin
+                    R.Get(Base + 2);
+                    R.SetRecFilter();
+                end;
+            10:
+                begin
+                    R.FindFirst();
+                    R.CalcFields(Total);
+                end;
+            11:
+                begin
+                    R.FindLast();
+                    R.CalcFields(Total);
+                end;
+        end;
+    end;
+
+    local procedure ValidateCode(var R: Record "BVH Hop Row")
+    begin
+        R.Validate(Code, 'X');
+        Reader.Record('caller after', R);
+    end;
+}
+
+page 67882 "BVH Hop Card View"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "BVH Hop Row";
+    SourceTableView = sorting(Name) where(Status = const(Open));
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ValidateCode)
+            {
+                trigger OnAction()
+                begin
+                    Reader.Record('page rec', Rec);
+                    Rec.Validate(Rec.Code, 'X');
+                    Reader.Record('caller after', Rec);
+                end;
+            }
+        }
+    }
+
+    var
+        Reader: Codeunit "BVH Hop Reader";
+}
+
+page 67883 "BVH Hop Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "BVH Hop Row";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ValidateCode)
+            {
+                trigger OnAction()
+                begin
+                    Reader.Record('page rec', Rec);
+                    Rec.Validate(Rec.Code, 'X');
+                    Reader.Record('caller after', Rec);
+                end;
+            }
+        }
+    }
+
+    var
+        Reader: Codeunit "BVH Hop Reader";
+}
+
+page 67884 "BVH Hop List View"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "BVH Hop Row";
+    SourceTableView = sorting(Name) where(Status = const(Open));
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ValidateCode)
+            {
+                trigger OnAction()
+                begin
+                    Reader.Record('page rec', Rec);
+                    Rec.Validate(Rec.Code, 'X');
+                    Reader.Record('caller after', Rec);
+                end;
+            }
+        }
+    }
+
+    var
+        Reader: Codeunit "BVH Hop Reader";
+}
+
+page 67885 "BVH Hop List"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "BVH Hop Row";
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ValidateCode)
+            {
+                trigger OnAction()
+                begin
+                    Reader.Record('page rec', Rec);
+                    Rec.Validate(Rec.Code, 'X');
+                    Reader.Record('caller after', Rec);
+                end;
+            }
+        }
+    }
+
+    var
+        Reader: Codeunit "BVH Hop Reader";
 }
