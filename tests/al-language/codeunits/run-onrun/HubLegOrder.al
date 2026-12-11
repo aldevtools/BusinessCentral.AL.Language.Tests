@@ -36,6 +36,10 @@
 //     a higher id and by every 130450 codeunit of the SAME shard. Codeunits of another shard never see them: each shard of a leg runs
 //     in a BC container of its own (.github/workflows/bc-leg.yml, the shard job; boundaries in .github/ci-shards.json). On a BC 27
 //     leg no later codeunit sees them.
+// Shards: the asserts need all ten codeunits (87322-87331) in ONE shard. A change of .github/ci-shards.json that splits them breaks
+//   the logs.
+// Route: the BC 28+ values describe the bc-linux route (hub leg first, then 130450). The Windows nightly runs everything on one route,
+//   so its BC 28+ values for these tests are expected to differ.
 // Not measured: the order inside a TestRunnerHub reconnect (bc-linux retries an interrupted codeunit once), and Windows BC.
 // Object ids 87320-87331.
 // BC versions: 27.5, 28.5, 29.0
