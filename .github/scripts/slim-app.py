@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Build a slim variant of the al-language app for a pull request, so that a BC leg publishes a few hundred objects
+instead of about 24,000 (the publish step is most of a leg's time).
+
+    slim-app.py plan  [--repo DIR] --selection FILE [--base REV] [--config FILE] [--json FILE] [--github]
+    slim-app.py apply [--repo DIR] --seeds-b64 TEXT [--config FILE]
+
+It is the SAME app: app.json, id, name, publisher and id ranges are not touched. Only .al files are left out of the
+build tree, so what BC measures about the app (module info, Internal access, permissions, texts that name the
+extension) does not change. Nothing is committed: `apply` edits the checkout of one job, which actions/checkout
+cleans at the next job start (bc-linux input pre_compile_script, bc-leg.yml).
+
+THE UNIT IS A FILE, not a folder. Measured 2026-12-11: the folders of tests/al-language hold event subscribers, install
+code or permission sets in 20 of 29 top folders, so a folder-level cut keeps nearly everything. The files with a global
+effect are 146 of about 4,950. The unit is only ever a path of the tree, never a folder name, so the restructure (files
+moving into docs-page chapters) changes nothing here; `always_prefixes` in .github/slim-app.json is the only path list.
+
+WHAT THE SLIM APP HOLDS (the closure of the seeds):
+  * the seeds: the .al files the pull request changed, and the files of the test codeunits select-tests.py picked,
+  * `always` files (below),
+  * forward: every file that declares an object whose name or id a kept file's text names, until nothing new is found,
+  * reverse, because these change what a kept object does without being named by it: an extension object (tableextension,
+    pageextension, ...) whose target a kept file names, and an automatic event subscriber whose publisher is a kept
+    object.
+ALWAYS KEPT (a global effect, or one the scan cannot place; each has a reason in the plan):
+  * Install, Upgrade and TestRunner codeunits (run outside any test),
+  * permission sets, permission set extensions, entitlements and profiles (app-wide listings and assignments),
+  * an automatic event subscriber whose publisher is not an object of this app (platform, System or Base Application:
+    it can run in any test), or whose publisher the scan cannot read; a Manual subscriber that is not SingleInstance
+    runs only when bound, which names its codeunit, so the forward scan covers it,
+  * a file with an object the scan cannot read,
+  * the paths of `always_prefixes` (the shared fixtures).
+
+THE FULL PATH (mode full, the leg publishes the whole app, as master does) is taken when any of these holds:
+  the selection is not a subset run; a changed file is outside the app, is not .al, is app.json, is under .github/ or
+  is under an `always_prefixes` path; a changed file (head or base version) is an always file; a kept file names
+  something in `full_tokens` (a test that reads the metadata of the whole app); more than `max_seeds` seeds; the slim
+  app would keep more than `max_keep_ratio` of the files. Any error in this script also means the full path.
+
+The leg compiles the slim app; if the slim leg fails for any reason, bc-leg.yml runs the full app in the same leg and
+its result is the leg's result. A missed reference costs time, not correctness.
+"""
+import argparse
+import base64
+import collections
+import importlib.util
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location('select_tests', os.path.join(HERE, 'select-tests.py'))
+st = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(st)
+
+DEFAULT_CONFIG = '.github/slim-app.json'
+SAFE_PATH = re.compile(r'^[A-Za-z0-9_./ +()\-]+$')
+
+
+def load_config(path):
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+class Tree:
+    """The objects of the app's .al files: {path: [Obj]}, read from a directory or from texts."""
+
+    def __init__(self, texts):
+        self.files = {p: st.parse_al(p, t) for p, t in texts.items()}
+        self.objs = [o for p in sorted(self.files) for o in self.files[p]]
+        self.corpus = set()  # (publisher kind, name or id) of every object that can publish an event
+        self.by_key = collections.defaultdict(set)  # name, id or alias -> files declaring it
+        self.ext_by_target = collections.defaultdict(set)  # extension target -> files
+        self.sub_by_publisher = collections.defaultdict(set)  # publisher name or id -> files of automatic subscribers
+        self.always = {}  # file -> reason
+        for o in self.objs:
+            if o.kind in st.PUBLISHER_KINDS.values():
+                for k in (o.name, o.id):
+                    if k:
+                        self.corpus.add((o.kind, k))
+        for o in self.objs:
+            for k in (o.name, o.id, *o.aliases):
+                if k:
+                    self.by_key[k].add(o.path)
+            if o.kind in st.EXTENSION_KINDS and o.target:
+                self.ext_by_target[o.target].add(o.path)
+            self._classify(o)
+
+    def _classify(self, o):
+        why = None
+        if o.kind is None:
+            why = 'an object the scan cannot read'
+        elif o.subtype in ('install', 'upgrade', 'testrunner'):
+            why = 'Subtype = %s codeunit: runs outside any test' % o.subtype.capitalize()
+        elif o.kind in st.PERMISSION_KINDS or o.kind == 'profile':
+            why = '%s: app-wide listing or assignment' % o.kind
+        elif o.subscriptions and not (o.manual and not o.single):
+            for s in o.subscriptions:
+                if s is None:
+                    why = 'event subscriber whose publisher the scan cannot read'
+                    break
+                kind, name, _event = s
+                if (st.PUBLISHER_KINDS.get(kind), name) not in self.corpus:
+                    why = 'event subscriber to a publisher outside this app (%s %s): can run in any test' % (kind, name)
+                    break
+                self.sub_by_publisher[name].add(o.path)
+        if why and o.path not in self.always:
+            self.always[o.path] = why
+
+
+def closure(tree, seeds, always_paths):
+    """({file: why}, set of files). why: how the file got into the slim app."""
+    kept = {}
+    work = []
+    keys, tokens = set(), set()
+
+    def keep(path, why):
+        if path in kept or path not in tree.files:
+            return
+        kept[path] = why
+        work.append(path)
+
+    for p in sorted(seeds):
+        keep(p, 'seed')
+    for p in sorted(tree.always):
+        keep(p, 'always: ' + tree.always[p])
+    for p in sorted(always_paths):
+        keep(p, 'always: ' + always_paths[p])
+    while work:
+        path = work.pop()
+        for o in tree.files[path]:
+            new_keys = {k for k in o.keys()}
+            keys |= new_keys
+            tokens |= o.tokens
+            for k in new_keys:  # reverse: subscribers of this publisher
+                for f in tree.sub_by_publisher.get(k, ()):
+                    keep(f, 'subscribes to %s (kept in %s)' % (k, path))
+            for t in o.tokens:  # forward: what this object names
+                for f in tree.by_key.get(t, ()):
+                    keep(f, 'named by %s' % path)
+                for f in tree.ext_by_target.get(t, ()):  # reverse: extensions of what a kept file names
+                    keep(f, 'extends %s (named in %s)' % (t, path))
+            for k in new_keys:
+                for f in tree.ext_by_target.get(k, ()):
+                    keep(f, 'extends %s (kept in %s)' % (k, path))
+    return kept
+
+
+def always_paths(tree, config):
+    out = {}
+    for prefix, why in config.get('always_prefixes', {}).items():
+        for p in tree.files:
+            if p.startswith(prefix):
+                out[p] = why
+    return out
+
+
+def read_app(root, app):
+    texts = {}
+    base = os.path.join(root, app)
+    for d, _dirs, files in os.walk(base):
+        for f in files:
+            if f.endswith('.al'):
+                full = os.path.join(d, f)
+                with open(full, encoding='utf-8-sig', errors='replace') as fh:
+                    texts[os.path.relpath(full, root).replace(os.sep, '/')] = fh.read()
+    return texts
+
+
+def full_path(why):
+    return {'mode': 'full', 'reasons': why, 'keep': [], 'seeds': []}
+
+
+def plan(root, config, selection, git=None, base=None):
+    """The slim plan for a pull request. selection: the --json file of select-tests.py. git, base: to read the base
+    version of changed files (to see a global-effect file that the change removes or edits)."""
+    app = config['app']
+    if selection.get('mode') != 'subset':
+        return full_path(['the test selection is a full run'])
+    changed = selection.get('changed_files', [])
+    ignored = set(selection.get('ignored_files', []))
+    texts = read_app(root, app)
+    tree = Tree(texts)
+    always = always_paths(tree, config)
+    reasons = []
+    seeds = set()
+    for f in changed:
+        if f in ignored and not f.startswith('.github/'):
+            continue
+        if f.startswith('.github/'):
+            reasons.append('CI file changed: %s' % f)
+        elif not f.startswith(app + '/') or not f.endswith('.al'):
+            reasons.append('changed file is not an .al file of %s: %s' % (app, f))
+        elif any(f.startswith(p) for p in config.get('always_prefixes', {})):
+            reasons.append('shared fixture path changed: %s' % f)
+        elif f in tree.always or f in always:
+            reasons.append('changed file has a global effect (%s): %s' % (tree.always.get(f, always.get(f)), f))
+        else:
+            if f in tree.files:
+                seeds.add(f)
+            if git is not None and base:
+                old = git.read(base, [f]).get(f)
+                if old is not None:
+                    t = Tree({f: old})
+                    if f in t.always:
+                        reasons.append('the base version of %s had a global effect (%s)' % (f, t.always[f]))
+    for c in selection.get('apps', {}).get(app, {}).get('codeunits', []):
+        if c.get('file') in tree.files:
+            seeds.add(c['file'])
+    if not seeds:
+        reasons.append('no seed file: nothing to slim to')
+    if len(seeds) > config.get('max_seeds', 400):
+        reasons.append('%d seed files (more than %d)' % (len(seeds), config.get('max_seeds', 400)))
+    bad = [s for s in seeds if not SAFE_PATH.match(s)]
+    if bad:
+        reasons.append('a seed path has an unusual character: %s' % bad[0])
+    if reasons:
+        return full_path(reasons)
+    kept = closure(tree, seeds, always)
+    full_tokens = set(config.get('full_tokens', []))
+    for p, why in sorted(kept.items()):
+        if p in always or p in tree.always:
+            continue
+        hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens)
+        if hit:
+            reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    if reasons:
+        return full_path(reasons)
+    total = len(tree.files)
+    if len(kept) > config.get('max_keep_ratio', 0.6) * total:
+        return full_path(['the slim app would keep %d of %d files' % (len(kept), total)])
+    return {'mode': 'slim', 'reasons': [], 'seeds': sorted(seeds), 'keep': sorted(kept), 'files_total': total,
+            'files_kept': len(kept), 'why': kept}
+
+
+def apply(root, config, seeds):
+    """Delete from the checkout every .al file of the app that the closure of the seeds does not keep. Raises on a
+    seed that is not in the tree, so a mistake means a failed slim leg and thus the full leg."""
+    app = config['app']
+    tree = Tree(read_app(root, app))
+    missing = [s for s in seeds if s not in tree.files]
+    if missing:
+        raise SystemExit('seed not in the tree: %s' % missing[0])
+    kept = closure(tree, set(seeds), always_paths(tree, config))
+    dropped = [p for p in tree.files if p not in kept]
+    for p in dropped:
+        os.remove(os.path.join(root, p))
+    print('slim app: kept %d of %d .al files, removed %d' % (len(kept), len(tree.files), len(dropped)))
+    return len(kept), len(dropped)
+
+
+def encode_seeds(seeds):
+    return base64.b64encode(json.dumps(sorted(seeds)).encode()).decode()
+
+
+def decode_seeds(text):
+    seeds = json.loads(base64.b64decode(text).decode())
+    if not isinstance(seeds, list) or not all(isinstance(s, str) and SAFE_PATH.match(s) for s in seeds):
+        raise SystemExit('bad seeds')
+    return seeds
+
+
+def summary(p):
+    if p['mode'] == 'full':
+        return '## Slim app: full app\n\n' + '\n'.join('- %s' % r for r in p['reasons'][:20]) + '\n'
+    out = ['## Slim app: %d of %d .al files\n' % (p['files_kept'], p['files_total']),
+           '%d seed files; the leg builds the same app without the other files and falls back to the full app when the '
+           'slim leg fails.\n' % len(p['seeds'])]
+    why = collections.Counter(v.split(':')[0].split(' ')[0] if v.startswith('always') else v.split(' ')[0]
+                              for v in p['why'].values())
+    out.append('Kept because: ' + ', '.join('%s %d' % kv for kv in sorted(why.items())) + '\n')
+    return '\n'.join(out)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('cmd', choices=['plan', 'apply'])
+    ap.add_argument('--repo', default='.')
+    ap.add_argument('--config')
+    ap.add_argument('--selection')
+    ap.add_argument('--base')
+    ap.add_argument('--git-repo', help='the git repository that holds BASE (default: --repo)')
+    ap.add_argument('--head', default='HEAD')
+    ap.add_argument('--json')
+    ap.add_argument('--github', action='store_true')
+    ap.add_argument('--seeds-b64')
+    a = ap.parse_args(argv)
+    config = load_config(a.config or os.path.join(a.repo, DEFAULT_CONFIG))
+    if a.cmd == 'apply':
+        apply(a.repo, config, decode_seeds(a.seeds_b64))
+        return 0
+    try:
+        with open(a.selection, encoding='utf-8') as f:
+            selection = json.load(f)
+        git = st.Git(a.git_repo or a.repo) if a.base else None
+        p = plan(a.repo, config, selection, git, a.base)
+    except Exception as e:  # noqa: BLE001 - any failure is the full path
+        p = full_path(['slim-app.py failed: %s: %s' % (type(e).__name__, e)])
+    if a.json:
+        with open(a.json, 'w', encoding='utf-8') as f:
+            json.dump(p, f, indent=1)
+    text = summary(p)
+    print(text)
+    if a.github:
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+                f.write(text + '\n')
+        if os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+                f.write('slim_seeds_b64=%s\n' % (encode_seeds(p['seeds']) if p['mode'] == 'slim' else ''))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
