@@ -137,6 +137,7 @@ jobs:
       should_run: ${{ steps.decide.outputs.should_run }}
       bc_version: ${{ steps.decide.outputs.bc_version }}
       head_sha: ${{ steps.decide.outputs.head_sha }}
+      shards: ${{ steps.shards.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -182,6 +183,18 @@ jobs:
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The corpus runs in the shards of ci.yml's al-language leg (.github/ci-shards.json, the same id partition,
+      # .github/scripts/ci-shards.py ranges): one windows-container job per shard, in parallel.
+      - id: shards
+        name: Plan the corpus shards
+        env:
+          BC_VERSION: ${{ steps.decide.outputs.bc_version }}
+        run: |
+          set -euo pipefail
+          SHARDS=$(python3 .github/scripts/ci-shards.py ranges --file .github/ci-shards.json --app tests/al-language --major "${BC_VERSION%%.*}")
+          echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
+          echo "corpus shards: $SHARDS"
+
       - name: Summary
         run: |
           {
@@ -193,14 +206,20 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   windows-container:
-    name: BC ${{ needs.gate.outputs.bc_version }} on an official MS Windows container
+    name: BC ${{ needs.gate.outputs.bc_version }} on an official MS Windows container (corpus shard ${{ matrix.shard.n }})
     needs: gate
     if: needs.gate.outputs.should_run == 'true'
+    # One job per shard of the corpus. A shard needs about 40 min of setup plus its share of the 262 min the corpus took on
+    # 2026-12-07; the limit leaves room to grow. The first shard also runs al-language-onprem (5 min).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.gate.outputs.shards) }}
     # Set the repository variable NIGHTLY_WINDOWS_RUNNER to move this onto a self-hosted
     # Windows runner without editing the workflow -- the escape hatch if a GitHub-hosted
     # runner turns out not to have the disk for a BC image plus artifacts.
     runs-on: ${{ vars.NIGHTLY_WINDOWS_RUNNER || 'windows-latest' }}
-    timeout-minutes: 330
+    timeout-minutes: 240
     defaults:
       run:
         shell: pwsh
@@ -217,404 +236,14 @@ jobs:
       CULTURE: ${{ github.event.inputs.culture || 'en-US' }}
       TIMEZONE: 'UTC'
       CONTAINER_NAME: 'bcnightly'
+      SHARD_I: ${{ matrix.shard.i }}
+      SHARD_RANGE: ${{ matrix.shard.range }}
 
     steps:
       - uses: actions/checkout@v4
 
-      # Run 38851717694 (BC 29.0, workflow_dispatch) found the docker CLI but no daemon:
-      # every `docker` call failed on npipe:////./pipe/docker_engine, so no test ran.
-      # Start the service if it is stopped, then wait for the engine to answer. Failing
-      # here says "the daemon never came up", not a downstream parse error.
-      - name: Wait for the docker daemon
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $svc = Get-Service -Name docker -ErrorAction SilentlyContinue
-          if ($null -eq $svc) {
-            Write-Host "::warning::no 'docker' service is registered on this runner"
-          } elseif ($svc.Status -ne 'Running') {
-            Write-Host "docker service is '$($svc.Status)'; starting it"
-            Start-Service -Name docker -ErrorAction Continue
-          }
-          $deadline = (Get-Date).AddMinutes(3)
-          $ready = $false
-          while ((Get-Date) -lt $deadline) {
-            $os = (docker info --format '{{.OSType}}' 2>$null)
-            if ($LASTEXITCODE -eq 0 -and $os) { $ready = $true; break }
-            Start-Sleep -Seconds 5
-          }
-          if (-not $ready) {
-            Get-Service -Name docker -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
-            Write-Host "::error::the docker daemon did not answer within 3 minutes; no verdict is possible on this runner"
-            exit 1
-          }
-          Write-Host "docker daemon is up (OSType: $os)"
-
-      # ---------------------------------------------------------------------------------
-      # Measurement first. If a GitHub-hosted Windows runner cannot carry a BC container,
-      # this is where that shows up, with numbers attached rather than as a vague timeout.
-      # ---------------------------------------------------------------------------------
-      - name: Host, docker and disk (before)
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Write-Host "=== OS ==="
-          Get-CimInstance Win32_OperatingSystem |
-            Select-Object Caption, Version, BuildNumber, OSArchitecture | Format-List
-          Write-Host "=== CPU / RAM ==="
-          $cs = Get-CimInstance Win32_ComputerSystem
-          Write-Host ("Logical processors: {0}" -f $cs.NumberOfLogicalProcessors)
-          Write-Host ("RAM (GB)         : {0}" -f [math]::Round($cs.TotalPhysicalMemory/1GB,1))
-          Write-Host "=== Disks ==="
-          Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
-            Select-Object DeviceID,
-              @{n='SizeGB';e={[math]::Round($_.Size/1GB,1)}},
-              @{n='FreeGB';e={[math]::Round($_.FreeSpace/1GB,1)}} | Format-Table -AutoSize
-          Write-Host "=== Docker ==="
-          docker version
-          Write-Host ("OSType      : {0}" -f (docker info --format '{{.OSType}}'))
-          Write-Host ("DockerRootDir: {0}" -f (docker info --format '{{.DockerRootDir}}'))
-          Write-Host ("Isolation   : {0}" -f (docker info --format '{{.Isolation}}'))
-
-      - name: Refuse to continue on a Linux docker daemon
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $osType = (docker info --format '{{.OSType}}').Trim()
-          if ($osType -ne 'windows') {
-            # The entire point of this workflow is that it is NOT the Linux image. Running a
-            # Linux container here would produce a verdict indistinguishable from ci.yml's
-            # while being labelled as the Windows authority -- worse than no verdict.
-            throw "docker is in '$osType' container mode, not 'windows'. This workflow must run an official Microsoft Windows BC container; refusing to produce a verdict that would be mistaken for one."
-          }
-          Write-Host "docker is in Windows container mode."
-
-      # MEASURED, on the run that adjudicated #213 (run 34057062917, windows-latest):
-      # a plain `Remove-Item -Recurse -Force` over this target list took 11 MIN 53 S -- more
-      # than the BC container took to boot. Deleting an SDK tree on Windows is dominated by
-      # per-file NTFS transactions, and the Android SDK alone is ~100k files.
-      #
-      # Two changes, in order of how much they save:
-      #   1. Do not clean at all unless the disk is actually short. The threshold is checked
-      #      against the real requirement (image + extracted artifacts), not a guess.
-      #   2. When cleaning is needed, purge with `robocopy /MIR` from an empty directory --
-      #      the fastest bulk delete on Windows -- and run the targets in PARALLEL, since
-      #      they are independent trees and the cost is I/O latency, not CPU.
-      - name: Free disk space (only if short)
-        if: ${{ github.event.inputs.free_disk_space != 'false' }}
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $sw = [Diagnostics.Stopwatch]::StartNew()
-
-          # A BC generic image (~10 GB) plus extracted artifacts (~15 GB) plus the container's
-          # own database and working set. 45 GB is the point below which it is worth paying to
-          # clean; above it, cleaning buys nothing and costs minutes.
-          $requiredGB = 45
-          $free = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
-          Write-Host ("C: free: {0:n1} GB (threshold {1} GB)" -f $free, $requiredGB)
-          if ($free -ge $requiredGB) {
-            Write-Host "Enough free space -- skipping cleanup entirely."
-            exit 0
-          }
-
-          $empty = Join-Path $env:RUNNER_TEMP 'empty'
-          New-Item -ItemType Directory -Force -Path $empty | Out-Null
-
-          # Biggest first, so a time cap still reclaims the most.
-          $targets = @(
-            'C:\Android',
-            'C:\Program Files (x86)\Android',
-            'C:\Program Files\Unity',
-            'C:\Miniconda',
-            'C:\Rust',
-            'C:\Program Files\PostgreSQL',
-            'C:\Program Files\MongoDB',
-            'C:\Program Files\Google',
-            'C:\Program Files (x86)\Google',
-            'C:\hostedtoolcache\windows\Ruby',
-            'C:\hostedtoolcache\windows\go'
-          ) | Where-Object { Test-Path $_ }
-
-          $jobs = foreach ($t in $targets) {
-            Start-Job -ArgumentList $t, $empty -ScriptBlock {
-              param($target, $empty)
-              # /MIR against an empty source empties the tree; /NFL /NDL /NJH /NJS /NP keep it
-              # from writing a line per file, which is itself a measurable cost here.
-              robocopy $empty $target /MIR /NFL /NDL /NJH /NJS /NP /R:0 /W:0 | Out-Null
-              Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue
-            }
-          }
-          # Hard cap: this step exists to make the run possible, never to become the run.
-          $jobs | Wait-Job -Timeout 240 | Out-Null
-          $jobs | Stop-Job -ErrorAction SilentlyContinue
-          $jobs | Remove-Job -Force -ErrorAction SilentlyContinue
-
-          $after = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
-          Write-Host ("C: free {0:n1} -> {1:n1} GB (reclaimed {2:n1} GB) in {3:n0}s" -f
-            $free, $after, ($after - $free), $sw.Elapsed.TotalSeconds)
-
-      - name: Install BcContainerHelper
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module BcContainerHelper -Force -AllowClobber -Scope CurrentUser
-          Import-Module BcContainerHelper -DisableNameChecking
-          $m = Get-Module BcContainerHelper
-          Write-Host ("BcContainerHelper {0}" -f $m.Version)
-          "BCCH_VERSION=$($m.Version)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Resolve the official Microsoft artifact URL
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Import-Module BcContainerHelper -DisableNameChecking
-
-          # Put the artifact cache on whichever fixed drive has the most room. On a
-          # GitHub-hosted runner the workspace is on D: while docker's data root is on C:,
-          # and the artifacts are large enough that guessing wrong is a run-ending mistake.
-          $best = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
-                    Sort-Object FreeSpace -Descending | Select-Object -First 1
-          $cache = Join-Path $best.DeviceID 'bcartifacts.cache'
-          $bcContainerHelperConfig.bcartifactsCacheFolder = $cache
-          Write-Host ("artifact cache -> {0} ({1:n1} GB free)" -f $cache, ($best.FreeSpace/1GB))
-          "BC_ARTIFACT_CACHE=$cache" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-
-          $url = Get-BCArtifactUrl -type $env:ARTIFACT_TYPE -country $env:COUNTRY `
-                                   -version $env:BC_VERSION -select Latest
-          if (-not $url) {
-            throw "No $($env:ARTIFACT_TYPE) artifact found for BC $($env:BC_VERSION) country $($env:COUNTRY)."
-          }
-          Write-Host "artifactUrl: $url"
-          "BC_ARTIFACT_URL=$url" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Create the BC container
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Import-Module BcContainerHelper -DisableNameChecking
-          $bcContainerHelperConfig.bcartifactsCacheFolder = $env:BC_ARTIFACT_CACHE
-
-          # MEASURED (run 34057062917): without sharing the workspace, the compile step dies
-          # with "The appProjectFolder (D:\a\...) is not shared with the container."
-          # (Since 2026-10-20 the apps compile on the host with the latest AL compiler, see "Install the
-          # latest AL compiler"; the share stays for the publish and test steps.)
-          # Compile-AppInBcContainer runs the AL compiler INSIDE the container, so the sources
-          # have to be reachable from in there. BcContainerHelper shares its own helper and
-          # artifact folders by default but never the GitHub workspace, which on a hosted
-          # Windows runner sits on D:. Mounting it lets Get-BcContainerPath translate
-          # D:\a\...\tests\x to c:\sources\tests\x -- which every -appProjectFolder,
-          # -appOutputFolder and -appSymbolsFolder argument later on relies on.
-          $volume = '--volume "{0}:c:\sources"' -f $env:GITHUB_WORKSPACE
-          Write-Host "sharing workspace: $volume"
-
-          $password = [guid]::NewGuid().ToString() + 'aA1!'
-          $cred = New-Object pscredential 'admin', (ConvertTo-SecureString $password -AsPlainText -Force)
-          $cred | Export-Clixml -Path (Join-Path $env:RUNNER_TEMP 'bccred.xml')
-
-          $params = @{
-            accept_eula          = $true
-            accept_outdated      = $true
-            containerName        = $env:CONTAINER_NAME
-            artifactUrl          = $env:BC_ARTIFACT_URL
-            auth                 = 'UserPassword'
-            Credential           = $cred
-            updateHosts          = $true
-            shortcuts            = 'None'
-            includeTestToolkit   = $true      # brings the Test Runner (130450/130454/130456)
-            includeTestLibrariesOnly = $true  # ... without Microsoft's own test apps
-            doNotExportObjectsToText = $true
-            useBestContainerOS   = $true      # match the host build so process isolation works
-            isolation            = 'process'
-            additionalParameters = @($volume)
-          }
-          # Newer BcContainerHelper needs this for insider builds; older ones do not have the
-          # parameter at all and would hard-error on it.
-          if ((Get-Command New-BcContainer).Parameters.ContainsKey('accept_insiderEula')) {
-            $params['accept_insiderEula'] = $true
-          }
-
-          $sw = [Diagnostics.Stopwatch]::StartNew()
-          New-BcContainer @params
-          Write-Host ("container created in {0:n1} min" -f $sw.Elapsed.TotalMinutes)
-
-          # Prove the share took, HERE, rather than discovering it later as a confusing
-          # message from inside Compile-AppInBcContainer.
-          $mapped = Get-BcContainerPath -containerName $env:CONTAINER_NAME -path $env:GITHUB_WORKSPACE
-          if (-not $mapped) {
-            throw "The workspace ($env:GITHUB_WORKSPACE) is not visible inside the container. Compiling would fail with 'is not shared with the container'."
-          }
-          Write-Host ("workspace {0} -> {1} inside the container" -f $env:GITHUB_WORKSPACE, $mapped)
-
-      # ---------------------------------------------------------------------------------
-      # The AL compiler: the newest one, never the container's own (owner rule 2026-10-20).
-      #
-      # WHY. Every corpus app compiles with the latest AL compiler, on every BC version and in
-      # every workflow. The container's compiler is the one that shipped with that BC build.
-      # Run 39363023181 (BC 28.4): that compiler crashed on Report "LT AW Layouts"
-      # ("Sequence contains no elements" in Excel layout validation), so no test ran.
-      #
-      # WHERE IT COMES FROM. The same place and the same version as ci.yml's Linux legs:
-      # nuget.org, package Microsoft.Dynamics.BusinessCentral.Development.Tools, version =
-      # ci.yml's `al_tool_version`. This step reads that pin from ci.yml, so the two tiers
-      # cannot drift apart: bump the pin in ci.yml and the nightly follows. The package holds a
-      # framework-dependent alc.exe (tools/net8.0/any), which runs on the Windows runner with
-      # .NET 8. (bc-linux's install-al-compiler.sh takes the compiler from this same package.)
-      #
-      # HOW. BcContainerHelper's New-BcCompilerFolder builds a compiler folder on the HOST: the
-      # symbols (.app files) and service-tier DLLs from this run's BC artifact, the same build
-      # the container runs, and the compiler from -vsixFile. A folder laid out as
-      # extension\bin\alc.exe is the "flat bin" VSIX layout it accepts. The compile steps call
-      # Compile-AppWithBcCompilerFolder and then publish the .app into the container.
-      # New-BcCompilerFolder copies only some test libraries into the symbols; the corpus also
-      # needs Test Runner and Permissions Mock, so every other .app of the artifact's
-      # Applications folders is added with Copy-AppFilesToCompilerFolder (Microsoft's own test
-      # apps excepted).
-      # ---------------------------------------------------------------------------------
-      - name: Set up .NET 8 for the AL compiler
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Install the latest AL compiler (same pin as ci.yml)
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Import-Module BcContainerHelper -DisableNameChecking
-          $bcContainerHelperConfig.bcartifactsCacheFolder = $env:BC_ARTIFACT_CACHE
-
-          $ci = Get-Content (Join-Path $env:GITHUB_WORKSPACE '.github/workflows/ci.yml') -Raw
-          $pins = @([regex]::Matches($ci, '(?m)^\s*al_tool_version:\s*"([^"]+)"') |
-                    ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-          if ($pins.Count -ne 1) {
-            throw "ci.yml must pin exactly one al_tool_version; found: $($pins -join ', ')"
-          }
-          $ver = $pins[0]
-          Write-Host "AL compiler: Microsoft.Dynamics.BusinessCentral.Development.Tools $ver (from ci.yml)"
-
-          $pkg = 'microsoft.dynamics.businesscentral.development.tools'
-          $nupkg = Join-Path $env:RUNNER_TEMP "$pkg.$ver.zip"
-          $extract = Join-Path $env:RUNNER_TEMP 'al-tools-nupkg'
-          Invoke-WebRequest -UseBasicParsing -OutFile $nupkg `
-            -Uri "https://api.nuget.org/v3-flatcontainer/$pkg/$ver/$pkg.$ver.nupkg"
-          Expand-Archive -Path $nupkg -DestinationPath $extract -Force
-          $toolDir = Join-Path $extract 'tools/net8.0/any'
-          if (-not (Test-Path (Join-Path $toolDir 'alc.exe'))) {
-            throw "No tools/net8.0/any/alc.exe in $pkg $ver."
-          }
-          $vsix = Join-Path $env:RUNNER_TEMP 'al-compiler-vsix'
-          $bin = Join-Path $vsix 'extension/bin'
-          New-Item -ItemType Directory -Force -Path $bin | Out-Null
-          Copy-Item -Path (Join-Path $toolDir '*') -Destination $bin -Recurse -Force
-          & (Join-Path $bin 'alc.exe') /? | Select-Object -First 2 | ForEach-Object { Write-Host "alc: $_" }
-
-          $cf = New-BcCompilerFolder -artifactUrl $env:BC_ARTIFACT_URL -containerName 'nightlyalc' -vsixFile $vsix
-          Write-Host "compiler folder: $cf"
-
-          $symbols = Join-Path $cf 'symbols'
-          $have = @(Get-ChildItem -Path $symbols -Filter '*.app' | ForEach-Object Name)
-          $paths = Download-Artifacts -artifactUrl $env:BC_ARTIFACT_URL -includePlatform
-          $extra = @(foreach ($p in $paths) {
-            Get-ChildItem -Path $p -Directory -Filter '?pplications*' | ForEach-Object {
-              Get-ChildItem -Path $_.FullName -Filter '*.app' -Recurse
-            }
-          }) | Where-Object { $_.Name -notlike 'Microsoft_Tests-*' -and $have -notcontains $_.Name } |
-               Sort-Object Name -Unique
-          Write-Host ("adding {0} more .app files from the artifact to the symbols" -f $extra.Count)
-          if ($extra.Count) {
-            Copy-AppFilesToCompilerFolder -compilerFolder $cf -appFiles @($extra | ForEach-Object FullName)
-          }
-          foreach ($n in 'Test Runner', 'Permissions Mock', 'System Application Test Library', 'Base Application') {
-            if (-not (Get-ChildItem -Path $symbols -Filter "*$n*.app")) { throw "No $n symbols in $symbols." }
-          }
-
-          "BC_COMPILER_FOLDER=$cf" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-          "AL_COMPILER_VERSION=$ver" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-          "- AL compiler: ``Microsoft.Dynamics.BusinessCentral.Development.Tools $ver`` (nuget.org, same pin as ci.yml)" |
-            Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-
-      # ---------------------------------------------------------------------------------
-      # Create a tenant encryption key (#248, #282).
-      #
-      # WHY THIS STEP EXISTS. `IsolatedStorage.SetEncrypted`, AL's ENCRYPT/DECRYPT and Data
-      # Encryption Management all resolve their key through the same call chain
-      # (TenantEncryptionProviderFactory -> TenantRsaEncryptionProvider). A container created
-      # by New-BcContainer has no tenant encryption key, so BC correctly refuses with
-      # "An encryption key is required to complete the request." and cu 60378's two encryption
-      # tests (and cu 72522 Decrypt_EmptyText) fail. That is a property of the tier, not a BC
-      # divergence -- so the tier is what gets fixed.
-      #
-      # WHY NOT THE NAV CMDLETS (#282). The earlier version of this step ran New-NAVEncryptionKey and
-      # Import-NAVEncryptionKey -ServerInstance BC, and verified with Export-NAVEncryptionKey. That
-      # loads the key of the SERVER INSTANCE (the one that protects the database password). AL reads
-      # the key of the TENANT, so the export succeeded (1680 bytes) while AL still had no key: run
-      # 38858383715 (BC 29.0) failed both cu 60378 encryption tests with the step green.
-      #
-      # WHAT IT DOES NOW. It creates the tenant key the way BC itself does (the "Data Encryption
-      # Management" page): AL's CreateEncryptionKey(), from a small app in
-      # .github/nightly-windows/encryption-key. The install trigger creates the key; if it is still
-      # missing, Invoke-NAVCodeunit runs the same code once more. Neither runs inside a test
-      # transaction (creating a key inside a nested transaction fails). Then it VERIFIES AT THE
-      # SCOPE AL READS: Invoke-NAVCodeunit runs Verify(), which raises unless EncryptionEnabled()
-      # and EncryptionKeyExists() are true and Decrypt(Encrypt(x)) = x with a ciphertext that is not
-      # x. Afterwards the app is unpublished again (the key stays), so the corpus runs on the same
-      # set of apps as before.
-      #
-      # WHY IT THROWS RATHER THAN WARNING. A nightly that silently continues without a key
-      # re-reports cu 60378 forever, and everyone learns to ignore a failure that is really a
-      # setup defect. If the key cannot be created, that is a fact about this run that must stop it.
-      - name: Create a tenant encryption key
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Import-Module BcContainerHelper -DisableNameChecking
-          $c = $env:CONTAINER_NAME
-          $cred = Import-Clixml (Join-Path $env:RUNNER_TEMP 'bccred.xml')
-          $folder = Join-Path $env:GITHUB_WORKSPACE '.github/nightly-windows/encryption-key'
-          $outDir = Join-Path $env:GITHUB_WORKSPACE '.output-encryption-key'
-          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-          $appJson = Get-Content (Join-Path $folder 'app.json') -Raw | ConvertFrom-Json
-
-          # The latest AL compiler on the host, not the container's (see "Install the latest AL compiler").
-          $appFile = Compile-AppWithBcCompilerFolder -compilerFolder $env:BC_COMPILER_FOLDER `
-            -appProjectFolder $folder -appOutputFolder $outDir `
-            -appSymbolsFolder (Join-Path $outDir 'symbols') -failOn 'error'
-          # The install trigger (OnInstallAppPerDatabase) creates the key.
-          Publish-BcContainerApp -containerName $c -credential $cred `
-            -appFile $appFile -skipVerification -sync -install
-
-          $company = (Get-CompanyInBcContainer -containerName $c | Select-Object -First 1).CompanyName
-          Write-Host "company for Invoke-NAVCodeunit: $company"
-          function Invoke-KeyCodeunit([string]$method) {
-            $p = @{ containerName = $c; CompanyName = $company; CodeunitId = 81849 }
-            if ($method) { $p['MethodName'] = $method }
-            Invoke-NavContainerCodeunit @p
-          }
-          function Get-KeyState {
-            # Report() always raises; its message is the state and the log of every attempt.
-            try { Invoke-KeyCodeunit 'Report'; 'Report did not raise' } catch { $_.Exception.Message }
-          }
-          function Test-Key {
-            try { Invoke-KeyCodeunit 'Verify'; $true } catch { Write-Host "verify: $($_.Exception.Message)"; $false }
-          }
-
-          # Measured (runs 39223200014, 39223203793, 39223208230: BC 29.0 sandbox, 29.0 onprem, 27.5 onprem): the install
-          # trigger creates the key and Verify passes. The second attempt below is a fallback that has not been needed yet.
-          $ok = Test-Key
-          if (-not $ok) {
-            Write-Host ("after install: " + (Get-KeyState))
-            # Still no usable key: run the same creation once more, from a session of its own.
-            try { Invoke-KeyCodeunit '' } catch { Write-Host "invoke OnRun raised: $($_.Exception.Message)" }
-            $ok = Test-Key
-          }
-          $state = if ($ok) { 'verified' } else { Get-KeyState }
-          Write-Host "tenant encryption key: $state"
-
-          # Remove the helper app again; the key belongs to the tenant and stays. Not fatal: an
-          # installed helper app changes nothing the corpus asserts.
-          try {
-            $u = @{ containerName = $c; appName = $appJson.name; publisher = $appJson.publisher; version = $appJson.version; uninstall = $true }
-            if ((Get-Command Unpublish-BcContainerApp).Parameters.ContainsKey('doNotSaveData')) { $u['doNotSaveData'] = $true }
-            Unpublish-BcContainerApp @u
-          } catch { Write-Host "::warning::could not unpublish the encryption key app: $($_.Exception.Message)" }
-
-          if (-not $ok) {
-            throw "No working tenant encryption key (Verify failed). Refusing to run: cu 60378's encryption tests would then fail for a setup reason and be read as a BC divergence. $state"
-          }
-          "TENANT_ENCRYPTION_KEY=created (CreateEncryptionKey from AL, verified by an Encrypt/Decrypt round trip)" |
-            Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Prepare the BC container (docker, BcContainerHelper, container, AL compiler, encryption key, runtime)
+        uses: ./.github/actions/nightly-windows-container
 
       # ---------------------------------------------------------------------------------
       # Declare the tier. Half of #213's failures are properties of the environment, so a
@@ -686,24 +315,6 @@ jobs:
           $env_table | ConvertTo-Json | Out-File 'environment.json' -Encoding utf8
           $env_table.GetEnumerator() | ForEach-Object { Write-Host ("{0,-26}: {1}" -f $_.Key, $_.Value) }
 
-      # The apps' app.json says runtime 18.0 (the newest). A BC 27 or 28 server refuses a newer runtime than its own
-      # ("17.1 or earlier"), so set the runtime per leg, the same values ci.yml uses (27 -> 16.1, 28 -> 17.1,
-      # 29 -> 18.0). Changes the checkout of this job only; no test file is committed.
-      - name: Set the app runtime for this BC version
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $major = [int]($env:BC_VERSION -split '\.')[0]
-          $rt = switch ($major) { 27 { '16.1' } 28 { '17.1' } default { '18.0' } }
-          Write-Host "app runtime for BC $env:BC_VERSION : $rt"
-          foreach ($f in Get-ChildItem -Path (Join-Path $env:GITHUB_WORKSPACE 'tests') -Filter app.json -Recurse -Depth 2) {
-            $raw = [IO.File]::ReadAllText($f.FullName)
-            $new = [regex]::Replace($raw, '("runtime"\s*:\s*)"[0-9.]+"', ('${1}"' + $rt + '"'))
-            if ($new -ne $raw) {
-              [IO.File]::WriteAllText($f.FullName, $new, (New-Object Text.UTF8Encoding($false)))
-              Write-Host "runtime $rt -> $($f.FullName)"
-            }
-          }
-
       - name: Compile and publish the corpus apps
         run: |
           $ErrorActionPreference = 'Stop'
@@ -774,10 +385,18 @@ jobs:
       # Subtype = Test with at least one [Test] method), read by codeunit-coverage.py.
       # Each call runs the next chunk of not-yet-reported codeunits, selected by
       # -testCodeunitRange (a range filter that never spans another corpus app's test codeunit
-      # or one that already reported). When a call reports nothing, the first codeunit of the
-      # chunk is halved until the first codeunit runs alone; if it still reports nothing, it is a
-      # "runner stop": written into the XUnit file as one failed test with the reason, and the run
-      # goes on with the next codeunit (run 39390812023: onprem 61276 "LT Q File Probes"). Each call writes its own XUnit file; they are merged into
+      # or one that already reported). A call that reports fewer codeunits than it was given, or
+      # nothing, has hit a stop. The first codeunit of that chunk that did not report is the
+      # stopper: the next call runs it alone. Measured in run 47012845627 (2026-12-03): the three
+      # stoppers 94286, 97185 and onprem 61276 each reported nothing when they ran first in a
+      # call, and nothing alone. Some calls reported the codeunits after the stopper (holes), so
+      # the stopper is the first one missing, not the end of a prefix. If the codeunit run alone
+      # still reports nothing, it is a "runner stop": written into the XUnit file as one failed
+      # test with the reason, and the run goes on with the next codeunit (run 39390812023: onprem
+      # 61276 "LT Q File Probes"). A call runs at most $chunkSize codeunits (400). Measured: run
+      # 47538752445, BC 28.4, one 400-codeunit chunk run twice, 4497 tests, 667 s then 348 s.
+      # After a single-codeunit call the next call is back at the full size, with no halving or
+      # doubling. Each call writes its own XUnit file; they are merged into
       # xunit-<app>.xml. The step "Every test codeunit reported" below fails the job when any
       # codeunit is silently missing (not reported and not a runner stop).
       # ---------------------------------------------------------------------------------
@@ -802,7 +421,7 @@ jobs:
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
           $allApps = @(Get-ChildItem -Path $outDir -Filter '*.app' -File)
           $coverage = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/codeunit-coverage.py'
-          $chunkSize = 100
+          $chunkSize = 400
 
           # "a..b|c..d" over $ids, split wherever a $blocked id lies between two neighbours.
           function ConvertTo-RangeFilter([int[]]$ids, [int[]]$sortedBlocked) {
@@ -843,6 +462,18 @@ jobs:
             $others = @($allApps | Where-Object { $_.FullName -ne $app.FullName } | ForEach-Object { '--other'; $_.FullName })
             $info = & python $coverage ids --app $app.FullName @others | ConvertFrom-Json
             $expected = @($info.tests | ForEach-Object { [int]$_ })
+            # Shard of the corpus (.github/ci-shards.json): al-language runs the codeunits of this shard's id range, and
+            # al-language-onprem (5 min) runs in the first shard only. $all keeps every id so the range filter of a chunk
+            # still blocks the ids of the other shards.
+            $all = $expected
+            if ($s.name -eq 'al-language') {
+              $lo, $hi = [int64[]]($env:SHARD_RANGE -split '\.\.')
+              $expected = @($expected | Where-Object { $_ -ge $lo -and $_ -le $hi })
+            } elseif ($env:SHARD_I -ne '1') {
+              Write-Host "$($s.name): runs in shard 1, not in shard $env:SHARD_I"
+              continue
+            }
+            if ($expected.Count -eq 0) { throw "$($s.name): no test codeunit in the id range $env:SHARD_RANGE of this shard." }
             $blockedBase = [System.Collections.Generic.HashSet[int]]::new()
             foreach ($i in @($info.foreign) + @($info.no_methods)) { [void]$blockedBase.Add([int]$i) }
             Write-Host ("{0}: {1} test codeunits expected ({2}..{3})" -f $s.name, $expected.Count, $expected[0], $expected[-1])
@@ -857,7 +488,7 @@ jobs:
             $done = [System.Collections.Generic.HashSet[int]]::new()
             $aborted = @()
             $abortedInARow = 0
-            $size = $chunkSize
+            $stopperAlone = $false
             $call = 0
             $sw = [Diagnostics.Stopwatch]::StartNew()
             Write-Host "::group::run $($s.name) ($($appJson.id))"
@@ -866,10 +497,11 @@ jobs:
               if ($remaining.Count -eq 0) { break }
               $call++
               if ($call -gt 200) { Write-Host "::warning::$($s.name): stopped after 200 test runner calls"; break }
+              $size = if ($stopperAlone) { 1 } else { $chunkSize }
               $chunk = @($remaining | Select-Object -First $size)
               $chunkSet = [System.Collections.Generic.HashSet[int]]::new([int[]]$chunk)
               $blocked = [System.Collections.Generic.HashSet[int]]::new($blockedBase)
-              foreach ($i in $expected) { if (-not $chunkSet.Contains($i)) { [void]$blocked.Add($i) } }
+              foreach ($i in $all) { if (-not $chunkSet.Contains($i)) { [void]$blocked.Add($i) } }
               $filter = ConvertTo-RangeFilter $chunk ([int[]]@($blocked | Sort-Object))
               $part = Join-Path $partsDir ("part-{0:d3}.xml" -f $call)
               Write-Host ("call {0}: {1} codeunit(s) from {2}, filter {3}" -f $call, $chunk.Count, $chunk[0], $filter)
@@ -895,15 +527,21 @@ jobs:
                 foreach ($a in $px.SelectNodes('//assembly')) { [void]$merged.DocumentElement.AppendChild($merged.ImportNode($a, $true)) }
               }
               foreach ($i in $got) { [void]$done.Add($i) }
-              # Progress: grow the chunk again. No result at all (the runner threw and lost its file,
-              # or stopped on the first codeunit): halve it, down to the first codeunit alone; a
-              # codeunit that reports nothing even alone is recorded as aborted and skipped.
+              # A call that stops early (fewer reported than requested, holes included) or reports
+              # nothing (the runner threw and lost its file, or stopped on the first codeunit): the
+              # first unreported codeunit is the stopper, so the next call runs it alone. A codeunit
+              # that reports nothing even alone is recorded as aborted and skipped. Either way the call
+              # after that is back at the full chunk size.
               if ($got.Count -gt 0) {
-                $size = [Math]::Min($chunkSize, $size * 2); $abortedInARow = 0
-                if ($got.Count -lt $chunk.Count) { Write-Host "call $call stopped early after $($got.Count) of $($chunk.Count) codeunit(s); continuing with the rest"; Start-Sleep -Seconds 20 }
+                $abortedInARow = 0
+                $stopperAlone = $got.Count -lt $chunk.Count
+                if ($stopperAlone) {
+                  $first = @($chunk | Where-Object { -not $got.Contains($_) })[0]
+                  Write-Host "call $call stopped early after $($got.Count) of $($chunk.Count) codeunit(s); rerunning codeunit $first alone"; Start-Sleep -Seconds 20
+                }
               } elseif ($chunk.Count -eq 1) {
                 Write-Host "::warning::$($s.name): runner stop during codeunit $($chunk[0]); recorded as a failed codeunit, continuing with the next one"
-                $aborted += $chunk[0]; $size = $chunkSize; $abortedInARow++
+                $aborted += $chunk[0]; $stopperAlone = $false; $abortedInARow++
                 # Recorded as ONE failed test of that codeunit, with the reason, so the results say
                 # "runner stop" instead of leaving the codeunit out. The run goes on after it.
                 $cuName = "$($info.names."$($chunk[0])")"
@@ -917,13 +555,13 @@ jobs:
                 $m.InnerText = "Runner stop: the test runner stopped during codeunit $($chunk[0]) and reported no result, also when it ran alone. Last error: $lastError"
                 [void]$f.AppendChild($m); [void]$t.AppendChild($f); [void]$col.AppendChild($t); [void]$asm.AppendChild($col)
                 [void]$merged.DocumentElement.AppendChild($asm)
-                # Three codeunits in a row that report nothing even alone: the runner itself is broken
+                # Three single-codeunit calls in a row that report nothing: the runner itself is broken
                 # (setup, connection, container), not a codeunit. Stop instead of crawling through the app.
                 if ($abortedInARow -ge 3) { throw "$($s.name): $abortedInARow codeunits in a row reported nothing ($($aborted[-3..-1] -join ', ')); the test runner is not working. Last error above." }
                 Start-Sleep -Seconds 20
               } else {
-                $size = [Math]::Max(1, [int][Math]::Floor($chunk.Count / 2))
-                Write-Host "call $call reported nothing; retrying with $size codeunit(s)"; Start-Sleep -Seconds 20
+                $stopperAlone = $true
+                Write-Host "call $call reported nothing; rerunning codeunit $($chunk[0]) alone"; Start-Sleep -Seconds 20
               }
             }
             $merged.Save($out)
@@ -935,9 +573,111 @@ jobs:
           Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'xunit-*.xml') |
             ForEach-Object { Write-Host ("{0}: {1:n0} KB" -f $_.Name, ($_.Length/1KB)) }
 
+      # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
+      # recorded as a runner stop. It
+      # runs after the comparison and before the upload, so the partial results still land in
+      # the artifact. The counts and the highest id that reported go into the run summary.
+      - name: Every test codeunit reported
+        if: always() && steps.run_tests.outcome != 'skipped'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $list = Join-Path $env:RUNNER_TEMP 'suite-apps.txt'
+          if (-not (Test-Path $list)) { throw "The run step recorded no test apps: no test codeunit was run." }
+          $failed = 0
+          "### Test codeunits that reported" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          foreach ($line in Get-Content $list) {
+            $name, $app = $line -split '=', 2
+            $aborted = [Environment]::GetEnvironmentVariable("ABORTED_$($name -replace '-', '_')")
+            $only = if ($name -eq 'al-language') { $env:SHARD_RANGE } else { '' }
+            & python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/codeunit-coverage.py') check `
+              --app $app --xunit (Join-Path $env:GITHUB_WORKSPACE "xunit-$name.xml") --name $name `
+              --aborted "$aborted" --only "$only" --summary $env:GITHUB_STEP_SUMMARY
+            if ($LASTEXITCODE -ne 0) { $failed++ }
+          }
+          if ($failed) { throw "$failed test app(s) did not report every test codeunit." }
+
+      - name: Disk (after)
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
+            Select-Object DeviceID,
+              @{n='SizeGB';e={[math]::Round($_.Size/1GB,1)}},
+              @{n='FreeGB';e={[math]::Round($_.FreeSpace/1GB,1)}} | Format-Table -AutoSize
+
+      # The shards write the same file names. Each part gets shard-numbered names; merge-results puts them together under
+      # the names the tools read (xunit-al-language.xml, xunit-al-language-onprem.xml).
+      - name: Name this shard's result files
+        if: always()
+        run: |
+          Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'xunit-al-language*.xml') | ForEach-Object {
+            Rename-Item -LiteralPath $_.FullName -NewName ($_.BaseName + "-shard$env:SHARD_I.xml")
+          }
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-windows-part-corpus-shard${{ matrix.shard.i }}-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            xunit-*.xml
+            environment.json
+            license-information.txt
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Import-Module BcContainerHelper -DisableNameChecking
+          Get-BcContainerEventLog -containerName $env:CONTAINER_NAME -logname Application -ErrorAction SilentlyContinue
+          docker logs $env:CONTAINER_NAME 2>&1 | Select-Object -Last 200
+
+      - name: Remove the container
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Import-Module BcContainerHelper -DisableNameChecking
+          Remove-BcContainer -containerName $env:CONTAINER_NAME -ErrorAction SilentlyContinue
+
+  # Own job since 2026-12-07. The probe used to be the last step of windows-container. On 2026-12-07 that job needed 262 min
+  # for the corpus and 22 min of setup, so the probe (20 to 40 min, growing) hit the 330 min limit on every run since
+  # 2026-12-04. A hosted runner stops a job at 360 min; two jobs each have room. The probe needs no corpus app: it depends
+  # only on Microsoft's Test Runner. Same runner expression as windows-container.
+  isolation-probe:
+    name: Isolation probe on BC ${{ needs.gate.outputs.bc_version }} (official MS Windows container)
+    needs: gate
+    if: needs.gate.outputs.should_run == 'true'
+    runs-on: ${{ vars.NIGHTLY_WINDOWS_RUNNER || 'windows-latest' }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      BC_VERSION: ${{ needs.gate.outputs.bc_version }}
+      # Keep this fallback and the workflow_dispatch input's `default:` in step. They are two
+      # separate materialisations of the same decision -- the input default applies to a manual
+      # dispatch, this fallback to `schedule` and `pull_request`, where `github.event.inputs` is
+      # empty -- and if they disagree, the nightly and the on-demand run measure different tiers
+      # while both reporting under the same name.
+      ARTIFACT_TYPE: ${{ github.event.inputs.artifact_type || 'sandbox' }}
+      COUNTRY: ${{ github.event.inputs.country || 'w1' }}
+      CULTURE: ${{ github.event.inputs.culture || 'en-US' }}
+      TIMEZONE: 'UTC'
+      CONTAINER_NAME: 'bcnightly'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare the BC container (docker, BcContainerHelper, container, AL compiler, encryption key, runtime)
+        uses: ./.github/actions/nightly-windows-container
+
       # ---------------------------------------------------------------------------------
       # Isolation probe (first asked for in BusinessCentral.AL.Runner issue 4826; al-runtime-rs
-      # reads its XUnit files as an oracle). ADDITIVE: it runs after the corpus, writes its own
+      # reads its XUnit files as an oracle). ADDITIVE: it runs in its own job (isolation-probe), writes its own
       # XUnit files, never reaches the headline or the #213 comparison above, and cannot fail
       # the job (continue-on-error). ci.yml's Linux legs never compile this app.
       #
@@ -1074,17 +814,6 @@ jobs:
             }
             Write-Host "::endgroup::"
           }
-
-      - name: Compare against issue #213
-        if: always()
-        shell: bash
-        run: |
-          python .github/scripts/bc-test-results.py \
-            --xunit xunit-al-language.xml \
-            --xunit xunit-al-language-onprem.xml \
-            --baseline .github/expected-failures/issue-213-saas-sandbox.json \
-            --environment environment.json \
-            --outdir test-results
 
       - name: Isolation probe -- per-test rows
         if: always()
@@ -1314,29 +1043,6 @@ jobs:
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-commitkind-function.xml" \
             --outdir test-results/sequence-commitkind
 
-      # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
-      # recorded as a runner stop. It
-      # runs after the comparison and before the upload, so the partial results still land in
-      # the artifact. The counts and the highest id that reported go into the run summary.
-      - name: Every test codeunit reported
-        if: always() && steps.run_tests.outcome != 'skipped'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $list = Join-Path $env:RUNNER_TEMP 'suite-apps.txt'
-          if (-not (Test-Path $list)) { throw "The run step recorded no test apps: no test codeunit was run." }
-          $failed = 0
-          "### Test codeunits that reported" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          foreach ($line in Get-Content $list) {
-            $name, $app = $line -split '=', 2
-            $aborted = [Environment]::GetEnvironmentVariable("ABORTED_$($name -replace '-', '_')")
-            & python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/codeunit-coverage.py') check `
-              --app $app --xunit (Join-Path $env:GITHUB_WORKSPACE "xunit-$name.xml") --name $name `
-              --aborted "$aborted" --summary $env:GITHUB_STEP_SUMMARY
-            if ($LASTEXITCODE -ne 0) { $failed++ }
-          }
-          if ($failed) { throw "$failed test app(s) did not report every test codeunit." }
-
       - name: Disk (after)
         if: always()
         run: |
@@ -1350,14 +1056,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-windows-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
+          name: nightly-windows-part-isolation-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 7
           path: |
             xunit-*.xml
             test-results/**
-            environment.json
-            license-information.txt
 
       - name: Container logs on failure
         if: failure()
@@ -1373,3 +1077,57 @@ jobs:
           $ErrorActionPreference = 'Continue'
           Import-Module BcContainerHelper -DisableNameChecking
           Remove-BcContainer -containerName $env:CONTAINER_NAME -ErrorAction SilentlyContinue
+
+  # One artifact per run under the name the tools read (record_windows_oracle.sh, checkin.py win_nightly):
+  # nightly-windows-bc<version>-<run id>. The corpus shards and the isolation probe each upload a part; this job puts the
+  # shards' XUnit files together (merge-nightly-results.py), compares with issue 213 on the whole corpus, uploads the one
+  # artifact and deletes the parts.
+  merge-results:
+    name: Merge the result artifacts
+    needs: [gate, windows-container, isolation-probe]
+    if: always() && needs.gate.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nightly-windows-part-*-${{ github.run_id }}
+          path: parts
+
+      - name: Merge the parts
+        if: always()
+        run: python3 .github/scripts/merge-nightly-results.py --parts parts --out merged
+
+      - name: Compare against issue #213
+        if: always()
+        shell: bash
+        run: |
+          python3 .github/scripts/bc-test-results.py \
+            --xunit merged/xunit-al-language.xml \
+            --xunit merged/xunit-al-language-onprem.xml \
+            --baseline .github/expected-failures/issue-213-saas-sandbox.json \
+            --environment merged/environment.json \
+            --outdir merged/test-results
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-windows-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 90
+          path: merged
+
+      - name: Delete the parts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("nightly-windows-part-")) | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
