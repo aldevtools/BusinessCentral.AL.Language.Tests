@@ -9,11 +9,12 @@
 //     PublicWinBaseUrl=https://b-win.test:8444/BC
 //     PublicSOAPBaseUrl=https://b-soap.test:7047/BC
 //     PublicODataBaseUrl=https://b-odata.test:7048/BC
-//   Measured on BC 27.5, 28.5 and 29.0 (equal on all three). Nothing is masked except the company id of the Api form (<guid>).
+//   Measured on BC 27.5, 28.5 and 29.0 (equal on all three), in a test-client session only: the ClientType::Current cells (Current) are the answer of that
+//   session kind (Web there) and say nothing about a web-service session. Nothing is masked except the company id of the Api form (<guid>).
 // Questions: base, company, page, report, codeunit, table, query and xmlport forms per client type; the record forms; the Api company id
 //   (it is the SystemId of the company, as lower case text without braces) for the session company, other spellings of its name and a
 //   second company.
-// BC versions: 27.5, 28.5, 29.0
+// BC versions: 27, 28, 29
 
 table 81904 "LT HGB Row"
 {
