@@ -5,9 +5,10 @@
 //   "Card or List" for a field control's Visible bound to a page global.
 //   Facts on BC 27.5, 28.5 and 29.0: the group control keeps its open value; the repeater control follows the global, both
 //   directions. A repeater control bound to a field of Rec reads false throughout.
-//   A group control on a Worksheet bound to a field of Rec: on BC 27.5 and 28.5 TestPage.OpenEdit fails with
-//   "The identifier 'Mode' could not be found."; on BC 29.0 the page opens and the control reads true at open and after Next,
-//   whatever the row holds.
+//   A group control on a Worksheet bound to a field of Rec: on BC 29.0 the page opens and the control reads true at open and after Next,
+//   whatever the row holds. Measured on Linux only, not pinned: on BC 27.5 and 28.5 TestPage.OpenEdit failed on the Linux
+//   legs with "The identifier 'Mode' could not be found." The two tests assert nothing on 27 and 28 until a Windows
+//   run confirms that result (Windows confirmation issue to be opened).
 // BC versions: 27, 28, 29 (the group Rec-field cell differs between 28 and 29)
 codeunit 77789 "LT PRV Sheet Tests"
 {
@@ -110,11 +111,6 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer.Expect('open', 'group Rec field Visible=true');
         Observer.Expect('next', 'group Rec field Visible=true');
         Observer.Verify();
-#else
-        asserterror TP.OpenEdit();
-        Observer.Observe('open error', GetLastErrorText());
-        Observer.Expect('open error', 'The identifier ''Mode'' could not be found.');
-        Observer.Verify();
 #endif
     end;
 
@@ -132,11 +128,6 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer.Observe('next', 'group Rec field Visible=' + B(TP.HRFV.Visible()));
         Observer.Expect('open', 'group Rec field Visible=true');
         Observer.Expect('next', 'group Rec field Visible=true');
-        Observer.Verify();
-#else
-        asserterror TP.OpenEdit();
-        Observer.Observe('open error', GetLastErrorText());
-        Observer.Expect('open error', 'The identifier ''Mode'' could not be found.');
         Observer.Verify();
 #endif
     end;
