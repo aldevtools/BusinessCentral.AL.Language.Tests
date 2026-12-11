@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 76940 and 76941, codeunits 76940 (walker) and 76941 (tests), pages 76940 to
+// Fixtures used: Probe Observer (69160); own tables 76940 and 76941, codeunits 76882 (walker) and 76883 (tests), pages 76940 to
 //   76943
 // local object: where a part opens and what its host's close reads when the part's OnOpenPage leaves Rec on a row of its view
 //   other than the first, with 0 to 21 rows before that row and after it, in a sort order other than the primary key ascending.
@@ -52,7 +52,7 @@ table 76941 "LT OPN Host Row"
 
 // The log (Add, Take) and the setup a test sets for its part: Rows (N), Target (K) and Order (1 Seq ascending, 3 MarkedOnly on
 // every row, 4 the primary key descending).
-codeunit 76940 "LT OPN Walker"
+codeunit 76882 "LT OPN Walker"
 {
     SingleInstance = true;
 
@@ -211,7 +211,7 @@ page 76943 "LT OPN Card Host"
     }
 }
 
-codeunit 76941 "LT OPN Count Tests"
+codeunit 76883 "LT OPN Count Tests"
 {
     Subtype = Test;
 
