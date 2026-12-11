@@ -1,0 +1,1547 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own objects table 68581, codeunit 68582 (log), pages 68583 - 68594 and 68623 - 68640, test
+//   codeunit 68641 (writer NRX)
+// local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord, OnAfterGetCurrRecord and OnNewRecord are under
+//   test; the log must be a SingleInstance codeunit of its own
+// Probe: al-runner issue 10682 (PR 10724): more neighbors of NoRowHostNeighbors.al and OpenFirstRowWhich.al
+//   HostNoRow_OpenView_PartFirstRow, an unlinked part on a host that shows no row, opened with OpenView.
+// Facts: the pages are those of NoRowHostNeighbors.al with own ids. The self-filled part (68583) is a ListPart over a temporary table
+//   whose OnOpenPage inserts R1 alpha, R2 bravo, R3 charlie and calls Rec.FindFirst(); OnFindRecord logs F:<Which>=<found> and returns
+//   Rec.Find(Which); OnNextRecord logs N:<steps>=<moved> and returns Rec.Next(Steps); OnAfterGetRecord logs R:<No.>. The stored part
+//   (68584) is a ListPart over the normal table with no OnOpenPage, the same three triggers and an OnNewRecord that logs W. 68591 is
+//   the self-filled part with an OnAfterGetCurrRecord that logs C:<No.>. Each host is over a temporary table and has its part unlinked;
+//   a host "with a row" inserts H in its OnOpenPage, a host "with no row" inserts nothing.
+//   (1) A first open: each cell opens its own copy of a host and of its part (68623 - 68640) that no other test opens, so the open
+//   it observes is the first one of both pages in the session: the self-filled part on Document, ListPlus and Card hosts with no row
+//   and a Card host with no row and an empty OnOpenPage; the stored part with R1, R2, R3 and with no rows on a Card host with no row;
+//   controls on Document, ListPlus and Card hosts with a row. (2) The self-filled part on a Document and a ListPlus host with no row
+//   whose only trigger is an empty OnOpenPage; control: the Card one. (3) The stored part with one row (R1) and with sixty rows (R01 -
+//   R60) on a Card host with no row and on one with a row. (4) After the open on the Card host with no row and on the Document host
+//   with a row: First and then Filter.SetFilter("No.", 'R2..R3'); Filter.SetFilter(Name, 'bravo|charlie') (a field outside the key);
+//   Filter.SetFilter("No.", 'R2..R3') in the part with OnAfterGetCurrRecord; control: Filter.SetFilter("No.", 'R2..R3').
+//   Every cell but those of (1) opens and closes its host once first, so the open it observes is not the first one of the page.
+//   A cell observes 'open' (the log of the open), 'current' (the part's No. after the open) and, in (4), 'first' and 'first_log'
+//   (First's answer and log), 'call_log' (the log of the SetFilter) and 'after' (the part's No. after it).
+// Result: observe round.
+// BC versions: 27, 28, 29
+
+table 68581 "LT NRX Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Name; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+codeunit 68582 "LT NRX Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Clear()
+    begin
+        Entries := '';
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Taken: Text
+    begin
+        Taken := Entries;
+        Entries := '';
+    end;
+
+    procedure InsertRows(var Row: Record "LT NRX Row")
+    begin
+        Insert(Row, 'R1', 'alpha');
+        Insert(Row, 'R2', 'bravo');
+        Insert(Row, 'R3', 'charlie');
+    end;
+
+    procedure InsertOne(var Row: Record "LT NRX Row")
+    begin
+        Insert(Row, 'R1', 'alpha');
+    end;
+
+    procedure InsertSixty(var Row: Record "LT NRX Row")
+    var
+        i: Integer;
+    begin
+        for i := 1 to 60 do
+            Insert(Row, 'R' + Format(i, 0, '<Integer,2><Filler Character,0>'), 'n' + Format(i));
+    end;
+
+    local procedure Insert(var Row: Record "LT NRX Row"; No: Code[10]; RowName: Text[30])
+    begin
+        Row.Init();
+        Row."No." := No;
+        Row.Name := RowName;
+        Row.Insert();
+    end;
+
+    procedure Find(var Row: Record "LT NRX Row"; Which: Text) Found: Boolean
+    begin
+        Found := Row.Find(Which);
+        Add('F:' + Which + '=' + Format(Found));
+    end;
+
+    procedure Next(var Row: Record "LT NRX Row"; Steps: Integer) Moved: Integer
+    begin
+        Moved := Row.Next(Steps);
+        Add('N:' + Format(Steps) + '=' + Format(Moved));
+    end;
+}
+
+// The self-filled part (as "LT NRH Part").
+page 68583 "LT NRX Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The part over the normal table (as "LT NRH Stored Part"): the test inserts the rows.
+page 68584 "LT NRX Stored Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('W');
+    end;
+}
+
+// A Card host with no row and no trigger.
+page 68585 "LT NRX Card Host No Row"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A Document host with a row.
+page 68586 "LT NRX Doc Host Row"
+{
+    PageType = Document;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// A Card host with no row and no trigger, over the stored part.
+page 68587 "LT NRX Card Host Stored"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Stored Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A Card host with a row, over the stored part.
+page 68588 "LT NRX Card Host Stored Row"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Stored Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// A Document host with no row whose only trigger is an empty OnOpenPage.
+page 68589 "LT NRX Doc Host Open"
+{
+    PageType = Document;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+    end;
+}
+
+// A ListPlus host with no row whose only trigger is an empty OnOpenPage.
+page 68590 "LT NRX ListPlus Host Open"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+    end;
+}
+
+// The self-filled part with an OnAfterGetCurrRecord.
+page 68591 "LT NRX Cur Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('C:' + Rec."No.");
+    end;
+}
+
+// A Card host with no row and no trigger, over the part with OnAfterGetCurrRecord.
+page 68592 "LT NRX Card Host Cur"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Cur Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A Document host with a row, over the part with OnAfterGetCurrRecord.
+page 68593 "LT NRX Doc Host Cur Row"
+{
+    PageType = Document;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Cur Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// A Card host with no row whose only trigger is an empty OnOpenPage.
+page 68594 "LT NRX Card Host Open"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+    end;
+}
+
+// A copy of the self-filled part that only the first-open cell of a Document host with no row opens.
+page 68623 "LT NRX CP DocNoRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The first-open host: a Document host with no row.
+page 68624 "LT NRX CH DocNoRow"
+{
+    PageType = Document;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP DocNoRow") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A copy of the self-filled part that only the first-open cell of a ListPlus host with no row opens.
+page 68625 "LT NRX CP ListPlusNoRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The first-open host: a ListPlus host with no row.
+page 68626 "LT NRX CH ListPlusNoRow"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP ListPlusNoRow") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A copy of the self-filled part that only the first-open cell of a Card host with no row opens.
+page 68627 "LT NRX CP CardNoRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The first-open host: a Card host with no row.
+page 68628 "LT NRX CH CardNoRow"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP CardNoRow") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A copy of the self-filled part that only the first-open cell of a Card host with no row and an empty OnOpenPage opens.
+page 68629 "LT NRX CP CardOpenNoRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The first-open host: a Card host with no row and an empty OnOpenPage.
+page 68630 "LT NRX CH CardOpenNoRow"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP CardOpenNoRow") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+    end;
+}
+
+// A copy of the stored part that only the first-open cell of a Card host with no row, over the stored part (R1, R2, R3) opens.
+page 68631 "LT NRX CP CardStoredRows"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('W');
+    end;
+}
+
+// The first-open host: a Card host with no row, over the stored part (R1, R2, R3).
+page 68632 "LT NRX CH CardStoredRows"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP CardStoredRows") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A copy of the stored part that only the first-open cell of a Card host with no row, over the stored part (no rows) opens.
+page 68633 "LT NRX CP CardStoredEmpty"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('W');
+    end;
+}
+
+// The first-open host: a Card host with no row, over the stored part (no rows).
+page 68634 "LT NRX CH CardStoredEmpty"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP CardStoredEmpty") { ApplicationArea = All; }
+        }
+    }
+}
+
+// A copy of the self-filled part that only the first-open cell of a Document host with a row opens.
+page 68635 "LT NRX CP DocRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The first-open host: a Document host with a row.
+page 68636 "LT NRX CH DocRow"
+{
+    PageType = Document;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP DocRow") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// A copy of the self-filled part that only the first-open cell of a ListPlus host with a row opens.
+page 68637 "LT NRX CP ListPlusRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The first-open host: a ListPlus host with a row.
+page 68638 "LT NRX CH ListPlusRow"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP ListPlusRow") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// A copy of the stored part that only the first-open cell of a Card host with a row, over the stored part (R1, R2, R3) opens.
+page 68639 "LT NRX CP CardStoredRow"
+{
+    PageType = ListPart;
+    SourceTable = "LT NRX Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "LT NRX Log";
+    begin
+        Log.Add('W');
+    end;
+}
+
+// The first-open host: a Card host with a row, over the stored part (R1, R2, R3).
+page 68640 "LT NRX CH CardStoredRow"
+{
+    PageType = Card;
+    SourceTable = "LT NRX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT NRX CP CardStoredRow") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+codeunit 68641 "LT NRX Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NRX Log";
+
+    // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
+    local procedure Initialize()
+    var
+        Row: Record "LT NRX Row";
+    begin
+        Row.DeleteAll();
+        Log.Clear();
+        Clear(Observer);
+    end;
+
+    // (1) The first open of the host and of its part in the session.
+    [Test]
+    procedure FirstOpen_DocHostNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX CH DocNoRow";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_ListPlusHostNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX CH ListPlusNoRow";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_CardHostNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX CH CardNoRow";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_CardHostOpenPageNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX CH CardOpenNoRow";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_CardHostNoRow_OpenView_StoredPartRows()
+    var
+        H: TestPage "LT NRX CH CardStoredRows";
+        Row: Record "LT NRX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_CardHostNoRow_OpenView_StoredPartEmpty()
+    var
+        H: TestPage "LT NRX CH CardStoredEmpty";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_DocHostRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX CH DocRow";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_ListPlusHostRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX CH ListPlusRow";
+    begin
+        Initialize();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FirstOpen_CardHostRow_OpenView_StoredPartRows()
+    var
+        H: TestPage "LT NRX CH CardStoredRow";
+        Row: Record "LT NRX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    // (2) A Document and a ListPlus host with no row whose only trigger is an empty OnOpenPage; the Card one as control.
+    [Test]
+    procedure DocHostOpenPageNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX Doc Host Open";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlusHostOpenPageNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX ListPlus Host Open";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostOpenPageNoRow_OpenView_SelfFilledPart()
+    var
+        H: TestPage "LT NRX Card Host Open";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    // (3) The stored part with one row and with sixty rows, on a Card host with no row and with a row.
+    [Test]
+    procedure CardHostNoRow_OpenView_StoredPartOneRow()
+    var
+        H: TestPage "LT NRX Card Host Stored";
+        Row: Record "LT NRX Row";
+    begin
+        Initialize();
+        Log.InsertOne(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostNoRow_OpenView_StoredPartSixtyRows()
+    var
+        H: TestPage "LT NRX Card Host Stored";
+        Row: Record "LT NRX Row";
+    begin
+        Initialize();
+        Log.InsertSixty(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostRow_OpenView_StoredPartOneRow()
+    var
+        H: TestPage "LT NRX Card Host Stored Row";
+        Row: Record "LT NRX Row";
+    begin
+        Initialize();
+        Log.InsertOne(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostRow_OpenView_StoredPartSixtyRows()
+    var
+        H: TestPage "LT NRX Card Host Stored Row";
+        Row: Record "LT NRX Row";
+    begin
+        Initialize();
+        Log.InsertSixty(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    // (4) The part's Filter.SetFilter after the open: after First, on a field outside the key, in a part with OnAfterGetCurrRecord.
+    [Test]
+    procedure CardHostNoRow_OpenView_SelfFilledPart_ThenSetFilter()
+    var
+        H: TestPage "LT NRX Card Host No Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostNoRow_OpenView_SelfFilledPart_ThenFirstThenSetFilter()
+    var
+        H: TestPage "LT NRX Card Host No Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('first', Format(H.Lines.First()));
+        Observer.Observe('first_log', Log.Take());
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostNoRow_OpenView_SelfFilledPart_ThenSetFilterName()
+    var
+        H: TestPage "LT NRX Card Host No Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Lines.Filter.SetFilter(Name, 'bravo|charlie');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardHostNoRow_OpenView_CurrRecordPart_ThenSetFilter()
+    var
+        H: TestPage "LT NRX Card Host Cur";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DocHostRow_OpenView_SelfFilledPart_ThenSetFilter()
+    var
+        H: TestPage "LT NRX Doc Host Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DocHostRow_OpenView_SelfFilledPart_ThenFirstThenSetFilter()
+    var
+        H: TestPage "LT NRX Doc Host Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('first', Format(H.Lines.First()));
+        Observer.Observe('first_log', Log.Take());
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DocHostRow_OpenView_SelfFilledPart_ThenSetFilterName()
+    var
+        H: TestPage "LT NRX Doc Host Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Lines.Filter.SetFilter(Name, 'bravo|charlie');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DocHostRow_OpenView_CurrRecordPart_ThenSetFilter()
+    var
+        H: TestPage "LT NRX Doc Host Cur Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Lines.Filter.SetFilter("No.", 'R2..R3');
+        Observer.Observe('call_log', Log.Take());
+        Observer.Observe('after', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+}
