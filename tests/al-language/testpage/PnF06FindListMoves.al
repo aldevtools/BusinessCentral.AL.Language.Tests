@@ -6,10 +6,11 @@
 //   WD_DayEffectHost_*, WD_DayReadHost_*_Refill_ThenHostNext_FindForwardFindsNothing_* and _ThenHostNext_NoFindFinds_*): no local tier ran them; the
 //   corpus CI legs BC 27.5, 28.5 and 29.0 measured their literals (run 48655410328 on c5b96e9: each cell green on all three legs). The cells of
 //   review round 3 (WD_DayEffectHost_*Once_*: an effect of page extension 89358 once, at the refill or at the close) were not run on a local tier
-//   either: they were written from al-runner's values, and the corpus CI leg BC 29.0 measured them (run 48774759509 on 6cabb86: 36 green; the
-//   error effect closes the host when it errs at the refill, "The TestPage is not open.", and comes wrapped in the close's error at the close,
-//   so the six ErrorOnce cells now assert that and read or close the host in a TryFunction after an error at the refill). The corpus CI legs
-//   BC 27.5, 28.5 and 29.0 measure every literal. Other BC versions are checked by the corpus CI matrix.
+//   either: they were written from al-runner's values and measured by the corpus CI. On BC 29.0 (run 48774759509 on 6cabb86) 36 were green, and
+//   the six ErrorOnce cells showed that an error at the refill closes the host ("The TestPage is not open.") and that one at the close comes
+//   wrapped in the close's error; those cells now assert BC's values and read or close the host in a TryFunction after an error at the refill.
+//   On BC 28.5 (run 48780762608 on bdd0f9c) all 42 are green. Every literal is measured on BC 27.5, 28.5 and 29.0 by this file's corpus CI.
+//   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
 //   on an ascending view, on a descending view (Rec.Ascending(false) in OnOpenPage) and for a list without OnFindRecord, over 3 and over 25 rows
