@@ -16,7 +16,8 @@
 //   Log: H when the host's code sets the part's Rec, V<key>/<ascending>/<filters> as the part's OnOpenPage begins, O<n> where
 //   its FindFirst left Rec, P<n> for each OnAfterGetRecord of the part. Each test opens the host once and closes it (a warm
 //   open), then observes the part's row and the log of the second open, the part's Next, and the log of Close.
-// Result: observe round.
+// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48837866113): the part's Rec keeps none
+//   of the key, order or filter the host's code set; it opens in the primary key ascending on all rows, as with nothing set.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -309,7 +310,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_ListPart_HostSetsNothing()
     begin
         ObserveListPart(0);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;P2;P3;P1;');
+        Observer.Expect('next', 'Yes|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A ListPart whose Rec the host's code sets to Seq descending.
@@ -317,7 +321,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_ListPart_HostSecondKeyDesc()
     begin
         ObserveListPart(1);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;P2;P3;P1;');
+        Observer.Expect('next', 'Yes|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A ListPart whose Rec the host's code sets to the primary key descending.
@@ -325,7 +332,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_ListPart_HostPrimaryKeyDesc()
     begin
         ObserveListPart(2);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;P2;P3;P1;');
+        Observer.Expect('next', 'Yes|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A ListPart whose Rec the host's code filters to No. 2 to 3.
@@ -333,7 +343,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_ListPart_HostRange2To3()
     begin
         ObserveListPart(3);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;P2;P3;P1;');
+        Observer.Expect('next', 'Yes|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A CardPart whose Rec the host's code leaves as it is.
@@ -341,7 +354,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_CardPart_HostSetsNothing()
     begin
         ObserveCardPart(0);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;');
+        Observer.Expect('next', 'Yes|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart whose Rec the host's code sets to Seq descending.
@@ -349,7 +365,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_CardPart_HostSecondKeyDesc()
     begin
         ObserveCardPart(1);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;');
+        Observer.Expect('next', 'Yes|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart whose Rec the host's code sets to the primary key descending.
@@ -357,7 +376,10 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_CardPart_HostPrimaryKeyDesc()
     begin
         ObserveCardPart(2);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;');
+        Observer.Expect('next', 'Yes|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart whose Rec the host's code filters to No. 2 to 3.
@@ -365,6 +387,9 @@ codeunit 76831 "LT HPO Tests"
     procedure OpenEdit_CardPart_HostRange2To3()
     begin
         ObserveCardPart(3);
-        Observer.Finish();
+        Observer.Expect('open', '1|H;VNo./Yes/;O1;P1;');
+        Observer.Expect('next', 'Yes|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 }
