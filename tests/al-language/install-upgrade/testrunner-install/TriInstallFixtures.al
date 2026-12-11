@@ -17,7 +17,7 @@
 //   its flags, which stay at their defaults in every test session.
 // BC versions: 27 - 29
 
-table 76550 "LT TRI Trace"
+table 96880 "LT TRI Trace"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -36,7 +36,7 @@ table 76550 "LT TRI Trace"
     keys { key(PK; Company, Cell) { Clustered = true; } }
 }
 
-table 76551 "LT TRI Effect"
+table 96881 "LT TRI Effect"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -51,7 +51,7 @@ table 76551 "LT TRI Effect"
     keys { key(PK; Company, Cell, Name) { Clustered = true; } }
 }
 
-codeunit 76552 "LT TRI Context"
+codeunit 96882 "LT TRI Context"
 {
     SingleInstance = true;
 
@@ -138,7 +138,7 @@ codeunit 76552 "LT TRI Context"
     end;
 }
 
-codeunit 76553 "LT TRI Hook"
+codeunit 96883 "LT TRI Hook"
 {
     procedure SubjectOnRun(SubjectName: Text)
     var
@@ -186,7 +186,7 @@ codeunit 76553 "LT TRI Hook"
     end;
 }
 
-codeunit 76554 "LT TRI Subject"
+codeunit 96884 "LT TRI Subject"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -215,7 +215,7 @@ codeunit 76554 "LT TRI Subject"
     end;
 }
 
-codeunit 76555 "LT TRI Subject Msg"
+codeunit 96885 "LT TRI Subject Msg"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -247,7 +247,7 @@ codeunit 76555 "LT TRI Subject Msg"
     end;
 }
 
-codeunit 76556 "LT TRI Runner Body"
+codeunit 96886 "LT TRI Runner Body"
 {
     procedure RunnerOnRun(RunnerName: Text)
     var
@@ -302,7 +302,7 @@ codeunit 76556 "LT TRI Runner Body"
     end;
 }
 
-codeunit 76557 "LT TRI Runner"
+codeunit 96887 "LT TRI Runner"
 {
     Subtype = TestRunner;
     TestIsolation = Disabled;
@@ -329,7 +329,7 @@ codeunit 76557 "LT TRI Runner"
     end;
 }
 
-codeunit 76558 "LT TRI Runner Isol"
+codeunit 96888 "LT TRI Runner Isol"
 {
     Subtype = TestRunner;
     TestIsolation = Codeunit;
@@ -356,7 +356,7 @@ codeunit 76558 "LT TRI Runner Isol"
     end;
 }
 
-codeunit 76560 "LT TRI Install"
+codeunit 96890 "LT TRI Install"
 {
     Subtype = Install;
 

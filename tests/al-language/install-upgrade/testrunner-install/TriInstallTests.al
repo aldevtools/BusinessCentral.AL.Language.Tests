@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testrunner-codeunits
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 76550 - 76560 in TriInstallFixtures.al
+// Fixtures used: Probe Observer (69160); own objects 96880 - 96890 in TriInstallFixtures.al
 // Probe: al-runner issues 6924 and 9793 (a suite whose install code runs a test runner codeunit, as Microsoft's 130452 "Test Runner - Get Methods").
 //   Each test reads the row one install cell wrote: the trace of the triggers, methods and handlers that ran (in order), the result of the
 //   outer guard, the last error, and the rows of "LT TRI Effect" the cell left right after it ran. A second read shows the effect rows now.
@@ -78,7 +78,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C1');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] Yes;after 76554 [] Yes;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] Yes;after 96884 [] Yes;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -93,7 +93,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C2');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> No;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> No;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -108,7 +108,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C2B');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> No;after 76554 [] No err=;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> No;after 96884 [] No err=;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -123,7 +123,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C2C');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> No;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> No;after 76554 [] Yes;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> No;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> No;after 96884 [] Yes;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -138,7 +138,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, '#DB', 'C3');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] Yes;after 76554 [] Yes;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] Yes;after 96884 [] Yes;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -153,7 +153,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C4');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 76554 [] No err=LT TRI method failed on purpose;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 96884 [] No err=LT TRI method failed on purpose;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', 'LT TRI method failed on purpose');
         Observer.Expect('last error code', 'Dialog');
@@ -228,7 +228,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C7');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;no write b:;before 76554 LT TRI Subject [OnRun] -> Yes;no write b:OnRun;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;no write b:TriSubject_Passes_NoError;method Passes;no write m:Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;no write b:TriSubject_FailsWhenAsked_NoErrorOtherwise;method Fails;no write m:Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 76554 [] No err=LT TRI method failed on purpose;guarded ok=No err=LT TRI method failed on purpose;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;no write b:;before 96884 LT TRI Subject [OnRun] -> Yes;no write b:OnRun;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;no write b:TriSubject_Passes_NoError;method Passes;no write m:Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;no write b:TriSubject_FailsWhenAsked_NoErrorOtherwise;method Fails;no write m:Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 96884 [] No err=LT TRI method failed on purpose;guarded ok=No err=LT TRI method failed on purpose;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'Yes');
         Observer.Expect('last error text', 'LT TRI method failed on purpose');
         Observer.Expect('last error code', 'Dialog');
@@ -243,7 +243,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C7W');
-        Observer.Expect('trace', 'runner OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 76554 [] No err=LT TRI method failed on purpose;guarded ok=No err=LT TRI method failed on purpose;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 96884 [] No err=LT TRI method failed on purpose;guarded ok=No err=LT TRI method failed on purpose;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', 'LT TRI method failed on purpose');
         Observer.Expect('last error code', 'Dialog');
@@ -258,7 +258,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C8');
-        Observer.Expect('trace', 'runner OnRun;before 76555 LT TRI Subject Msg [] -> Yes;before 76555 LT TRI Subject Msg [OnRun] -> Yes;subject msg OnRun ctx=Install;after 76555 [OnRun] Yes;before 76555 LT TRI Subject Msg [TriSubjectMsg_Message_Handled] -> Yes;method Message;handler LT TRI message;after message;after 76555 [TriSubjectMsg_Message_Handled] Yes;after 76555 [] Yes;runner OnRun end;install after run;');
+        Observer.Expect('trace', 'runner OnRun;before 96885 LT TRI Subject Msg [] -> Yes;before 96885 LT TRI Subject Msg [OnRun] -> Yes;subject msg OnRun ctx=Install;after 96885 [OnRun] Yes;before 96885 LT TRI Subject Msg [TriSubjectMsg_Message_Handled] -> Yes;method Message;handler LT TRI message;after message;after 96885 [TriSubjectMsg_Message_Handled] Yes;after 96885 [] Yes;runner OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -273,7 +273,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C10');
-        Observer.Expect('trace', 'runner isol OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] Yes;after 76554 [] Yes;runner isol OnRun end;install after run;');
+        Observer.Expect('trace', 'runner isol OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] Yes;after 96884 [] Yes;runner isol OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', '');
         Observer.Expect('last error code', '');
@@ -288,7 +288,7 @@ codeunit 76561 "LT TRI Install Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C10F');
-        Observer.Expect('trace', 'runner isol OnRun;before 76554 LT TRI Subject [] -> Yes;before 76554 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 76554 [OnRun] Yes;before 76554 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 76554 [TriSubject_Passes_NoError] Yes;before 76554 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 76554 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 76554 [] No err=LT TRI method failed on purpose;runner isol OnRun end;install after run;');
+        Observer.Expect('trace', 'runner isol OnRun;before 96884 LT TRI Subject [] -> Yes;before 96884 LT TRI Subject [OnRun] -> Yes;subject OnRun ctx=Install;after 96884 [OnRun] Yes;before 96884 LT TRI Subject [TriSubject_Passes_NoError] -> Yes;method Passes;after 96884 [TriSubject_Passes_NoError] Yes;before 96884 LT TRI Subject [TriSubject_FailsWhenAsked_NoErrorOtherwise] -> Yes;method Fails;after 96884 [TriSubject_FailsWhenAsked_NoErrorOtherwise] No err=LT TRI method failed on purpose;after 96884 [] No err=LT TRI method failed on purpose;runner isol OnRun end;install after run;');
         Observer.Expect('outer run ok', 'unguarded');
         Observer.Expect('last error text', 'LT TRI method failed on purpose');
         Observer.Expect('last error code', 'Dialog');

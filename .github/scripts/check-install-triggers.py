@@ -125,7 +125,7 @@ ALLOWED = {
     'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
     # al-runner issues 6924 and 9793: install code runs a test runner codeunit. The cells that can raise run in TryFunctions that write nothing;
     # writes are `if Insert() then;` into DataPerCompany = false tables; published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
-    'tests/al-language codeunit 76560',  # "LT TRI Install"
+    'tests/al-language codeunit 96890',  # "LT TRI Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)

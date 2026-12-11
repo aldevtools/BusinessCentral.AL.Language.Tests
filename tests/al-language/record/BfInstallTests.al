@@ -16,7 +16,7 @@
 //      runs between the two subscriber codeunits) and not by name ("LT BF Z Subs" runs before "LT BF A Subs"). The rule behind the sequence is not known; the
 //      same sequence repeats in each company and (for the routines that have one) in the per-database part. One company completes before the next; the
 //      per-database part runs last. The sequence depends on what other install code of the app does: before install-upgrade/testrunner-install (al-runner
-//      issue 9793) the rows of 60445, 60618 and 60894 came after those of 81253-81255; with that install codeunit ("LT TRI Install", 76560) they come
+//      issue 9793) the rows of 60445, 60618 and 60894 came after those of 81253-81255; with that install codeunit ("LT TRI Install", 96890) they come
 //      between its first cell and its first test runner run, and 81253-81255 after its last cell. With its two triggers emptied (measured locally on 29.0),
 //      the earlier order came back, so the extra codeunit alone does not change it.
 //   P7 CompanyName() is empty in the per-database part (subscriber and install codeunit); IsEmpty and FindFirst of a per-company table fail with
