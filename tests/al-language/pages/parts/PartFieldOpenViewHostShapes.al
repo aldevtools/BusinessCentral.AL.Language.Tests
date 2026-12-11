@@ -2,16 +2,19 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 67379 and 67380, pages 67379 to 67385, test codeunit 67379
 // local object: the host's page type, source table and part link are what the tests measure.
-// Probe (al-runner, found while measuring issue 10709 in corpus PR 2143): on a Card without a source table opened with
-//   OpenView, a field of a ListPart with no Editable on its part control read Editable() Yes on BC (PartEditableExprSources.al
-//   Plain_OpenView). testpage/TestPageControlEditableRoutes.al Part_HostOpenView measured No on a Card with a source table and a
-//   linked part. This file measures the hosts between the two, each opened with OpenView: no source table, a source table with
-//   an unlinked part, a source table with a linked part (the control), a Document, a CardPart; and the Card without a source
-//   table opened with OpenEdit, and SetValue through its part under OpenView. Each read is written
+// Probe (al-runner, found while measuring issue 10709 in corpus PR 2143, not yet merged): on a Card without a source table
+//   opened with OpenView, a field of a ListPart with no Editable on its part control read Editable() Yes on BC (PR 2143,
+//   PartEditableExprSources.al Plain_OpenView). testpage/TestPageControlEditableRoutes.al Part_HostOpenView measured No on a
+//   Card with a source table and a linked part, read after Lines.First() on a part page of its own. This file measures the hosts
+//   between the two, each opened with OpenView: no source table, a source table with an unlinked part, a source table with a
+//   linked part, a Document, a CardPart. The read position is its own variable: the Sourceless and SrcLinked hosts are read
+//   once as opened and once after TP.Lines.First(). SetValue through the part is measured on the Sourceless host and on the
+//   SrcLinked host, and both hosts are also opened with OpenEdit (Part_HostOpenEdit of TestPageControlEditableRoutes.al
+//   covers the CER host under OpenEdit). Each read is written
 //   host=<host Editable()>;note=<host page-variable control Editable()>;part=<TestPart Editable()>;qty=<Quantity Editable()>/
 //   <Quantity Enabled()>;no=<"No." Editable()>.
 // Result: observe round.
-// BC versions: 27-29
+// BC versions: 27, 28, 29
 
 table 67379 "LT POV Line"
 {
@@ -181,7 +184,8 @@ page 67381 "LT POV Card Src"
         Note: Text[100];
 }
 
-// A Card with a source table and a linked part (the shape of testpage/TestPageControlEditableRoutes.al Part_HostOpenView).
+// A Card with a source table and a linked part (the host shape of testpage/TestPageControlEditableRoutes.al Part_HostOpenView;
+// its part page and read position differ, see the header).
 page 67382 "LT POV Card Linked"
 {
     ApplicationArea = All;
@@ -418,6 +422,81 @@ codeunit 67379 "LT POV Part OpenView Tests"
     begin
         Seed();
         TP.OpenView();
+        Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Sourceless_OpenView_AfterFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        TP: TestPage "LT POV Card";
+    begin
+        Seed();
+        TP.OpenView();
+        Observer.Observe('first', Format(TP.Lines.First()));
+        Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SrcLinked_OpenView_AfterFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        TP: TestPage "LT POV Card Linked";
+    begin
+        Seed();
+        TP.OpenView();
+        Observer.Observe('first', Format(TP.Lines.First()));
+        Observer.Observe('at', TP."No.".Value() + '|' + TP.Lines."No.".Value());
+        Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TrySetQuantityLinked(var TP: TestPage "LT POV Card Linked"; NewValue: Decimal)
+    begin
+        TP.Lines.Quantity.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryCloseLinked(var TP: TestPage "LT POV Card Linked")
+    begin
+        TP.Close();
+    end;
+
+    [Test]
+    procedure SrcLinked_OpenView_SetValueThroughPart()
+    var
+        Observer: Codeunit "Probe Observer";
+        TP: TestPage "LT POV Card Linked";
+        Ok: Boolean;
+    begin
+        Seed();
+        TP.OpenView();
+        Ok := TrySetQuantityLinked(TP, 9);
+        Observer.Observe('set', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('set-err');
+        Observer.Observe('value', TP.Lines.Quantity.Value());
+        if not TryCloseLinked(TP) then
+            Observer.ObserveError('close');
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SrcLinked_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        TP: TestPage "LT POV Card Linked";
+    begin
+        Seed();
+        TP.OpenEdit();
+        Observer.Observe('at', TP."No.".Value() + '|' + TP.Lines."No.".Value());
         Observer.Observe('read', Read(TP.Editable(), TP.NoteField.Editable(), TP.Lines.Editable(), TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable()));
         TP.Close();
         Observer.Finish();
