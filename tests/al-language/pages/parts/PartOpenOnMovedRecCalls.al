@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 76880 to 76882, codeunits 76880 (walker) and 76881 (tests), pages 76880 to
-//   76899 and 76944
+//   76899 and 76994
 // local object: what a part reads, and what its host's close reads, after the test's calls on the host and on the part, when
 //   the part's OnOpenPage left Rec on a row other than the first of its view.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 5, HIGH 1, 2, 3, 4, 6 and 7): PartOpenOnMovedRecCloses.al
@@ -771,7 +771,7 @@ page 76899 "LT OPR Linked Ask Host"
 }
 
 // A Document host of part 76885 linked by Code that asks nothing.
-page 76944 "LT OPR Linked Card Host"
+page 76994 "LT OPR Linked Card Host"
 {
     PageType = Document;
     SourceTable = "LT OPR Host Row";
