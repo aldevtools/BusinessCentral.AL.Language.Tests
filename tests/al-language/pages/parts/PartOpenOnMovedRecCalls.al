@@ -26,7 +26,22 @@
 //   procedure asks its Update, G<n> when a procedure of the part gets row n, A for the custom action. Each test opens the host
 //   once and closes it (a warm open), then observes the part's row and the log of the second open, the result, the host's and
 //   the part's row and the log of each call, and the log of Close.
-// Result: observe round.
+// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48854318583).
+//   - Every host move that lands (Next, Last, First and Previous after Next, GoToKey), on a ListPlus, Card, Document or
+//     Worksheet host opened by OpenEdit or OpenView: the unlinked part keeps its row. With no ask it reads nothing; with the
+//     host's Update(false) it reads again as at the open's second read, once per ask (GoToKey asks three times). A GoToKey
+//     to a missing key answers No and reads nothing. The close reads the row the part stands on (P2;); on the Worksheet
+//     with the ask, the move reads nothing and the close reads P2;U(G);. With two moved parts the close reads Q2;P2;.
+//   - The part linked to the host: the host's Next and GoToRecord read it for row B (P21..P25;P21;), the close reads
+//     nothing. With the ask, GoToRecord asks and reads A's lines again, then asks and reads B's.
+//   - Other calls: the host's action reads the row, runs, then reads the part again from its row; Cancel raises
+//     TestActionNotFound; an OnValidate that asks the part's Update(false) reads it again, one that gets row 4 of the part
+//     reads nothing, one that calls CurrPage.Update(false) of the host reads the part again; the part's GoToKey lands on
+//     row 4 and reads nothing; a SetValue in the part reads nothing. The close then reads the row the part's page stands on
+//     (P4; after the part's GoToKey, P2; otherwise, also after the OnValidate got row 4 into the part's Rec).
+//   - The part's moves: a CardPart's Last answers No and stays, also after Next then Previous and when linked over a stored
+//     table; a ListPart's Last after Next reads row 3 first, then rows 21 to 30; its First from row 25 reads row 25 first,
+//     then rows 5 down to 1.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a note.
@@ -796,6 +811,19 @@ codeunit 76881 "LT OPR Call Tests"
     var
         Observer: Codeunit "Probe Observer";
 
+    // The log of OnAfterGetRecord (P<n>) from row FromNo to row ToNo, either way.
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
+    end;
+
     // Host rows A, B and C; lines 11 to 15 of A and 21 to 25 of B; the parts' setup; an empty log.
     local procedure Initialize(Rows: Integer; Target: Integer; AskKind: Integer)
     var
@@ -850,7 +878,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|C|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks nothing: its Next (A to B), its Previous (B to A), then Close.
@@ -871,7 +902,11 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('previous', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks nothing: its Next (A to B), its First (B to A), then Close.
@@ -892,7 +927,11 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('first', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks nothing: its GoToKey('C'), then Close.
@@ -912,7 +951,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('gotokey', 'Yes|C|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks the part's Update(false): its Last (A to C), then Close.
@@ -932,7 +974,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|C|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks the part's Update(false): its Next (A to B), its Previous (B to A), then Close.
@@ -953,7 +998,11 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('previous', 'Yes|A|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks the part's Update(false): its Next (A to B), its First (B to A), then Close.
@@ -974,7 +1023,11 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('first', 'Yes|A|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host that asks the part's Update(false): its GoToKey('C'), then Close.
@@ -994,7 +1047,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('gotokey', 'Yes|C|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Card Host: its Next (A to B), then Close.
@@ -1014,7 +1070,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Card Ask Host: its Next (A to B), then Close.
@@ -1034,7 +1093,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Doc Host: its Next (A to B), then Close.
@@ -1054,7 +1116,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Doc Ask Host: its Next (A to B), then Close.
@@ -1074,7 +1139,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Sheet Host: its Next (A to B), then Close.
@@ -1094,7 +1162,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Sheet Ask Host: its Next (A to B), then Close.
@@ -1114,7 +1185,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);U(G);U(G);U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;U(G);');
+        Observer.Verify();
     end;
 
     // LT OPR List Host opened by OpenView: its Next, then Close.
@@ -1134,7 +1208,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR List Ask Host opened by OpenView: its Next, then Close.
@@ -1154,7 +1231,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Two Part Host, two parts each on row 2: the host's Next, then Close.
@@ -1176,7 +1256,12 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('second', '2');
+        Observer.Expect('next', 'Yes|B|2|');
+        Observer.Expect('second after next', '2');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Two Part Ask Host, two parts each on row 2: the host's Next, then Close.
@@ -1198,7 +1283,12 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;R2;U(G);U(G);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('second', '2');
+        Observer.Expect('next', 'Yes|B|2|U(G);U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('second after next', '2');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // LT OPR Linked Host, the part on line 12 of A: the host's Next (A to B), then Close.
@@ -1218,7 +1308,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('next', 'Yes|B|21|P21;' + Reads('P', 22, 25) + 'P21;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // LT OPR Linked Host, the part on line 12 of A: the host's GoToRecord to B, then Close.
@@ -1240,7 +1333,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('gotorecord', 'Yes|B|21|P21;' + Reads('P', 22, 25) + 'P21;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // LT OPR Linked Ask Host, the part on line 12 of A: the host's Next (A to B), then Close.
@@ -1260,7 +1356,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);' + Reads('P', 12, 15) + 'P12;P11;P12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('next', 'Yes|B|21|U(G);' + Reads('P', 21, 25) + 'P21;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // LT OPR Linked Ask Host, the part on line 12 of A: the host's GoToRecord to B, then Close.
@@ -1282,7 +1381,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);' + Reads('P', 12, 15) + 'P12;P11;P12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('gotorecord', 'Yes|B|21|U(G);P12;' + Reads('P', 12, 15) + 'P12;P11;U(G);' + Reads('P', 21, 25) + 'P21;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // LT OPR List Host, the part on row 25 of 30: its First, then Close.
@@ -1302,7 +1404,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;' + Reads('P', 25, 30) + Reads('P', 25, 5));
+        Observer.Expect('first', 'Yes|1|P25;' + Reads('P', 5, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // LT OPR List Ask Host, the part on row 25 of 30: its First, then Close.
@@ -1322,7 +1427,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;U(G);' + Reads('P', 25, 30) + Reads('P', 25, 5) + 'P25;' + Reads('P', 25, 30) + Reads('P', 25, 5));
+        Observer.Expect('first', 'Yes|1|P25;' + Reads('P', 5, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host that asks nothing: the part's Next, its Last, then Close.
@@ -1343,7 +1451,11 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|3|');
+        Observer.Expect('last', 'Yes|30|P3;' + Reads('P', 21, 30));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over the stored lines linked to A, on line 12: its Last, then Close.
@@ -1363,7 +1475,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;P12;');
+        Observer.Expect('last', 'No|12|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart on row 2 of 30: its Next, Previous and Last, then Close.
@@ -1385,7 +1500,12 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;');
+        Observer.Expect('next', 'Yes|3|P3;');
+        Observer.Expect('previous', 'Yes|2|P2;');
+        Observer.Expect('last', 'No|2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A value typed into the host field whose OnValidate moves the part's Rec to row 4, then Close.
@@ -1406,7 +1526,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', '2|G4;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A value typed into the host field whose OnValidate calls CurrPage.Update(false), then Close.
@@ -1427,7 +1550,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', '2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A value typed into the host field whose OnValidate asks the part's Update(false), then Close.
@@ -1448,7 +1574,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', '2|U(V);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A value typed into the editable part's Note, then Close.
@@ -1469,7 +1598,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', '2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's custom action, then Close.
@@ -1490,7 +1622,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', '2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The part's GoToKey(4), then Close.
@@ -1510,7 +1645,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('gotokey', 'Yes|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
     // The host's Cancel action (an error is observed), then Close.
@@ -1532,7 +1670,12 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('cancel error|text', 'The built-in action = Cancel is not found on the page.');
+        Observer.Expect('cancel error|code', 'TestActionNotFound');
+        Observer.Expect('cancel', '2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The host's GoToKey('Z'), a row it does not have, then Close.
@@ -1552,6 +1695,9 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('gotokey', 'No|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 }
