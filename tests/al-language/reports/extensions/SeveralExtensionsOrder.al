@@ -1,3 +1,18 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160), W3 Dataset (67703); cross-app fixtures tests/al-language-xapp-a/R10582XaSeveralReports.al
+//   (reports 70720 to 70732, log 70750; reports 70731 and 70732 also have extensions in this app A), extensions in
+//   xapp-a/R10582ASv*.al, xapp-b/R10582BSv*.al, xapp-d/R10582DSv*.al, xapp-f/R10582FSv*.al, xapp-m/R10582MSv*.al (ids 74200 to 74324).
+// Area: several report extensions of one report: one app with 2 or 3 extensions, 2, 3 and 4 independent apps with 1, 2 or 3 extensions
+//   each, and an app that holds the report and extensions of its own (al-runner issue 10582). The apps B, D, F and M depend on app A
+//   and not on each other. Their object names, publishers, app ids and the order of publishing are chosen so that only the app id
+//   orders them as observed (publishers sort M, D, F, B; app names B, D, F, M; app ids M, B, D, F).
+// Probe: written against BC 27.5, 28.5 and 29.0 (local observation); the corpus CI run on the pull request confirms.
+// Facts (every cell on every version): the extensions apply in the order of the app ids of their apps, and within one app in the
+//   order of their object ids (not their names). Each extension adds its column, its data item (addlast), its before and after triggers
+//   of the first data item, its OnPreReport and OnPostReport, its request page field, its OnOpenPage and OnClosePage and its label in that
+//   one order, so the dataset columns and data items, the label list, the trigger log and the request page fields (and their
+//   OnOpenPage and OnClosePage log lines) all follow it. Each trigger kind runs through all extensions in that order before the next.
 codeunit 70751 "RPT SV Order Tests"
 {
     Subtype = Test;
