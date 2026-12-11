@@ -156,7 +156,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted $id"; done < ids.txt
+          # A fork pull request has a read-only token: the delete answers HTTP 403. The artifacts then stay (the merged one is the
+          # newest), the step reports that and ends green.
+          while read -r id; do
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null 2>&1; then echo "deleted $id"; else echo "kept $id (the token cannot delete artifacts, as on a fork pull request)"; fi
+          done < ids.txt
       - name: Leg result
         env:
           RESULT: ${{ needs.shard.result }}

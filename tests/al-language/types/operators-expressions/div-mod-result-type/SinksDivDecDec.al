@@ -1,0 +1,77 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 50400)
+// Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux); every literal asserted below is what those tiers produced, identical on all three. The corpus CI matrix confirms.
+// BC versions: 27, 28, 29
+// Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
+// this folder measures the whole operator family.
+// The result-type rule (div and mod, per operand pair) is measured in the matrix files of this folder; see the header of DivInteger.al.
+// This file: where the div result goes: a local Variant, a global Variant, a by-value Variant parameter, a var Variant parameter, a Variant return value (unnamed and named),
+// and the two elements of an array of Variant (a List or Dictionary of Variant does not compile: must-not-compile case 5303). Every sink keeps the type of the matrix cell.
+codeunit 50464 "LT DMR Sinks Div DecDec"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        GlobalV: Variant;
+
+    [Test]
+    procedure Sinks_Div_DecDec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Codeunit "LT DMR Kind";
+        a: Decimal;
+        b: Decimal;
+        V: Variant;
+        Out: Variant;
+        Arr: array[2] of Variant;
+    begin
+        a := 7.5;
+        b := 2.5;
+        V := a div b;
+        Observer.Observe('local', Kind.Describe(V));
+        GlobalV := a div b;
+        Observer.Observe('global', Kind.Describe(GlobalV));
+        Observer.Observe('param_byvalue', ByValue(a div b));
+        Fill(Out, a, b);
+        Observer.Observe('param_byvar', Kind.Describe(Out));
+        Observer.Observe('return', Kind.Describe(Ret(a, b)));
+        Observer.Observe('return_named', Kind.Describe(RetNamed(a, b)));
+        Arr[1] := a div b;
+        Observer.Observe('array_direct', Kind.Describe(Arr[1]));
+        Arr[2] := V;
+        Observer.Observe('array_variant', Kind.Describe(Arr[2]));
+        Observer.Expect('local', 'Decimal,|3|3');
+        Observer.Expect('global', 'Decimal,|3|3');
+        Observer.Expect('param_byvalue', 'Decimal,|3|3');
+        Observer.Expect('param_byvar', 'Decimal,|3|3');
+        Observer.Expect('return', 'Decimal,|3|3');
+        Observer.Expect('return_named', 'Decimal,|3|3');
+        Observer.Expect('array_direct', 'Decimal,|3|3');
+        Observer.Expect('array_variant', 'Decimal,|3|3');
+        Observer.Verify();
+    end;
+
+    local procedure ByValue(P: Variant): Text
+    var
+        Kind: Codeunit "LT DMR Kind";
+    begin
+        exit(Kind.Describe(P));
+    end;
+
+    local procedure Fill(var P: Variant; a: Decimal; b: Decimal)
+    begin
+        P := a div b;
+    end;
+
+    local procedure Ret(a: Decimal; b: Decimal): Variant
+    begin
+        exit(a div b);
+    end;
+
+    local procedure RetNamed(a: Decimal; b: Decimal) R: Variant
+    begin
+        R := a div b;
+    end;
+}

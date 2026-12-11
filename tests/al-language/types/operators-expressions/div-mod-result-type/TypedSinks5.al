@@ -1,0 +1,93 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 50400)
+// Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux); every literal asserted below is what those tiers produced, identical on all three. The corpus CI matrix confirms.
+// BC versions: 27, 28, 29
+// Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
+// this folder measures the whole operator family.
+// The result-type rule (div and mod, per operand pair) is measured in the matrix files of this folder; see the header of DivInteger.al.
+// This file: the result into Integer, Decimal and BigInteger variables, past the Integer / BigInteger range, with fractional operands, and a Variant holding the result read back into typed variables.
+// An Integer or BigInteger variable takes a Decimal result only when it is integral (7.5 mod 2 = 1.5 raises ConversionCast); a Decimal beyond 999,999,999,999,999.99 can be held by a Variant but not formatted.
+codeunit 50484 "LT DMR Typed Sinks 5"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure Div_BigInt_VariantToDec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Codeunit "LT DMR Kind";
+        a: BigInteger; V: Variant; X: Decimal;
+    begin
+        a := 7;
+        V := a div 1;
+        X := V;
+        Observer.Observe('dec', Format(X, 0, 9));
+        Observer.Expect('dec', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Div_BigInt_VariantToBig()
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Codeunit "LT DMR Kind";
+        a: BigInteger; V: Variant; B: BigInteger;
+    begin
+        a := 7;
+        V := a div 1;
+        B := V;
+        Observer.Observe('big', Format(B));
+        Observer.Expect('big', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Div_BigInt_VariantToText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Codeunit "LT DMR Kind";
+        a: BigInteger; V: Variant; T: Text;
+    begin
+        a := 7;
+        V := a div 1;
+        asserterror T := V;
+        Observer.ObserveError('err');
+        Observer.Expect('err|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavText value.');
+        Observer.Expect('err|code', 'TypeConversion');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Div_Format_Direct()
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Codeunit "LT DMR Kind";
+        a: Decimal;
+    begin
+        a := 7.5;
+        Observer.Observe('f_dec_int', Format(a div 2));
+        Observer.Observe('f_int_int', Format(7 div 2));
+        Observer.Observe('f_dec_mod', Format(a mod 2));
+        Observer.Expect('f_dec_int', '3');
+        Observer.Expect('f_int_int', '3');
+        Observer.Expect('f_dec_mod', '1.5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Div_Result_Arithmetic()
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Codeunit "LT DMR Kind";
+        a: Decimal; X: Decimal;
+    begin
+        a := 7.5;
+        X := (a div 2) / 4;
+        Observer.Observe('x', Format(X, 0, 9));
+        Observer.Expect('x', '0.75');
+        Observer.Verify();
+    end;
+
+}

@@ -3,15 +3,16 @@
   "tests/al-language": {
    "27": [
     50000,
-    78442
+    72862,
+    83493
    ],
    "28": [
     50000,
-    80024
+    77457
    ],
    "29": [
     50000,
-    78307
+    75960
    ]
   }
  },
@@ -32,6 +33,6 @@
   }
  },
  "source": {
-  "tests/al-language": "master run 47311509807 (2026-12-04, sharded 4/3/3): 2 shards and 2 company shards per version (issue 1919)"
+  "tests/al-language": "master run 48482457409 (2026-12-10), wall cost per codeunit within its own container: 27.5 in 3 shards, 28.5 and 29.0 in 2 shards, plus 2 company shards per version (issue 1919); company boundaries unchanged (already balanced within 1 min)"
  }
 }
