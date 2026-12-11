@@ -16,7 +16,10 @@
 //   an error at later reads of the refill and in the part's own triggers (WD_DayEffectHost_*_ErrorAt*_AtRefill_*), a TestField, a Get and a
 //   FieldError that fail (WD_DayEffectHost_*_{TestField,FailedGet,FieldError}Once_*), and the error effect at the host's own Next
 //   (WD_DayEffectHost_*_ErrorOnce_AtHostNext_*); they were written from al-runner's values where it runs them and otherwise as the round-3
-//   error cells, and the corpus CI legs measure them.
+//   error cells. Run 48820986249 on 1c600cb, alike on BC 27.5, 28.5 and 29.0: 47 green; the host's CurrPage.Close() action runs no
+//   OnAfterGetRecord of the host before the close read (R30;), Cancel in the modal handler is followed by the close read (R30;), and a
+//   failed Get at the refill leaves the host open. Those 7 cells now assert what BC showed and are otherwise as before; a summary line
+//   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -3866,6 +3869,13 @@ codeunit 73874 "LT PnF Find List Moves"
     local procedure WD_VerifyClose(ExpectRefill: Text; ExpectWalk: Text; ExpectClose: Text)
     var
         Log: Codeunit "LT PnF FL Log";
+    begin
+        WD_VerifyCloseSeen(ExpectRefill, ExpectWalk, ExpectClose, Log.Take());
+    end;
+
+    // WD_VerifyClose with the log of the close already taken (CloseSeen).
+    local procedure WD_VerifyCloseSeen(ExpectRefill: Text; ExpectWalk: Text; ExpectClose: Text; CloseSeen: Text)
+    var
         HostRow: Record "LT SF Day Host";
         Observer: Codeunit "Probe Observer";
     begin
@@ -3873,7 +3883,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Observe('refill2', CopyStr(WdRefillSeen, 401, 400));
         Observer.Observe('refill3', CopyStr(WdRefillSeen, 801));
         Observer.Observe('walk', WdPartSeen);
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', CloseSeen);
         HostRow.Reset();
         HostRow.DeleteAll();
         WD_ResetDays();
@@ -5068,7 +5078,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByCloseAction()
     begin
         WD_EffectOnceBy(1, 3, true, false, 'CloseAction', '', 0);
-        WD_VerifyErrorAtCloseLog(1, 'U(A):10;R30;', 'WD effect error on day 30');
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'WD effect error on day 30');
     end;
 
     [Test]
@@ -5090,7 +5100,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByCloseAction()
     begin
         WD_EffectOnceBy(2, 3, true, false, 'CloseAction', '', 0);
-        WD_VerifyErrorAtCloseLog(2, 'U(A):10;R30;', 'WD effect error on day 30');
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'WD effect error on day 30');
     end;
 
     [Test]
@@ -5106,7 +5116,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceBy(3, 3, true, false, 'Cancel', '', 0);
-        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', '', 'The built-in action = Cancel is not found on the page.', '0');
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -5122,7 +5132,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCloseAction()
     begin
         WD_EffectOnceBy(3, 3, true, false, 'CloseAction', '', 0);
-        WD_VerifyErrorAtCloseLog(3, 'U(A):10;R30;', 'WD effect error on day 30');
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'WD effect error on day 30');
     end;
 
     [Test]
@@ -5319,7 +5329,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtRefill_Close()
     begin
         WD_EffectOnceBy(1, 13, false, false, '', '', 0);
-        WD_VerifyErrorAtRefill('U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+        WD_VerifyEffectOnce('|U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
     end;
 
     [Test]
@@ -5361,7 +5371,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_Trap_FailedGetOnce_AtRefill_Close()
     begin
         WD_EffectOnceBy(2, 13, false, false, '', '', 0);
-        WD_VerifyErrorAtRefill('U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+        WD_VerifyEffectOnce('|U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
     end;
 
     [Test]
@@ -5406,7 +5416,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtRefill_Ok()
     begin
         WD_EffectOnceBy(3, 13, false, false, '', '', 0);
-        WD_VerifyErrorAtRefill('U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+        WD_VerifyEffectOnce('|U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
     end;
 
     [Test]
@@ -5653,8 +5663,15 @@ codeunit 73874 "LT PnF Find List Moves"
     local procedure WD_VerifyEffectOnce(ExpectRefill: Text; ExpectSetError: Text; ExpectStored: Text; ExpectClose: Text; ExpectCloseError: Text; ExpectStoredAfterClose: Text)
     var
         Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
         Observer: Codeunit "Probe Observer";
+        CloseSeen: Text;
+        ExpectWalk: Text;
     begin
+        // Review round 5: first one line of the short values, so a cell that differs shows them all in one run.
+        CloseSeen := Log.Take();
+        Observer.Observe('summary', WD_Summary(WdSetError, WdRouteError, WdAfterCloseError, WdRefillSeen, WdPartSeen, CloseSeen));
+        Observer.Expect('summary', WD_Summary(ExpectSetError, ExpectCloseError, WdExpectAfterClose, ExpectRefill, WdExpectWalk, ExpectClose));
         Observer.Observe('setError', WdSetError);
         Observer.Observe('stored', WdStoredSeen);
         Observer.Observe('closeError', WdRouteError);
@@ -5667,9 +5684,18 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Expect('afterClose', WdExpectAfterClose);
         WdExpectAfterClose := '';
         Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
-        WD_VerifyClose(ExpectRefill, WdExpectWalk, ExpectClose);
+        ExpectWalk := WdExpectWalk;
         WdExpectWalk := '';
         Observer.Verify();
+        WD_VerifyCloseSeen(ExpectRefill, ExpectWalk, ExpectClose, CloseSeen);
+    end;
+
+    // The SetValue's (or the host Next's) error, the close's error, what a second Close raised, the start of the refill and of the walk,
+    // and the log of the close, on one line.
+    local procedure WD_Summary(SetError: Text; CloseError: Text; AfterClose: Text; Refill: Text; Walk: Text; Close: Text): Text
+    begin
+        exit('set=' + SetError + ' #close=' + CloseError + ' #after=' + AfterClose + ' #refill=' + CopyStr(Refill, 1, 24) + ' #walk=' +
+            CopyStr(Walk, 1, 40) + ' #log=' + Close);
     end;
 
     // Review round 5: the refill log of the effect host (WD_EffectRefillLog('') without the day) up to an error of the walker's
