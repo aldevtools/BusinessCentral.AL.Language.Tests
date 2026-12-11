@@ -8,7 +8,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `actions/`: actions and promoted actions (10 AL files).
 - `activate-field-blank-host-rows/`: activating fields of a host page that has blank rows (1 AL file).
 - `application-area/`: ApplicationArea (13 AL files).
-- `array-element-fields/`: page fields that are array elements (1 AL file).
+- `array-element-fields/`: page fields that are array elements (2 AL files).
 - `assistedit-refresh/`: AssistEdit and the refresh of the page afterwards (1 AL file).
 - `background-tasks/`: page background tasks (3 AL files).
 - `bare-page-methods/`: page methods called without CurrPage (2 AL files).
