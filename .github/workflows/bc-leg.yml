@@ -52,10 +52,50 @@ on:
       server_settings:        {type: string, default: ""}
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
+      # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
+      # the full app. When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
+      # reason, job `shard` runs the full app and its result is the leg's result.
+      slim_seeds_b64:         {type: string, default: ""}
 
 jobs:
+  # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the full run's commit plus only the
+  # pre_compile_script input (MsDyn365Bc.On.Linux #244), branch SLIM_PIN_PENDING.
+  shard_slim:
+    if: ${{ inputs.slim_seeds_b64 != '' && inputs.shards != '[]' }}
+    name: slim shard ${{ matrix.shard.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@SLIM_PIN_PENDING
+    with:
+      bc_linux_ref:           "SLIM_PIN_PENDING"
+      runner_image:           ${{ inputs.runner_image }}
+      bc_version:             ${{ inputs.bc_version }}
+      bc_country:             ${{ inputs.bc_country }}
+      app_dirs:               ${{ inputs.app_dirs }}
+      test_app_dirs:          ${{ inputs.test_app_dirs }}
+      codeunit_range:         ${{ matrix.shard.range }}
+      preprocessor_symbols:   ${{ inputs.preprocessor_symbols }}
+      al_tool_version:        ${{ inputs.al_tool_version }}
+      runtime_version:        ${{ inputs.runtime_version }}
+      bc_artifact_url:        ${{ inputs.bc_artifact_url }}
+      sql_image:              ${{ inputs.sql_image }}
+      timeout_minutes:        ${{ inputs.timeout_minutes }}
+      test_timeout_minutes:   ${{ inputs.test_timeout_minutes }}
+      publish_timeout:        ${{ inputs.publish_timeout }}
+      rdlc_renderer:          ${{ inputs.rdlc_renderer }}
+      rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}
+      assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
+      extra_apps:             ${{ inputs.extra_apps }}
+      server_settings:        ${{ inputs.server_settings }}
+      sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      pre_compile_script:     ${{ format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64) }}
+
+  # The full run: always when no slim app was planned, otherwise only when the slim run did not succeed.
   shard:
-    if: ${{ inputs.shards != '[]' }}
+    needs: shard_slim
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.shard_slim.result != 'success') }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
@@ -96,7 +136,7 @@ jobs:
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
 
   test:
-    needs: shard
+    needs: [shard_slim, shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -160,8 +200,15 @@ jobs:
       - name: Leg result
         env:
           RESULT: ${{ needs.shard.result }}
+          SLIM_RESULT: ${{ needs.shard_slim.result }}
           SHARDS: ${{ inputs.shards }}
         run: |
+          # A green slim run is the leg's result; a failed one only means the full run decides (job `shard`).
+          if [ "$SLIM_RESULT" = "success" ]; then
+            echo "slim app: success" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [ "$SLIM_RESULT" = "skipped" ] || echo "slim app: $SLIM_RESULT; the full app ran" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$SHARDS" = "[]" ] && [ "$RESULT" = "skipped" ]; then
             echo "Nothing in this leg's test app is affected by the change: no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
