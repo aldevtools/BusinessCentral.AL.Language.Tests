@@ -33,7 +33,8 @@
 //   (WD_DayEffectHost_*_Failed{FindFirst,Modify,Delete,Relation,Rename,GetBySystemId,ChangeCompany,FieldRelation}Once_AtClose_*), and each other effect of the extension at the close
 //   read after Cancel in the modal handler and after its own error (WD_DayEffectHost_RunModal_*_AtClose_By{Cancel,HandlerError}).
 //   They were written from al-runner's values where it runs them; the FindFirst and relation texts follow the corpus's texts of those
-//   errors, and the GetBySystemId text writes the Guid as Format does (al-runner masks it).
+//   errors, and the GetBySystemId text is '{x}' where the Guid stands, as the Probe Observer masks what stands between braces (BC
+//   29.0, run 48859000890 on f493644: every other round-6 cell green with these values).
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -6023,14 +6024,14 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_OpenEdit_FailedGetBySystemIdOnce_AtClose_Close()
     begin
         WD_EffectOnceBy(1, 21, true, false, '', '', 0);
-        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: {00000000-0000-0000-0000-000000000007}');
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: {x}');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedGetBySystemIdOnce_AtClose_Close()
     begin
         WD_EffectOnceBy(2, 21, true, false, '', '', 0);
-        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: {00000000-0000-0000-0000-000000000007}');
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: {x}');
     end;
 
     [Test]
@@ -6038,7 +6039,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedGetBySystemIdOnce_AtClose_Ok()
     begin
         WD_EffectOnceBy(3, 21, true, false, '', '', 0);
-        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: {00000000-0000-0000-0000-000000000007}');
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: {x}');
     end;
 
     [Test]
