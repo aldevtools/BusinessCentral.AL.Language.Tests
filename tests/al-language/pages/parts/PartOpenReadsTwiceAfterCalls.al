@@ -13,13 +13,13 @@
 //   GoToRecord to a row the table does not hold, GoToKey, and Previous, First and Last after a Next. Log as in
 //   PartOpenReadsTwiceShapes.al, each whole window of 40 rows from day d (d, forward 19 days, d again, back 20 days) written
 //   W<d>;. Each step is observed apart: what it returned, the host's row, the part's row and the log.
-// Result (BC 27.5, 28.5 and 29.0 alike): each host move that lands runs the host's OnAfterGetRecord, which asks the part's
-//   Update again, and the part reads the row it stands on, OnFindRecord('=>') and its window from there
-//   (U(G);R30;F(=>)=Y:30;W30;); GoToRecord to the next row does it twice, GoToRecord to the row it stands on once. The host's
-//   Previous on its first row answers No and reads nothing. The part's Next and Previous read nothing; its First and GoToKey
-//   step up from the rows its open read held to day 1. Close reads the row the part stands on (R30; after the host's moves,
-//   R31; after the part's Next, also when the host's Next came after it and refilled from day 31). The host's moves after
-//   the first round: observe round.
+// Result (BC 27.5, 28.5 and 29.0 alike): each run of the host's OnAfterGetRecord by a host move asks the part's Update
+//   again, and the part reads the row it stands on, OnFindRecord('=>') and its window from there (U(G);R30;F(=>)=Y:30;W30;):
+//   once for First, Last, Next and Previous that land and for GoToRecord to the row it stands on; twice for GoToRecord and
+//   GoToKey to the next row; three times for GoToRecord to a row the table does not hold, which answers No and stays. Next
+//   on the last row and Previous on the first answer No and read nothing. The part's Next and Previous read nothing; its
+//   First and GoToKey step up from the rows its open read held to day 1. Close reads the row the part stands on (R30;
+//   after the host's moves, R31; after the part's Next, also when the host's Next came after it and refilled from day 31).
 // BC versions: 27-29
 
 // The walker and log of PartOpenReadsTwiceShapes.al, a copy of this file's own (a SingleInstance codeunit serves one test codeunit).
@@ -710,7 +710,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // Two host rows: the host's Next to the second, Next again on it, then Close.
@@ -731,7 +734,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('Next', 'Yes|B|30|U(G);' + ReadAgain(30));
+        Observer.Expect('Next again', 'No|B|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // Two host rows: GoToRecord to a row the table does not hold, then Close.
@@ -756,7 +763,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);' + ReadAgain(30) + 'U(G);' + ReadAgain(30) + 'U(G);' + ReadAgain(30));
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // Two host rows: the host's GoToKey to the second, then Close.
@@ -775,7 +785,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);' + ReadAgain(30) + 'U(G);' + ReadAgain(30));
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // Two host rows: the host's Next, then Previous back to the first, then Close.
@@ -796,7 +809,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('Next', 'Yes|B|30|U(G);' + ReadAgain(30));
+        Observer.Expect('Previous', 'Yes|A|30|U(G);' + ReadAgain(30));
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // Three host rows: the host's Next, then First, then Close.
@@ -817,7 +834,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('Next', 'Yes|B|30|U(G);' + ReadAgain(30));
+        Observer.Expect('First', 'Yes|A|30|U(G);' + ReadAgain(30));
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // Three host rows: the host's Next, then Last, then Close.
@@ -838,6 +859,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|' + OpenReads());
+        Observer.Expect('Next', 'Yes|B|30|U(G);' + ReadAgain(30));
+        Observer.Expect('Last', 'Yes|C|30|U(G);' + ReadAgain(30));
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 }
