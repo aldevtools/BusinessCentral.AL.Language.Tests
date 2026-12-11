@@ -35,7 +35,7 @@ on:
   schedule:
     - cron: '30 1,7,13,19 * * *'
   pull_request:
-    branches: [main, master]
+    branches: [main, master, ci-slim-pr-build-testbase]  # TEMP test base of the slim PR build (never merged)
   workflow_dispatch:
     inputs:
       bc_version:
