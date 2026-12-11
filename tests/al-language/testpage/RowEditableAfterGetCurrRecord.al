@@ -13,9 +13,14 @@
 //   Rows: 30, more than the 20 rows a TestPage window holds; ten groups G = 1..10 of three rows (Line No., Code, Kind, Indentation,
 //   Quantity): 3G-2 H<G> Header 0 100G; 3G-1 O<G> Order 1 100G+1; 3G C<G> Comment 1 100G+2. IsOrderRow is true on the O rows only.
 //   The walk cells walk the page as the reported test does: First, then Next until the row, calling Expand(true) on each header
-//   row that is not expanded; reaching O9 passes row 20, and the walk back to H1 starts with First.
+//   row that is not expanded (a flat page: First and Next only); reaching O9 passes row 20, and the walk back to H1 starts with First.
+//   Last is read on the flat pages and after the walk only: where Last lands on a tree longer than a window is measured on its own.
 //   Each read is <code>:<Editable of Quantity>/<Enabled of Description>/<Quantity>; a move's read starts with its return value.
-// Result: observe round (to be filled from the corpus CI run).
+// Result (27.5, 28.5 and 29.0 alike): on every page Editable() and Enabled() answer the value of the row the TestPage landed on,
+//   after every move, Expand, and the walk past row 20 and back with First: IsOrderRow as OnAfterGetRecord and then
+//   OnAfterGetCurrRecord left it for that row (69893 answers the opposite of the row's kind on every row, the others the row's kind).
+//   With or without OnAfterGetCurrRecord, tree or flat, temporary or stored, ExpandAll or CollapseAll: the same. A tree page shows
+//   its level-0 rows only until Expand(true); GoToKey and GoToRecord of a row it does not show answer No and stay on the row.
 // BC versions: 27, 28, 29
 
 table 69890 "TP RE Agcr Row"
@@ -491,6 +496,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         Observer: Codeunit "Probe Observer";
 
+    // Deletes the rows of the stored table: at the start of a test and before its Verify.
     local procedure Initialize()
     var
         Row: Record "TP RE Agcr Row";
@@ -613,7 +619,7 @@ codeunit 69899 "TP RE Agcr Tests"
         exit(P.CodeCtl.Value() + ':' + Format(P.QtyCtl.Editable()) + '/' + Format(P.DescriptionCtl.Enabled()) + '/' + P.QtyCtl.Value());
     end;
 
-    // First, then Next until the row with code RowCode, calling Expand(true) on each header row that is not expanded; the rows passed.
+    // First, then Next until the row with code RowCode (a flat list: no Expand); the rows passed.
     local procedure WalkToAgcrFlatTemp(var P: TestPage "TP RE Agcr Flat Temp"; RowCode: Code[10]) Passed: Text
     begin
         if P.First() then
@@ -621,8 +627,6 @@ codeunit 69899 "TP RE Agcr Tests"
                 Passed += P.CodeCtl.Value() + ',';
                 if P.CodeCtl.Value() = RowCode then
                     exit(Passed);
-                if (CopyStr(P.CodeCtl.Value(), 1, 1) = 'H') and not P.IsExpanded() then
-                    P.Expand(true);
             until not P.Next();
         exit(Passed + 'not found');
     end;
@@ -658,7 +662,7 @@ codeunit 69899 "TP RE Agcr Tests"
         exit(P.CodeCtl.Value() + ':' + Format(P.QtyCtl.Editable()) + '/' + Format(P.DescriptionCtl.Enabled()) + '/' + P.QtyCtl.Value());
     end;
 
-    // First, then Next until the row with code RowCode, calling Expand(true) on each header row that is not expanded; the rows passed.
+    // First, then Next until the row with code RowCode (a flat list: no Expand); the rows passed.
     local procedure WalkToAgcrFlatStored(var P: TestPage "TP RE Agcr Flat Stored"; RowCode: Code[10]) Passed: Text
     begin
         if P.First() then
@@ -666,8 +670,6 @@ codeunit 69899 "TP RE Agcr Tests"
                 Passed += P.CodeCtl.Value() + ',';
                 if P.CodeCtl.Value() = RowCode then
                     exit(Passed);
-                if (CopyStr(P.CodeCtl.Value(), 1, 1) = 'H') and not P.IsExpanded() then
-                    P.Expand(true);
             until not P.Next();
         exit(Passed + 'not found');
     end;
@@ -698,7 +700,7 @@ codeunit 69899 "TP RE Agcr Tests"
         exit(ReadAgcrCollapsedTemp(P) + '|' + Format(P.IsExpanded()));
     end;
 
-    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69891.
+    // First, Next, Previous, GoToKey and GoToRecord on page 69891.
     [Test]
     procedure AgcrTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -710,7 +712,6 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrTreeTemp(P));
@@ -719,10 +720,22 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('next2', 'Yes|H3:No/No/300');
+        Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord29', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord2', 'No|H1:No/No/100');
+        Observer.Expect('gotokey26', 'No|H1:No/No/100');
+        Observer.Expect('previous2', 'No|H1:No/No/100');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
-    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69892.
+    // First, Next, Previous, GoToKey and GoToRecord on page 69892.
     [Test]
     procedure NoAgcrTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -734,7 +747,6 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadNoAgcrTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadNoAgcrTreeTemp(P));
@@ -743,10 +755,22 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadNoAgcrTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('next2', 'Yes|H3:No/No/300');
+        Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord29', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord2', 'No|H1:No/No/100');
+        Observer.Expect('gotokey26', 'No|H1:No/No/100');
+        Observer.Expect('previous2', 'No|H1:No/No/100');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
-    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69893.
+    // First, Next, Previous, GoToKey and GoToRecord on page 69893.
     [Test]
     procedure AgcrInverseTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -758,7 +782,6 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrInverseTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrInverseTreeTemp(P));
@@ -767,10 +790,22 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrInverseTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:Yes/Yes/100');
+        Observer.Expect('next', 'Yes|H2:Yes/Yes/200');
+        Observer.Expect('next2', 'Yes|H3:Yes/Yes/300');
+        Observer.Expect('previous', 'Yes|H2:Yes/Yes/200');
+        Observer.Expect('first', 'Yes|H1:Yes/Yes/100');
+        Observer.Expect('gotokey5', 'No|H1:Yes/Yes/100');
+        Observer.Expect('gotorecord29', 'No|H1:Yes/Yes/100');
+        Observer.Expect('gotorecord2', 'No|H1:Yes/Yes/100');
+        Observer.Expect('gotokey26', 'No|H1:Yes/Yes/100');
+        Observer.Expect('previous2', 'No|H1:Yes/Yes/100');
+        Observer.Expect('first2', 'Yes|H1:Yes/Yes/100');
+        Observer.Verify();
     end;
 
-    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69894.
+    // First, Next, Previous, GoToKey and GoToRecord on page 69894.
     [Test]
     procedure AgcrSameTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -782,7 +817,6 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrSameTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrSameTreeTemp(P));
@@ -791,7 +825,19 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrSameTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('next2', 'Yes|H3:No/No/300');
+        Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord29', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord2', 'No|H1:No/No/100');
+        Observer.Expect('gotokey26', 'No|H1:No/No/100');
+        Observer.Expect('previous2', 'No|H1:No/No/100');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // First, Next, Previous, Last, GoToKey and GoToRecord on page 69895.
@@ -815,10 +861,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrFlatTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrFlatTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next2', 'Yes|C1:No/No/102');
+        Observer.Expect('previous', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'Yes|O2:Yes/Yes/201');
+        Observer.Expect('gotorecord29', 'Yes|O10:Yes/Yes/1001');
+        Observer.Expect('gotorecord2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('gotokey26', 'Yes|O9:Yes/Yes/901');
+        Observer.Expect('previous2', 'Yes|H9:No/No/900');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
-    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69896.
+    // First, Next, Previous, GoToKey and GoToRecord on page 69896.
     [Test]
     procedure AgcrTreeStored_Moves_EditableOfLandedRow()
     var
@@ -830,7 +889,6 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrTreeStored(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrTreeStored(P));
@@ -839,7 +897,19 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrTreeStored(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('next2', 'Yes|H3:No/No/300');
+        Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord29', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord2', 'No|H1:No/No/100');
+        Observer.Expect('gotokey26', 'No|H1:No/No/100');
+        Observer.Expect('previous2', 'No|H1:No/No/100');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // First, Next, Previous, Last, GoToKey and GoToRecord on page 69897.
@@ -863,10 +933,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrFlatStored(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrFlatStored(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next2', 'Yes|C1:No/No/102');
+        Observer.Expect('previous', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'Yes|O2:Yes/Yes/201');
+        Observer.Expect('gotorecord29', 'Yes|O10:Yes/Yes/1001');
+        Observer.Expect('gotorecord2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('gotokey26', 'Yes|O9:Yes/Yes/901');
+        Observer.Expect('previous2', 'Yes|H9:No/No/900');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
-    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69898.
+    // First, Next, Previous, GoToKey and GoToRecord on page 69898.
     [Test]
     procedure AgcrCollapsedTemp_Moves_EditableOfLandedRow()
     var
@@ -878,7 +961,6 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrCollapsedTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrCollapsedTemp(P));
@@ -887,7 +969,19 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('previous2', Format(P.Previous()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrCollapsedTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('next2', 'Yes|H3:No/No/300');
+        Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('gotokey5', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord29', 'No|H1:No/No/100');
+        Observer.Expect('gotorecord2', 'No|H1:No/No/100');
+        Observer.Expect('gotokey26', 'No|H1:No/No/100');
+        Observer.Expect('previous2', 'No|H1:No/No/100');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69891: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -907,7 +1001,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69892: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -927,7 +1030,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadNoAgcrTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69893: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -947,7 +1059,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrInverseTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:Yes/Yes/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:No/No/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:No/No/1001');
+        Observer.Expect('walkH1', 'H1,|H1:Yes/Yes/100');
+        Observer.Expect('next', 'Yes|O1:No/No/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:Yes/Yes/200');
+        Observer.Expect('last', 'Yes|C10:Yes/Yes/1002');
+        Observer.Expect('first', 'Yes|H1:Yes/Yes/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69894: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -967,7 +1088,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrSameTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69895: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -987,7 +1117,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrFlatTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrFlatTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69896: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -1007,7 +1146,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrTreeStored(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69897: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -1027,7 +1175,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrFlatStored(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrFlatStored(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // The reported walk on page 69898: to O9 (past row 20), to O10, back to H1 (First), Next, to H2, Last and First.
@@ -1047,7 +1204,16 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrCollapsedTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100');
+        Observer.Expect('walkO9', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,|O9:Yes/Yes/901');
+        Observer.Expect('walkO10', 'H1,O1,C1,H2,O2,C2,H3,O3,C3,H4,O4,C4,H5,O5,C5,H6,O6,C6,H7,O7,C7,H8,O8,C8,H9,O9,C9,H10,O10,|O10:Yes/Yes/1001');
+        Observer.Expect('walkH1', 'H1,|H1:No/No/100');
+        Observer.Expect('next', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('walkH2', 'H1,O1,C1,H2,|H2:No/No/200');
+        Observer.Expect('last', 'Yes|C10:No/No/1002');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // Expand(false) and Expand(true) on the first row, with moves between, on page 69891.
@@ -1074,9 +1240,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100|No');
+        Observer.Expect('collapse', 'H1:No/No/100|No');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('expand', 'H1:No/No/100|Yes');
+        Observer.Expect('next2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next3', 'Yes|C1:No/No/102');
+        Observer.Expect('next4', 'Yes|H2:No/No/200');
+        Observer.Expect('previous', 'Yes|C1:No/No/102');
+        Observer.Expect('next5', 'Yes|H2:No/No/200');
+        Observer.Expect('next6', 'Yes|H3:No/No/300');
+        Observer.Expect('expand2', 'H3:No/No/300|Yes');
+        Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // Expand(false) and Expand(true) on the first row, with moves between, on page 69892.
@@ -1103,9 +1283,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadNoAgcrTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadNoAgcrTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadNoAgcrTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100|No');
+        Observer.Expect('collapse', 'H1:No/No/100|No');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('expand', 'H1:No/No/100|Yes');
+        Observer.Expect('next2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next3', 'Yes|C1:No/No/102');
+        Observer.Expect('next4', 'Yes|H2:No/No/200');
+        Observer.Expect('previous', 'Yes|C1:No/No/102');
+        Observer.Expect('next5', 'Yes|H2:No/No/200');
+        Observer.Expect('next6', 'Yes|H3:No/No/300');
+        Observer.Expect('expand2', 'H3:No/No/300|Yes');
+        Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // Expand(false) and Expand(true) on the first row, with moves between, on page 69893.
@@ -1132,9 +1326,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrInverseTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrInverseTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrInverseTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:Yes/Yes/100|No');
+        Observer.Expect('collapse', 'H1:Yes/Yes/100|No');
+        Observer.Expect('next', 'Yes|H2:Yes/Yes/200');
+        Observer.Expect('first', 'Yes|H1:Yes/Yes/100');
+        Observer.Expect('expand', 'H1:Yes/Yes/100|Yes');
+        Observer.Expect('next2', 'Yes|O1:No/No/101');
+        Observer.Expect('next3', 'Yes|C1:Yes/Yes/102');
+        Observer.Expect('next4', 'Yes|H2:Yes/Yes/200');
+        Observer.Expect('previous', 'Yes|C1:Yes/Yes/102');
+        Observer.Expect('next5', 'Yes|H2:Yes/Yes/200');
+        Observer.Expect('next6', 'Yes|H3:Yes/Yes/300');
+        Observer.Expect('expand2', 'H3:Yes/Yes/300|Yes');
+        Observer.Expect('next7', 'Yes|O3:No/No/301');
+        Observer.Expect('first2', 'Yes|H1:Yes/Yes/100');
+        Observer.Verify();
     end;
 
     // Expand(false) and Expand(true) on the first row, with moves between, on page 69894.
@@ -1161,9 +1369,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrSameTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrSameTreeTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrSameTreeTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100|No');
+        Observer.Expect('collapse', 'H1:No/No/100|No');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('expand', 'H1:No/No/100|Yes');
+        Observer.Expect('next2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next3', 'Yes|C1:No/No/102');
+        Observer.Expect('next4', 'Yes|H2:No/No/200');
+        Observer.Expect('previous', 'Yes|C1:No/No/102');
+        Observer.Expect('next5', 'Yes|H2:No/No/200');
+        Observer.Expect('next6', 'Yes|H3:No/No/300');
+        Observer.Expect('expand2', 'H3:No/No/300|Yes');
+        Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // Expand(false) and Expand(true) on the first row, with moves between, on page 69896.
@@ -1190,9 +1412,23 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrTreeStored(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrTreeStored(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeStored(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100|No');
+        Observer.Expect('collapse', 'H1:No/No/100|No');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('expand', 'H1:No/No/100|Yes');
+        Observer.Expect('next2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next3', 'Yes|C1:No/No/102');
+        Observer.Expect('next4', 'Yes|H2:No/No/200');
+        Observer.Expect('previous', 'Yes|C1:No/No/102');
+        Observer.Expect('next5', 'Yes|H2:No/No/200');
+        Observer.Expect('next6', 'Yes|H3:No/No/300');
+        Observer.Expect('expand2', 'H3:No/No/300|Yes');
+        Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 
     // Expand(false) and Expand(true) on the first row, with moves between, on page 69898.
@@ -1219,8 +1455,22 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrCollapsedTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrCollapsedTemp(P));
-        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrCollapsedTemp(P));
         P.Close();
-        Observer.Finish();
+        Initialize();
+        Observer.Expect('open', 'H1:No/No/100|No');
+        Observer.Expect('collapse', 'H1:No/No/100|No');
+        Observer.Expect('next', 'Yes|H2:No/No/200');
+        Observer.Expect('first', 'Yes|H1:No/No/100');
+        Observer.Expect('expand', 'H1:No/No/100|Yes');
+        Observer.Expect('next2', 'Yes|O1:Yes/Yes/101');
+        Observer.Expect('next3', 'Yes|C1:No/No/102');
+        Observer.Expect('next4', 'Yes|H2:No/No/200');
+        Observer.Expect('previous', 'Yes|C1:No/No/102');
+        Observer.Expect('next5', 'Yes|H2:No/No/200');
+        Observer.Expect('next6', 'Yes|H3:No/No/300');
+        Observer.Expect('expand2', 'H3:No/No/300|Yes');
+        Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
+        Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Verify();
     end;
 }
