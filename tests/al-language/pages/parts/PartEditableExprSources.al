@@ -24,8 +24,9 @@
 //   Enabled() the same way. Neither changes the other read: Enabled() is Yes behind a false Editable, Editable() is the field's
 //   own behind a false Enabled. The expression form, what sets the variable, the source table, the SubPageLink, Card or
 //   Document, ListPart or CardPart change nothing. OpenView: Quantity reads No behind a false expression and Yes behind a true
-//   one. SetValue through the part writes and stores the value while the expression is false and while it is true.
-//   Plain_OpenView and EditableLiteral_Sequence: observe round.
+//   one, as without the property (Plain_OpenView, run 48762100737). SetValue through the part writes and stores the value
+//   while the expression is false and while it is true. The literal Editable = false reads Editable() No and Enabled() Yes
+//   (EditableLiteral_Sequence, run 48762100737).
 // BC versions: 27-29
 
 table 67251 "LT PEX Line"
@@ -1166,7 +1167,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.OpenView();
         Note(Observer, 'open', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     // Added after the observe round: the literal Editable = false on the reporter's Card, read with Editable() and Enabled().
@@ -1182,6 +1184,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('Winter break');
         Note(Observer, 'set', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 }
