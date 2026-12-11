@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (pages 83303-83308,
-//   test codeunit 83344; the host table, log codeunit and parts of NewHostNoSourcePart.al).
+// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83623, log
+//   codeunit 83624, pages 83303-83308 and 83625-83630, test codeunit 83344; the parts of NewHostNoSourcePart.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures Visible() of the part and Value() of its field),
 //   asked by the eighth review of al-runner PR 10508. A part without a link whose page has NO SourceTable, on a new,
 //   unsaved host row of a ListPlus, a Card and a Document host, in the content and in the FactBoxes, on the row OpenNew
@@ -14,10 +14,62 @@
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
+table 83623 "LT NNC Call Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NNC Call Log";
+    begin
+        Log.Add('H.OnInsert:' + "No." + '/' + Name);
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NNC Call Log";
+    begin
+        Log.Add('H.OnModify:' + "No." + '/' + Name);
+    end;
+}
+
+codeunit 83624 "LT NNC Call Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
 page 83303 "LT NNC Empty ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Call Host";
     UsageCategory = None;
 
     layout
@@ -37,7 +89,7 @@ page 83303 "LT NNC Empty ListPlus"
 page 83304 "LT NNC Empty Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Call Host";
     UsageCategory = None;
 
     layout
@@ -57,7 +109,7 @@ page 83304 "LT NNC Empty Card"
 page 83305 "LT NNC Empty Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Call Host";
     UsageCategory = None;
 
     layout
@@ -77,7 +129,7 @@ page 83305 "LT NNC Empty Document"
 page 83306 "LT NNC Empty FactBox ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Call Host";
     UsageCategory = None;
 
     layout
@@ -100,7 +152,7 @@ page 83306 "LT NNC Empty FactBox ListPlus"
 page 83307 "LT NNC Empty FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Call Host";
     UsageCategory = None;
 
     layout
@@ -123,7 +175,7 @@ page 83307 "LT NNC Empty FactBox Card"
 page 83308 "LT NNC Empty FactBox Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Call Host";
     UsageCategory = None;
 
     layout
@@ -143,6 +195,135 @@ page 83308 "LT NNC Empty FactBox Document"
     }
 }
 
+page 83625 "LT NNC Info ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Call Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83626 "LT NNC Info Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNC Call Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83627 "LT NNC Info Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNC Call Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83628 "LT NNC Info FactBox ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Call Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83629 "LT NNC Info FactBox Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNC Call Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83630 "LT NNC Info FactBox Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNC Call Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 83344 "LT NNC Call Tests"
 {
     Subtype = Test;
@@ -150,11 +331,11 @@ codeunit 83344 "LT NNC Call Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNS Log";
+        Log: Codeunit "LT NNC Call Log";
 
     local procedure Initialize()
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Call Host";
         Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
@@ -165,7 +346,7 @@ codeunit 83344 "LT NNC Call Tests"
 
     local procedure AddHost()
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Call Host";
     begin
         Host."No." := 'H1';
         Host.Name := 'Stored';
@@ -175,7 +356,7 @@ codeunit 83344 "LT NNC Call Tests"
 
     local procedure Rows(): Text
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Call Host";
         Result: Text;
     begin
         Result := Format(Host.Count());
@@ -208,9 +389,9 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('close_rows', Rows());
     end;
 
-    // Opens "LT NNS ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC Info ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenCL(var P: TestPage "LT NNS ListPlus"; Route: Text)
+    local procedure OpenCL(var P: TestPage "LT NNC Info ListPlus"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -230,8 +411,8 @@ codeunit 83344 "LT NNC Call Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS ListPlus".
-    local procedure ReadCL(var P: TestPage "LT NNS ListPlus"; Call: Text): Text
+    // The first call on a part of "LT NNC Info ListPlus".
+    local procedure ReadCL(var P: TestPage "LT NNC Info ListPlus"; Call: Text): Text
     begin
         case Call of
             'PartEditable':
@@ -250,9 +431,9 @@ codeunit 83344 "LT NNC Call Tests"
         Error('No call %1', Call);
     end;
 
-    // Opens "LT NNS Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC Info Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenCC(var P: TestPage "LT NNS Card"; Route: Text)
+    local procedure OpenCC(var P: TestPage "LT NNC Info Card"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -272,8 +453,8 @@ codeunit 83344 "LT NNC Call Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS Card".
-    local procedure ReadCC(var P: TestPage "LT NNS Card"; Call: Text): Text
+    // The first call on a part of "LT NNC Info Card".
+    local procedure ReadCC(var P: TestPage "LT NNC Info Card"; Call: Text): Text
     begin
         case Call of
             'PartEditable':
@@ -292,9 +473,9 @@ codeunit 83344 "LT NNC Call Tests"
         Error('No call %1', Call);
     end;
 
-    // Opens "LT NNS Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC Info Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenCD(var P: TestPage "LT NNS Document"; Route: Text)
+    local procedure OpenCD(var P: TestPage "LT NNC Info Document"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -314,8 +495,8 @@ codeunit 83344 "LT NNC Call Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS Document".
-    local procedure ReadCD(var P: TestPage "LT NNS Document"; Call: Text): Text
+    // The first call on a part of "LT NNC Info Document".
+    local procedure ReadCD(var P: TestPage "LT NNC Info Document"; Call: Text): Text
     begin
         case Call of
             'PartEditable':
@@ -334,9 +515,9 @@ codeunit 83344 "LT NNC Call Tests"
         Error('No call %1', Call);
     end;
 
-    // Opens "LT NNS FactBox ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC Info FactBox ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenFL(var P: TestPage "LT NNS FactBox ListPlus"; Route: Text)
+    local procedure OpenFL(var P: TestPage "LT NNC Info FactBox ListPlus"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -356,8 +537,8 @@ codeunit 83344 "LT NNC Call Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS FactBox ListPlus".
-    local procedure ReadFL(var P: TestPage "LT NNS FactBox ListPlus"; Call: Text): Text
+    // The first call on a part of "LT NNC Info FactBox ListPlus".
+    local procedure ReadFL(var P: TestPage "LT NNC Info FactBox ListPlus"; Call: Text): Text
     begin
         case Call of
             'PartEditable':
@@ -376,9 +557,9 @@ codeunit 83344 "LT NNC Call Tests"
         Error('No call %1', Call);
     end;
 
-    // Opens "LT NNS FactBox Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC Info FactBox Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenFC(var P: TestPage "LT NNS FactBox Card"; Route: Text)
+    local procedure OpenFC(var P: TestPage "LT NNC Info FactBox Card"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -398,8 +579,8 @@ codeunit 83344 "LT NNC Call Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS FactBox Card".
-    local procedure ReadFC(var P: TestPage "LT NNS FactBox Card"; Call: Text): Text
+    // The first call on a part of "LT NNC Info FactBox Card".
+    local procedure ReadFC(var P: TestPage "LT NNC Info FactBox Card"; Call: Text): Text
     begin
         case Call of
             'PartEditable':
@@ -418,9 +599,9 @@ codeunit 83344 "LT NNC Call Tests"
         Error('No call %1', Call);
     end;
 
-    // Opens "LT NNS FactBox Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC Info FactBox Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenFD(var P: TestPage "LT NNS FactBox Document"; Route: Text)
+    local procedure OpenFD(var P: TestPage "LT NNC Info FactBox Document"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -440,8 +621,8 @@ codeunit 83344 "LT NNC Call Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS FactBox Document".
-    local procedure ReadFD(var P: TestPage "LT NNS FactBox Document"; Call: Text): Text
+    // The first call on a part of "LT NNC Info FactBox Document".
+    local procedure ReadFD(var P: TestPage "LT NNC Info FactBox Document"; Call: Text): Text
     begin
         case Call of
             'PartEditable':
@@ -655,7 +836,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_PartEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew');
@@ -668,7 +849,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_PartFirst()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew');
@@ -681,7 +862,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_PartLast()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew');
@@ -694,7 +875,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_ControlVisible()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew');
@@ -707,7 +888,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_ControlEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew');
@@ -720,7 +901,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_ControlAsInteger()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew');
@@ -733,7 +914,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_New_PartEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew_New');
@@ -746,7 +927,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_New_PartFirst()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew_New');
@@ -759,7 +940,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_New_PartLast()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew_New');
@@ -772,7 +953,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_New_ControlVisible()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew_New');
@@ -785,7 +966,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_New_ControlEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew_New');
@@ -798,7 +979,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenNew_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenNew_New');
@@ -811,7 +992,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
@@ -824,7 +1005,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
@@ -837,7 +1018,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
@@ -850,7 +1031,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
@@ -863,7 +1044,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
@@ -876,7 +1057,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
@@ -889,7 +1070,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
@@ -902,7 +1083,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
@@ -915,7 +1096,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
@@ -928,7 +1109,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
@@ -941,7 +1122,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
@@ -954,7 +1135,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenEdit_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
@@ -967,7 +1148,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
@@ -980,7 +1161,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
@@ -993,7 +1174,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
@@ -1006,7 +1187,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
@@ -1019,7 +1200,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
@@ -1032,7 +1213,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
@@ -1045,7 +1226,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
@@ -1058,7 +1239,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
@@ -1071,7 +1252,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
@@ -1084,7 +1265,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
@@ -1097,7 +1278,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
@@ -1110,7 +1291,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_ListPlus_OpenView_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS ListPlus";
+        P: TestPage "LT NNC Info ListPlus";
     begin
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
@@ -1123,7 +1304,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_PartEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew');
@@ -1136,7 +1317,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_PartFirst()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew');
@@ -1149,7 +1330,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_PartLast()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew');
@@ -1162,7 +1343,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_ControlVisible()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew');
@@ -1175,7 +1356,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_ControlEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew');
@@ -1188,7 +1369,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_ControlAsInteger()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew');
@@ -1201,7 +1382,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_New_PartEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew_New');
@@ -1214,7 +1395,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_New_PartFirst()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew_New');
@@ -1227,7 +1408,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_New_PartLast()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew_New');
@@ -1240,7 +1421,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_New_ControlVisible()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew_New');
@@ -1253,7 +1434,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_New_ControlEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew_New');
@@ -1266,7 +1447,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenNew_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenNew_New');
@@ -1279,7 +1460,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
@@ -1292,7 +1473,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
@@ -1305,7 +1486,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
@@ -1318,7 +1499,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
@@ -1331,7 +1512,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
@@ -1344,7 +1525,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
@@ -1357,7 +1538,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
@@ -1370,7 +1551,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
@@ -1383,7 +1564,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
@@ -1396,7 +1577,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
@@ -1409,7 +1590,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
@@ -1422,7 +1603,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenEdit_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
@@ -1435,7 +1616,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
@@ -1448,7 +1629,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
@@ -1461,7 +1642,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
@@ -1474,7 +1655,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
@@ -1487,7 +1668,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
@@ -1500,7 +1681,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
@@ -1513,7 +1694,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
@@ -1526,7 +1707,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
@@ -1539,7 +1720,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
@@ -1552,7 +1733,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
@@ -1565,7 +1746,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
@@ -1578,7 +1759,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Card_OpenView_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Card";
+        P: TestPage "LT NNC Info Card";
     begin
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
@@ -1591,7 +1772,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_PartEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew');
@@ -1604,7 +1785,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_PartFirst()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew');
@@ -1617,7 +1798,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_PartLast()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew');
@@ -1630,7 +1811,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_ControlVisible()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew');
@@ -1643,7 +1824,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_ControlEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew');
@@ -1656,7 +1837,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_ControlAsInteger()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew');
@@ -1669,7 +1850,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_New_PartEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew_New');
@@ -1682,7 +1863,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_New_PartFirst()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew_New');
@@ -1695,7 +1876,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_New_PartLast()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew_New');
@@ -1708,7 +1889,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_New_ControlVisible()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew_New');
@@ -1721,7 +1902,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_New_ControlEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew_New');
@@ -1734,7 +1915,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenNew_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenNew_New');
@@ -1747,7 +1928,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
@@ -1760,7 +1941,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
@@ -1773,7 +1954,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
@@ -1786,7 +1967,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
@@ -1799,7 +1980,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
@@ -1812,7 +1993,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
@@ -1825,7 +2006,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
@@ -1838,7 +2019,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
@@ -1851,7 +2032,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
@@ -1864,7 +2045,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
@@ -1877,7 +2058,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
@@ -1890,7 +2071,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenEdit_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
@@ -1903,7 +2084,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
@@ -1916,7 +2097,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
@@ -1929,7 +2110,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
@@ -1942,7 +2123,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
@@ -1955,7 +2136,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
@@ -1968,7 +2149,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
@@ -1981,7 +2162,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
@@ -1994,7 +2175,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
@@ -2007,7 +2188,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
@@ -2020,7 +2201,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
@@ -2033,7 +2214,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
@@ -2046,7 +2227,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure Content_Document_OpenView_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS Document";
+        P: TestPage "LT NNC Info Document";
     begin
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
@@ -2059,7 +2240,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_PartEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew');
@@ -2072,7 +2253,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_PartFirst()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew');
@@ -2085,7 +2266,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_PartLast()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew');
@@ -2098,7 +2279,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew');
@@ -2111,7 +2292,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew');
@@ -2124,7 +2305,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew');
@@ -2137,7 +2318,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew_New');
@@ -2150,7 +2331,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew_New');
@@ -2163,7 +2344,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew_New');
@@ -2176,7 +2357,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew_New');
@@ -2189,7 +2370,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew_New');
@@ -2202,7 +2383,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenNew_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenNew_New');
@@ -2215,7 +2396,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
@@ -2228,7 +2409,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
@@ -2241,7 +2422,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
@@ -2254,7 +2435,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
@@ -2267,7 +2448,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
@@ -2280,7 +2461,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
@@ -2293,7 +2474,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
@@ -2306,7 +2487,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
@@ -2319,7 +2500,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
@@ -2332,7 +2513,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
@@ -2345,7 +2526,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
@@ -2358,7 +2539,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenEdit_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
@@ -2371,7 +2552,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
@@ -2384,7 +2565,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
@@ -2397,7 +2578,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
@@ -2410,7 +2591,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
@@ -2423,7 +2604,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
@@ -2436,7 +2617,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
@@ -2449,7 +2630,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
@@ -2462,7 +2643,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
@@ -2475,7 +2656,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
@@ -2488,7 +2669,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
@@ -2501,7 +2682,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
@@ -2514,7 +2695,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_ListPlus_OpenView_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox ListPlus";
+        P: TestPage "LT NNC Info FactBox ListPlus";
     begin
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
@@ -2527,7 +2708,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew');
@@ -2540,7 +2721,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew');
@@ -2553,7 +2734,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_PartLast()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew');
@@ -2566,7 +2747,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew');
@@ -2579,7 +2760,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew');
@@ -2592,7 +2773,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew');
@@ -2605,7 +2786,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew_New');
@@ -2618,7 +2799,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew_New');
@@ -2631,7 +2812,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew_New');
@@ -2644,7 +2825,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew_New');
@@ -2657,7 +2838,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew_New');
@@ -2670,7 +2851,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenNew_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenNew_New');
@@ -2683,7 +2864,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
@@ -2696,7 +2877,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
@@ -2709,7 +2890,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
@@ -2722,7 +2903,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
@@ -2735,7 +2916,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
@@ -2748,7 +2929,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
@@ -2761,7 +2942,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
@@ -2774,7 +2955,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
@@ -2787,7 +2968,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
@@ -2800,7 +2981,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
@@ -2813,7 +2994,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
@@ -2826,7 +3007,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenEdit_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
@@ -2839,7 +3020,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
@@ -2852,7 +3033,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
@@ -2865,7 +3046,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
@@ -2878,7 +3059,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
@@ -2891,7 +3072,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
@@ -2904,7 +3085,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
@@ -2917,7 +3098,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
@@ -2930,7 +3111,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
@@ -2943,7 +3124,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
@@ -2956,7 +3137,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
@@ -2969,7 +3150,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
@@ -2982,7 +3163,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Card_OpenView_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Card";
+        P: TestPage "LT NNC Info FactBox Card";
     begin
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
@@ -2995,7 +3176,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew');
@@ -3008,7 +3189,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew');
@@ -3021,7 +3202,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_PartLast()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew');
@@ -3034,7 +3215,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew');
@@ -3047,7 +3228,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew');
@@ -3060,7 +3241,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew');
@@ -3073,7 +3254,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew_New');
@@ -3086,7 +3267,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew_New');
@@ -3099,7 +3280,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew_New');
@@ -3112,7 +3293,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew_New');
@@ -3125,7 +3306,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew_New');
@@ -3138,7 +3319,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenNew_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenNew_New');
@@ -3151,7 +3332,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
@@ -3164,7 +3345,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
@@ -3177,7 +3358,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
@@ -3190,7 +3371,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
@@ -3203,7 +3384,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
@@ -3216,7 +3397,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
@@ -3229,7 +3410,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
@@ -3242,7 +3423,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
@@ -3255,7 +3436,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
@@ -3268,7 +3449,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
@@ -3281,7 +3462,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
@@ -3294,7 +3475,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenEdit_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
@@ -3307,7 +3488,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_HostRow_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
@@ -3320,7 +3501,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_HostRow_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
@@ -3333,7 +3514,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_HostRow_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
@@ -3346,7 +3527,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_HostRow_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
@@ -3359,7 +3540,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_HostRow_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
@@ -3372,7 +3553,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_HostRow_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
@@ -3385,7 +3566,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_Empty_New_PartEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
@@ -3398,7 +3579,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_Empty_New_PartFirst()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
@@ -3411,7 +3592,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_Empty_New_PartLast()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
@@ -3424,7 +3605,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_Empty_New_ControlVisible()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
@@ -3437,7 +3618,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_Empty_New_ControlEditable()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
@@ -3450,7 +3631,7 @@ codeunit 83344 "LT NNC Call Tests"
     [Test]
     procedure FactBox_Document_OpenView_Empty_New_ControlAsInteger()
     var
-        P: TestPage "LT NNS FactBox Document";
+        P: TestPage "LT NNC Info FactBox Document";
     begin
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');

@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (pages 83300-83302
-//   and 83309-83326, test codeunit 83345; the host table and log codeunit of NewHostNoSourcePart.al).
+// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83631, log
+//   codeunit 83632, pages 83300-83302 and 83309-83326, test codeunit 83345).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures a CardPart with one Text field), asked by the
 //   eighth review of al-runner PR 10508. A part without a link whose page has NO SourceTable, on a new, unsaved host
 //   row of a ListPlus, a Card and a Document host, in the content and in the FactBoxes, on the row OpenNew opened and on
@@ -14,6 +14,58 @@
 //   Observed per cell: each call's answer, the log and the host rows right after it, and again after Close.
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
+
+table 83631 "LT NNC Field Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NNC Field Log";
+    begin
+        Log.Add('H.OnInsert:' + "No." + '/' + Name);
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NNC Field Log";
+    begin
+        Log.Add('H.OnModify:' + "No." + '/' + Name);
+    end;
+}
+
+codeunit 83632 "LT NNC Field Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
 
 page 83300 "LT NNC Info Two"
 {
@@ -93,7 +145,7 @@ page 83302 "LT NNC Info Typed"
 page 83309 "LT NNC Two ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -113,7 +165,7 @@ page 83309 "LT NNC Two ListPlus"
 page 83310 "LT NNC Two Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -133,7 +185,7 @@ page 83310 "LT NNC Two Card"
 page 83311 "LT NNC Two Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -153,7 +205,7 @@ page 83311 "LT NNC Two Document"
 page 83312 "LT NNC Two FactBox ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -176,7 +228,7 @@ page 83312 "LT NNC Two FactBox ListPlus"
 page 83313 "LT NNC Two FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -199,7 +251,7 @@ page 83313 "LT NNC Two FactBox Card"
 page 83314 "LT NNC Two FactBox Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -222,7 +274,7 @@ page 83314 "LT NNC Two FactBox Document"
 page 83315 "LT NNC Ten ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -242,7 +294,7 @@ page 83315 "LT NNC Ten ListPlus"
 page 83316 "LT NNC Ten Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -262,7 +314,7 @@ page 83316 "LT NNC Ten Card"
 page 83317 "LT NNC Ten Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -282,7 +334,7 @@ page 83317 "LT NNC Ten Document"
 page 83318 "LT NNC Ten FactBox ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -305,7 +357,7 @@ page 83318 "LT NNC Ten FactBox ListPlus"
 page 83319 "LT NNC Ten FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -328,7 +380,7 @@ page 83319 "LT NNC Ten FactBox Card"
 page 83320 "LT NNC Ten FactBox Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -351,7 +403,7 @@ page 83320 "LT NNC Ten FactBox Document"
 page 83321 "LT NNC Typed ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -371,7 +423,7 @@ page 83321 "LT NNC Typed ListPlus"
 page 83322 "LT NNC Typed Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -391,7 +443,7 @@ page 83322 "LT NNC Typed Card"
 page 83323 "LT NNC Typed Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -411,7 +463,7 @@ page 83323 "LT NNC Typed Document"
 page 83324 "LT NNC Typed FactBox ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -434,7 +486,7 @@ page 83324 "LT NNC Typed FactBox ListPlus"
 page 83325 "LT NNC Typed FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -457,7 +509,7 @@ page 83325 "LT NNC Typed FactBox Card"
 page 83326 "LT NNC Typed FactBox Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Field Host";
     UsageCategory = None;
 
     layout
@@ -484,11 +536,11 @@ codeunit 83345 "LT NNC Field Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNS Log";
+        Log: Codeunit "LT NNC Field Log";
 
     local procedure Initialize()
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Field Host";
         Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
@@ -499,7 +551,7 @@ codeunit 83345 "LT NNC Field Tests"
 
     local procedure AddHost()
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Field Host";
     begin
         Host."No." := 'H1';
         Host.Name := 'Stored';
@@ -509,7 +561,7 @@ codeunit 83345 "LT NNC Field Tests"
 
     local procedure Rows(): Text
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Field Host";
         Result: Text;
     begin
         Result := Format(Host.Count());

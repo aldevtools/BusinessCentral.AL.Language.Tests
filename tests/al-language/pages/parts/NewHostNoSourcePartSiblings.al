@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (pages 83327-83343,
-//   test codeunit 83346; the host table, log codeunit and parts of NewHostNoSourcePart.al and
+// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83633, log
+//   codeunit 83634, pages 83327-83343, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
 //   NewHostNoSourcePartFields.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures TwoParts_*: a ListPlus host on the row OpenNew
 //   opened with the line part next to one part without a SourceTable), asked by the eighth review of al-runner PR 10508:
@@ -17,10 +17,83 @@
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
+table 83633 "LT NNC Sibling Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NNC Sibling Log";
+    begin
+        Log.Add('H.OnInsert:' + "No." + '/' + Name);
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NNC Sibling Log";
+    begin
+        Log.Add('H.OnModify:' + "No." + '/' + Name);
+    end;
+}
+
+codeunit 83634 "LT NNC Sibling Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+page 83635 "LT NNC LInfo ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
 page 83327 "LT NNC LInfo Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -41,7 +114,7 @@ page 83327 "LT NNC LInfo Card"
 page 83328 "LT NNC LInfo Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -62,7 +135,7 @@ page 83328 "LT NNC LInfo Document"
 page 83329 "LT NNC LInfo FactBox ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -86,7 +159,7 @@ page 83329 "LT NNC LInfo FactBox ListPlus"
 page 83330 "LT NNC LInfo FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -110,7 +183,7 @@ page 83330 "LT NNC LInfo FactBox Card"
 page 83331 "LT NNC LInfo FactBox Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -131,10 +204,31 @@ page 83331 "LT NNC LInfo FactBox Document"
     }
 }
 
+page 83636 "LT NNC LEmpty ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNC Sibling Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
 page 83332 "LT NNC LEmpty Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -155,7 +249,7 @@ page 83332 "LT NNC LEmpty Card"
 page 83333 "LT NNC LEmpty Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -176,7 +270,7 @@ page 83333 "LT NNC LEmpty Document"
 page 83334 "LT NNC LEmpty FactBox ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -200,7 +294,7 @@ page 83334 "LT NNC LEmpty FactBox ListPlus"
 page 83335 "LT NNC LEmpty FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -224,7 +318,7 @@ page 83335 "LT NNC LEmpty FactBox Card"
 page 83336 "LT NNC LEmpty FactBox Document"
 {
     PageType = Document;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -248,7 +342,7 @@ page 83336 "LT NNC LEmpty FactBox Document"
 page 83337 "LT NNC Info Empty ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -269,7 +363,7 @@ page 83337 "LT NNC Info Empty ListPlus"
 page 83338 "LT NNC Three ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -291,7 +385,7 @@ page 83338 "LT NNC Three ListPlus"
 page 83339 "LT NNC LinesInfoEmpty ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -313,7 +407,7 @@ page 83339 "LT NNC LinesInfoEmpty ListPlus"
 page 83340 "LT NNC Lines Three ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -336,7 +430,7 @@ page 83340 "LT NNC Lines Three ListPlus"
 page 83341 "LT NNC Lines Two ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -357,7 +451,7 @@ page 83341 "LT NNC Lines Two ListPlus"
 page 83342 "LT NNC Lines Ten ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -378,7 +472,7 @@ page 83342 "LT NNC Lines Ten ListPlus"
 page 83343 "LT NNC Lines Typed ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NNS Host";
+    SourceTable = "LT NNC Sibling Host";
     UsageCategory = None;
 
     layout
@@ -403,11 +497,11 @@ codeunit 83346 "LT NNC Sibling Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNS Log";
+        Log: Codeunit "LT NNC Sibling Log";
 
     local procedure Initialize()
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Sibling Host";
         Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
@@ -418,7 +512,7 @@ codeunit 83346 "LT NNC Sibling Tests"
 
     local procedure AddHost()
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Sibling Host";
     begin
         Host."No." := 'H1';
         Host.Name := 'Stored';
@@ -428,7 +522,7 @@ codeunit 83346 "LT NNC Sibling Tests"
 
     local procedure Rows(): Text
     var
-        Host: Record "LT NNS Host";
+        Host: Record "LT NNC Sibling Host";
         Result: Text;
     begin
         Result := Format(Host.Count());
@@ -461,9 +555,9 @@ codeunit 83346 "LT NNC Sibling Tests"
         Observer.Observe('close_rows', Rows());
     end;
 
-    // Opens "LT NNS Two Parts ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC LInfo ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenLICL(var P: TestPage "LT NNS Two Parts ListPlus"; Route: Text)
+    local procedure OpenLICL(var P: TestPage "LT NNC LInfo ListPlus"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -483,8 +577,8 @@ codeunit 83346 "LT NNC Sibling Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS Two Parts ListPlus".
-    local procedure ReadLICL(var P: TestPage "LT NNS Two Parts ListPlus"; Call: Text): Text
+    // The first call on a part of "LT NNC LInfo ListPlus".
+    local procedure ReadLICL(var P: TestPage "LT NNC LInfo ListPlus"; Call: Text): Text
     begin
         case Call of
             'PartVisible':
@@ -653,9 +747,9 @@ codeunit 83346 "LT NNC Sibling Tests"
         Error('No call %1', Call);
     end;
 
-    // Opens "LT NNS Empty Parts ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // Opens "LT NNC LEmpty ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
     // (Empty), then New() for a route that ends in _New.
-    local procedure OpenLECL(var P: TestPage "LT NNS Empty Parts ListPlus"; Route: Text)
+    local procedure OpenLECL(var P: TestPage "LT NNC LEmpty ListPlus"; Route: Text)
     begin
         if Route.Contains('HostRow') then
             AddHost();
@@ -675,8 +769,8 @@ codeunit 83346 "LT NNC Sibling Tests"
         end;
     end;
 
-    // The first call on a part of "LT NNS Empty Parts ListPlus".
-    local procedure ReadLECL(var P: TestPage "LT NNS Empty Parts ListPlus"; Call: Text): Text
+    // The first call on a part of "LT NNC LEmpty ListPlus".
+    local procedure ReadLECL(var P: TestPage "LT NNC LEmpty ListPlus"; Call: Text): Text
     begin
         case Call of
             'PartVisible':
@@ -1094,7 +1188,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesInfo_Content_ListPlus_OpenNew_New_PartVisible()
     var
-        P: TestPage "LT NNS Two Parts ListPlus";
+        P: TestPage "LT NNC LInfo ListPlus";
     begin
         Initialize();
         OpenLICL(P, 'OpenNew_New');
@@ -1107,7 +1201,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesInfo_Content_ListPlus_OpenEdit_HostRow_New_PartVisible()
     var
-        P: TestPage "LT NNS Two Parts ListPlus";
+        P: TestPage "LT NNC LInfo ListPlus";
     begin
         Initialize();
         OpenLICL(P, 'OpenEdit_HostRow_New');
@@ -1120,7 +1214,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesInfo_Content_ListPlus_OpenEdit_Empty_New_PartVisible()
     var
-        P: TestPage "LT NNS Two Parts ListPlus";
+        P: TestPage "LT NNC LInfo ListPlus";
     begin
         Initialize();
         OpenLICL(P, 'OpenEdit_Empty_New');
@@ -1133,7 +1227,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesInfo_Content_ListPlus_OpenView_HostRow_New_PartVisible()
     var
-        P: TestPage "LT NNS Two Parts ListPlus";
+        P: TestPage "LT NNC LInfo ListPlus";
     begin
         Initialize();
         OpenLICL(P, 'OpenView_HostRow_New');
@@ -1146,7 +1240,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesInfo_Content_ListPlus_OpenView_Empty_New_PartVisible()
     var
-        P: TestPage "LT NNS Two Parts ListPlus";
+        P: TestPage "LT NNC LInfo ListPlus";
     begin
         Initialize();
         OpenLICL(P, 'OpenView_Empty_New');
@@ -1549,7 +1643,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesEmpty_Content_ListPlus_OpenNew_New_PartVisible()
     var
-        P: TestPage "LT NNS Empty Parts ListPlus";
+        P: TestPage "LT NNC LEmpty ListPlus";
     begin
         Initialize();
         OpenLECL(P, 'OpenNew_New');
@@ -1562,7 +1656,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesEmpty_Content_ListPlus_OpenEdit_HostRow_New_PartVisible()
     var
-        P: TestPage "LT NNS Empty Parts ListPlus";
+        P: TestPage "LT NNC LEmpty ListPlus";
     begin
         Initialize();
         OpenLECL(P, 'OpenEdit_HostRow_New');
@@ -1575,7 +1669,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesEmpty_Content_ListPlus_OpenEdit_Empty_New_PartVisible()
     var
-        P: TestPage "LT NNS Empty Parts ListPlus";
+        P: TestPage "LT NNC LEmpty ListPlus";
     begin
         Initialize();
         OpenLECL(P, 'OpenEdit_Empty_New');
@@ -1588,7 +1682,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesEmpty_Content_ListPlus_OpenView_HostRow_New_PartVisible()
     var
-        P: TestPage "LT NNS Empty Parts ListPlus";
+        P: TestPage "LT NNC LEmpty ListPlus";
     begin
         Initialize();
         OpenLECL(P, 'OpenView_HostRow_New');
@@ -1601,7 +1695,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     [Test]
     procedure LinesEmpty_Content_ListPlus_OpenView_Empty_New_PartVisible()
     var
-        P: TestPage "LT NNS Empty Parts ListPlus";
+        P: TestPage "LT NNC LEmpty ListPlus";
     begin
         Initialize();
         OpenLECL(P, 'OpenView_Empty_New');
