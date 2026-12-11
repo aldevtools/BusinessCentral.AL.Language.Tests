@@ -26,7 +26,14 @@
 //   error in the part's own OnAfterGetRecord at the close read (WD_DayEffectHost_*_ErrorAtPartRead_AtClose_*), and the close read after
 //   Cancel in the modal handler with no effect, a message and each kind of AL error (WD_DayEffectHost_RunModal_*_AtClose_ByCancel)
 //   and after an error the handler raises itself (WD_DayEffectHost_RunModal_*_AtClose_ByHandlerError),
-//   written from the values BC showed in round 5.
+//   written from the values BC showed in round 5; run 48832654091 on 9d89996 has those 11 cells green on BC 27.5, 28.5 and 29.0.
+//   Review round 6 adds a TestField and a FieldError at each position the round-5 Error cells measure (the walker's SetErrorKind:
+//   WD_DayEffectHost_*_{TestField,FieldError}At*_AtRefill_*, and *_{TestField,FieldError}Once_AtHostNext_*), a row not found by
+//   FindFirst, Modify, Delete and a relation check (table 73870's field 3) at the close read and after the modal handler's error
+//   (WD_DayEffectHost_*_Failed{FindFirst,Modify,Delete,Relation}Once_AtClose_*), and each other effect of the extension at the close
+//   read after Cancel in the modal handler and after its own error (WD_DayEffectHost_RunModal_*_AtClose_By{Cancel,HandlerError}).
+//   They were written from al-runner's values where it runs them; the FindFirst and relation texts follow the corpus's texts of those
+//   errors.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -72,6 +79,8 @@ table 73870 "LT PnF FL Row"
     {
         field(1; Id; Integer) { }
         field(2; Name; Text[30]) { }
+        // Review round 6 of al-runner PR 10521: the relation effect 19 of page extension 89358 validates against.
+        field(3; "Parent Id"; Integer) { TableRelation = "LT PnF FL Row".Id; }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
@@ -5556,6 +5565,542 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
     end;
 
+    // Review round 6 of al-runner PR 10521: a TestField and a FieldError at each position the Error cells of round 5 measure, a row
+    // not found by FindFirst, Modify, Delete and a relation check at the close read, and the effects of the extension at the close
+    // read after Cancel in the modal handler and after its own error.
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 2, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 11, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 21, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 23, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'F', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'N', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 2, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 11, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 21, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 23, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'F', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'N', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtFoundRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 2, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtMiddleRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 11, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtLastForwardRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 21, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtFirstBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 23, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartFind_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'F', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartNext_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'N', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtHostNext_Close()
+    begin
+        WD_EffectOnceBy(1, 12, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtHostNext_Ok()
+    begin
+        WD_EffectOnceBy(3, 12, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 2, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 11, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 21, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 23, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'F', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'N', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 2, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 11, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 21, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 23, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'F', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'N', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtFoundRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 2, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtMiddleRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 11, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtLastForwardRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 21, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtFirstBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 23, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartFind_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'F', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartNext_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'N', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtHostNext_Close()
+    begin
+        WD_EffectOnceBy(1, 14, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name is wrong in LT PnF FL Row Id=''7''.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtHostNext_Ok()
+    begin
+        WD_EffectOnceBy(3, 14, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name is wrong in LT PnF FL Row Id=''7''.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedFindFirstOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 16, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedFindFirstOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 16, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 16, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 16, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedModifyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 17, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedModifyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 17, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedModifyOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 17, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedModifyOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 17, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedDeleteOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 18, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedDeleteOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 18, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedDeleteOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 18, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedDeleteOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 18, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 19, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 19, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 19, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 19, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 4, true, false, 'Cancel', '', 0);
+        WdCommitDelete := true;
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'The built-in action = Cancel is not found on the page.', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 4, true, false, 'HandlerError', '', 0);
+        WdCommitDelete := true;
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'WD handler error', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 5, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 5, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 6, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XT;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 6, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XT;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 8, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XP;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 8, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XP;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 9, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XG0;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 9, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XG0;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 10, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPR;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 10, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPR;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 11, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPW;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 11, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPW;XE;', 'WD handler error', '0');
+    end;
+
     // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
     // first read of the refill (AtClose false) or of the host's close (AtClose true), on the effect host opened by Route (1: OpenEdit,
     // 2: TestPage.Trap with Page.Run(Id, Rec), 3: Page.RunModal(Id, Rec)). An error of the SetValue, and one of the route (the close),
@@ -5571,7 +6116,14 @@ codeunit 73874 "LT PnF Find List Moves"
     // ErrorNth) error at the refill.
     local procedure WD_EffectOnceBy(Route: Integer; Effect: Integer; AtClose: Boolean; AtHostNext: Boolean; CloseKind: Text; ErrorTrigger: Text; ErrorNth: Integer)
     begin
+        WD_EffectOnceByKind(Route, Effect, AtClose, AtHostNext, CloseKind, ErrorTrigger, ErrorNth, 0);
+    end;
+
+    // Review round 6 of al-runner PR 10521: as WD_EffectOnceBy, the error of SetErrorAt of kind ErrorKind (the walker's SetErrorKind).
+    local procedure WD_EffectOnceByKind(Route: Integer; Effect: Integer; AtClose: Boolean; AtHostNext: Boolean; CloseKind: Text; ErrorTrigger: Text; ErrorNth: Integer; ErrorKind: Integer)
+    begin
         WD_SeedHostRows('', 'R');
+        WdErrorKind := ErrorKind;
         WdEffect := Effect;
         WdEffectAtClose := AtClose;
         WdAtHostNext := AtHostNext;
@@ -5589,10 +6141,11 @@ codeunit 73874 "LT PnF Find List Moves"
             WD_EffectRoute(Route);
     end;
 
-    // The effects that raise an error: 3 (Error), 12 (TestField), 13 (Get), 14 (FieldError) and 15 (the walker's SetErrorAt).
+    // The effects that raise an error: 3 (Error), 12 (TestField), 13 (Get), 14 (FieldError), 15 (the walker's SetErrorAt), and 16 to
+    // 19 (a failed FindFirst, Modify, Delete and relation check).
     local procedure WD_IsErrorEffect(Effect: Integer): Boolean
     begin
-        exit(Effect in [3, 12, 13, 14, 15]);
+        exit(Effect in [3, 12, 13, 14, 15, 16, 17, 18, 19]);
     end;
 
     local procedure WD_EffectAtRefill(): Boolean
@@ -5638,8 +6191,10 @@ codeunit 73874 "LT PnF Find List Moves"
         if WD_EffectAtRefill() then begin
             if WdEffect <> 15 then
                 Walker.SetEffect(WdEffect);
-            if WdErrorTrigger <> '' then
+            if WdErrorTrigger <> '' then begin
                 Walker.SetErrorAt(WdErrorTrigger, WdErrorNth);
+                Walker.SetErrorKind(WdErrorKind);
+            end;
         end;
         if WD_RefillErred() then begin
             asserterror Host.RefillCode.SetValue(WdRefillCode);
@@ -5780,6 +6335,11 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Observe('afterClose', WdAfterCloseError);
         Observer.Observe('storedAfterClose', Format(Row.Count()));
         Row.DeleteAll();
+        // Review round 6: a Commit of the effect inside asserterror (the modal handler's Cancel or error) stays, so the cell commits
+        // its delete before the observer can raise, and the next cell starts with no stored row.
+        if WdCommitDelete then
+            Commit();
+        WdCommitDelete := false;
         Observer.Expect('setError', ExpectSetError);
         Observer.Expect('stored', ExpectStored);
         Observer.Expect('closeError', ExpectCloseError);
@@ -5884,6 +6444,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdCloseKind: Text;
         WdErrorTrigger: Text;
         WdErrorNth: Integer;
+        WdErrorKind: Integer;
+        WdCommitDelete: Boolean;
         WdExpectWalk: Text;
 }
 
@@ -6863,6 +7425,7 @@ codeunit 89316 "TP FL Wide Day Walker"
         ErrorTrigger: Text;
         ErrorNth: Integer;
         ErrorCalls: Integer;
+        ErrorKind: Integer;
 
     // Also ends SetNoRows, SetEffect and SetErrorAt.
     procedure SetDays(NewLastDayNo: Integer; NewStartDayNo: Integer)
@@ -6876,14 +7439,25 @@ codeunit 89316 "TP FL Wide Day Walker"
 
     // Review round 5 of al-runner PR 10521: the Nth call from now of Trigger (F: the part's OnFindRecord, N: its OnNextRecord, R: its
     // OnAfterGetRecord, X: page extension 89358's OnAfterGetRecord) raises 'WD <Trigger> error on day <day>' once ('' ends it).
+    // Also sets the kind of that error back to Error.
     procedure SetErrorAt(NewErrorTrigger: Text; NewErrorNth: Integer)
     begin
         ErrorTrigger := NewErrorTrigger;
         ErrorNth := NewErrorNth;
         ErrorCalls := 0;
+        ErrorKind := 0;
+    end;
+
+    // Review round 6 of al-runner PR 10521: the error of SetErrorAt is a TestField (12) or a FieldError (14) of the effects of page
+    // extension 89358 in place of the Error (0).
+    procedure SetErrorKind(NewErrorKind: Integer)
+    begin
+        ErrorKind := NewErrorKind;
     end;
 
     procedure ErrorIfAt(Which: Text; Day: Integer)
+    var
+        Row: Record "LT PnF FL Row";
     begin
         if Which <> ErrorTrigger then
             exit;
@@ -6891,6 +7465,14 @@ codeunit 89316 "TP FL Wide Day Walker"
         if ErrorCalls <> ErrorNth then
             exit;
         ErrorTrigger := '';
+        Row.Init();
+        Row.Id := 7;
+        case ErrorKind of
+            12:
+                Row.TestField(Name);
+            14:
+                Row.FieldError(Name, 'is wrong');
+        end;
         Error('WD %1 error on day %2', Which, Day);
     end;
 
@@ -6902,7 +7484,8 @@ codeunit 89316 "TP FL Wide Day Walker"
 
     // What OnAfterGetRecord of page extension 89358 does (0: logs only, 1: changes Rec, 2: inserts a stored row), until the next
     // SetDays; kinds 3 to 9 (an error, a stored row and a Commit, CurrPage.Update(false), an error a TryFunction catches, a Message, a
-    // report run, a read of CurrPage.Editable) run once, at the next read, which sets the kind back to 0.
+    // report run, a read of CurrPage.Editable) run once, at the next read, which sets the kind back to 0, as do 10 to 19 (see the
+    // extension: report layouts, TestField, Get, FieldError, and from review round 6 a failed FindFirst, Modify, Delete and relation).
     procedure SetEffect(NewEffectKind: Integer)
     begin
         EffectKind := NewEffectKind;
@@ -8258,6 +8841,30 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
                         Row.Init();
                         Row.Id := 7;
                         Row.FieldError(Name, 'is wrong');
+                    end;
+                // Review round 6 of al-runner PR 10521: other ways a row is not found.
+                16:
+                    begin
+                        Row.SetRange(Id, -7);
+                        Row.FindFirst();
+                    end;
+                17:
+                    begin
+                        Row.Init();
+                        Row.Id := -7;
+                        Row.Modify();
+                    end;
+                18:
+                    begin
+                        Row.Init();
+                        Row.Id := -7;
+                        Row.Delete();
+                    end;
+                19:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.Validate("Parent Id", -7);
                     end;
             end;
         end;
