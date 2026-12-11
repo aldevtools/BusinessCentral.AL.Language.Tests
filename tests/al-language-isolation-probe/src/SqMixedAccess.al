@@ -64,7 +64,7 @@ namespace ALLanguage.IsolationProbe;
 //   an empty error and undoes the sequence insert of the helper before it together with the entry; the row B1 written
 //   after it and committed is kept; the sequence is missing.
 // - Cell 3 (existing sequence restarted by the helper). With a Commit() after the mixed stretch the restart is kept
-//   (XA, XC with Page.Run and Report.SaveAs: cur=S+6, preview S-2000000003); without it the restart is undone (XB, XE:
+//   (XA, and XC with Page.Run and Report.SaveAs: cur=S+6; preview S-2000000003 in XA, R-1 in XC with R = -2000000000); without it the restart is undone (XB, XE:
 //   cur=S). A raw Restart with only a temporary Record, builtins and RecordRef calls is kept (XN, cur=S+1000); a raw
 //   Restart and a Query read is undone (XQ). Control XP: the test passes and row B2 stays.
 // - Cell 4 (two failed tests in one codeunit). FA (both commit): cur=2, entries 1 and 2. FB (the second does not
@@ -1962,11 +1962,11 @@ codeunit 79555 "LT SQM XC"
         Actual := 'onrun=' + OnRunState + ' | initialized=' + Format(IsInitialized);
         Initialize();
         Actual += ' | start=' + StartState + ' | changed=' + ChangedState + ' | taken=' + TakenNext;
-        Actual += ' | name=' + Seq.Rel(Name(), Base) + ' | preview=' + Seq.Rel(Seq.PreviewName(Name()), PreviewBase);
+        Actual += ' | name=' + Seq.Rel(Name(), Base) + ' | preview=' + PreviewRel();
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.EntriesRel(Base);
-        Actual += ' | next=' + Seq.NextRel(Name(), Base) + ' | preview next=' + Seq.NextRel(Seq.PreviewName(Name()), PreviewBase);
+        Actual += ' | next=' + Seq.NextRel(Name(), Base) + ' | preview next=' + PreviewNextRel();
         Actual += ' | name after=' + Seq.Rel(Name(), Base);
-        if Actual <> 'onrun=found,found | initialized=Yes | start=cur=S,cur=S | changed=restart cur=S+6 | taken=S+6 | name=cur=S+6 | preview=cur=S-2000000003 | rows=B1,INIT | entries=S+5,S+6 | next=S+7 | preview next=S-2000000002 | name after=cur=S+7' then
+        if Actual <> 'onrun=found,found | initialized=Yes | start=cur=S,cur=S | changed=restart cur=S+6 | taken=S+6 | name=cur=S+6 | preview=cur=R-1 | rows=B1,INIT | entries=S+5,S+6 | next=S+7 | preview next=R | name after=cur=S+7' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -1974,6 +1974,26 @@ codeunit 79555 "LT SQM XC"
     procedure RowCardHandler(var RowCard: TestPage "LT SQM Row Card")
     begin
         RowCard.Close();
+    end;
+
+    // The value the helper restarts the preview sequence at, plus one. The preview readings are relative to it, not to
+    // the sequence's value at the start: a sequence outlives the app's data, so a container that ran this codeunit
+    // before (a run in which XCb stopped at Page.Run, as under a web-service session, leaves the value of the sequence
+    // higher by one per run) starts the codeunit at a higher value, and a reading relative to it moves with it.
+    local procedure PreviewRestart(): BigInteger
+    begin
+        exit(-2000000000);
+    end;
+
+    // The preview readings name their base R (the restart value), the others S (the value at the start of the codeunit).
+    local procedure PreviewRel(): Text
+    begin
+        exit(Seq.Rel(Seq.PreviewName(Name()), PreviewRestart()).Replace('S', 'R'));
+    end;
+
+    local procedure PreviewNextRel(): Text
+    begin
+        exit(Seq.NextRel(Seq.PreviewName(Name()), PreviewRestart()).Replace('S', 'R'));
     end;
 
     local procedure Name(): Text

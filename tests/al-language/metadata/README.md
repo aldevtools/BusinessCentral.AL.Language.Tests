@@ -4,7 +4,7 @@ Virtual and system tables (AllObj, Field, page metadata) and other platform tabl
 
 ## Topics
 
-- (area folder itself): 13 AL files that are about the area as a whole or were not given a topic yet.
+- (area folder itself): 15 AL files that are about the area as a whole or were not given a topic yet.
 - `code-coverage/`: code coverage (2 AL files).
 - `platform-tables/`: platform and system tables (87 AL files).
 - `session-system/`: platform objects about the session (REVIEW) (20 AL files).
@@ -30,3 +30,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `platform-tables/`: composite Purchase Header bookmarks with a seven-digit number and a digit-leading alphanumeric number.
+- `platform-tables/`: GetUrl of a page with a Record or RecordRef without UseFilters for Default, Windows and Web, and the bookmark of a Guid primary key (Job Queue Entry).
