@@ -70,6 +70,7 @@ codeunit 78779 "BVK Describer Impl" implements "BVK Describer"
     end;
 }
 
+// singleinstance-shared-on-purpose: "BVK Log" (78774) is a mailbox from a subscriber to the test that triggered it, written and taken inside the same test; Seed() resets it, so no entry is carried from one test codeunit to the next.
 codeunit 78774 "BVK Log"
 {
     SingleInstance = true;
