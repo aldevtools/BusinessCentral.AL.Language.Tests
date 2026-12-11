@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 78925 and 78926, pages 78925 to 78944, page extension 78925, codeunits
-//   78925 (a SingleInstance switch), 78926 and 78927 (tests)
+// Fixtures used: Probe Observer (69160); own tables 79804 and 79805, pages 79804 to 79823, page extension 79804, codeunits
+//   79804 (a SingleInstance switch) and 79805 (the tests)
 // local object: the host's page type, source table, part page and link, the part controls' Editable and Enabled properties,
 //   the expressions they hold and the code that sets the variables they read are what the tests measure.
 // Probe (al-runner issue 10709, review round 1 of al-runner pull request 10732): what a part control's Editable and Enabled
@@ -16,7 +16,7 @@
 //     what sets the variables (all at once, SetOpen): the OnValidate of a host field the test sets with SetValue, a host
 //       action, a host action that passes the value through a procedure of the part page, OnOpenPage, OnAfterGetRecord and
 //       OnAfterGetCurrRecord (source table only, from the host row's Flag); and OpenView (with OnOpenPage).
-//   Codeunit 78927 flips one fact of the pinned layout (Card, source table, linked ListPart; corpus
+//   The tests whose names do not start with a host's name flip one fact of the pinned layout (Card, source table, linked ListPart; corpus
 //   pages/parts/BePartEditableExpr.al) at a time: the parts inside a group with Editable = false, inside a group with
 //   Enabled = false, on a page with Editable = false; OpenView then the Edit action, OpenEdit then the View action; the host on
 //   no row, a part on no row; a part control a page extension adds (Editable = a variable of the extension) and an action of
@@ -30,7 +30,7 @@
 // Result: observe round.
 // BC versions: 27, 28, 29
 
-table 78925 "LT PEM Line"
+table 79804 "LT PEM Line"
 {
     Caption = 'LT PEM Line';
     DataClassification = SystemMetadata;
@@ -60,7 +60,7 @@ table 78925 "LT PEM Line"
     }
 }
 
-table 78926 "LT PEM Head"
+table 79805 "LT PEM Head"
 {
     Caption = 'LT PEM Head';
     DataClassification = SystemMetadata;
@@ -86,7 +86,7 @@ table 78926 "LT PEM Head"
     }
 }
 
-page 78925 "LT PEM Lines"
+page 79804 "LT PEM Lines"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Lines';
@@ -134,7 +134,7 @@ page 78925 "LT PEM Lines"
     end;
 }
 
-page 78926 "LT PEM Line Card"
+page 79805 "LT PEM Line Card"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Line Card';
@@ -179,7 +179,7 @@ page 78926 "LT PEM Line Card"
     end;
 }
 
-page 78927 "LT PEM Card NoSrc LP"
+page 79806 "LT PEM Card NoSrc LP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card NoSrc LP';
@@ -354,7 +354,7 @@ page 78927 "LT PEM Card NoSrc LP"
         Level: Integer;
 }
 
-page 78928 "LT PEM Card NoSrc CP"
+page 79807 "LT PEM Card NoSrc CP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card NoSrc CP';
@@ -529,7 +529,7 @@ page 78928 "LT PEM Card NoSrc CP"
         Level: Integer;
 }
 
-page 78929 "LT PEM Card Src LP"
+page 79808 "LT PEM Card Src LP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card Src LP';
@@ -726,7 +726,7 @@ page 78929 "LT PEM Card Src LP"
         Level: Integer;
 }
 
-page 78930 "LT PEM Card Src CP"
+page 79809 "LT PEM Card Src CP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card Src CP';
@@ -923,7 +923,7 @@ page 78930 "LT PEM Card Src CP"
         Level: Integer;
 }
 
-page 78931 "LT PEM Card Lnk LP"
+page 79810 "LT PEM Card Lnk LP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card Lnk LP';
@@ -1134,7 +1134,7 @@ page 78931 "LT PEM Card Lnk LP"
         Level: Integer;
 }
 
-page 78932 "LT PEM Card Lnk CP"
+page 79811 "LT PEM Card Lnk CP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card Lnk CP';
@@ -1345,7 +1345,7 @@ page 78932 "LT PEM Card Lnk CP"
         Level: Integer;
 }
 
-page 78933 "LT PEM Doc NoSrc LP"
+page 79812 "LT PEM Doc NoSrc LP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Doc NoSrc LP';
@@ -1520,7 +1520,7 @@ page 78933 "LT PEM Doc NoSrc LP"
         Level: Integer;
 }
 
-page 78934 "LT PEM Doc NoSrc CP"
+page 79813 "LT PEM Doc NoSrc CP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Doc NoSrc CP';
@@ -1695,7 +1695,7 @@ page 78934 "LT PEM Doc NoSrc CP"
         Level: Integer;
 }
 
-page 78935 "LT PEM Doc Src LP"
+page 79814 "LT PEM Doc Src LP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Doc Src LP';
@@ -1892,7 +1892,7 @@ page 78935 "LT PEM Doc Src LP"
         Level: Integer;
 }
 
-page 78936 "LT PEM Doc Src CP"
+page 79815 "LT PEM Doc Src CP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Doc Src CP';
@@ -2089,7 +2089,7 @@ page 78936 "LT PEM Doc Src CP"
         Level: Integer;
 }
 
-page 78937 "LT PEM Doc Lnk LP"
+page 79816 "LT PEM Doc Lnk LP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Doc Lnk LP';
@@ -2300,7 +2300,7 @@ page 78937 "LT PEM Doc Lnk LP"
         Level: Integer;
 }
 
-page 78938 "LT PEM Doc Lnk CP"
+page 79817 "LT PEM Doc Lnk CP"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Doc Lnk CP';
@@ -2513,7 +2513,7 @@ page 78938 "LT PEM Doc Lnk CP"
 
 // One-flip variants of the pinned layout (a Card with a source table, its ListParts linked).
 
-page 78939 "LT PEM Grp Ed Off"
+page 79818 "LT PEM Grp Ed Off"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Grp Ed Off';
@@ -2672,7 +2672,7 @@ page 78939 "LT PEM Grp Ed Off"
         Level: Integer;
 }
 
-page 78940 "LT PEM Grp En Off"
+page 79819 "LT PEM Grp En Off"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Grp En Off';
@@ -2831,7 +2831,7 @@ page 78940 "LT PEM Grp En Off"
         Level: Integer;
 }
 
-page 78941 "LT PEM Host Ed Off"
+page 79820 "LT PEM Host Ed Off"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Host Ed Off';
@@ -2987,7 +2987,7 @@ page 78941 "LT PEM Host Ed Off"
         Level: Integer;
 }
 
-page 78942 "LT PEM Card Ext"
+page 79821 "LT PEM Card Ext"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card Ext';
@@ -3142,7 +3142,7 @@ page 78942 "LT PEM Card Ext"
         Level: Integer;
 }
 
-page 78943 "LT PEM Card Proc"
+page 79822 "LT PEM Card Proc"
 {
     ApplicationArea = All;
     Caption = 'LT PEM Card Proc';
@@ -3278,7 +3278,7 @@ page 78943 "LT PEM Card Proc"
         Level: Integer;
 }
 
-page 78944 "LT PEM NoSrc Proc"
+page 79823 "LT PEM NoSrc Proc"
 {
     ApplicationArea = All;
     Caption = 'LT PEM NoSrc Proc';
@@ -3395,7 +3395,7 @@ page 78944 "LT PEM NoSrc Proc"
         Level: Integer;
 }
 
-pageextension 78925 "LT PEM Card Ext Ext" extends "LT PEM Card Ext"
+pageextension 79804 "LT PEM Card Ext Ext" extends "LT PEM Card Ext"
 {
     layout
     {
@@ -3452,7 +3452,7 @@ pageextension 78925 "LT PEM Card Ext Ext" extends "LT PEM Card Ext"
 }
 
 // What the next host opens with (OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord); the tests set it.
-codeunit 78925 "LT PEM Switches"
+codeunit 79804 "LT PEM Switches"
 {
     SingleInstance = true;
 
@@ -3470,7 +3470,7 @@ codeunit 78925 "LT PEM Switches"
     end;
 }
 
-codeunit 78926 "LT PEM Part Editable Matrix"
+codeunit 79805 "LT PEM Part Editable Matrix"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5056,55 +5056,6 @@ codeunit 78926 "LT PEM Part Editable Matrix"
         ReadDocLnkCP(TP, '3');
         TP.Close();
         Observer.Finish();
-    end;
-}
-
-codeunit 78927 "LT PEM Part Editable Flips"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Observer: Codeunit "Probe Observer";
-        Switches: Codeunit "LT PEM Switches";
-
-    local procedure Seed(Mode: Text)
-    var
-        Line: Record "LT PEM Line";
-        Head: Record "LT PEM Head";
-    begin
-        Line.DeleteAll();
-        Head.DeleteAll();
-        AddHead('H1', false);
-        AddHead('H2', true);
-        AddHead('H3', false);
-        AddLine('L1', 'H1');
-        AddLine('L2', 'H2');
-        Switches.SetMode(Mode);
-    end;
-
-    local procedure AddHead(No: Code[10]; NewFlag: Boolean)
-    var
-        Head: Record "LT PEM Head";
-    begin
-        Head."No." := No;
-        Head.Flag := NewFlag;
-        Head.Insert();
-    end;
-
-    local procedure AddLine(No: Code[20]; HeadNo: Code[10])
-    var
-        Line: Record "LT PEM Line";
-    begin
-        Line."No." := No;
-        Line.Quantity := 8;
-        Line.Head := HeadNo;
-        Line.Insert();
-    end;
-
-    local procedure L(Value: Boolean): Text
-    begin
-        exit(CopyStr(Format(Value), 1, 1));
     end;
 
     local procedure ReadPinned(var TP: TestPage "LT PEM Card Lnk LP"; Phase: Text)
