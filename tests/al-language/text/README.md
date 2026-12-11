@@ -8,6 +8,7 @@ Text and Code methods, TextBuilder, BigText, TextConst and Label.
 - `text-methods/`: Text and Code methods (28 AL files).
 - `textbuilder-bigtext/`: TextBuilder and BigText (7 AL files).
 - `textconst-label/`: TextConst and Label (11 AL files).
+- `verbatim-literals/`: verbatim text literals (@'...') in every declaration, property, attribute and Char position (5 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

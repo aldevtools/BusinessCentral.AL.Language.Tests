@@ -90,8 +90,11 @@ codeunit 72210 "LT P92 Open"
         Observer.Observe('blank_company_real', Outcome(TryOpen(72200, false, '')));
         Observer.Observe('blank_company_temp', Outcome(TryOpen(72200, true, '')));
         Observer.Observe('space_company', Outcome(TryOpen(72200, false, ' ')));
-        Observer.Observe('lowercase_company', Outcome(TryOpen(72200, false, LowerCase(CompanyName()))));
-        Observer.Observe('uppercase_company', Outcome(TryOpen(72200, false, UpperCase(CompanyName()))));
+        // A name that has no letter of the other case is the session company itself: the case changes nothing there, so it is not asked.
+        if LowerCase(CompanyName()) <> CompanyName() then
+            Observer.Observe('lowercase_company', Outcome(TryOpen(72200, false, LowerCase(CompanyName()))));
+        if UpperCase(CompanyName()) <> CompanyName() then
+            Observer.Observe('uppercase_company', Outcome(TryOpen(72200, false, UpperCase(CompanyName()))));
         Observer.Observe('long_company', Outcome(TryOpen(72200, false, PadStr('', 300, 'x'))));
         Observer.Expect('own_company_temp', 'Yes');
         Observer.Expect('own_company_real', 'No');
@@ -100,8 +103,10 @@ codeunit 72210 "LT P92 Open"
         Observer.Expect('blank_company_real', 'ok');
         Observer.Expect('blank_company_temp', 'ok');
         Observer.Expect('space_company', 'error|DB:RecordNotFound|Yes');
-        Observer.Expect('lowercase_company', 'error|DB:RecordNotFound|Yes');
-        Observer.Expect('uppercase_company', 'error|DB:RecordNotFound|Yes');
+        if LowerCase(CompanyName()) <> CompanyName() then
+            Observer.Expect('lowercase_company', 'error|DB:RecordNotFound|Yes');
+        if UpperCase(CompanyName()) <> CompanyName() then
+            Observer.Expect('uppercase_company', 'error|DB:RecordNotFound|Yes');
         Observer.Expect('long_company', 'error|DB:RecordNotFound|Yes');
         Observer.Verify();
     end;

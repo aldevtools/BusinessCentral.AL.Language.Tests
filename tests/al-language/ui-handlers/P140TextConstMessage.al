@@ -31,6 +31,7 @@ codeunit 70902 "LT P140 TextConst Message"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        MessageCount := 0;
         Message(DeuFra);
         Observer.Observe('msg_deufra', LastMessage);
         Message(OnlyDeu);

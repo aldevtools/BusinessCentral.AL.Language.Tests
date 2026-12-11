@@ -230,6 +230,9 @@ codeunit 74885 "LT TAO Tests"
         Row: Record "LT TAO Row";
         TP: TestPage "LT TAO Card";
     begin
+        // The committed row (Opt blank) the rollback of the asserterror below returns to.
+        Seed('', '', 0);
+        Commit();
         Seed('', '', 1);
         TP.OpenEdit();
         asserterror TP.Opt.SetValue('');

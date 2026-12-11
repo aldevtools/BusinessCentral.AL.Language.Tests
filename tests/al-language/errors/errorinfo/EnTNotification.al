@@ -281,6 +281,7 @@ codeunit 73030 "LT EnT Notification"
         N: Notification;
     begin
         SeenCount := 0;
+        SeenMessage := 'global'; // the sentinel the refused Send must leave as it is
         asserterror N.Send();
         Observer.ObserveError('af234');
         Observer.Observe('count', Format(SeenCount));

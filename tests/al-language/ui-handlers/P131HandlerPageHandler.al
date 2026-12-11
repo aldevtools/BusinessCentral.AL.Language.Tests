@@ -33,6 +33,7 @@ codeunit 73667 "LT P131 Hdl PageHandler"
         Rec: Record "ALT Shape 06";
         Nav: Page "LT P131 Nav";
     begin
+        Calls := '';
         Rec.DeleteAll();
         Rec.Id := 1;
         Rec.Name := 'one';
@@ -55,6 +56,7 @@ codeunit 73667 "LT P131 Hdl PageHandler"
         Observer: Codeunit "Probe Observer";
         Rec: Record "ALT Shape 06";
     begin
+        Calls := 'nav;rec=one;'; // what the calls of the test before leave, which the expected value below includes
         Rec.DeleteAll();
         Rec.Id := 2;
         Rec.Name := 'two';

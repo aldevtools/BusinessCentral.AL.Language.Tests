@@ -63,12 +63,13 @@ What this does NOT close
 A PR whose checks last ran before the colliding PR existed, and which never
 pushes again, can still merge on a stale green -- GitHub does not re-run checks
 on open PRs when master moves, and "require branches to be up to date" is off
-here on purpose. The pairwise sweep on push to master reports that case, but
-only as an annotation on the master run; nothing blocks the stale PR.
+here on purpose. The pairwise sweep in every scheduled master run (four a day;
+on every push to master until 2026-12-02) reports that case, but only as an
+annotation on the master run; nothing blocks the stale PR.
 
 Closing it completely needs one of: turning the up-to-date requirement back on
-(which serializes the queue again, the thing this replaced), or a job on push
-to master that re-dispatches checks on every open PR. Until then, a PR that has
+(which serializes the queue again, the thing this replaced), or a job on every
+master merge that re-dispatches checks on every open PR. Until then, a PR that has
 been open across several master merges is worth re-running before merging it.
 """
 import importlib.util

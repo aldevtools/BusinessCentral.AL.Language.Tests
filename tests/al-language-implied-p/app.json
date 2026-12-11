@@ -1,0 +1,27 @@
+{
+  "id": "7de344e5-227b-53ff-b61a-3d678d446e90",
+  "name": "AL Language Implied P",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Implied Application dependency probe fixture P (al-runner issue 10121, PR 10138 matrix): the form of corpus fixture XApp P: floors, no dependencies.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62785,
+      "to": 62789
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

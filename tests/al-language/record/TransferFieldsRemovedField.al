@@ -13,7 +13,7 @@
 //     sides raises nothing.
 //   - Control: a live Boolean source field into a live Code[5] target field raises DB:TypeMisMatch with default arguments (the other
 //     fields before it are not copied: Keep stays 3) and is skipped with SkipFieldsNotMatchingType true (the target field stays blank).
-// Not measured: removed fields of two different apps (cross-app), RecordRef.Copy and FieldRef based transfers.
+// Not measured: RecordRef.Copy and FieldRef based transfers. Removed fields of two different apps: transferfields-cross-app/TransferFieldsRemovedCrossApp.al.
 // BC versions: 27, 28, 29 (identical)
 
 table 79860 "TFR Src"
@@ -221,6 +221,24 @@ tableextension 79872 "TFR T Plain Ext" extends "TFR T Plain"
     fields
     {
         field(79890; ExtCode; Code[5]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+// local object: The destination needs a live Boolean at the removed source field's number.
+table 69579 "REC Removed Boolean Target"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; F2; Boolean) { }
+        field(9; Keep; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
     }
 }
 
@@ -905,5 +923,80 @@ codeunit 79880 "TFR TransferFields Removed"
         Observer.Expect('no', 'A');
         Observer.Expect('keep', '5');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Record_TransferFields_RemovedBoolean_DefaultPreservesLiveBoolean()
+    // CLAIM: The default call copies the key and live fields and preserves the live Boolean.
+    var
+        Src: Record "TFR S Removed";
+        Tgt: Record "REC Removed Boolean Target";
+    begin
+        Initialize();
+        Src."No." := 'SRC';
+        Src.Keep := 17;
+        Tgt."No." := 'DEST';
+        Tgt.F2 := true;
+        Tgt.Keep := 3;
+
+        Tgt.TransferFields(Src);
+
+        Tgt.TestField(F2, true);
+        Tgt.TestField(Keep, 17);
+        Tgt.TestField("No.", 'SRC');
+    end;
+
+    [Test]
+    procedure Record_TransferFields_RemovedBoolean_NoInitPkPreservesLiveBoolean()
+    // CLAIM: With InitPrimaryKeyFields false, the live Boolean and the destination key are preserved.
+    var
+        Src: Record "TFR S Removed";
+        Tgt: Record "REC Removed Boolean Target";
+    begin
+        Initialize();
+        Src."No." := 'SRC';
+        Src.Keep := 17;
+        Tgt."No." := 'DEST';
+        Tgt.F2 := true;
+        Tgt.Keep := 3;
+
+        Tgt.TransferFields(Src, false);
+
+        Tgt.TestField(F2, true);
+        Tgt.TestField(Keep, 17);
+        Tgt.TestField("No.", 'DEST');
+    end;
+
+    [Test]
+    procedure Record_TransferFields_LiveBoolean_CopiesFalse()
+    // CLAIM: A live Boolean source overwrites an initially true target with false.
+    var
+        Src: Record "TFR Src";
+        Tgt: Record "REC Removed Boolean Target";
+    begin
+        Initialize();
+        Src."No." := 'SRC';
+        Src.F2 := false;
+        Src.Keep := 17;
+        Tgt."No." := 'DEST';
+        Tgt.F2 := true;
+        Tgt.Keep := 3;
+
+        Tgt.TransferFields(Src);
+
+        Tgt.TestField(F2, false);
+        Tgt.TestField(Keep, 17);
+        Tgt.TestField("No.", 'SRC');
+    end;
+
+    local procedure Initialize()
+    var
+        RemovedSource: Record "TFR S Removed";
+        LiveSource: Record "TFR Src";
+        Target: Record "REC Removed Boolean Target";
+    begin
+        RemovedSource.DeleteAll();
+        LiveSource.DeleteAll();
+        Target.DeleteAll();
     end;
 }

@@ -43,6 +43,9 @@ CORPUS_DEPENDENCIES = {
     "AL Language XApp T": ("f7c3b9d2-6a41-4e85-8d0f-b3a97c5e1d26", "Aaa Probe Publisher", "1.0.0.0"),
     "AL Language XApp M": ("0b3f52e8-9d3a-4f61-b8e2-5a07c3d91f45", "Echo Probe Publisher", "1.0.0.0"),
     "AL Language XApp F": ("f2a8c113-3c17-4e9a-a5d4-e81b26f07c39", "Whiskey Probe Publisher", "1.0.0.0"),
+    "AL Language XApp P": ("81d95739-d271-4364-bc3b-8aafc69f5ca7", "Papa Probe Publisher", "1.0.0.0"),
+    "AL Language XApp Q": ("b3df6315-d3ae-434a-9c44-1d8e8bfb488f", "Quebec Probe Publisher", "1.0.0.0"),
+    "AL Language XApp R": ("8d5bc3ff-ae9d-4b13-9f2f-ba17e5555a2b", "Romeo Probe Publisher", "1.0.0.0"),
 }
 
 

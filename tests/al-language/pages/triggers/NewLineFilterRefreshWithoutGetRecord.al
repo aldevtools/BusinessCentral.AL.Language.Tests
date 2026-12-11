@@ -22,6 +22,10 @@
 //   without PopulateAllFields; a range filter (B..C) and a two-value filter (B|C); two key filters that both change.
 //   Also: a control whose source is a procedure that writes a page variable from Rec.GetFilter, in a Visible = false group (and in a
 //   visible one), on a page without parts: the variable after TestPage.Filter.SetFilter and after the OnValidate refresh.
+// TestPermissions = Disabled (corpus issue 1767): the values above are those of a session with full permissions. Without it the codeunit
+//   runs as Restrictive, and where Tests-TestLibraries is installed (a Windows container made with BcContainerHelper) the session has no
+//   write permission on the table, so OnNewRecord and OnAfterGetCurrRecord run once and the new line stays empty. That shape is in
+//   tests/al-language-testlibraries/test-framework/testpermissions/NewLineFilterRestrictive.al.
 // al-runtime-rs: issues 9121 and 9124, assumption new-line-empty-refresh-without-get-record.
 // BC versions: 27, 28, 29 (CI)
 
@@ -1365,6 +1369,10 @@ page 91327 "NLF Two None"
 codeunit 91328 "NLF New Line Filter Refresh"
 {
     Subtype = Test;
+    // Disabled on purpose (corpus issue 1767, MsDyn365Bc.On.Linux issue 246): this codeunit tests page triggers, not permissions.
+    // With the default (Restrictive) the values depend on whether Tests-TestLibraries is installed; the Restrictive shape is pinned in
+    // tests/al-language-testlibraries (NewLineFilterRestrictive.al).
+    TestPermissions = Disabled;
 
     var
         Log: Codeunit "NLF Log";

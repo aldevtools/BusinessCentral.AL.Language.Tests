@@ -179,6 +179,7 @@ codeunit 67328 "W6 Environment Helpers"
         Observer.Observe('tenant_id_blank', Format(TenantInformation.GetTenantId() = ''));
         Observer.Observe('tenant_id_equals_database_tenant_id', Format(TenantInformation.GetTenantId() = Database.TenantId()));
         Observer.Observe('tenant_id_equals_default', Format(TenantInformation.GetTenantId() = 'default'));
+        Observer.Observe('tenant_id_equals_tenantid_function', Format(TenantInformation.GetTenantId() = TenantId()));
         Observer.Observe('display_name_blank', Format(TenantInformation.GetTenantDisplayName() = ''));
         AadTenantId := AzureADTenant.GetAadTenantId();
         Observer.Observe('aad_tenant_id_blank', Format(AadTenantId = ''));
@@ -187,6 +188,7 @@ codeunit 67328 "W6 Environment Helpers"
         Observer.Expect('tenant_id_blank', 'No');
         Observer.Expect('tenant_id_equals_database_tenant_id', 'Yes');
         Observer.Expect('tenant_id_equals_default', 'Yes');
+        Observer.Expect('tenant_id_equals_tenantid_function', 'Yes');
         Observer.Expect('display_name_blank', 'Yes');
         Observer.Expect('aad_tenant_id_blank', 'No');
         Observer.Expect('aad_tenant_id_equals_common', 'Yes');

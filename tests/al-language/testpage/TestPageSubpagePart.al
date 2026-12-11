@@ -157,6 +157,7 @@ codeunit 60855 "TSP Tests"
         Header: Record "TSP Header";
     begin
         Initialize();
+        Commit(); // the seed must survive the rollback of the asserterror below
         Header.Get(100);
         Card.OpenEdit();
         Card.GoToRecord(Header);

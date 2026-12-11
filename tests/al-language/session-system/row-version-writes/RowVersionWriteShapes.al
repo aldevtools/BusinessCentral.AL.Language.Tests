@@ -585,10 +585,11 @@ codeunit 76643 "RVS Write Shapes"
         Row.Truncate();
         Steps.Snap(Observer, 'truncate', Ins);
         Steps.Next(Observer, 'after');
-        // 'truncate last/row' is observed, not asserted: BC on Windows (27.5, 29.0) gave greater, BC on Linux in corpus CI gave same on
-        // 27.5, 28.5 and 29.0 (read with the exact relation, before issue 1684). Linux suspect, see https://github.com/aldevtools/MsDyn365Bc.On.Linux/issues/243
-        Observer.Ignore('truncate last/row');
+        // BC on Windows (27.5, 29.0) gave greater, BC on Linux in corpus CI gave same on 27.5, 28.5 and 29.0. Not a Linux difference:
+        // Truncate and LastUsedRowVersion send the same SQL on both, and a write by another session makes the value greater
+        // (https://github.com/aldevtools/MsDyn365Bc.On.Linux/issues/243). Asserted with the relation of the other last/row cells.
         Observer.Expect('truncate last/prev', 'greater');
+        Observer.Expect('truncate last/row', 'same or greater');
         Observer.Expect('truncate min/min0', 'same');
         Observer.Expect('truncate min/last1', 'less');
         Observer.Expect('after next/last1', 'same');

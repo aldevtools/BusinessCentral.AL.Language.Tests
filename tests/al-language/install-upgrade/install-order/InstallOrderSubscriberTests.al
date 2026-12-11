@@ -44,6 +44,21 @@ codeunit 90823 "LT Install Order Subscribers"
         exit('Yes|' + L.Detail);
     end;
 
+    // Deletes the rows of the test phase only. A filter of '*|test' would match every row (the pipe is an OR), and the install rows that the other tests read would go with them.
+    local procedure DeleteTestRows()
+    var
+        L: Record "LT Y3 Install Log";
+        Doomed: Record "LT Y3 Install Log";
+    begin
+        if L.FindSet() then
+            repeat
+                if CopyStr(L.Entry, StrLen(L.Entry) - 4, 5) = '|test' then begin
+                    Doomed := L;
+                    Doomed.Delete();
+                end;
+            until L.Next() = 0;
+    end;
+
     local procedure ObservePhase(var Observer: Codeunit "Probe Observer"; Phase: Text)
     begin
         Observer.Observe('A-sub ' + Phase, Entry('A-sub|' + Phase));
@@ -123,17 +138,15 @@ codeunit 90823 "LT Install Order Subscribers"
     var
         Observer: Codeunit "Probe Observer";
         Events: Codeunit "LT Y3 XA Events";
-        L: Record "LT Y3 Install Log";
         P: Record "LT Y3 Probe Row";
     begin
-        L.SetFilter(Entry, '*|test');
-        L.DeleteAll();
+        DeleteTestRows();
         if P.Get('test') then
             P.Delete();
         Events.Raise('test');
         Events.InsertProbe('test');
         ObservePhase(Observer, 'test');
-        L.DeleteAll();
+        DeleteTestRows();
         if P.Get('test') then
             P.Delete();
         Observer.Expect('A-sub test', 'Yes');
