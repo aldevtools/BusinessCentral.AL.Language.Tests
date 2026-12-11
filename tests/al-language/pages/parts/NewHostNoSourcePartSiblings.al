@@ -13,7 +13,14 @@
 //   - Multi_*: on a ListPlus host on the row OpenNew opened, Visible() of each part in the order the name gives: two and
 //     three parts without a SourceTable and no line part; the line part next to two and three of them; the line part
 //     next to a CardPart with two or ten Text fields, or with an Integer, a Boolean and a Date field.
-//   Observed per cell: each call's answer, the log and the host rows right after it, and again after Close.
+//   Asserted per cell: each call's answer, the log and the host rows right after it, and again after Close. Measured in
+//   round 3 (run 48813189968), the same on 27.5, 28.5 and 29.0:
+//   - LinesInfo_*, LinesEmpty_*: Visible() of the part without a SourceTable answers true and inserts nothing; Close runs
+//     and stores nothing;
+//   - Multi_*: the line part's first Visible() inserts the host (`[H.OnInsert:/;]`, the row `/`) next to one, two or three
+//     parts without a SourceTable, whichever was read before it; those parts' Visible() runs nothing; two or three of them
+//     without the line part insert nothing.
+// Result: asserted; the values of run 48813189968, the same on 27.5, 28.5 and 29.0 (no call raised an error).
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
@@ -1195,7 +1202,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1208,7 +1223,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1221,7 +1244,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1234,7 +1265,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1247,7 +1286,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1260,7 +1307,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1273,7 +1326,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1286,7 +1347,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1299,7 +1368,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1312,7 +1389,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1325,7 +1410,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1338,7 +1431,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1351,7 +1450,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1364,7 +1471,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1377,7 +1492,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1390,7 +1513,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1403,7 +1534,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLICD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1416,7 +1555,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1429,7 +1574,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1442,7 +1595,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1455,7 +1616,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1468,7 +1637,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1481,7 +1658,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1494,7 +1679,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1507,7 +1698,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1520,7 +1719,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1533,7 +1740,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1546,7 +1761,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1559,7 +1782,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1572,7 +1803,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1585,7 +1822,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1598,7 +1843,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1611,7 +1864,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1624,7 +1885,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1637,7 +1906,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1650,7 +1927,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1663,7 +1948,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1676,7 +1969,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1689,7 +1990,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1702,7 +2011,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1715,7 +2032,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1728,7 +2051,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1741,7 +2072,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1754,7 +2093,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1767,7 +2114,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1780,7 +2135,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1793,7 +2156,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1806,7 +2175,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1819,7 +2196,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1832,7 +2217,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1845,7 +2238,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1858,7 +2259,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLECD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1871,7 +2280,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1884,7 +2299,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1897,7 +2320,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1910,7 +2341,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1923,7 +2362,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1936,7 +2383,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1949,7 +2404,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1962,7 +2423,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1975,7 +2444,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1988,7 +2465,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2001,7 +2486,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2014,7 +2507,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2027,7 +2528,13 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2040,7 +2547,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2053,7 +2568,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2066,7 +2589,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2079,7 +2610,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2092,7 +2631,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2106,7 +2653,16 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read2_Empty', ReadMInfoEmpty(P, 'Empty'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Info', 'true');
+        Observer.Expect('read1_Info_log', '[]');
+        Observer.Expect('read1_Info_rows', '0');
+        Observer.Expect('read2_Empty', 'true');
+        Observer.Expect('read2_Empty_log', '[]');
+        Observer.Expect('read2_Empty_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2120,7 +2676,16 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read2_Info', ReadMInfoEmpty(P, 'Info'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Empty', 'true');
+        Observer.Expect('read1_Empty_log', '[]');
+        Observer.Expect('read1_Empty_rows', '0');
+        Observer.Expect('read2_Info', 'true');
+        Observer.Expect('read2_Info_log', '[]');
+        Observer.Expect('read2_Info_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2135,7 +2700,19 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read3_Two', ReadMThree(P, 'Two'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Info', 'true');
+        Observer.Expect('read1_Info_log', '[]');
+        Observer.Expect('read1_Info_rows', '0');
+        Observer.Expect('read2_Empty', 'true');
+        Observer.Expect('read2_Empty_log', '[]');
+        Observer.Expect('read2_Empty_rows', '0');
+        Observer.Expect('read3_Two', 'true');
+        Observer.Expect('read3_Two_log', '[]');
+        Observer.Expect('read3_Two_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2150,7 +2727,19 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read3_Empty', ReadMLinesInfoEmpty(P, 'Empty'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Info', 'true');
+        Observer.Expect('read2_Info_log', '[]');
+        Observer.Expect('read2_Info_rows', '1|/');
+        Observer.Expect('read3_Empty', 'true');
+        Observer.Expect('read3_Empty_log', '[]');
+        Observer.Expect('read3_Empty_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2165,7 +2754,19 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read3_Lines', ReadMLinesInfoEmpty(P, 'Lines'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Info', 'true');
+        Observer.Expect('read1_Info_log', '[]');
+        Observer.Expect('read1_Info_rows', '0');
+        Observer.Expect('read2_Empty', 'true');
+        Observer.Expect('read2_Empty_log', '[]');
+        Observer.Expect('read2_Empty_rows', '0');
+        Observer.Expect('read3_Lines', 'true');
+        Observer.Expect('read3_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read3_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2181,7 +2782,22 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read4_Two', ReadMLinesThree(P, 'Two'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Info', 'true');
+        Observer.Expect('read2_Info_log', '[]');
+        Observer.Expect('read2_Info_rows', '1|/');
+        Observer.Expect('read3_Empty', 'true');
+        Observer.Expect('read3_Empty_log', '[]');
+        Observer.Expect('read3_Empty_rows', '1|/');
+        Observer.Expect('read4_Two', 'true');
+        Observer.Expect('read4_Two_log', '[]');
+        Observer.Expect('read4_Two_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2195,7 +2811,16 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read2_Lines', ReadMLinesThree(P, 'Lines'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Two', 'true');
+        Observer.Expect('read1_Two_log', '[]');
+        Observer.Expect('read1_Two_rows', '0');
+        Observer.Expect('read2_Lines', 'true');
+        Observer.Expect('read2_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read2_Lines_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2209,7 +2834,16 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read2_Two', ReadMLinesTwo(P, 'Two'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Two', 'true');
+        Observer.Expect('read2_Two_log', '[]');
+        Observer.Expect('read2_Two_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2223,7 +2857,16 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read2_Ten', ReadMLinesTen(P, 'Ten'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Ten', 'true');
+        Observer.Expect('read2_Ten_log', '[]');
+        Observer.Expect('read2_Ten_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2237,6 +2880,15 @@ codeunit 83346 "LT NNC Sibling Tests"
         AfterRead('read2_Typed', ReadMLinesTyped(P, 'Typed'));
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read1_Lines', 'true');
+        Observer.Expect('read1_Lines_log', '[H.OnInsert:/;]');
+        Observer.Expect('read1_Lines_rows', '1|/');
+        Observer.Expect('read2_Typed', 'true');
+        Observer.Expect('read2_Typed_log', '[]');
+        Observer.Expect('read2_Typed_rows', '1|/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 }
