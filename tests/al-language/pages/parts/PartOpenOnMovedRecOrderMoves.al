@@ -14,7 +14,18 @@
 //   The host is a ListPlus page over row A. Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of
 //   the part, C<n> for each OnAfterGetCurrRecord. Each test opens the host once and closes it (a warm open), then observes the
 //   part's row and the log of the second open, the result and log of the move, and the log of Close.
-// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48825272793).
+// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48825272793). In every order the part
+//   opens on row 5, where its OnOpenPage left Rec:
+//   - with OnAfterGetCurrRecord a ListPart reads as without it, then row 5 again before the trigger: three times in a second
+//     key (`...;P1;P5;P5;P5;C5;`), twice in the primary key descending and on marked rows; a CardPart reads row 5 once more
+//     in a second key only, then runs the trigger (`O5;P5;P5;C5;`, marked rows `O5;P5;C5;`); the close reads nothing;
+//   - the second key descending set by the part's SourceTableView reads as the same order set by its OnOpenPage
+//     (`5|O5;P5;P5;P4;...;P1;P5;P6;P7;`, close `P5;`);
+//   - the second key descending set by the host's code before the part opened is dropped: the part reads in the primary key
+//     ascending (`5|K;O5;P5;P6;P7;P5;P4;P3;P2;P1;`, close `P5;`);
+//   - the part's First, Last, Next and Previous move as in a list in each order. On a ListPart they read nothing and the
+//     close reads the row the part stands on, except after First (close empty); on a CardPart they read the row they land
+//     on, Last answers No and stays on row 5, and the close reads nothing.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
