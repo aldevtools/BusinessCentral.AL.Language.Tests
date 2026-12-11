@@ -7,6 +7,7 @@ List, Dictionary and the array functions (CopyArray, ArrayLen, CompressArray).
 - (area folder itself): 36 AL files that are about the area as a whole or were not given a topic yet.
 - `copyarray-procedure-result/`: CopyArray with a procedure result as source or target (1 AL file).
 - `multi-dimension-array-rows/`: rows of multi-dimensional arrays: clear, pass by value and var, CopyArray (1 AL file).
+- `list-set-getrange-matrix/`: List.Set and Dictionary.Set inside a foreach (over the same list, another list, Keys and Values) and List.GetRange on empty and short lists for every Index and Count, result and error, for ten item types (13 AL files; al-runner issue 10206).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
