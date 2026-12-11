@@ -134,12 +134,11 @@ codeunit 96049 "LT AIR Action Reads"
         Card.OpenEdit();
         Observer.Observe('open', Log.Take());
         if SetFirst then
-            Card.Kind.SetValue(1);
+            if not TrySet(Card) then
+                Log.Add('error=' + GetLastErrorText());
         Observer.Observe('set', Log.Take());
-        if Close then
-            Card.CloseIt.Invoke()
-        else
-            Card.LogOnly.Invoke();
+        if not TryInvoke(Card, Close) then
+            Log.Add('error=' + GetLastErrorText());
         Observer.Observe('invoke', Log.Take());
         if TryReadCode(Card) then begin
             After := 'open';
@@ -152,6 +151,22 @@ codeunit 96049 "LT AIR Action Reads"
         Observer.Expect('invoke', ExpectInvoke);
         Observer.Expect('after', ExpectAfter);
         Observer.Verify();
+    end;
+
+    // Each step runs in a TryFunction, so an error of one keeps the logs of the steps before it (logged as error=<text>).
+    [TryFunction]
+    local procedure TrySet(var Card: TestPage "LT AIR Card")
+    begin
+        Card.Kind.SetValue(1);
+    end;
+
+    [TryFunction]
+    local procedure TryInvoke(var Card: TestPage "LT AIR Card"; Close: Boolean)
+    begin
+        if Close then
+            Card.CloseIt.Invoke()
+        else
+            Card.LogOnly.Invoke();
     end;
 
     [TryFunction]
