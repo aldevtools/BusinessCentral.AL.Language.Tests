@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 80105-80199 (sweep tables, extensions), 80524-80570 (tables, codeunits 80538-80541, 80557, 80559)
+// Fixtures used: Probe Observer (69160); own objects 80105-80199 (sweep tables, extensions), 80525-80570 (tables, codeunits 80538-80541, 80557, 80559)
 // Probe: AL Runner issue 10600 cells M1-M3: size of BC's insert buffer, what switches it off, which statements send the waiting rows.
 // Measured on BC 27.5, 28.5 and 29.0 on Linux (standalone app; value = majority of the three runs; the only differences are another session's write
 // adding one to a rise, so every test runs up to four times). Names: x-rises = Insert number:+rise of LastUsedRowVersion(); x-first, x-size, x-gap =
@@ -16,7 +16,7 @@
 // Not measured: Media/MediaSet with an imported stream (raw rises, not confirmed stable), extensions of two apps, field types at the 44/45 boundary, M4 to M11.
 // BC versions: 27+
 
-table 80524 "RVM Narrow"
+table 80537 "RVM Narrow"
 {
     DataClassification = SystemMetadata;
 
@@ -9643,7 +9643,7 @@ codeunit 80538 "RVM Steps"
         OutS.WriteText('x');
         TempBlob.CreateInStream(InS);
         case TableNo of
-            80524:
+            80537:
                 begin
                     R80426.Init();
                     R80426.Id := Id;
@@ -10455,7 +10455,7 @@ codeunit 80539 "RVM Buffer Sizes"
     var
         Steps: Codeunit "RVM Steps";
     begin
-        Steps.Run(Observer, 80524, 80524, 'plain', 101, false);
+        Steps.Run(Observer, 80537, 80537, 'plain', 101, false);
         Observer.Expect('empty-first', '5');
         Observer.Expect('empty-size', '5');
         Observer.Expect('empty-gap', '5');
@@ -10761,7 +10761,7 @@ codeunit 80539 "RVM Buffer Sizes"
     var
         Steps: Codeunit "RVM Steps";
     begin
-        Steps.Run(Observer, 80524, 80524, 'recref', 101, false);
+        Steps.Run(Observer, 80537, 80537, 'recref', 101, false);
         Observer.Expect('empty-first', '5');
         Observer.Expect('empty-size', '5');
         Observer.Expect('empty-gap', '5');
