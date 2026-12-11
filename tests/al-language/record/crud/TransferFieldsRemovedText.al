@@ -3343,3 +3343,145 @@ codeunit 87977 "TFX TransferFields Buffers"
         Observer.Verify();
     end;
 }
+
+// ---- Round 4: live controls into a narrower target. A LIVE (not removed) Text[30] source field and a LIVE Code[10] source field holding ten characters
+// into the live Code[5] field of the same number of table TFX Db Tgt Code5, default arguments, to contrast the removed-field cells above. Own table
+// 87978, codeunit 87979.
+table 87978 "TFX Live Src Text30"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(5; Live; Text[30]) { }
+        field(9; Keep; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+codeunit 87979 "TFX TransferFields Narrow"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [TryFunction]
+    local procedure TryText30(var Src: Record "TFX Live Src Text30"; var Tgt: Record "TFX Db Tgt Code5")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryCode10(var Src: Record "TFX Live Src"; var Tgt: Record "TFX Db Tgt Code5")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    local procedure Initialize()
+    var
+        Text30Src: Record "TFX Live Src Text30";
+        Code10Src: Record "TFX Live Src";
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Text30Src.DeleteAll();
+        Code10Src.DeleteAll();
+        Tgt.DeleteAll();
+    end;
+
+    local procedure Report(var Observer: Codeunit "Probe Observer"; Ok: Boolean)
+    begin
+        if Ok then
+            Observer.Observe('result', 'no error')
+        else
+            Observer.ObserveError('result');
+    end;
+
+
+    // control: a live Text[30] source field holding 8 characters into the live Code[5] field of the same number, seeded to KEEP, default arguments; the source is a temporary record after Insert.
+    [Test]
+    procedure TransferFields_LiveText30IntoCode5_Text30Long()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src Text30" temporary;
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Live := 'ABCDEFGH';
+        Src.Insert();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryText30(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Ignore('result|text');
+        Observer.Expect('result|code', 'DB:TypeMisMatch');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '3');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // control: a live Text[30] source field holding 2 characters into the live Code[5] field of the same number, seeded to KEEP, default arguments; the source is a temporary record after Insert.
+    [Test]
+    procedure TransferFields_LiveText30IntoCode5_Text30Short()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src Text30" temporary;
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Live := 'AB';
+        Src.Insert();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryText30(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'AB');
+        Observer.Verify();
+    end;
+
+    // control: a live Code[10] source field holding 10 characters into the live Code[5] field of the same number, seeded to KEEP, default arguments;
+    // the source is a temporary record after Insert.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode5_TenCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src" temporary;
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Live := 'ABCDEFGHIJ';
+        Src.Insert();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode10(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Ignore('result|text');
+        Observer.Expect('result|code', 'DB:TypeMisMatch');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '3');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+}
