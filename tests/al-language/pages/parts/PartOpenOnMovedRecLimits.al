@@ -20,9 +20,10 @@
 //     answers No), on a host that asks nothing, on a host that asks Update(false), and on a Card host by OpenView whose part logs
 //     OnAfterGetCurrRecord.
 //   Log as in PartOpenOnGetRowShapes.al: O<n> where the OnOpenPage (or the subscriber) left Rec, U(G) for the part's procedure,
-//   M<n> for the table's OnModify, P<n> for each OnAfterGetRecord of the part, Q<n> for the second part, C<n> for
+//   M<n> for the table's OnModify (E(<error>) if it raises), P<n> for each OnAfterGetRecord of the part, Q<n> for the second part, C<n> for
 //   OnAfterGetCurrRecord. Each test opens the host once and closes it (a warm open), then observes the part's row and the log of
 //   the second open, the result of each call after it, and the log of Close.
+// Result: observe round.
 // BC versions: 27-29
 
 // Rows numbered by No. with a secondary key on Seq (Seq = No): a view over Seq read descending puts the higher numbers first.
@@ -609,8 +610,18 @@ page 62222 "LT OPL Edit Part"
     begin
         Walker.Add('U(' + Who + ')');
         Rec.Note := 'Asked';
-        Rec.Modify(true);
+        if not TryModify() then begin
+            Walker.Add('E(' + GetLastErrorText() + ')');
+            ClearLastError();
+        end;
         CurrPage.Update(false);
+    end;
+
+    // Modify(true) of the row the part stands on; false when it raises (the procedure logs E(<error>) and goes on).
+    [TryFunction]
+    local procedure TryModify()
+    begin
+        Rec.Modify(true);
     end;
 }
 
@@ -1598,6 +1609,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Count Host";
+        Result: Text;
     begin
         Initialize(30, 2, 0);
         Host.OpenEdit();
@@ -1605,7 +1617,12 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('first', Format(Host.Lines.First()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryFirstCountHost(Host, Result) then
+            Observer.Observe('first', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('first error');
+            Observer.Observe('first', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
@@ -1618,6 +1635,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Count Host";
+        Result: Text;
     begin
         Initialize(30, 2, 0);
         Host.OpenEdit();
@@ -1625,7 +1643,12 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('next', Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryNextCountHost(Host, Result) then
+            Observer.Observe('next', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('next error');
+            Observer.Observe('next', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
@@ -1638,6 +1661,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Count Host";
+        Result: Text;
     begin
         Initialize(30, 2, 0);
         Host.OpenEdit();
@@ -1645,7 +1669,12 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('hostnext', Format(Host.Next()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryHostnextCountHost(Host, Result) then
+            Observer.Observe('hostnext', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('hostnext error');
+            Observer.Observe('hostnext', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
@@ -1658,6 +1687,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Count Ask Host";
+        Result: Text;
     begin
         Initialize(30, 2, 1);
         Host.OpenEdit();
@@ -1665,7 +1695,12 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('next', Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryNextCountAskHost(Host, Result) then
+            Observer.Observe('next', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('next error');
+            Observer.Observe('next', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
@@ -1678,6 +1713,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Count Ask Host";
+        Result: Text;
     begin
         Initialize(30, 2, 1);
         Host.OpenEdit();
@@ -1685,7 +1721,12 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('hostnext', Format(Host.Next()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryHostnextCountAskHost(Host, Result) then
+            Observer.Observe('hostnext', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('hostnext error');
+            Observer.Observe('hostnext', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
@@ -1698,6 +1739,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Current Card Host";
+        Result: Text;
     begin
         Initialize(30, 2, 0);
         Host.OpenView();
@@ -1705,7 +1747,12 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenView();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('first', Format(Host.Lines.First()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryFirstCurrentCardHost(Host, Result) then
+            Observer.Observe('first', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('first error');
+            Observer.Observe('first', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
@@ -1718,6 +1765,7 @@ codeunit 62208 "LT OPL Limit Tests"
     var
         Walker: Codeunit "LT OPL Walker";
         Host: TestPage "LT OPL Current Card Host";
+        Result: Text;
     begin
         Initialize(30, 2, 0);
         Host.OpenView();
@@ -1725,10 +1773,64 @@ codeunit 62208 "LT OPL Limit Tests"
         Walker.Take();
         Host.OpenView();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
-        Observer.Observe('hostnext', Format(Host.Next()) + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        if TryHostnextCurrentCardHost(Host, Result) then
+            Observer.Observe('hostnext', Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError('hostnext error');
+            Observer.Observe('hostnext', Walker.Take());
+        end;
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
         Observer.Finish();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryFirstCountHost(var Host: TestPage "LT OPL Count Host"; var Result: Text)
+    begin
+        Result := Format(Host.Lines.First()) + '|' + Host.Lines."Day No.".Value();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryNextCountHost(var Host: TestPage "LT OPL Count Host"; var Result: Text)
+    begin
+        Result := Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryHostnextCountHost(var Host: TestPage "LT OPL Count Host"; var Result: Text)
+    begin
+        Result := Format(Host.Next()) + '|' + Host.Lines."Day No.".Value();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryNextCountAskHost(var Host: TestPage "LT OPL Count Ask Host"; var Result: Text)
+    begin
+        Result := Format(Host.Lines.Next()) + '|' + Host.Lines."Day No.".Value();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryHostnextCountAskHost(var Host: TestPage "LT OPL Count Ask Host"; var Result: Text)
+    begin
+        Result := Format(Host.Next()) + '|' + Host.Lines."Day No.".Value();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryFirstCurrentCardHost(var Host: TestPage "LT OPL Current Card Host"; var Result: Text)
+    begin
+        Result := Format(Host.Lines.First()) + '|' + Host.Lines."Day No.".Value();
+    end;
+
+    // A call after the open; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryHostnextCurrentCardHost(var Host: TestPage "LT OPL Current Card Host"; var Result: Text)
+    begin
+        Result := Format(Host.Next()) + '|' + Host.Lines."Day No.".Value();
     end;
 }
