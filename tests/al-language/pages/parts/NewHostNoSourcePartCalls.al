@@ -10,16 +10,16 @@
 //   - Content_*, FactBox_*: the CardPart "LT NNS Info" (one Text field bound to a page variable); the first call is
 //     Editable(), First() or Last() of the part, or Visible(), Editable() or AsInteger() of its field;
 //   - Empty_*: a ListPart with no control ("LT NNS Empty") alone on its host; the first call is Visible() of the part.
-//   Asserted per cell (but ControlAsInteger_*, observed): each call's answer, the log and the host rows right after it,
-//   and again after Close. Measured in round 3 (run 48813189968), the same on 27.5, 28.5 and 29.0:
-//   - no call that answered inserts the host (`read_log` `[]`, the host rows as before), and Close runs and stores nothing;
+//   Asserted per cell: each call's answer (for AsInteger(), its error's text and code), the log and the host rows right
+//   after it, and again after Close. Measured in round 3 (run 48813189968), the same on 27.5, 28.5 and 29.0:
+//   - no call inserts the host (`read_log` `[]`, the host rows as before), and Close runs and stores nothing;
 //   - Visible() of the part, of its field and of the control-less ListPart answer true; First() true, Last() false;
 //     Editable() of the part true in the content after OpenNew or OpenEdit, false after OpenView and in the FactBoxes;
 //     Editable() of the field true, but false in the FactBoxes after OpenEdit (with a stored host or on an empty table);
-//   - AsInteger() of the empty Text field raises "Invalid Conversion. Source: String, Destination: NavInteger.", so its
-//     cells run it under asserterror and observe the error, the log and the rows (round 4).
-// Result: asserted but ControlAsInteger_* (observe round 4); the values of run 48813189968, the same on 27.5, 28.5 and
-//   29.0.
+//   - AsInteger() of the empty Text field raises "Invalid Conversion. Source: String, Destination: NavInteger." (code
+//     Argument; its cells run it under asserterror), measured in round 4 (run 48822112109, the same on 27.5, 28.5 and
+//     29.0): the log stays `[]` and the host rows as before.
+// Result: asserted; the values of runs 48813189968 and 48822112109, the same on 27.5, 28.5 and 29.0.
 // Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
 // BC versions: 27-29
 
@@ -950,7 +950,14 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1071,7 +1078,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1192,7 +1208,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1313,7 +1338,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1434,7 +1468,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1555,7 +1598,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1666,7 +1718,14 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1787,7 +1846,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1908,7 +1976,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2029,7 +2106,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2150,7 +2236,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2271,7 +2366,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2382,7 +2486,14 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2503,7 +2614,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2624,7 +2744,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2745,7 +2874,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2866,7 +3004,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2987,7 +3134,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3098,7 +3254,14 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3219,7 +3382,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3340,7 +3512,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3461,7 +3642,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3582,7 +3772,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3703,7 +3902,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3814,7 +4022,14 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3935,7 +4150,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4056,7 +4280,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4177,7 +4410,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4298,7 +4540,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4419,7 +4670,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4530,7 +4790,14 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4651,7 +4918,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4772,7 +5048,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4893,7 +5178,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5014,7 +5308,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5135,7 +5438,16 @@ codeunit 83344 "LT NNC Call Tests"
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read|text', 'Invalid Conversion. Source: String, Destination: NavInteger.');
+        Observer.Expect('read|code', 'Argument');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
