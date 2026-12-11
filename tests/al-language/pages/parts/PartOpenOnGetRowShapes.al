@@ -1280,6 +1280,8 @@ codeunit 71988 "LT OPF Shape Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '0|O0;P0;P1;P2;P0;P-1;P-2;');
+        Observer.Expect('close', 'P0;');
+        Observer.Verify();
     end;
 }
