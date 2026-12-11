@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 78866, pages 78867 to 78882, test codeunit 78883
+// Fixtures used: Probe Observer (69160); own table 78866, pages 78867 to 78882 and 78884 to 78888, test codeunit 78883
 // local object: the pages under test (their controls, properties and page types are what the cells measure) and the table they show.
 // Probe (al-runner issue 10710): Editable() of a control bound to an element of a page array variable (`field(Cell1; CellData[1])`),
 //   next to a control bound to a plain page variable on the same page, in the same state. The reported shape: a ListPart's
@@ -21,6 +21,16 @@
 //     Card without a source table by OpenEdit and OpenView (with an arithmetic expression of two elements, and a group that says
 //     `Editable = false`); the own group of a Card over the table by OpenEdit; a Card without a source table whose OnOpenPage
 //     calls CurrPage.Editable(false), by OpenEdit and OpenView.
+//   Round 2 (the tests after `OpenEdit_SourceCardOwnCells`) adds, each again next to the plain-variable twin:
+//   - OpenView of every state round 1 read by OpenEdit only (the second row, the part control's Editable false and a true
+//     variable, the read-only Card host's own cells and its part's, the CardPart, the read-only ListPart, the read-only
+//     repeater, the read-only List page, the Card over the table);
+//   - an empty table, by OpenEdit and OpenView: the ListPart and the CardPart of a Card host, a List page and a Card over the
+//     table that allow no insert, and a List page, a ListPart and a Card over the table that allow insert;
+//   - the new line: New() on a List page, on a ListPart through its Card host and on a Card over the table, each opened by
+//     OpenEdit over a stored row, and OpenNew of that Card;
+//   - the part control on the Card host: `Visible = false`, `Visible` a page variable that is false and one that is true,
+//     `Enabled = true`, `Enabled = false` and `Enabled` a page variable that is true, by OpenEdit and OpenView.
 //   Each observation is Format(<control>.Editable()). The two-dimensional element and the arithmetic expression are read in
 //   tests of their own (`*_GridAndSumCells`), and so are the read-only host's own cells and its part's.
 // Result: the array-element control answers Editable() as its plain-variable twin in every state: Yes in the reported shape,
@@ -32,7 +42,7 @@
 //   List page that says Editable = false, and by OpenEdit of the Card whose OnOpenPage calls CurrPage.Editable(false). The
 //   two-dimensional element reads Yes; the arithmetic expression of two elements reads No, in the part and in a Card's own
 //   group. OpenNew of the Card host without a source table fails with "Sorry, the current permissions prevented the action."
-//   before any cell is read. BC 27.5, 28.5 and 29.0 agree.
+//   before any cell is read. BC 27.5, 28.5 and 29.0 agree. Round 2: observe round.
 // BC versions: 27-29
 
 table 78866 "LT ACE Row"
@@ -1014,4 +1024,779 @@ codeunit 78883 "LT ACE Tests"
             Row.Insert();
         end;
     end;
+
+    [Test]
+    procedure OpenView_CardHost_ListPartSecondRow()
+    var
+        Host: TestPage "LT ACE Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(2);
+        Host.OpenView();
+        Observer.Observe('next', Format(Host.Cells.Next()));
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_PartControlEditableFalse()
+    var
+        Host: TestPage "LT ACE Card Part Off";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_PartControlEditableVariableTrue()
+    var
+        Host: TestPage "LT ACE Card Part Var";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ReadOnlyCardHost_OwnCells()
+    var
+        Host: TestPage "LT ACE RO Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('HostPlain', Format(Host.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Host.HostCell.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ReadOnlyCardHost_PartCells()
+    var
+        Host: TestPage "LT ACE RO Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_CardPartCells()
+    var
+        Host: TestPage "LT ACE Card Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_ReadOnlyListPartCells()
+    var
+        Host: TestPage "LT ACE RO Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_ReadOnlyRepeaterCells()
+    var
+        Host: TestPage "LT ACE RO Rows Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ReadOnlyListPageCells()
+    var
+        Rows: TestPage "LT ACE RO List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Rows.OpenView();
+        Observer.Observe('row', Rows."No.".Value());
+        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Rows.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SourceCardOwnCells()
+    var
+        Card: TestPage "LT ACE Own Row Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Card.OpenView();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_CardHost_ListPartEmpty()
+    var
+        Host: TestPage "LT ACE Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row: the part shows none.
+        Initialize(0);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_CardHost_CardPartEmpty()
+    var
+        Host: TestPage "LT ACE Card Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row: the CardPart shows none.
+        Initialize(0);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPageEmpty()
+    var
+        Rows: TestPage "LT ACE List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, and the List allows no insert.
+        Initialize(0);
+        Rows.OpenEdit();
+        Observer.Observe('row', Rows."No.".Value());
+        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Rows.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_SourceCardEmpty()
+    var
+        Card: TestPage "LT ACE Own Row Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, and the Card allows no insert.
+        Initialize(0);
+        Card.OpenEdit();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsertListEmpty()
+    var
+        Rows: TestPage "LT ACE Insert List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, on a List that allows insert.
+        Initialize(0);
+        Rows.OpenEdit();
+        Observer.Observe('row', Rows."No.".Value());
+        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Rows.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_CardHost_InsertListPartEmpty()
+    var
+        Host: TestPage "LT ACE Insert Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, in a ListPart that allows insert.
+        Initialize(0);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsertCardEmpty()
+    var
+        Card: TestPage "LT ACE Insert Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, on a Card over the table that allows insert.
+        Initialize(0);
+        Card.OpenEdit();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_ListPartEmpty()
+    var
+        Host: TestPage "LT ACE Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row: the part shows none.
+        Initialize(0);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_CardPartEmpty()
+    var
+        Host: TestPage "LT ACE Card Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row: the CardPart shows none.
+        Initialize(0);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_ListPageEmpty()
+    var
+        Rows: TestPage "LT ACE List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, and the List allows no insert.
+        Initialize(0);
+        Rows.OpenView();
+        Observer.Observe('row', Rows."No.".Value());
+        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Rows.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_SourceCardEmpty()
+    var
+        Card: TestPage "LT ACE Own Row Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, and the Card allows no insert.
+        Initialize(0);
+        Card.OpenView();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_InsertListEmpty()
+    var
+        Rows: TestPage "LT ACE Insert List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, on a List that allows insert.
+        Initialize(0);
+        Rows.OpenView();
+        Observer.Observe('row', Rows."No.".Value());
+        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Rows.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_CardHost_InsertListPartEmpty()
+    var
+        Host: TestPage "LT ACE Insert Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, in a ListPart that allows insert.
+        Initialize(0);
+        Host.OpenView();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_InsertCardEmpty()
+    var
+        Card: TestPage "LT ACE Insert Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // No row, on a Card over the table that allows insert.
+        Initialize(0);
+        Card.OpenView();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsertList_NewLine()
+    var
+        Rows: TestPage "LT ACE Insert List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The new line after New(), next to a stored row.
+        Initialize(1);
+        Rows.OpenEdit();
+        Rows.New();
+        Observer.Observe('row', Rows."No.".Value());
+        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Rows.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_CardHost_InsertListPartNewLine()
+    var
+        Host: TestPage "LT ACE Insert Cells Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part's new line after New(), next to a stored row.
+        Initialize(1);
+        Host.OpenEdit();
+        Host.Cells.New();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsertCard_New()
+    var
+        Card: TestPage "LT ACE Insert Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The new record after New() on a Card opened over a stored row.
+        Initialize(1);
+        Card.OpenEdit();
+        Card.New();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNew_InsertCard()
+    var
+        Card: TestPage "LT ACE Insert Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The new record of OpenNew.
+        Initialize(1);
+        Card.OpenNew();
+        Observer.Observe('row', Card."No.".Value());
+        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
+        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Card.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartControlHiddenLit()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Visible = false.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.HiddenLit."No.".Value());
+        Observer.Observe('Plain', Format(Host.HiddenLit.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.HiddenLit.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartControlHiddenVar()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Visible = a page variable that is false.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.HiddenVar."No.".Value());
+        Observer.Observe('Plain', Format(Host.HiddenVar.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.HiddenVar.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartControlShownVar()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Visible = a page variable that is true.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.ShownVar."No.".Value());
+        Observer.Observe('Plain', Format(Host.ShownVar.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.ShownVar.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartControlEnabledLit()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Enabled = true.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.EnabledLit."No.".Value());
+        Observer.Observe('Plain', Format(Host.EnabledLit.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.EnabledLit.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartControlEnabledOff()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Enabled = false.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.EnabledOff."No.".Value());
+        Observer.Observe('Plain', Format(Host.EnabledOff.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.EnabledOff.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartControlEnabledVar()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Enabled = a page variable that is true.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.EnabledVar."No.".Value());
+        Observer.Observe('Plain', Format(Host.EnabledVar.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.EnabledVar.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PartControlHiddenLit()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Visible = false.
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.HiddenLit."No.".Value());
+        Observer.Observe('Plain', Format(Host.HiddenLit.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.HiddenLit.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PartControlHiddenVar()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Visible = a page variable that is false.
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.HiddenVar."No.".Value());
+        Observer.Observe('Plain', Format(Host.HiddenVar.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.HiddenVar.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PartControlShownVar()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Visible = a page variable that is true.
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.ShownVar."No.".Value());
+        Observer.Observe('Plain', Format(Host.ShownVar.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.ShownVar.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PartControlEnabledLit()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Enabled = true.
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.EnabledLit."No.".Value());
+        Observer.Observe('Plain', Format(Host.EnabledLit.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.EnabledLit.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PartControlEnabledOff()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Enabled = false.
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.EnabledOff."No.".Value());
+        Observer.Observe('Plain', Format(Host.EnabledOff.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.EnabledOff.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PartControlEnabledVar()
+    var
+        Host: TestPage "LT ACE Part States";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The part control says Enabled = a page variable that is true.
+        Initialize(1);
+        Host.OpenView();
+        Observer.Observe('row', Host.EnabledVar."No.".Value());
+        Observer.Observe('Plain', Format(Host.EnabledVar.Plain.Editable()));
+        Observer.Observe('Cell1', Format(Host.EnabledVar.Cell1.Editable()));
+        Host.Close();
+        Observer.Finish();
+    end;
+}
+
+// Round 2 (the states round 1 measured by OpenEdit only, an empty table, the new line, and the part control's Visible and
+// Enabled): a Card that shows the reported part six times, each part control saying one thing about Visible or Enabled.
+page 78884 "LT ACE Part States"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(ReasonField; Reason) { ApplicationArea = All; Caption = 'Reason'; }
+            }
+            part(HiddenLit; "LT ACE Cells") { ApplicationArea = All; Visible = false; }
+            part(HiddenVar; "LT ACE Cells") { ApplicationArea = All; Visible = PartVisibleOff; }
+            part(ShownVar; "LT ACE Cells") { ApplicationArea = All; Visible = PartVisibleOn; }
+            part(EnabledLit; "LT ACE Cells") { ApplicationArea = All; Enabled = true; }
+            part(EnabledOff; "LT ACE Cells") { ApplicationArea = All; Enabled = false; }
+            part(EnabledVar; "LT ACE Cells") { ApplicationArea = All; Enabled = PartEnabledOn; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        PartVisibleOff := false;
+        PartVisibleOn := true;
+        PartEnabledOn := true;
+    end;
+
+    var
+        Reason: Text[100];
+        PartVisibleOff: Boolean;
+        PartVisibleOn: Boolean;
+        PartEnabledOn: Boolean;
+}
+
+// A List page that allows insert, with the two cells in its repeater.
+page 78885 "LT ACE Insert List"
+{
+    PageType = List;
+    SourceTable = "LT ACE Row";
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Plain; PlainCell) { ApplicationArea = All; Caption = 'Plain'; }
+                field(Cell1; CellData[1]) { ApplicationArea = All; Caption = 'Cell 1'; }
+            }
+        }
+    }
+
+    var
+        CellData: array[12] of Decimal;
+        PlainCell: Decimal;
+}
+
+// A ListPart that allows insert, with the two cells in its repeater.
+page 78886 "LT ACE Insert Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT ACE Row";
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Plain; PlainCell) { ApplicationArea = All; Caption = 'Plain'; }
+                field(Cell1; CellData[1]) { ApplicationArea = All; Caption = 'Cell 1'; }
+            }
+        }
+    }
+
+    var
+        CellData: array[12] of Decimal;
+        PlainCell: Decimal;
+}
+
+page 78887 "LT ACE Insert Cells Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(ReasonField; Reason) { ApplicationArea = All; Caption = 'Reason'; }
+            }
+            part(Cells; "LT ACE Insert Cells") { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Reason: Text[100];
+}
+
+// A Card over the table that allows insert, with the two cells in a group of its own.
+page 78888 "LT ACE Insert Card"
+{
+    PageType = Card;
+    SourceTable = "LT ACE Row";
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(HostPlain; HostPlainCell) { ApplicationArea = All; Caption = 'Host plain'; }
+                field(HostCell; HostData[1]) { ApplicationArea = All; Caption = 'Host cell'; }
+            }
+        }
+    }
+
+    var
+        HostData: array[12] of Decimal;
+        HostPlainCell: Decimal;
 }
