@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68833, codeunit 68834 (log), pages 68835 - 68848, page extension 68847,
-//   test codeunit 68849 (writer OFC)
+// Fixtures used: Probe Observer (69160); own objects table 68833, codeunit 68834 (log), pages 68835 - 68848, 68595 and 68596, page
+//   extension 68847, test codeunit 68849 (writer OFC)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord, a part procedure the host calls and a
 //   page extension's OnOpenPage are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10481 (PR 10506, review round 3) and issue 10657 (PR 10671): variations of OpenFirstRowWhich.al.
@@ -17,6 +17,8 @@
 //   inserts R1, R2, R3 and calls Rec.FindFirst()) and a second unlinked temporary part `LinesB` after it, whose OnOpenPage inserts
 //   B1: plain (68844, host 68845), also writing the log's SingleInstance flag 'B' in its own OnOpenPage (68846, host 68848 "Flag"),
 //   or plain with a page extension (68847) whose OnOpenPage writes the flag (68843, host 68842 "Ext"). 'flag' is the flag after the open.
+//   More later parts (al-runner PR 10506, review round 4): the host with `Lines` and two (68595) or three (68596) plain second
+//   parts after it, each a control of page 68844.
 //   A host that moves the part: Card hosts with one row H whose OnAfterGetRecord calls a procedure of `Lines` that logs
 //   P:<No.>=<found> of Rec.Get(<No.>): R1 (68839), R2 (68840), R3 (68841); with the part's rows R1, R2, R3 or, in mode FourRows,
 //   R1, R2, R3, R4 (Rec.FindFirst() after the inserts in both). Controls: the plain host (68838) with three and four rows.
@@ -629,6 +631,63 @@ page 68848 "LT OFC Host Two Parts Flag"
     end;
 }
 
+// The host with `Lines` and two plain later parts.
+page 68595 "LT OFC Host Three Parts"
+{
+    PageType = Card;
+    SourceTable = "LT OFC Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFC Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFC Part B") { ApplicationArea = All; }
+            part(LinesC; "LT OFC Part B") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The host with `Lines` and three plain later parts.
+page 68596 "LT OFC Host Four Parts"
+{
+    PageType = Card;
+    SourceTable = "LT OFC Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFC Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFC Part B") { ApplicationArea = All; }
+            part(LinesC; "LT OFC Part B") { ApplicationArea = All; }
+            part(LinesD; "LT OFC Part B") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
 codeunit 68849 "LT OFC Tests"
 {
     Subtype = Test;
@@ -833,6 +892,41 @@ codeunit 68849 "LT OFC Tests"
         Observer.Expect('current', 'R1');
         Observer.Expect('flag', 'B');
         Observer.Verify();
+    end;
+
+    // A: more later parts, each the plain second part.
+    [Test]
+    procedure HostThreeParts_OpenView_PartFirstRow()
+    var
+        H: TestPage "LT OFC Host Three Parts";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostFourParts_OpenView_PartFirstRow()
+    var
+        H: TestPage "LT OFC Host Four Parts";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
     end;
 
     // B: the host's OnAfterGetRecord moves the part's Rec with Get, three and four rows; the plain host as control.
