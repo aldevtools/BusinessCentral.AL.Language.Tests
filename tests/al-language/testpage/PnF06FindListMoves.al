@@ -21,7 +21,8 @@
 //   failed Get at the refill leaves the host open. Those 7 cells now assert what BC showed and are otherwise as before; a summary line
 //   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run. Review round 5b adds an
 //   error in the part's own OnAfterGetRecord at the close read (WD_DayEffectHost_*_ErrorAtPartRead_AtClose_*), and the close read after
-//   Cancel in the modal handler with no effect, a message and each kind of AL error (WD_DayEffectHost_RunModal_*_AtClose_ByCancel),
+//   Cancel in the modal handler with no effect, a message and each kind of AL error (WD_DayEffectHost_RunModal_*_AtClose_ByCancel)
+//   and after an error the handler raises itself (WD_DayEffectHost_RunModal_*_AtClose_ByHandlerError),
 //   written from the values BC showed in round 5.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
@@ -5210,6 +5211,23 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', '', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
+    // Review round 5b: the modal handler raises an error of its own after the refill.
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_NoEffect_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 0, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
     [Test]
     procedure WD_DayEffectHost_OpenEdit_ErrorAtFoundRow_AtRefill_Close()
     begin
@@ -5560,8 +5578,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdSetError := '';
         WdRouteError := '';
         WdAfterCloseError := '';
-        // Review round 5b: Cancel in the modal handler raises, so RunModal raises its error whatever the effect.
-        if ((WD_IsErrorEffect(Effect) and AtClose) or (CloseKind = 'Cancel')) and (Route = 3) then begin
+        // Review round 5b: Cancel in the modal handler, or its own Error, raises, so RunModal raises its error whatever the effect.
+        if ((WD_IsErrorEffect(Effect) and AtClose) or (CloseKind in ['Cancel', 'HandlerError'])) and (Route = 3) then begin
             asserterror WD_EffectRoute(Route);
             WdRouteError := GetLastErrorText();
         end else
@@ -5691,6 +5709,8 @@ codeunit 73874 "LT PnF Find List Moves"
                 Host.CloseHost.Invoke();
             'Return':
                 ;
+            'HandlerError':
+                Error('WD handler error');
             else
                 Host.Close();
         end;
