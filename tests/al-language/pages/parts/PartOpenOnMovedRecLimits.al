@@ -23,7 +23,7 @@
 //   M<n> for the table's OnModify (E(<error>) if it raises), P<n> for each OnAfterGetRecord of the part, Q<n> for the second part, C<n> for
 //   OnAfterGetCurrRecord. Each test opens the host once and closes it (a warm open), then observes the part's row and the log of
 //   the second open, the result of each call after it, and the log of Close.
-// Result: observe round.
+// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48766124596).
 // BC versions: 27-29
 
 // Rows numbered by No. with a secondary key on Seq (Seq = No): a view over Seq read descending puts the higher numbers first.
@@ -881,6 +881,19 @@ codeunit 76768 "LT OPL Limit Tests"
         Stored.DeleteAll();
     end;
 
+    // The log of OnAfterGetRecord (Prefix P for the part, Q for the second part) from row FromNo to row ToNo, either way.
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
+    end;
+
     // The stored, linked Document cell by OpenView.
     [Test]
     procedure OpenView_Document_StoredListPart_UpdateFalse()
@@ -897,7 +910,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The stored, linked Document cell with a CardPart.
@@ -916,7 +931,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);P2;P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The stored, linked Document cell asking Update(true).
@@ -935,7 +952,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // All three flips together: OpenView, a CardPart, Update(true).
@@ -954,7 +973,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);P2;P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // 1 rows above day 2, 5 below; nothing asks.
@@ -973,7 +994,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 7) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 5 below; nothing asks.
@@ -992,7 +1015,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 8) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 10 rows above day 11, 5 below; nothing asks.
@@ -1011,7 +1036,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '11|O11;' + Reads('P', 11, 16) + Reads('P', 11, 1));
+        Observer.Expect('close', 'P11;');
+        Observer.Verify();
     end;
 
     // 19 rows above day 20, 5 below; nothing asks.
@@ -1030,7 +1057,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '20|O20;' + Reads('P', 20, 25) + Reads('P', 20, 1));
+        Observer.Expect('close', 'P20;');
+        Observer.Verify();
     end;
 
     // 20 rows above day 21, 5 below; nothing asks.
@@ -1049,7 +1078,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '21|O21;' + Reads('P', 21, 26) + Reads('P', 21, 1));
+        Observer.Expect('close', 'P21;');
+        Observer.Verify();
     end;
 
     // 21 rows above day 22, 5 below; nothing asks.
@@ -1068,7 +1099,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '22|O22;' + Reads('P', 22, 27) + Reads('P', 22, 2));
+        Observer.Expect('close', 'P22;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 0 below; nothing asks.
@@ -1087,7 +1120,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 1 below; nothing asks.
@@ -1106,7 +1141,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;P3;' + Reads('P', 4, 1));
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 2 below; nothing asks.
@@ -1125,7 +1162,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;P3;P4;P5;P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 10 below; nothing asks.
@@ -1144,7 +1183,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 13) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 19 below; nothing asks.
@@ -1163,7 +1204,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 20 below; nothing asks.
@@ -1182,7 +1225,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 21 below; nothing asks.
@@ -1201,7 +1246,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 1 rows above row 6, 5 below.
@@ -1220,7 +1267,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|O6;P6;' + Reads('P', 6, 1) + 'P6;P7;');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 6, 5 below.
@@ -1239,7 +1288,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|O6;P6;' + Reads('P', 6, 1) + 'P6;P7;P8;');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 10 rows above row 6, 5 below.
@@ -1258,7 +1309,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|O6;P6;' + Reads('P', 6, 1) + Reads('P', 6, 16));
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 19 rows above row 6, 5 below.
@@ -1277,7 +1330,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|O6;P6;' + Reads('P', 6, 1) + Reads('P', 6, 25));
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 20 rows above row 6, 5 below.
@@ -1296,7 +1351,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|O6;P6;' + Reads('P', 6, 1) + Reads('P', 6, 26));
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 21 rows above row 6, 5 below.
@@ -1315,7 +1372,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|O6;P6;' + Reads('P', 6, 1) + Reads('P', 6, 26));
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 1, 0 below.
@@ -1334,7 +1393,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;P1;P1;P2;P3;');
+        Observer.Expect('close', 'P1;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 2, 1 below.
@@ -1353,7 +1414,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;P2;' + Reads('P', 1, 4));
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 3, 2 below.
@@ -1372,7 +1435,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;P3;P3;P2;P1;P3;P4;P5;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 11, 10 below.
@@ -1391,7 +1456,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '11|O11;P11;' + Reads('P', 11, 1) + 'P11;P12;P13;');
+        Observer.Expect('close', 'P11;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 20, 19 below.
@@ -1410,7 +1477,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '20|O20;P20;' + Reads('P', 20, 1) + 'P20;P21;P22;');
+        Observer.Expect('close', 'P20;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 21, 20 below.
@@ -1429,7 +1498,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '21|O21;P21;' + Reads('P', 21, 2) + 'P21;P22;P23;');
+        Observer.Expect('close', 'P21;');
+        Observer.Verify();
     end;
 
     // Over Seq descending: 2 rows above row 22, 21 below.
@@ -1448,7 +1519,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '22|O22;P22;' + Reads('P', 22, 3) + 'P22;P23;P24;');
+        Observer.Expect('close', 'P22;');
+        Observer.Verify();
     end;
 
     // 21 rows above day 22, 5 below; the host asks Update(false).
@@ -1467,7 +1540,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '22|O22;U(G);' + Reads('P', 22, 27) + Reads('P', 22, 2) + 'P22;' + Reads('P', 22, 27) + Reads('P', 22, 2));
+        Observer.Expect('close', 'P22;');
+        Observer.Verify();
     end;
 
     // 2 rows above day 3, 21 below; the host asks Update(false).
@@ -1486,7 +1561,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;U(G);' + Reads('P', 3, 22) + 'P3;P2;P1;P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // A subscriber of OnOpenPageEvent fills the part and gets day 2; nothing asks.
@@ -1505,7 +1582,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A host with a second part; the host asks the first part Update(false).
@@ -1524,7 +1603,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/1|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 1, 5) + 'Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // An editable part whose procedure modifies day 2 (OnModify runs) before Update(false).
@@ -1543,7 +1624,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);M2;' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A part whose OnAfterGetRecord sets the global it shows; the host asks Update(false).
@@ -1562,7 +1645,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A Worksheet host that asks nothing; the part fills days 1 to 3 and gets day 2.
@@ -1581,7 +1666,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;P3;P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // A Worksheet host that asks Update(false).
@@ -1600,7 +1687,9 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The part's First, then Close; nothing asks.
@@ -1626,7 +1715,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('first', 'Yes|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The part's Next, then Close; nothing asks.
@@ -1652,7 +1744,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // The host's Next on its only row (No), then Close; nothing asks.
@@ -1678,7 +1773,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('hostnext', 'No|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The part's Next, then Close; the host asks Update(false).
@@ -1704,7 +1802,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next', 'Yes|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // The host's Next on its only row (No), then Close; the host asks Update(false).
@@ -1730,7 +1831,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('hostnext', 'No|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // The part's First, then Close; a Card host by OpenView, the part logs OnAfterGetCurrRecord.
@@ -1756,7 +1860,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;P1;P2;P2;C2;');
+        Observer.Expect('first', 'Yes|1|P1;P1;C1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host's Next on its only row (No), then Close; the same Card host.
@@ -1782,7 +1889,10 @@ codeunit 76768 "LT OPL Limit Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;P1;P2;P2;C2;');
+        Observer.Expect('hostnext', 'No|2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A call after the open; false when it raises (the test records the error and goes on).
