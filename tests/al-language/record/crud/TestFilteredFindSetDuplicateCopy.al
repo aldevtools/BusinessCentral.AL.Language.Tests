@@ -1,10 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-findset-boolean-method
 // Scope: Cloud-compatible
 // BC versions: 27, 28, 29
-// Facts: Copying existing target groups from a filtered FindSet after related writes, and stale-record controls.
+// Facts: On BC 27.5, 28.5 and 29.0 the five measured copies save after related writes to the same table in the open transaction.
+// A commit with no later write, or writes only to other rows of the same table, leaves Modify raising DB:RecordChanged.
 // Test isolation removes the committed fixture rows.
 // Not measured: Other callback bodies, a used Modify result, RecordRef writes, and other transaction histories.
-// local object: the four-field primary key and scoped database observers define the measured transaction.
+// local object: The four-field clustered key lets the scan select a source group while the copied row keeps its slot.
 table 59480 "REC Batch Copy Row"
 {
     DataClassification = SystemMetadata;
@@ -24,7 +25,7 @@ table 59480 "REC Batch Copy Row"
     }
 }
 
-// local object: the four-field primary key and scoped database observers define the measured transaction.
+// local object: This observer enables and counts the Insert and Modify callbacks on the fixture table.
 codeunit 59481 "REC Batch Copy Hook Observer"
 {
     SingleInstance = true;
@@ -71,7 +72,7 @@ codeunit 59481 "REC Batch Copy Hook Observer"
     end;
 }
 
-// local object: the four-field primary key and scoped database observers define the measured transaction.
+// local object: This test codeunit owns the committed seed and the separate write histories.
 codeunit 59482 "REC Filtered Batch Copy Tests"
 {
     Subtype = Test;
@@ -193,7 +194,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetAfterUnrelatedWritesRaises()
+    procedure FilteredFindSetAfterWritesToOtherRowsRaises()
     var
         Target: Record "REC Batch Copy Row";
     begin
@@ -214,7 +215,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetBeforeSameTableWriteRaises()
+    procedure FilteredFindSetAfterCommitWithoutLaterWriteRaises()
     var
         Target: Record "REC Batch Copy Row";
     begin
@@ -237,6 +238,8 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     begin
         if GetLastErrorCode() <> 'DB:RecordChanged' then
             Error('Expected DB:RecordChanged, observed %1.', GetLastErrorCode());
+        if GetLastErrorText() <> 'Sorry, we just updated this page. Reopen it, and try again.' then
+            Error('Unexpected stale-record error text: %1', GetLastErrorText());
     end;
 
     local procedure Initialize()
