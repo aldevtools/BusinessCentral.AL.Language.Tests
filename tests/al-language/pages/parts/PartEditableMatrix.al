@@ -10,12 +10,13 @@
 //     hosts (12): Card or Document x a ListPart or a CardPart x no source table, a source table with unlinked parts, a source
 //       table with parts linked by SubPageLink = Head = field("No.");
 //     part controls (14 on every host, 13 without a source table): Editable = Flag, = not Locked, = Reason <> '',
-//       = Level > 0, = Flag and Second, = Rec.Flag (source table only); Enabled = Flag; both = Flag;
+//       = Level > 0, = Flag and Second, = Rec.Open (source table only); Enabled = Flag; both = Flag;
 //       Enabled = false; Editable = false; Editable = false with Enabled = Flag; Enabled = false with Editable = Flag;
 //       Editable = true; no property;
 //     what sets the variables (all at once, SetOpen): the OnValidate of a host field the test sets with SetValue, a host
 //       action, a host action that passes the value through a procedure of the part page, OnOpenPage, OnAfterGetRecord and
-//       OnAfterGetCurrRecord (source table only, from the host row's Flag); and OpenView (with OnOpenPage).
+//       OnAfterGetCurrRecord (source table only, from the host row's Open); and OpenView (with OnOpenPage). No page variable
+//       shares its name with a field of the source table (the app has no NoImplicitWith: a bare name would bind to the field).
 //   The tests whose names do not start with a host's name flip one fact of the pinned layout (Card, source table, linked ListPart; corpus
 //   pages/parts/BePartEditableExpr.al) at a time: the parts inside a group with Editable = false, inside a group with
 //   Enabled = false, on a page with Editable = false; OpenView then the Edit action, OpenEdit then the View action; the host on
@@ -71,9 +72,9 @@ table 79805 "LT PEM Head"
         {
             Caption = 'No.';
         }
-        field(2; Flag; Boolean)
+        field(2; Open; Boolean)
         {
-            Caption = 'Flag';
+            Caption = 'Open';
         }
     }
 
@@ -585,7 +586,7 @@ page 79808 "LT PEM Card Src LP"
             part(EdRec; "LT PEM Lines")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
             }
             part(EnVar; "LT PEM Lines")
             {
@@ -688,13 +689,13 @@ page 79808 "LT PEM Card Src LP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -782,7 +783,7 @@ page 79809 "LT PEM Card Src CP"
             part(EdRec; "LT PEM Line Card")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
             }
             part(EnVar; "LT PEM Line Card")
             {
@@ -885,13 +886,13 @@ page 79809 "LT PEM Card Src CP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -984,7 +985,7 @@ page 79810 "LT PEM Card Lnk LP"
             part(EdRec; "LT PEM Lines")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
                 SubPageLink = Head = field("No.");
             }
             part(EnVar; "LT PEM Lines")
@@ -1096,13 +1097,13 @@ page 79810 "LT PEM Card Lnk LP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -1195,7 +1196,7 @@ page 79811 "LT PEM Card Lnk CP"
             part(EdRec; "LT PEM Line Card")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
                 SubPageLink = Head = field("No.");
             }
             part(EnVar; "LT PEM Line Card")
@@ -1307,13 +1308,13 @@ page 79811 "LT PEM Card Lnk CP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -1751,7 +1752,7 @@ page 79814 "LT PEM Doc Src LP"
             part(EdRec; "LT PEM Lines")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
             }
             part(EnVar; "LT PEM Lines")
             {
@@ -1854,13 +1855,13 @@ page 79814 "LT PEM Doc Src LP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -1948,7 +1949,7 @@ page 79815 "LT PEM Doc Src CP"
             part(EdRec; "LT PEM Line Card")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
             }
             part(EnVar; "LT PEM Line Card")
             {
@@ -2051,13 +2052,13 @@ page 79815 "LT PEM Doc Src CP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -2150,7 +2151,7 @@ page 79816 "LT PEM Doc Lnk LP"
             part(EdRec; "LT PEM Lines")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
                 SubPageLink = Head = field("No.");
             }
             part(EnVar; "LT PEM Lines")
@@ -2262,13 +2263,13 @@ page 79816 "LT PEM Doc Lnk LP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -2361,7 +2362,7 @@ page 79817 "LT PEM Doc Lnk CP"
             part(EdRec; "LT PEM Line Card")
             {
                 ApplicationArea = All;
-                Editable = Rec.Flag;
+                Editable = Rec.Open;
                 SubPageLink = Head = field("No.");
             }
             part(EnVar; "LT PEM Line Card")
@@ -2473,13 +2474,13 @@ page 79817 "LT PEM Doc Lnk CP"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -2634,13 +2635,13 @@ page 79818 "LT PEM Grp Ed Off"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -2793,13 +2794,13 @@ page 79819 "LT PEM Grp En Off"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -2949,13 +2950,13 @@ page 79820 "LT PEM Host Ed Off"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -3104,13 +3105,13 @@ page 79821 "LT PEM Card Ext"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -3240,13 +3241,13 @@ page 79822 "LT PEM Card Proc"
     trigger OnAfterGetRecord()
     begin
         if Switches.Mode() = 'agr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
         if Switches.Mode() = 'agcr' then
-            SetOpen(Rec.Flag);
+            SetOpen(Rec.Open);
     end;
 
     procedure SetOpen(Value: Boolean)
@@ -3499,7 +3500,7 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         Head: Record "LT PEM Head";
     begin
         Head."No." := No;
-        Head.Flag := NewFlag;
+        Head.Open := NewFlag;
         Head.Insert();
     end;
 
