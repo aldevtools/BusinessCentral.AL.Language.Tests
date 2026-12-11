@@ -1,0 +1,45 @@
+{
+  "id": "10a1c0de-5b0d-4c1e-9a10-000000000009",
+  "name": "OA H0",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Subscriber order probe fixture (al-runner issue 10149): OA H0",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "20a1c0de-5b0d-4c1e-9a10-000000000001",
+      "name": "OA Log",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62858,
+      "to": 62858
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

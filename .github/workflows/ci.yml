@@ -989,6 +989,75 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-subord-app, in a job of its own: the order of event subscribers when Microsoft apps (Base Application,
+  # System Application, Business Foundation) and corpus apps subscribe to the same event (al-runner issue 10149, review of al-runner
+  # PR 10138). Its fixture apps tests/al-language-subord-* have ids from below Base Application's to above Business Foundation's and
+  # five dependency forms; they hold global subscribers, so only this job publishes them. Objects in 62840..62889 (fixtures
+  # 62840..62865, test app 62880..62889).
+  #
+  # Not a required status check: its checks are named "BC Subscriber Order <ver> / test".
+  test-subscriber-order:
+    name: BC Subscriber Order ${{ matrix.bc_version }}
+    # Second wave, like test-install-session: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subord-app']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # Same publish order as test-implied-app (al-language holds Probe Observer), then the fixture apps in the order the
+      # probe's standalone runs published them (the log app first, then ascending app id; a reversed order gave the same result).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+        tests/al-language-subord-lg
+        tests/al-language-subord-e0
+        tests/al-language-subord-f0
+        tests/al-language-subord-h0
+        tests/al-language-subord-s0
+        tests/al-language-subord-b0
+        tests/al-language-subord-e1
+        tests/al-language-subord-nz
+        tests/al-language-subord-na
+        tests/al-language-subord-e2
+        tests/al-language-subord-e3
+        tests/al-language-subord-e4
+        tests/al-language-subord-e5
+        tests/al-language-subord-f5
+        tests/al-language-subord-h5
+        tests/al-language-subord-s5
+        tests/al-language-subord-b5
+      test_app_dirs:        "tests/al-language-subord-app"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-subord-app'] || '62880..62889' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The results manifest of a green full master run (scheduled, or by hand without inputs) (CONTRIBUTING.md, "BC build and result provenance"): one JSON
   # file, the artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits
   # of each leg. al-runtime-rs reads it when it takes this run's JUnit files as its oracle. It runs only when every leg
@@ -999,7 +1068,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app, test-subscriber-order]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
