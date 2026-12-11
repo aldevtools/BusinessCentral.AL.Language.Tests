@@ -3485,3 +3485,515 @@ codeunit 87979 "TFX TransferFields Narrow"
         Observer.Verify();
     end;
 }
+
+// ---- Round 5: the source buffer is read by a variable that inserted nothing. In the cells above the variable that is the source of TransferFields
+// inserted the row itself (Insert, Clear, Get or SetRange, FindFirst). Here ANOTHER variable (a local helper procedure, as a test library does)
+// inserts the row in the same test, and the source variable only calls Get, or SetRange and FindFirst. Default arguments. The removed Code[10] field
+// of table TFX Db Src into live Code[20], Code[10], Code[5] and Text[30] fields (seeded to KEEP), and the removed Code[10] field of Customer into the
+// live Code[20] field of Contact (seeded to KEEPME). Cells: the row inserted in the open transaction and read with Get; read with SetRange and
+// FindFirst; inserted and committed (Commit) before the Get. Controls: the same with a LIVE Code[10] field of table TFX Live Src (not removed)
+// into the live Code[20] field of TFX Db Tgt Code20. Codeunit 87980.
+codeunit 87980 "TFX TransferFields Other Var"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [TryFunction]
+    local procedure TryCode20(var Src: Record "TFX Db Src"; var Tgt: Record "TFX Db Tgt Code20")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryCode10(var Src: Record "TFX Db Src"; var Tgt: Record "TFX Db Tgt Code10")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryCode5(var Src: Record "TFX Db Src"; var Tgt: Record "TFX Db Tgt Code5")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryText30(var Src: Record "TFX Db Src"; var Tgt: Record "TFX Db Tgt Text30")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryContact(var Cust: Record Customer; var Cont: Record Contact)
+    begin
+        Cont.TransferFields(Cust);
+    end;
+
+    [TryFunction]
+    local procedure TryLive(var Src: Record "TFX Live Src"; var Tgt: Record "TFX Db Tgt Code20")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    local procedure Initialize()
+    var
+        Src: Record "TFX Db Src";
+        LiveSrc: Record "TFX Live Src";
+        Cust: Record Customer;
+        TgtCode20: Record "TFX Db Tgt Code20";
+        TgtCode10: Record "TFX Db Tgt Code10";
+        TgtCode5: Record "TFX Db Tgt Code5";
+        TgtText30: Record "TFX Db Tgt Text30";
+    begin
+        Src.DeleteAll();
+        LiveSrc.DeleteAll();
+        Cust.SetRange("No.", 'TFXC1');
+        Cust.DeleteAll();
+        TgtCode20.DeleteAll();
+        TgtCode10.DeleteAll();
+        TgtCode5.DeleteAll();
+        TgtText30.DeleteAll();
+    end;
+
+    // The committed rows of the Commit cells are removed again and the removal is committed.
+    local procedure Cleanup()
+    begin
+        Initialize();
+        Commit();
+    end;
+
+    local procedure Report(var Observer: Codeunit "Probe Observer"; Ok: Boolean)
+    begin
+        if Ok then
+            Observer.Observe('result', 'no error')
+        else
+            Observer.ObserveError('result');
+    end;
+
+    // The rows are inserted by variables of these procedures, not by the variable that is later read.
+    local procedure InsertDbSrc()
+    var
+        Maker: Record "TFX Db Src";
+    begin
+        Maker."No." := 'A';
+        Maker.Keep := 5;
+        Maker.Insert(false);
+    end;
+
+    local procedure InsertLiveSrc()
+    var
+        Maker: Record "TFX Live Src";
+    begin
+        Maker."No." := 'A';
+        Maker.Keep := 5;
+        Maker.Live := 'SRC';
+        Maker.Insert(false);
+    end;
+
+    local procedure InsertCustomer()
+    var
+        Maker: Record Customer;
+    begin
+        Maker."No." := 'TFXC1';
+        Maker.Name := 'Probe';
+        Maker.Insert(false);
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code20, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode20_OtherVarGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode20(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code10, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode10_OtherVarGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code10";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode10(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code5, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode5_OtherVarGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Text30, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbText30_OtherVarGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Text30";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryText30(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] table extension field on Customer into the live Code[20] table extension field of the same number on Contact, seeded to
+    // KEEPME; the row is inserted by another variable in the open transaction; the source variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedExtensionCodeIntoContact_OtherVarGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cust: Record Customer;
+        Cont: Record Contact;
+    begin
+        Initialize();
+        InsertCustomer();
+        Cust.Get('TFXC1');
+        Cont."No." := 'TFXK1';
+        Cont."TFX Db Ticket" := 'KEEPME';
+        Report(Observer, TryContact(Cust, Cont));
+        Observer.Observe('no', Cont."No.");
+        Observer.Observe('name', Cont.Name);
+        Observer.Observe('ticket', Cont."TFX Db Ticket");
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'TFXC1');
+        Observer.Expect('name', 'Probe');
+        Observer.Expect('ticket', 'KEEPME');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] field (not removed) of table TFX Live Src into the live Code[20] field of the same number of table TFX Db Tgt Code20,
+    // seeded to KEEP; the row is inserted by another variable in the open transaction; the source variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_OtherVarGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src";
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        InsertLiveSrc();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'SRC');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code20, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with SetRange and FindFirst only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode20_OtherVarFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.SetRange("No.", 'A');
+        Src.FindFirst();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode20(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code10, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with SetRange and FindFirst only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode10_OtherVarFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code10";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.SetRange("No.", 'A');
+        Src.FindFirst();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode10(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code5, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with SetRange and FindFirst only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode5_OtherVarFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.SetRange("No.", 'A');
+        Src.FindFirst();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Text30, seeded to KEEP; the row is inserted by another variable in the open transaction; the source
+    // variable is read with SetRange and FindFirst only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbText30_OtherVarFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Text30";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Src.SetRange("No.", 'A');
+        Src.FindFirst();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryText30(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] table extension field on Customer into the live Code[20] table extension field of the same number on Contact, seeded to
+    // KEEPME; the row is inserted by another variable in the open transaction; the source variable is read with SetRange and FindFirst only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedExtensionCodeIntoContact_OtherVarFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cust: Record Customer;
+        Cont: Record Contact;
+    begin
+        Initialize();
+        InsertCustomer();
+        Cust.SetRange("No.", 'TFXC1');
+        Cust.FindFirst();
+        Cont."No." := 'TFXK1';
+        Cont."TFX Db Ticket" := 'KEEPME';
+        Report(Observer, TryContact(Cust, Cont));
+        Observer.Observe('no', Cont."No.");
+        Observer.Observe('name', Cont.Name);
+        Observer.Observe('ticket', Cont."TFX Db Ticket");
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'TFXC1');
+        Observer.Expect('name', 'Probe');
+        Observer.Expect('ticket', 'KEEPME');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] field (not removed) of table TFX Live Src into the live Code[20] field of the same number of table TFX Db Tgt Code20,
+    // seeded to KEEP; the row is inserted by another variable in the open transaction; the source variable is read with SetRange and FindFirst only; default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_OtherVarFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src";
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        InsertLiveSrc();
+        Src.SetRange("No.", 'A');
+        Src.FindFirst();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'SRC');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] field of table TFX Db Src into the live field of the same number of table TFX Db Tgt Code5, seeded to KEEP; the row is inserted by another variable and committed (Commit) before the read; the source
+    // variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedCode10IntoDbCode5_OtherVarCommitGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Db Src";
+        Tgt: Record "TFX Db Tgt Code5";
+    begin
+        Initialize();
+        InsertDbSrc();
+        Commit();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Cleanup();
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+
+    // a removed Code[10] table extension field on Customer into the live Code[20] table extension field of the same number on Contact, seeded to
+    // KEEPME; the row is inserted by another variable and committed (Commit) before the read; the source variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_RemovedExtensionCodeIntoContact_OtherVarCommitGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cust: Record Customer;
+        Cont: Record Contact;
+    begin
+        Initialize();
+        InsertCustomer();
+        Commit();
+        Cust.Get('TFXC1');
+        Cont."No." := 'TFXK1';
+        Cont."TFX Db Ticket" := 'KEEPME';
+        Report(Observer, TryContact(Cust, Cont));
+        Observer.Observe('no', Cont."No.");
+        Observer.Observe('name', Cont.Name);
+        Observer.Observe('ticket', Cont."TFX Db Ticket");
+        Cleanup();
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'TFXC1');
+        Observer.Expect('name', 'Probe');
+        Observer.Expect('ticket', 'KEEPME');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] field (not removed) of table TFX Live Src into the live Code[20] field of the same number of table TFX Db Tgt Code20,
+    // seeded to KEEP; the row is inserted by another variable and committed (Commit) before the read; the source variable is read with Get only; default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_OtherVarCommitGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src";
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        InsertLiveSrc();
+        Commit();
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Cleanup();
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'SRC');
+        Observer.Verify();
+    end;
+}
