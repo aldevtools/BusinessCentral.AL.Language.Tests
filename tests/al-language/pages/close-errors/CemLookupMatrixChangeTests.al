@@ -16,6 +16,9 @@
 //   ends the lookup call with TestValidation. OnInsertRecord exiting false: nothing is stored and no error for a return, OK.Invoke and Close();
 //   Cancel.Invoke ends with TestValidation. The table's OnInsert raising: as OnInsertRecord raising. OnInsertRecord or the table's OnInsert
 //   setting Name: the row is stored with that Name; right after Cancel.Invoke the page shows it.
+//   After a failed Cancel.Invoke on the bare lookup (the field read, then List.Close() and the test end with the List left open): with the origin page's OnInsertRecord raising or the
+//   table's OnInsert raising, List.Close() comes back and runs no trigger (no OnQueryClosePage, no OnClosePage) and the test end runs none; with OnInsertRecord exiting false
+//   List.Close() and the test end run OnQueryClosePage and OnClosePage ('Q-listyT OK; C-listyT;'). Nothing is stored in any of them.
 // local object: the lookup pages need switchable code of their own (CemLookupPageCodeFixtures.al, CemLookupBarePageTests.al)
 // BC versions: 27, 28, 29
 // File: Lookup of a TableRelation field: page D with a changed related table and the new row of a bare lookup (al-runner issue 10499).
@@ -421,6 +424,98 @@ codeunit 99749 "CEM Lookup Matrix Change Tests"
                 Result += ' ';
             until RowT.Next() = 0;
         Result += '(' + Format(RowT.Count()) + ' rows)';
+    end;
+
+    [TryFunction]
+    local procedure TryCloseT(var List: TestPage "CEM List Y T")
+    begin
+        List.Close();
+    end;
+
+    local procedure SeedT(Kind: Text; Mode: Integer)
+    var
+        RowT: Record "CEM Row Y T";
+        CodeN: Record "CEM Code N";
+        Source: Text;
+        i: Integer;
+    begin
+        Source := 'none';
+        if Kind = 'insrec' then
+            Source := 'insrec';
+        Help.Setup(Source, 'listyT', Mode);
+        RowT.DeleteAll();
+        CodeN.DeleteAll();
+        RowT."Code" := 'Y1';
+        RowT.Name := 'start';
+        RowT.Insert();
+        for i := 1 to 3 do begin
+            CodeN."Code" := 'N' + Format(i);
+            CodeN.Insert();
+        end;
+        Commit();
+        Cfg.Take();
+        Sw.Set(Kind);
+    end;
+
+    // The lookup ends with an error; then the field is read, the List page is closed again, and the log and the rows are read after that close.
+    local procedure LookupDraftTThenClose(var O: Codeunit "Probe Observer"; Kind: Text; Mode: Integer)
+    var
+        List: TestPage "CEM List Y T";
+        Value: Text;
+    begin
+        SeedT(Kind, Mode);
+        List.OpenEdit();
+        List.New();
+        List."Code".SetValue('Y9');
+        asserterror begin
+            List.Ref.Lookup();
+            Error('CEM_NO_ERROR');
+        end;
+        O.Observe('end|code', GetLastErrorCode());
+        ClearLastError();
+        O.Observe('log', Cfg.Take());
+        O.Observe('rows', NamesT());
+        if TryReadT(List, Value) then
+            O.Observe('fieldAfter', Value)
+        else
+            O.ObserveError('fieldAfter');
+        if TryCloseT(List) then
+            O.Observe('closeAfter', 'ok')
+        else begin
+            O.Observe('closeAfter|code', GetLastErrorCode());
+            ClearLastError();
+        end;
+        O.Observe('logAfterClose', Cfg.Take());
+        O.Observe('rowsAfterClose', NamesT());
+        Sw.Set('none');
+        Cfg.Quiet();
+    end;
+
+    // The List page is a local variable and is not closed by the test; the next test reads what ran when the test ended.
+    local procedure LookupDraftTOpen(var O: Codeunit "Probe Observer"; Kind: Text; Mode: Integer)
+    var
+        List: TestPage "CEM List Y T";
+    begin
+        SeedT(Kind, Mode);
+        List.OpenEdit();
+        List.New();
+        List."Code".SetValue('Y9');
+        asserterror begin
+            List.Ref.Lookup();
+            Error('CEM_NO_ERROR');
+        end;
+        O.Observe('end|code', GetLastErrorCode());
+        ClearLastError();
+        O.Observe('log', Cfg.Peek());
+        Cfg.Add('test ends');
+    end;
+
+    local procedure ReadAfterTestEndT(var O: Codeunit "Probe Observer")
+    begin
+        O.Observe('logAfterTestEnd', Cfg.Take());
+        O.Observe('rowsAfterTestEnd', NamesT());
+        Sw.Set('none');
+        Cfg.Quiet();
     end;
 
     // Kind: none (no code of its own), insrec (the page's OnInsertRecord raises an Error), lset (it sets Name), false (it exits false), err (the table's OnInsert raises an Error), set (the table's OnInsert sets Name).
@@ -876,6 +971,136 @@ codeunit 99749 "CEM Lookup Matrix Change Tests"
         O.Expect('rows', 'Y1=start (1 rows)');
         O.Verify();
     end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the origin page's OnInsertRecord raises an Error, lookup handler Cancel.Invoke, then the field is read, the List page is closed with Close() and the log and rows are read.
+    [Test]
+    [HandlerFunctions('CodesNModal')]
+    procedure ListFieldBareNewRowPageInsertError_Lookup_Rows3HandlerCancel_ThenClose_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupDraftTThenClose(O, 'insrec', 2);
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-listyT  ; ');
+        O.Expect('rows', 'Y1=start (1 rows)');
+        O.Expect('fieldAfter', ' name=');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', '');
+        O.Expect('rowsAfterClose', 'Y1=start (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the origin page's OnInsertRecord raises an Error, lookup handler Cancel.Invoke, the List page is not closed by the test (this test observes the call).
+    [Test]
+    [HandlerFunctions('CodesNModal')]
+    procedure ListFieldBareNewRowPageInsertErrorOpenAtTestEnd_Lookup_Rows3HandlerCancel_Write_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupDraftTOpen(O, 'insrec', 2);
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-listyT  ; ');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the origin page's OnInsertRecord raises an Error, lookup handler Cancel.Invoke, the List page stayed open at the end of the previous test (this test observes what ran when that test ended).
+    [Test]
+    procedure ListFieldBareNewRowPageInsertErrorOpenAtTestEnd_Lookup_Rows3HandlerCancel_Read()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        ReadAfterTestEndT(O);
+        O.Expect('logAfterTestEnd', 'I-listyT  ; test ends; ');
+        O.Expect('rowsAfterTestEnd', 'Y1=start (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the origin page's OnInsertRecord exits false, lookup handler Cancel.Invoke, then the field is read, the List page is closed with Close() and the log and rows are read.
+    [Test]
+    [HandlerFunctions('CodesNModal')]
+    procedure ListFieldBareNewRowPageInsertFalse_Lookup_Rows3HandlerCancel_ThenClose_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupDraftTThenClose(O, 'false', 2);
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-listyT  ; ');
+        O.Expect('rows', 'Y1=start (1 rows)');
+        O.Expect('fieldAfter', ' name=');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-listyT OK; C-listyT; ');
+        O.Expect('rowsAfterClose', 'Y1=start (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the origin page's OnInsertRecord exits false, lookup handler Cancel.Invoke, the List page is not closed by the test (this test observes the call).
+    [Test]
+    [HandlerFunctions('CodesNModal')]
+    procedure ListFieldBareNewRowPageInsertFalseOpenAtTestEnd_Lookup_Rows3HandlerCancel_Write_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupDraftTOpen(O, 'false', 2);
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-listyT  ; ');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the origin page's OnInsertRecord exits false, lookup handler Cancel.Invoke, the List page stayed open at the end of the previous test (this test observes what ran when that test ended).
+    [Test]
+    procedure ListFieldBareNewRowPageInsertFalseOpenAtTestEnd_Lookup_Rows3HandlerCancel_Read()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        ReadAfterTestEndT(O);
+        O.Expect('logAfterTestEnd', 'I-listyT  ; test ends; Q-listyT OK; C-listyT; ');
+        O.Expect('rowsAfterTestEnd', 'Y1=start (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the table's OnInsert raises an Error, lookup handler Cancel.Invoke, then the field is read, the List page is closed with Close() and the log and rows are read.
+    [Test]
+    [HandlerFunctions('CodesNModal')]
+    procedure ListFieldBareNewRowTableInsertError_Lookup_Rows3HandlerCancel_ThenClose_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupDraftTThenClose(O, 'err', 2);
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-listyT  ; T-insyT Y9  ; ');
+        O.Expect('rows', 'Y1=start (1 rows)');
+        O.Expect('fieldAfter', ' name=');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', '');
+        O.Expect('rowsAfterClose', 'Y1=start (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the table's OnInsert raises an Error, lookup handler Cancel.Invoke, the List page is not closed by the test (this test observes the call).
+    [Test]
+    [HandlerFunctions('CodesNModal')]
+    procedure ListFieldBareNewRowTableInsertErrorOpenAtTestEnd_Lookup_Rows3HandlerCancel_Write_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupDraftTOpen(O, 'err', 2);
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-listyT  ; T-insyT Y9  ; ');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldBareDraft: a lookup page with no trigger and a CardPageID, from a new row (key Y9 typed) of a List page opened with OpenEdit, 3 related rows, the table's OnInsert raises an Error, lookup handler Cancel.Invoke, the List page stayed open at the end of the previous test (this test observes what ran when that test ended).
+    [Test]
+    procedure ListFieldBareNewRowTableInsertErrorOpenAtTestEnd_Lookup_Rows3HandlerCancel_Read()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        ReadAfterTestEndT(O);
+        O.Expect('logAfterTestEnd', 'I-listyT  ; T-insyT Y9  ; test ends; ');
+        O.Expect('rowsAfterTestEnd', 'Y1=start (1 rows)');
+        O.Verify();
+    end;
+
 
     [ModalPageHandler]
     procedure CodesDModal(var P: TestPage "CEM Codes D")
