@@ -78,7 +78,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         Src.Dec := 7;
         V := Src.Dec mod o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -94,7 +95,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         Src.Int := 2;
         V := o mod Src.Int;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +110,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         o := 2;
         V := ViaValueLeft(7);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -122,7 +125,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         o := 7;
         V := ViaValueRight(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -138,7 +142,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         s := 7;
         V := ViaVarLeft(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -154,7 +159,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         s := 2;
         V := ViaVarRight(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -169,7 +175,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         GDec := 7;
         V := GDec mod o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +191,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         GInt := 2;
         V := o mod GInt;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -198,7 +206,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         o := 2;
         V := CallDec(7) mod o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -212,7 +221,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         o := 7;
         V := o mod CallInt(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -228,7 +238,8 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         arr[2] := 7;
         V := arr[2] mod o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -244,6 +255,7 @@ codeunit 50493 "LT DMR Src Mod DecInt"
         arr[2] := 2;
         V := o mod arr[2];
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Decimal,|1|1');
+        Observer.Verify();
     end;
 }

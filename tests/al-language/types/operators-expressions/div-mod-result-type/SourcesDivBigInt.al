@@ -78,7 +78,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         Src.Big := 7;
         V := Src.Big div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -94,7 +95,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         Src.Int := 2;
         V := o div Src.Int;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +110,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         o := 2;
         V := ViaValueLeft(7);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -122,7 +125,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         o := 7;
         V := ViaValueRight(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -138,7 +142,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         s := 7;
         V := ViaVarLeft(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -154,7 +159,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         s := 2;
         V := ViaVarRight(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -169,7 +175,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         GBig := 7;
         V := GBig div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +191,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         GInt := 2;
         V := o div GInt;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -198,7 +206,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         o := 2;
         V := CallBig(7) div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -212,7 +221,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         o := 7;
         V := o div CallInt(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -228,7 +238,8 @@ codeunit 50491 "LT DMR Src Div BigInt"
         arr[2] := 7;
         V := arr[2] div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -244,6 +255,7 @@ codeunit 50491 "LT DMR Src Div BigInt"
         arr[2] := 2;
         V := o div arr[2];
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'BigInteger,|3|3');
+        Observer.Verify();
     end;
 }

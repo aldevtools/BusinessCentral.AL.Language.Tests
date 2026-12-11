@@ -72,7 +72,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         Src.Kind := "LT DMR Enum".FromInteger(7);
         V := Src.Kind div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -88,7 +89,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         Src.Kind := "LT DMR Enum".FromInteger(2);
         V := o div Src.Kind;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -102,7 +104,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         o := 2;
         V := ViaValueLeft("LT DMR Enum".FromInteger(7));
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -116,7 +119,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         o := 7;
         V := ViaValueRight("LT DMR Enum".FromInteger(2));
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -132,7 +136,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         s := "LT DMR Enum".FromInteger(7);
         V := ViaVarLeft(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -148,7 +153,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         s := "LT DMR Enum".FromInteger(2);
         V := ViaVarRight(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -163,7 +169,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         GEnum := "LT DMR Enum".FromInteger(7);
         V := GEnum div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -178,7 +185,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         GEnum := "LT DMR Enum".FromInteger(2);
         V := o div GEnum;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,7 +200,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         o := 2;
         V := CallEnum(7) div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -206,7 +215,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         o := 7;
         V := o div CallEnum(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -222,7 +232,8 @@ codeunit 50492 "LT DMR Src Div Enum"
         arr[2] := "LT DMR Enum".FromInteger(7);
         V := arr[2] div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,6 +249,7 @@ codeunit 50492 "LT DMR Src Div Enum"
         arr[2] := "LT DMR Enum".FromInteger(2);
         V := o div arr[2];
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 }

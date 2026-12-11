@@ -72,7 +72,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         Src.Int := 7;
         V := Src.Int div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -88,7 +89,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         Src.Int := 2;
         V := o div Src.Int;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -102,7 +104,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         o := 2;
         V := ViaValueLeft(7);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -116,7 +119,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         o := 7;
         V := ViaValueRight(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -132,7 +136,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         s := 7;
         V := ViaVarLeft(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -148,7 +153,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         s := 2;
         V := ViaVarRight(s);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -163,7 +169,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         GInt := 7;
         V := GInt div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -178,7 +185,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         GInt := 2;
         V := o div GInt;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,7 +200,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         o := 2;
         V := CallInt(7) div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -206,7 +215,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         o := 7;
         V := o div CallInt(2);
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -222,7 +232,8 @@ codeunit 50489 "LT DMR Src Div IntInt"
         arr[2] := 7;
         V := arr[2] div o;
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,6 +249,7 @@ codeunit 50489 "LT DMR Src Div IntInt"
         arr[2] := 2;
         V := o div arr[2];
         Observer.Observe('kind', Kind.Describe(V));
-        Observer.Finish();
+        Observer.Expect('kind', 'Integer,|3|3');
+        Observer.Verify();
     end;
 }
