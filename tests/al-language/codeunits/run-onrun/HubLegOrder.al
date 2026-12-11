@@ -40,6 +40,9 @@
 //   the logs.
 // Route: the BC 28+ values describe the bc-linux route (hub leg first, then 130450). The Windows nightly runs everything on one route,
 //   so its BC 28+ values for these tests are expected to differ.
+// Fresh database: the asserts assume a fresh database, as every CI leg has. A second run on the same database fails: rows of the first
+//   run stay (the MARK row of "LGO Hub A" on BC 28+, the discovery OnRun rows on every version). On BC 27 the first OnRun (87322) cannot
+//   clear them, because discovery and its own run both call it and both see the same rows.
 // Not measured: the order inside a TestRunnerHub reconnect (bc-linux retries an interrupted codeunit once), and Windows BC.
 // Object ids 87320-87331.
 // BC versions: 27.5, 28.5, 29.0
