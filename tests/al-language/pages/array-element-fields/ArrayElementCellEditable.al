@@ -12,7 +12,7 @@
 //     an element of a two-dimensional array (GridData[1, 2]); an arithmetic expression of two elements (CellData[1] + CellData[2]);
 //   - the control's own Editable: `Editable = false`, `Editable = true`, and an Editable bound to a page variable that is false
 //     and one that is true (twins on plain variables);
-//   - the host's route: OpenView and OpenNew; the part's second row (after Next);
+//   - the host's route: OpenView and OpenNew (which fails); the part's second row (after Next);
 //   - the part control on the host: `Editable = false`, and `Editable = PartEditable` with the variable true;
 //   - the host: a Card that says `Editable = false` (its own group's controls and the part's);
 //   - the part: a CardPart (a group, no repeater); a ListPart that says `Editable = false`; a ListPart whose repeater says
@@ -21,7 +21,18 @@
 //     Card without a source table by OpenEdit and OpenView (with an arithmetic expression of two elements, and a group that says
 //     `Editable = false`); the own group of a Card over the table by OpenEdit; a Card without a source table whose OnOpenPage
 //     calls CurrPage.Editable(false), by OpenEdit and OpenView.
-//   Each observation is Format(<control>.Editable()).
+//   Each observation is Format(<control>.Editable()). The two-dimensional element and the arithmetic expression are read in
+//   tests of their own (`*_GridAndSumCells`), and so are the read-only host's own cells and its part's.
+// Result: the array-element control answers Editable() as its plain-variable twin in every state: Yes in the reported shape,
+//   for every element type and index, by OpenView, on the part's second row, in a CardPart, with the part control's Editable
+//   a variable that is true, on a List page by OpenEdit and OpenView, in a Card's own group with or without a source table, and
+//   by OpenView of a Card whose OnOpenPage calls CurrPage.Editable(false); No where its own Editable is false or a variable
+//   that is false, where the part control says Editable = false, in the part and the own group of a Card that says
+//   Editable = false, in a ListPart that says Editable = false, under a repeater or a group that says Editable = false, on a
+//   List page that says Editable = false, and by OpenEdit of the Card whose OnOpenPage calls CurrPage.Editable(false). The
+//   two-dimensional element reads Yes; the arithmetic expression of two elements reads No, in the part and in a Card's own
+//   group. OpenNew of the Card host without a source table fails with "Sorry, the current permissions prevented the action."
+//   before any cell is read. BC 27.5, 28.5 and 29.0 agree.
 // BC versions: 27-29
 
 table 78866 "LT ACE Row"
@@ -566,8 +577,6 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('BoolCell', Format(Host.Cells.BoolCell.Editable()));
         Observer.Observe('DateCell', Format(Host.Cells.DateCell.Editable()));
         Observer.Observe('OptCell', Format(Host.Cells.OptCell.Editable()));
-        Observer.Observe('GridCell', Format(Host.Cells.GridCell.Editable()));
-        Observer.Observe('SumCell', Format(Host.Cells.SumCell.Editable()));
         Observer.Observe('OwnOff', Format(Host.Cells.OwnOff.Editable()));
         Observer.Observe('PlainOwnOff', Format(Host.Cells.PlainOwnOff.Editable()));
         Observer.Observe('OwnOn', Format(Host.Cells.OwnOn.Editable()));
@@ -577,7 +586,46 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('VarOn', Format(Host.Cells.VarOn.Editable()));
         Observer.Observe('PlainVarOn', Format(Host.Cells.PlainVarOn.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Expect('Cell12', 'Yes');
+        Observer.Expect('IntCell', 'Yes');
+        Observer.Expect('TextCell', 'Yes');
+        Observer.Expect('CodeCell', 'Yes');
+        Observer.Expect('BoolCell', 'Yes');
+        Observer.Expect('DateCell', 'Yes');
+        Observer.Expect('OptCell', 'Yes');
+        Observer.Expect('OwnOff', 'No');
+        Observer.Expect('PlainOwnOff', 'No');
+        Observer.Expect('OwnOn', 'Yes');
+        Observer.Expect('PlainOwnOn', 'Yes');
+        Observer.Expect('VarOff', 'No');
+        Observer.Expect('PlainVarOff', 'No');
+        Observer.Expect('VarOn', 'Yes');
+        Observer.Expect('PlainVarOn', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_CardHost_GridAndSumCells()
+    var
+        Host: TestPage "LT ACE Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // The element of a two-dimensional array and an arithmetic expression of two elements, next to the plain cell.
+        Initialize(1);
+        Host.OpenEdit();
+        Observer.Observe('row', Host.Cells."No.".Value());
+        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
+        Observer.Observe('GridCell', Format(Host.Cells.GridCell.Editable()));
+        Observer.Observe('SumCell', Format(Host.Cells.SumCell.Editable()));
+        Host.Close();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('GridCell', 'Yes');
+        Observer.Expect('SumCell', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -598,8 +646,6 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('BoolCell', Format(Host.Cells.BoolCell.Editable()));
         Observer.Observe('DateCell', Format(Host.Cells.DateCell.Editable()));
         Observer.Observe('OptCell', Format(Host.Cells.OptCell.Editable()));
-        Observer.Observe('GridCell', Format(Host.Cells.GridCell.Editable()));
-        Observer.Observe('SumCell', Format(Host.Cells.SumCell.Editable()));
         Observer.Observe('OwnOff', Format(Host.Cells.OwnOff.Editable()));
         Observer.Observe('PlainOwnOff', Format(Host.Cells.PlainOwnOff.Editable()));
         Observer.Observe('OwnOn', Format(Host.Cells.OwnOn.Editable()));
@@ -609,39 +655,60 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('VarOn', Format(Host.Cells.VarOn.Editable()));
         Observer.Observe('PlainVarOn', Format(Host.Cells.PlainVarOn.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Expect('Cell12', 'Yes');
+        Observer.Expect('IntCell', 'Yes');
+        Observer.Expect('TextCell', 'Yes');
+        Observer.Expect('CodeCell', 'Yes');
+        Observer.Expect('BoolCell', 'Yes');
+        Observer.Expect('DateCell', 'Yes');
+        Observer.Expect('OptCell', 'Yes');
+        Observer.Expect('OwnOff', 'No');
+        Observer.Expect('PlainOwnOff', 'No');
+        Observer.Expect('OwnOn', 'Yes');
+        Observer.Expect('PlainOwnOn', 'Yes');
+        Observer.Expect('VarOff', 'No');
+        Observer.Expect('PlainVarOff', 'No');
+        Observer.Expect('VarOn', 'Yes');
+        Observer.Expect('PlainVarOn', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenNew_CardHost_ListPartCells()
+    procedure OpenView_CardHost_GridAndSumCells()
     var
         Host: TestPage "LT ACE Card";
         Observer: Codeunit "Probe Observer";
     begin
+        // The element of a two-dimensional array and an arithmetic expression of two elements, next to the plain cell.
         Initialize(1);
-        Host.OpenNew();
+        Host.OpenView();
         Observer.Observe('row', Host.Cells."No.".Value());
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
-        Observer.Observe('Cell12', Format(Host.Cells.Cell12.Editable()));
-        Observer.Observe('IntCell', Format(Host.Cells.IntCell.Editable()));
-        Observer.Observe('TextCell', Format(Host.Cells.TextCell.Editable()));
-        Observer.Observe('CodeCell', Format(Host.Cells.CodeCell.Editable()));
-        Observer.Observe('BoolCell', Format(Host.Cells.BoolCell.Editable()));
-        Observer.Observe('DateCell', Format(Host.Cells.DateCell.Editable()));
-        Observer.Observe('OptCell', Format(Host.Cells.OptCell.Editable()));
         Observer.Observe('GridCell', Format(Host.Cells.GridCell.Editable()));
         Observer.Observe('SumCell', Format(Host.Cells.SumCell.Editable()));
-        Observer.Observe('OwnOff', Format(Host.Cells.OwnOff.Editable()));
-        Observer.Observe('PlainOwnOff', Format(Host.Cells.PlainOwnOff.Editable()));
-        Observer.Observe('OwnOn', Format(Host.Cells.OwnOn.Editable()));
-        Observer.Observe('PlainOwnOn', Format(Host.Cells.PlainOwnOn.Editable()));
-        Observer.Observe('VarOff', Format(Host.Cells.VarOff.Editable()));
-        Observer.Observe('PlainVarOff', Format(Host.Cells.PlainVarOff.Editable()));
-        Observer.Observe('VarOn', Format(Host.Cells.VarOn.Editable()));
-        Observer.Observe('PlainVarOn', Format(Host.Cells.PlainVarOn.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('GridCell', 'Yes');
+        Observer.Expect('SumCell', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenNew_CardHostWithoutSourceTable_Fails()
+    var
+        Host: TestPage "LT ACE Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // OpenNew of the Card host, which has no source table, fails before any cell can be read.
+        Initialize(1);
+        asserterror Host.OpenNew();
+        Observer.Observe('opennew', GetLastErrorText());
+        Observer.Expect('opennew', 'Sorry, the current permissions prevented the action. (Page 78868 LT ACE Card Insert: AL Language Coverage Tests)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,7 +724,11 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('row', 'C2');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -672,7 +743,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -687,11 +761,14 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure OpenEdit_ReadOnlyCardHost_OwnAndPartCells()
+    procedure OpenEdit_ReadOnlyCardHost_OwnCells()
     var
         Host: TestPage "LT ACE RO Card";
         Observer: Codeunit "Probe Observer";
@@ -700,11 +777,28 @@ codeunit 78883 "LT ACE Tests"
         Host.OpenEdit();
         Observer.Observe('HostPlain', Format(Host.HostPlain.Editable()));
         Observer.Observe('HostCell', Format(Host.HostCell.Editable()));
+        Host.Close();
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('HostCell', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_ReadOnlyCardHost_PartCells()
+    var
+        Host: TestPage "LT ACE RO Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
         Observer.Observe('row', Host.Cells."No.".Value());
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -719,7 +813,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -734,7 +831,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -749,7 +849,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -764,7 +867,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Rows.Plain.Editable()));
         Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -779,7 +885,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Rows.Plain.Editable()));
         Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -794,7 +903,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Rows.Plain.Editable()));
         Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -811,7 +923,12 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('LockedPlain', Format(Card.LockedPlain.Editable()));
         Observer.Observe('LockedCell', Format(Card.LockedCell.Editable()));
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Expect('HostSum', 'No');
+        Observer.Expect('LockedPlain', 'No');
+        Observer.Expect('LockedCell', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -828,7 +945,12 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('LockedPlain', Format(Card.LockedPlain.Editable()));
         Observer.Observe('LockedCell', Format(Card.LockedCell.Editable()));
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Expect('HostSum', 'No');
+        Observer.Expect('LockedPlain', 'No');
+        Observer.Expect('LockedCell', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -842,7 +964,9 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
         Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('HostCell', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -856,7 +980,9 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
         Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -871,7 +997,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
         Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     local procedure Initialize(RowCount: Integer)
