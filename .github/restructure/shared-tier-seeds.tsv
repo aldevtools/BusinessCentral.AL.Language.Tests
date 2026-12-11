@@ -1,0 +1,32 @@
+# path	kind	id	name: shared objects (used from 2+ planned chapters) that were held back and move to the support app (support-app.py --only)
+tests/al-language/codeunits/ISOEventPublisher.Codeunit.al	codeunit	67101	ISO Event Publisher
+tests/al-language/codeunits/ISOEventRow.Table.al	table	67100	ISO Event Row
+tests/al-language/codeunits/clear-instance/ClearSharedCodeunitTempRef.al	table	75586	CLB Row
+tests/al-language/metadata/platform-tables/ReportMetadata.al	codeunit	71578	LT P175 Meta Helper
+tests/al-language/pages/deleted-rows/Y80GoneRows.al	table	94228	LT Y80 Log
+tests/al-language/pages/deleted-rows/Y80GoneRows.al	table	94229	LT Y80 Row
+tests/al-language/record/P136Report.al	table	74347	LT P136 Item
+tests/al-language/record/TestCalcFormulaMinMaxAvgHeader.Table.al	table	60441	CFM Header
+tests/al-language/record/TestCalcFormulaMinMaxAvgLine.Table.al	table	60440	CFM Line
+tests/al-language/record/TestTableExtCalcFormulaLine.Table.al	table	60819	TXC Line
+tests/al-language/record/TestTableExtCalcFormulaParent.Table.al	table	60809	TXC Parent
+tests/al-language/session-system/SsWorkerResult.Table.al	table	60394	SS Worker Result
+tests/al-language/testpage/PnF06FindListMoves.al	page	89315	LT SF Day Host
+tests/al-language/testpage/PnF06FindListMoves.al	table	89310	LT SF Day Row
+tests/al-language/testpage/PnF06FindListMoves.al	table	89311	LT SF Day Host
+tests/al-language/testpage/PnGFixtures.al	codeunit	70133	LT PnG Log
+tests/al-language/testpage/PnGFixtures.al	table	70130	LT PnG Item
+tests/al-language/testpage/TestPageModalHandler.al	table	60702	Test Page Modal Handler Row
+tests/al-language/testpage/TpdlHeader.Table.al	table	60996	TPDL Header
+tests/al-language/testpage/TpdlLine.Table.al	table	60997	TPDL Line
+tests/al-language/testpage/parts/OkpHeader.Table.al	table	60760	OKP Header
+tests/al-language/testpage/parts/OkpLine.Table.al	table	60761	OKP Line
+tests/al-language/testpage/parts/TestPartHost.Page.al	page	60344	ALT TestPart Host
+tests/al-language/testpage/parts/TestPartRow.Table.al	table	60341	ALT TestPart Row
+tests/al-language/types/TestEnumExtActionType.Enum.al	enum	60886	EEM Action Type
+tests/al-language/types/TestEnumExtStatus.Enum.al	enum	60880	EEM Status
+tests/al-language/types/decimal-integer/DecimalOverflowCells.al	codeunit	73590	LT DOV Probe
+tests/al-language/ui-handlers/MqcRow.Table.al	table	60272	MQC Row
+tests/al-language/ui-handlers/MqcTrace.Table.al	table	60271	MQC Trace
+tests/al-language/ui-handlers/OpfResult.Table.al	table	60638	Opf Result
+tests/al-language/ui-handlers/TestPageModalHandler_ModalPage.al	page	60703	Test Page Modal

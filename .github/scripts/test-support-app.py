@@ -58,6 +58,24 @@ class Members(unittest.TestCase):
         members, _ = self.run_tree(files, {}, min_folders=3)
         self.assertEqual(members, {})
 
+    def test_planned_chapter_counts_for_a_file_not_moved_yet(self):
+        # both tests still sit in folder a; the plan puts them in two chapters, so the helper is shared
+        files = {'a/Helper.al': 'codeunit 50000 "Helper"\n{\n}\n',
+                 'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n var H: Codeunit "Helper";\n}\n',
+                 'a/T2.al': 'codeunit 50011 "T2"\n{\n Subtype = Test;\n var H: Codeunit "Helper";\n}\n'}
+        members, _ = self.run_tree(files, {}, min_folders=2)
+        self.assertEqual(members, {})
+        with tempfile.TemporaryDirectory() as d:
+            plan = os.path.join(d, 'planned.tsv')
+            with open(plan, 'w') as f:
+                f.write('# comment\ntests/al-language/a/T1.al\tevents\ntests/al-language/a/T2.al\tlanguage\n')
+            sa.load_planned(plan)
+        try:
+            members, _ = self.run_tree(files, {}, min_folders=2)
+        finally:
+            sa.PLANNED.clear()
+        self.assertEqual(sorted(members), ['Helper'])
+
     def test_cycle_edge_is_reported_not_followed(self):
         members, edges = self.run_tree(
             {'a/Fix.al': 'codeunit 50000 "Fix"\n{\n procedure Go() begin Codeunit.Run(Codeunit::"T1"); end;\n}\n',

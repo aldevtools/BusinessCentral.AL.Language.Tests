@@ -6,23 +6,7 @@
 // BC versions: 29 (27 and 28 by CI)
 // Added by writer BN3 (corpus #664 item 54): table 83863, report 83864 and BN3_Report_DataItemTableViewConstZeroDate (DataItemTableView where(D = const(0D))).
 
-table 74347 "LT P136 Item"
-{
-    DataClassification = SystemMetadata;
 
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-        key(ByQty; Qty) { }
-    }
-}
 
 table 74348 "LT P136 Log"
 {

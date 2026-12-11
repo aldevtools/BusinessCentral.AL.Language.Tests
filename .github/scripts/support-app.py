@@ -65,9 +65,38 @@ def dependents(root):
     return out
 
 
+PLANNED = {}  # path -> chapter a test file is planned for (--planned); a file not in it counts under its own top folder
+
+
 def top_folder(path):
+    if path in PLANNED:
+        return PLANNED[path]
     rest = path[len(MAIN) + 1:]
     return rest.split('/')[0] if '/' in rest else '(root)'
+
+
+ONLY = None  # (path, kind, name) of the shared seeds to move now (--only); None = every shared seed
+
+
+def load_only(path):
+    """Read the seeds to move from a `members.tsv`-style file: path, kind, id, name (tab separated; `#` lines are comments)."""
+    global ONLY
+    ONLY = set()
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                p, kind, _id, name = line.rstrip('\n').split('\t')[:4]
+                ONLY.add((p, kind, name.lower()))
+
+
+def load_planned(path):
+    """Read `path<TAB>chapter` lines. Test files that the restructure has not moved yet are counted under the chapter
+    they are planned for, so an object used from two chapters is a shared object before every file has moved."""
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                p, chapter = line.rstrip('\n').split('\t')[:2]
+                PLANNED[p] = chapter
 
 
 def immovable(o):
@@ -170,7 +199,15 @@ def compute(root, min_folders=2, use_ids=True, prefixes=(), keep=None):
             for x in g.by_name.get(t_, ()):
                 if x.path != p:
                     users[key(x)].add(top_folder(p))
+        if p in PLANNED:  # a planned test file also uses the objects it declares: its own chapter counts
+            for o in objs:
+                for t_ in o.tokens:
+                    for x in g.by_name.get(t_, ()):
+                        if x.path == p and x is not o:
+                            users[key(x)].add(top_folder(p))
     shared_seed = {k: v for k, v in users.items() if len(v) >= min_folders and cannot_move(by_key[k]) is None}
+    if ONLY is not None:
+        shared_seed = {k: v for k, v in shared_seed.items() if (k[0], k[1], str(k[3]).lower()) in ONLY}
     for o in g.objs:  # whole folders asked for (what-if: move all of _fixtures)
         if any(o.path.startswith(MAIN + '/' + pf) for pf in prefixes) and cannot_move(o) is None:
             add(o, 'prefix')
@@ -694,9 +731,18 @@ def main(argv=None):
     ap.add_argument('--no-ids', action='store_true', help='count only name tokens as references')
     ap.add_argument('--seed-prefix', action='append', default=[], help='what-if: also move every movable object under this folder of tests/al-language (e.g. _fixtures/)')
     ap.add_argument('--no-keepback', action='store_true', help='skip the risk scan: every member of the rule moves')
+    ap.add_argument('--planned', help='TSV `path<TAB>chapter`: the chapter an unmoved test file is planned for (see top_folder)')
+    ap.add_argument('--only', help='TSV `path<TAB>kind<TAB>id<TAB>name`: move only these shared seeds (and what they need)')
     ap.add_argument('--json')
     ap.add_argument('--tsv')
     a = ap.parse_args(argv)
+    global ONLY
+    ONLY = None
+    if a.only:
+        load_only(a.only)
+    PLANNED.clear()
+    if a.planned:
+        load_planned(a.planned)
     if a.cmd == 'members':
         return cmd_members(a)
     if a.cmd == 'split':
