@@ -1,11 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333, report 89361
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced, except the cells of
 //   writer WD for review round 2 of al-runner PR 10521 (WD_DayReadHost_Trap_Refill_FindForwardFindsNothing_Close, WD_DayReadHost_*_Refill_NoFindFinds_*,
 //   WD_DayEffectHost_*, WD_DayReadHost_*_Refill_ThenHostNext_FindForwardFindsNothing_* and _ThenHostNext_NoFindFinds_*): no local tier ran them; the
-//   corpus CI legs BC 27.5, 28.5 and 29.0 measured their literals (run 48655410328 on c5b96e9: each cell green on all three legs). Other BC versions
-//   are checked by the corpus CI matrix.
+//   corpus CI legs BC 27.5, 28.5 and 29.0 measured their literals (run 48655410328 on c5b96e9: each cell green on all three legs). The cells of
+//   review round 3 (WD_DayEffectHost_*Once_*: an effect of page extension 89358 once, at the refill or at the close) were not run on a local tier
+//   either: their literals are what al-runner gives, and the corpus CI legs BC 27.5, 28.5 and 29.0 measure them. Other BC versions are checked
+//   by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
 //   on an ascending view, on a descending view (Rec.Ascending(false) in OnOpenPage) and for a list without OnFindRecord, over 3 and over 25 rows
@@ -4519,6 +4521,507 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 3, false);
+        WD_VerifyEffectOnce(
+            '30|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 3, false);
+        WD_VerifyEffectOnce(
+            '30|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 3, false);
+        WD_VerifyEffectOnce(
+            '30|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 3, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;', 'WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 3, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;', 'WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 3, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;', 'WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CommitOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 4, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '1', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CommitOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 4, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '1', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 4, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '1', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CommitOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 4, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CommitOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 4, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 4, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_UpdateOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 5, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_UpdateOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 5, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 5, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_UpdateOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 5, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_UpdateOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 5, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 5, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CaughtErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 6, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XT;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CaughtErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 6, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XT;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 6, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XT;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CaughtErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 6, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XT;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CaughtErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 6, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XT;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 6, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XT;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_OpenEdit_MessageOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 7, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('M(WD effect message on day 30);'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_Trap_MessageOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 7, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('M(WD effect message on day 30);'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 7, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('M(WD effect message on day 30);'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_OpenEdit_MessageOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 7, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;M(WD effect message on day 30);XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_Trap_MessageOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 7, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;M(WD effect message on day 30);XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 7, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;M(WD effect message on day 30);XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 8, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XP;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 8, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XP;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 8, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XP;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 8, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XP;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 8, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XP;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 8, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XP;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_EditableReadOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 9, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XG0;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_EditableReadOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 9, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XG0;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 9, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XG0;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_EditableReadOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 9, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XG0;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_EditableReadOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 9, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XG0;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 9, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XG0;XE;', '', '0');
+    end;
+
+    // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
+    // first read of the refill (AtClose false) or of the host's close (AtClose true), on the effect host opened by Route (1: OpenEdit,
+    // 2: TestPage.Trap with Page.Run(Id, Rec), 3: Page.RunModal(Id, Rec)). An error of the SetValue, and one of the route (the close),
+    // are caught with asserterror and observed.
+    local procedure WD_EffectOnce(Route: Integer; Effect: Integer; AtClose: Boolean)
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := Effect;
+        WdEffectAtClose := AtClose;
+        WdSetError := '';
+        WdRouteError := '';
+        if (Effect = 3) and AtClose then begin
+            asserterror WD_EffectRoute(Route);
+            WdRouteError := GetLastErrorText();
+        end else
+            WD_EffectRoute(Route);
+    end;
+
+    local procedure WD_EffectRoute(Route: Integer)
+    var
+        Host: TestPage "TP FL Wide Day Effect Host";
+    begin
+        case Route of
+            1:
+                begin
+                    Host.OpenEdit();
+                    WD_EffectOnceWalk(Host);
+                    Host.Close();
+                end;
+            2:
+                begin
+                    Host.Trap();
+                    Page.Run(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+                    WD_EffectOnceWalk(Host);
+                    Host.Close();
+                end;
+            3:
+                Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+        end;
+    end;
+
+    // The SetValue with the effect on for the refill only (or off, and on from then for the close); the day the part shows, the log
+    // and the number of stored rows after it.
+    local procedure WD_EffectOnceWalk(var Host: TestPage "TP FL Wide Day Effect Host")
+    var
+        Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+    begin
+        Log.Take();
+        if not WdEffectAtClose then
+            Walker.SetEffect(WdEffect);
+        if (WdEffect = 3) and not WdEffectAtClose then begin
+            asserterror Host.RefillCode.SetValue(WdRefillCode);
+            WdSetError := GetLastErrorText();
+        end else
+            Host.RefillCode.SetValue(WdRefillCode);
+        Walker.SetEffect(0);
+        WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        WdStoredSeen := Format(Row.Count());
+        if WdEffectAtClose then
+            Walker.SetEffect(WdEffect);
+    end;
+
+    [ModalPageHandler]
+    procedure WD_EffectOnceHostHandler(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        WD_EffectOnceWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    [MessageHandler]
+    procedure WD_EffectMessageHandler(Message: Text[1024])
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('M(' + Message + ')');
+    end;
+
+    // The refill (day and log), the SetValue's error, the stored rows after it, the log of the close, the close's error and the stored
+    // rows after it.
+    local procedure WD_VerifyEffectOnce(ExpectRefill: Text; ExpectSetError: Text; ExpectStored: Text; ExpectClose: Text; ExpectCloseError: Text; ExpectStoredAfterClose: Text)
+    var
+        Row: Record "LT PnF FL Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('setError', WdSetError);
+        Observer.Observe('stored', WdStoredSeen);
+        Observer.Observe('closeError', WdRouteError);
+        Observer.Observe('storedAfterClose', Format(Row.Count()));
+        Row.DeleteAll();
+        Observer.Expect('setError', ExpectSetError);
+        Observer.Expect('stored', ExpectStored);
+        Observer.Expect('closeError', ExpectCloseError);
+        Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
+        WD_VerifyClose(ExpectRefill, '', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // The refill log of the effect host (WD_RefillLog with XE after each read), First logged at the first read, before its XE.
+    local procedure WD_EffectRefillLog(First: Text): Text
+    begin
+        exit(WD_WithEffectReads(WD_RefillLog('R', '')).Replace('U(R):10;R30;XE;', 'U(R):10;R30;' + First + 'XE;'));
+    end;
+
     var
         WdPartSeen: Text;
         WdRefillSeen: Text;
@@ -4534,6 +5037,9 @@ codeunit 73874 "LT PnF Find List Moves"
         WdNoRowsAtHostNext: Boolean;
         WdEffect: Integer;
         WdStoredSeen: Text;
+        WdEffectAtClose: Boolean;
+        WdSetError: Text;
+        WdRouteError: Text;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -5526,7 +6032,8 @@ codeunit 89316 "TP FL Wide Day Walker"
     end;
 
     // What OnAfterGetRecord of page extension 89358 does (0: logs only, 1: changes Rec, 2: inserts a stored row), until the next
-    // SetDays.
+    // SetDays; kinds 3 to 9 (an error, a stored row and a Commit, CurrPage.Update(false), an error a TryFunction catches, a Message, a
+    // report run, a read of CurrPage.Editable) run once, at the next read, which sets the kind back to 0.
     procedure SetEffect(NewEffectKind: Integer)
     begin
         EffectKind := NewEffectKind;
@@ -6809,15 +7316,19 @@ page 89357 "TP FL Wide Day Effect Part"
 }
 
 // Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: OnAfterGetRecord of a page extension of the part that,
-// as the walker says, only logs XE (0), also changes the shared Rec's Day No. (1), or also inserts a stored row (2).
+// as the walker says, only logs XE (0), also changes the shared Rec's Day No. (1), or also inserts a stored row (2). Review round 3:
+// once, at the next read, raises an error (3), inserts a stored row and commits (4), asks CurrPage.Update(false) (5), raises an
+// error a TryFunction catches and logs XT (6), shows a Message (7), runs report 89361 (8), or logs CurrPage.Editable as XG0/XG1 (9).
 // local object: what its OnAfterGetRecord does is what the tests check.
 pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Effect Part"
 {
     trigger OnAfterGetRecord()
     var
         Row: Record "LT PnF FL Row";
+        Kind: Integer;
     begin
-        case Walker.Effect() of
+        Kind := Walker.Effect();
+        case Kind of
             1:
                 Rec."Day No." := Rec."Day No." + 100;
             2:
@@ -6828,7 +7339,42 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
                     Row.Insert();
                 end;
         end;
+        if Kind >= 3 then begin
+            Walker.SetEffect(0);
+            case Kind of
+                3:
+                    Error('WD effect error on day %1', Rec."Day No.");
+                4:
+                    begin
+                        Row.Init();
+                        Row.Id := Row.Count() + 1;
+                        Row.Name := 'C';
+                        Row.Insert();
+                        Commit();
+                    end;
+                5:
+                    CurrPage.Update(false);
+                6:
+                    if not TryEffectError() then
+                        Log.Add('XT');
+                7:
+                    Message('WD effect message on day %1', Rec."Day No.");
+                8:
+                    Report.Run(Report::"TP FL Wide Day Effect Report", false);
+                9:
+                    if CurrPage.Editable() then
+                        Log.Add('XG1')
+                    else
+                        Log.Add('XG0');
+            end;
+        end;
         Log.Add('XE');
+    end;
+
+    [TryFunction]
+    local procedure TryEffectError()
+    begin
+        Error('WD caught effect error');
     end;
 
     var
@@ -6877,4 +7423,20 @@ page 89359 "TP FL Wide Day Effect Host"
 
     var
         RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10515, review round 3 of al-runner PR 10521: the report page extension 89358 runs once (effect 8), without
+// a request page; it logs XP.
+// local object: the log is what the tests check.
+report 89361 "TP FL Wide Day Effect Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('XP');
+    end;
 }
