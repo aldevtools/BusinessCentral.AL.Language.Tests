@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects below (ids 61850-61853 and 61855-61888, prefix "LT SRB")
+// Fixtures used: Probe Observer (69160); own objects below (ids 61851-61853 and 61855-61888, prefix "LT SRB")
 // Probe (al-runner issue 10496): a NumberSequence that a test Restarts or Deletes, with or without a Next, then a rollback inside the
 //   run, then a read (Exists, Current, Next) in the same test, in a later test of the codeunit and in a later test codeunit.
 // Harness: one codeunit per cell, R1-R18 (Restart with seed 1000000) and D1-D14 (Delete, or Delete and Insert(500, 1) in D3, D4, D11,
@@ -35,7 +35,7 @@
 //   - The reporter's sample (Sample Exact): the later read after the rollback is Current 1, and Next returns 1.
 // Not asserted, because a failing test cannot be a green corpus test: a test that fails after the step (the first observation run of R6 and
 //   D5 failed in B_Act with the text above): the later tests read the sequence undone (Current 1, exists again at 1).
-codeunit 61850 "LT SRB Probe"
+codeunit 61853 "LT SRB Probe"
 {
     procedure State(Name: Text; Cw: Boolean): Text
     begin
