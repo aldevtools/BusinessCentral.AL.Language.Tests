@@ -20,7 +20,14 @@
 //   A host that moves the part: Card hosts with one row H whose OnAfterGetRecord calls a procedure of `Lines` that logs
 //   P:<No.>=<found> of Rec.Get(<No.>): R1 (68839), R2 (68840), R3 (68841); with the part's rows R1, R2, R3 or, in mode FourRows,
 //   R1, R2, R3, R4 (Rec.FindFirst() after the inserts in both). Controls: the plain host (68838) with three and four rows.
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike): the first OnFindRecord of every open gets '=>'. Rec.Copy(Buffer, false) with Buffer on R1 reads as
+//   Rec.FindFirst() does, on the List over the normal table and on the temporary List (F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;
+//   R:R1;N:-1=0;, R1 shown); with Buffer on R2 the reads start at R2 (F:=>=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;N:-1=-1;R:R1;N:-1=0;, R2
+//   shown). A second part whose base OnOpenPage or page extension's OnOpenPage writes the flag runs before the first part's first
+//   OnFindRecord (F:=>=Yes@B), and the first part reads as with the plain second part. The host's Get onto R2 or R3 runs before the
+//   part's first read, one OnAfterGetRecord of the part with R1 follows (P:R2=Yes;R:R1; and P:R3=Yes;R:R1;), then the reads start
+//   with '=>' at R1 as on the plain host, over three and four rows; a Get onto R1 runs no OnAfterGetRecord of its own
+//   (P:R1=Yes;F:=>=Yes;...). The part shows R1 in every host cell.
 // BC versions: 27, 28, 29
 
 table 68833 "LT OFC Row"
@@ -660,7 +667,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -679,7 +688,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -698,7 +709,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -715,7 +728,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -732,7 +747,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -749,7 +766,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     // A: a second part that writes shared state before the first part reads.
@@ -768,7 +787,10 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -786,7 +808,10 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@B;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'B');
+        Observer.Verify();
     end;
 
     [Test]
@@ -804,7 +829,10 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@B;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'B');
+        Observer.Verify();
     end;
 
     // B: the host's OnAfterGetRecord moves the part's Rec with Get, three and four rows; the plain host as control.
@@ -822,7 +850,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -839,7 +869,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=1;R:R4;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -856,7 +888,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:R1=Yes;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -873,7 +907,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:R2=Yes;R:R1;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -890,7 +926,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:R3=Yes;R:R1;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -907,7 +945,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:R1=Yes;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=1;R:R4;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -924,7 +964,9 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:R2=Yes;R:R1;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=1;R:R4;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -941,6 +983,8 @@ codeunit 68849 "LT OFC Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', H.Lines.NoCtl.Value());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'P:R3=Yes;R:R1;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=1;R:R4;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }
