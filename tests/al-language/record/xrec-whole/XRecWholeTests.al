@@ -24,9 +24,9 @@
 //   - Insert(false), Delete(false): no table or extension trigger runs. Modify(false): only the trigger events run (RunTrigger No).
 //   - After the operation, a table procedure reads an empty xRec, except after Rename (old key kept).
 //   - OnBefore/OnAfterValidateEvent subscribers fire for every field whose name has two or more characters. For a field whose name has ONE
-//     character (A, B, C) they never fire, neither before nor after, bound or not, with or without an OnValidate trigger on the field;
+//     character (A, B, C) they never fire (pinned by Names_OneCharacterField_Validate), neither before nor after, bound or not, with or without an OnValidate trigger on the field;
 //     the table's own OnValidate trigger still runs. The fields of the table here are named FldA, FldB, FldC so that the events fire.
-//     (A standalone app with a table of fields named A, B, Q, AB, Q1, Aa, a1, Name, Zz, X1 showed this on BC 27.5, 28.5 and 29.0.)
+//     (Names_OneCharacterField_Validate: table 55430 with fields A, AB and B; a standalone app with more names first showed it.)
 //   - A table procedure that assigns xRec (the implicit one) while the table's own OnInsert, OnModify, OnDelete, OnRename or field
 //     OnValidate trigger runs: every later site of the operation sees the assignment (extension triggers, trigger events, codeunits
 //     that get xRec). After the operation the procedure reads an empty xRec again (after Rename the changed old-key image stays).
@@ -97,6 +97,7 @@ codeunit 55449 "LT XRM Tests"
         SH."No." := 'XRM1';
         SH.Insert(false);
         Log.Reset();
+        Log.Enable();
     end;
 
     local procedure Flush(var Observer: Codeunit "Probe Observer")
@@ -107,6 +108,7 @@ codeunit 55449 "LT XRM Tests"
         for i := 1 to Log.Count() do
             Observer.Observe(Format(i), Log.Line(i));
         Log.Reset();
+        Log.Disable();
     end;
 
     local procedure Seed(var O: Record "LT XRM Row")
@@ -4965,6 +4967,28 @@ codeunit 55449 "LT XRM Tests"
         Observer.Expect('1', 'S.BM No r=K1/OA/1/NC/OE x=K1/OA/1/NC/OE');
         Observer.Expect('2', 'S.AM No r=K1/OA/1/NC/OE x=K1/OA/1/NC/OE');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Names_OneCharacterField_Validate()
+    var
+        Observer: Codeunit "Probe Observer";
+        NameSubs: Codeunit "LT XRM Name Subs";
+        N: Record "LT XRM Names";
+    begin
+        Start();
+        BindSubscription(NameSubs);
+        N.DeleteAll(false);
+        N.Init();
+        N.K := 'K1';
+        N.Insert(false);
+        Log.Reset();
+        N.Validate(A, 'X');
+        N.Validate(AB, 'X');
+        N.Validate(B, 'X');
+        UnbindSubscription(NameSubs);
+        Flush(Observer);
+        Observer.Finish();
     end;
 
     [Test]

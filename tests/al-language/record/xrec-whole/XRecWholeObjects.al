@@ -172,6 +172,8 @@ tableextension 55405 "LT XRM Whole Cust Ext" extends Customer
 
             trigger OnValidate()
             begin
+                if not Log.IsOn() then
+                    exit;
                 Log.Add('E.VE', Rec, xRec);
             end;
         }
@@ -182,61 +184,85 @@ tableextension 55405 "LT XRM Whole Cust Ext" extends Customer
 
     trigger OnBeforeInsert()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BI', Rec, xRec);
     end;
 
     trigger OnInsert()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.I', Rec, xRec);
     end;
 
     trigger OnAfterInsert()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.AI', Rec, xRec);
     end;
 
     trigger OnBeforeModify()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BM', Rec, xRec);
     end;
 
     trigger OnModify()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.M', Rec, xRec);
     end;
 
     trigger OnAfterModify()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.AM', Rec, xRec);
     end;
 
     trigger OnBeforeDelete()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BD', Rec, xRec);
     end;
 
     trigger OnDelete()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.D', Rec, xRec);
     end;
 
     trigger OnAfterDelete()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.AD', Rec, xRec);
     end;
 
     trigger OnBeforeRename()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BR', Rec, xRec);
     end;
 
     trigger OnRename()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.R', Rec, xRec);
     end;
 
     trigger OnAfterRename()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.AR', Rec, xRec);
     end;
 }
@@ -259,6 +285,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -271,6 +299,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -283,6 +313,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -295,6 +327,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -307,6 +341,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -319,6 +355,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -331,6 +369,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -343,6 +383,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -355,6 +397,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -367,6 +411,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -379,6 +425,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -391,6 +439,8 @@ tableextension 55428 "LT XRM Cont Ext" extends Contact
         MaskR: Record Contact;
         MaskX: Record Contact;
     begin
+        if not Log.IsOn() then
+            exit;
         MaskR := Rec;
         MaskX := xRec;
         MaskR."No." := 'CTn';
@@ -414,43 +464,59 @@ tableextension 55406 "LT XRM SL Ext" extends "Sales Line"
 
     trigger OnBeforeInsert()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BI', Rec, xRec);
     end;
 
     trigger OnInsert()
     begin
+        if not Log.IsOn() then
+            exit;
         HandleXrmLine(xRec, Quantity <> 0);
         HandleXrmLine2(xRec);
     end;
 
     trigger OnAfterInsert()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.AI', Rec, xRec);
     end;
 
     trigger OnBeforeModify()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BM', Rec, xRec);
     end;
 
     trigger OnModify()
     begin
+        if not Log.IsOn() then
+            exit;
         HandleXrmLine(xRec, Quantity <> 0);
     end;
 
     trigger OnBeforeDelete()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.BD', Rec, xRec);
     end;
 
     trigger OnDelete()
     begin
+        if not Log.IsOn() then
+            exit;
         HandleXrmLine(xRec, Quantity <> 0);
         HandleXrmLine2(xRec);
     end;
 
     trigger OnAfterDelete()
     begin
+        if not Log.IsOn() then
+            exit;
         Log.Add('E.AD', Rec, xRec);
     end;
 
@@ -1231,6 +1297,83 @@ tableextension 55422 "LT XRM Many Ext 12" extends "LT XRM Many"
     end;
 }
 
+table 55430 "LT XRM Names"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; K; Code[10]) { }
+        field(2; A; Code[10])
+        {
+            trigger OnValidate()
+            begin
+                Log.AddText('N.VA');
+            end;
+        }
+        field(3; AB; Code[10])
+        {
+            trigger OnValidate()
+            begin
+                Log.AddText('N.VAB');
+            end;
+        }
+        field(4; B; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; K) { Clustered = true; }
+    }
+
+    var
+        Log: Codeunit "LT XRM Log";
+}
+
+codeunit 55431 "LT XRM Name Subs"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        Log: Codeunit "LT XRM Log";
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Names", 'OnBeforeValidateEvent', 'A', false, false)]
+    local procedure BeforeA(var Rec: Record "LT XRM Names")
+    begin
+        Log.AddText('S.BVA');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Names", 'OnAfterValidateEvent', 'A', false, false)]
+    local procedure AfterA(var Rec: Record "LT XRM Names")
+    begin
+        Log.AddText('S.AVA');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Names", 'OnBeforeValidateEvent', 'AB', false, false)]
+    local procedure BeforeAB(var Rec: Record "LT XRM Names")
+    begin
+        Log.AddText('S.BVAB');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Names", 'OnAfterValidateEvent', 'AB', false, false)]
+    local procedure AfterAB(var Rec: Record "LT XRM Names")
+    begin
+        Log.AddText('S.AVAB');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Names", 'OnBeforeValidateEvent', 'B', false, false)]
+    local procedure BeforeB(var Rec: Record "LT XRM Names")
+    begin
+        Log.AddText('S.BVB1');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Names", 'OnAfterValidateEvent', 'B', false, false)]
+    local procedure AfterB(var Rec: Record "LT XRM Names")
+    begin
+        Log.AddText('S.AVB1');
+    end;
+}
+
 codeunit 55400 "LT XRM Log"
 {
     SingleInstance = true;
@@ -1238,11 +1381,29 @@ codeunit 55400 "LT XRM Log"
     var
         Lines: List of [Text];
         Mutate: Text;
+        Active: Boolean;
 
     procedure Reset()
     begin
         Clear(Lines);
         Mutate := '';
+    end;
+
+    // The extensions of Customer, Contact and Sales Line log only while a test of this probe runs: Start() of the test
+    // codeunit turns the log on, Flush() turns it off, so the other tests of the app do not run the logging code.
+    procedure Enable()
+    begin
+        Active := true;
+    end;
+
+    procedure Disable()
+    begin
+        Active := false;
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(Active);
     end;
 
     procedure SetMutate(Site: Text)
