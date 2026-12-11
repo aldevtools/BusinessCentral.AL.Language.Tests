@@ -661,8 +661,10 @@ codeunit 68520 "W7 XmlPort Probes"
     // D4 D5 D6 D7 D8 D9 DA DB DC DD DE DF E0 E2 E3 E4 E5 E7 E8 E9 EA EB EC ED EE EF F0 F2 F3 F4 F5 F7 F9 FB FC FE
     // U+2591, U+03A3 and U+2248 repeat the three of XmlPortExport_CodePageSweep_*.
     // Measured on BC 27.5, 28.5 and 29.0: no TextEncoding and MSDOS write the same bytes, and only U+258C keeps its code
-    // page 437 byte (DD); the other 73 get a single-byte replacement (box drawing to 2B or 2D, shades and blocks to DD,
-    // Greek letters and math signs to ASCII letters or signs, U+2248 to C8 as in the 2033 sweep, U+2219 to FA).
+    // page 437 byte (DD); the other 73 get a single-byte replacement (box drawing mostly to 2B or 2D, shades and blocks
+    // mostly to DD, Greek letters and math signs to ASCII letters or signs, U+2248 to C8 as in the 2033 sweep, U+2219 to
+    // FA). Exceptions to that rule of thumb: nine box drawing characters write DD (U+2502, U+2524, U+2551, U+255E to
+    // U+2563), two blocks do not write DD (U+2584 writes 5F, U+2580 writes D4), U+20A7 writes 50 and U+2310 writes AA.
     local procedure ObserveCp437OnlySweep(var Observer: Codeunit "Probe Observer"; PortId: Integer)
     var
         Points: List of [Integer];
