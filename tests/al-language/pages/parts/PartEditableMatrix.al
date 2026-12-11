@@ -25,10 +25,20 @@
 //   Card with a source table and a linked ListPart and on a Card without a source table, on hosts of its own, so a runner
 //   that does not evaluate a call in a control expression can still run the rest. A page extension cannot change Editable or Enabled of an existing
 //   part control (neither property is extensible), so that cell does not exist.
-//   Each read writes, per part control, one letter per value (Y or N): <Quantity Editable()><Quantity Enabled()>
-//   <"No." Editable()><"No." Enabled()><Mark Enabled()><TestPart Editable()>. "No." says Editable = false itself; Mark is
-//   an action of the part page without properties.
-// Result: observe round.
+//   Each read writes one row per phase: per part control its name and one letter per value (Y or N): <Quantity Editable()>
+//   <Quantity Enabled()><"No." Editable()><"No." Enabled()><Mark Enabled()><TestPart Editable()>. "No." says Editable = false
+//   itself; Mark is an action of the part page without properties.
+//   Corpus PR 2143 (pages/parts/PartEditableExprSources.al) measures some of these cells one flip at a time from the
+//   reporter's layout (CardLnkLP with the Validate, Action and OnOpen setters, CardNoSrcLP_View); the answers agree.
+// Result (BC 27.5, 28.5 and 29.0 the same): the part control's Editable, evaluated at the read, decides Editable() of a
+//   field of the part: false reads No, true leaves the field's own answer. Its Enabled decides Enabled() the same way.
+//   Neither changes the other read, nor Enabled() of the part's action (Mark reads Yes everywhere). This holds on every
+//   host, for every expression and every setter above, and after the Edit or View action, on a host or a part on no row
+//   and for a part control a page extension adds. A call in the expression (IsOpen()) keeps the value it had when the page
+//   opened (No after OpenAll). A group with Editable = false above the parts makes their fields' Editable() No, a group with
+//   Enabled = false their Enabled() No; a page with Editable = false makes Editable() No. Opened with OpenView, a part field
+//   reads Editable() No on hosts with a source table; on hosts without one it reads the part control's answer (Yes without
+//   the property). TestPart.Editable() reads No in view mode and on a page with Editable = false, else Yes.
 // BC versions: 27, 28, 29
 
 table 79804 "LT PEM Line"
@@ -3520,215 +3530,251 @@ codeunit 79805 "LT PEM Part Editable Matrix"
     end;
 
     local procedure ReadCardNoSrcLP(var TP: TestPage "LT PEM Card NoSrc LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardNoSrcCP(var TP: TestPage "LT PEM Card NoSrc CP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardSrcLP(var TP: TestPage "LT PEM Card Src LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardSrcCP(var TP: TestPage "LT PEM Card Src CP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardLnkLP(var TP: TestPage "LT PEM Card Lnk LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardLnkCP(var TP: TestPage "LT PEM Card Lnk CP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadDocNoSrcLP(var TP: TestPage "LT PEM Doc NoSrc LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadDocNoSrcCP(var TP: TestPage "LT PEM Doc NoSrc CP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadDocSrcLP(var TP: TestPage "LT PEM Doc Src LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadDocSrcCP(var TP: TestPage "LT PEM Doc Src CP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadDocLnkLP(var TP: TestPage "LT PEM Doc Lnk LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadDocLnkCP(var TP: TestPage "LT PEM Doc Lnk CP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EdNot', L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable()));
-        Observer.Observe(Phase + ':EdText', L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable()));
-        Observer.Observe(Phase + ':EdInt', L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable()));
-        Observer.Observe(Phase + ':EdAnd', L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable()));
-        Observer.Observe(Phase + ':EdRec', L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EnLit', L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':EdLitEnVar', L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable()));
-        Observer.Observe(Phase + ':EnLitEdVar', L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable()));
-        Observer.Observe(Phase + ':EdLitTrue', L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EdNot ' + L(TP.EdNot.Quantity.Editable()) + L(TP.EdNot.Quantity.Enabled()) + L(TP.EdNot."No.".Editable()) + L(TP.EdNot."No.".Enabled()) + L(TP.EdNot.Mark.Enabled()) + L(TP.EdNot.Editable());
+        Row += ' EdText ' + L(TP.EdText.Quantity.Editable()) + L(TP.EdText.Quantity.Enabled()) + L(TP.EdText."No.".Editable()) + L(TP.EdText."No.".Enabled()) + L(TP.EdText.Mark.Enabled()) + L(TP.EdText.Editable());
+        Row += ' EdInt ' + L(TP.EdInt.Quantity.Editable()) + L(TP.EdInt.Quantity.Enabled()) + L(TP.EdInt."No.".Editable()) + L(TP.EdInt."No.".Enabled()) + L(TP.EdInt.Mark.Enabled()) + L(TP.EdInt.Editable());
+        Row += ' EdAnd ' + L(TP.EdAnd.Quantity.Editable()) + L(TP.EdAnd.Quantity.Enabled()) + L(TP.EdAnd."No.".Editable()) + L(TP.EdAnd."No.".Enabled()) + L(TP.EdAnd.Mark.Enabled()) + L(TP.EdAnd.Editable());
+        Row += ' EdRec ' + L(TP.EdRec.Quantity.Editable()) + L(TP.EdRec.Quantity.Enabled()) + L(TP.EdRec."No.".Editable()) + L(TP.EdRec."No.".Enabled()) + L(TP.EdRec.Mark.Enabled()) + L(TP.EdRec.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EnLit ' + L(TP.EnLit.Quantity.Editable()) + L(TP.EnLit.Quantity.Enabled()) + L(TP.EnLit."No.".Editable()) + L(TP.EnLit."No.".Enabled()) + L(TP.EnLit.Mark.Enabled()) + L(TP.EnLit.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' EdLitEnVar ' + L(TP.EdLitEnVar.Quantity.Editable()) + L(TP.EdLitEnVar.Quantity.Enabled()) + L(TP.EdLitEnVar."No.".Editable()) + L(TP.EdLitEnVar."No.".Enabled()) + L(TP.EdLitEnVar.Mark.Enabled()) + L(TP.EdLitEnVar.Editable());
+        Row += ' EnLitEdVar ' + L(TP.EnLitEdVar.Quantity.Editable()) + L(TP.EnLitEdVar.Quantity.Enabled()) + L(TP.EnLitEdVar."No.".Editable()) + L(TP.EnLitEdVar."No.".Enabled()) + L(TP.EnLitEdVar.Mark.Enabled()) + L(TP.EnLitEdVar.Editable());
+        Row += ' EdLitTrue ' + L(TP.EdLitTrue.Quantity.Editable()) + L(TP.EdLitTrue.Quantity.Enabled()) + L(TP.EdLitTrue."No.".Editable()) + L(TP.EdLitTrue."No.".Enabled()) + L(TP.EdLitTrue.Mark.Enabled()) + L(TP.EdLitTrue.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     [Test]
@@ -3744,7 +3790,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadCardNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3759,7 +3811,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3774,7 +3830,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadCardNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3788,7 +3848,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3800,7 +3864,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadCardNoSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot YYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EnVar YNNNYN Both NNNNYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3812,7 +3878,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadCardNoSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYN EdNot YYNYYN EdText YYNYYN EdInt YYNYYN EdAnd YYNYYN EnVar YYNYYN Both YYNYYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar YNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3828,7 +3896,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadCardNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3843,7 +3917,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3858,7 +3936,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadCardNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3872,7 +3954,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3884,7 +3970,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadCardNoSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot YYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EnVar YNNNYN Both NNNNYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3896,7 +3984,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadCardNoSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYN EdNot YYNYYN EdText YYNYYN EdInt YYNYYN EdAnd YYNYYN EnVar YYNYYN Both YYNYYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar YNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3913,7 +4003,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadCardSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3929,7 +4025,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3945,7 +4045,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadCardSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3960,7 +4064,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3973,7 +4081,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3986,7 +4096,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4003,7 +4115,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4020,7 +4138,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4037,7 +4161,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadCardSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4053,7 +4183,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4069,7 +4203,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadCardSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4084,7 +4222,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4097,7 +4239,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4110,7 +4254,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4127,7 +4273,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4144,7 +4296,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4161,7 +4319,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadCardLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4177,7 +4341,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4193,7 +4361,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadCardLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4208,7 +4380,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4221,7 +4397,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4234,7 +4412,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4251,7 +4431,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4268,7 +4454,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4285,7 +4477,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadCardLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4301,7 +4499,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4317,7 +4519,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadCardLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4332,7 +4538,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4345,7 +4555,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4358,7 +4570,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4375,7 +4589,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4392,7 +4612,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4408,7 +4634,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadDocNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4423,7 +4655,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4438,7 +4674,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadDocNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4452,7 +4692,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4464,7 +4708,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadDocNoSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot YYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EnVar YNNNYN Both NNNNYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4476,7 +4722,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadDocNoSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYN EdNot YYNYYN EdText YYNYYN EdInt YYNYYN EdAnd YYNYYN EnVar YYNYYN Both YYNYYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar YNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4492,7 +4740,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadDocNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4507,7 +4761,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4522,7 +4780,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadDocNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4536,7 +4798,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocNoSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EnVar YYNYYY Both YYNYYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EnVar YNNNYY Both NNNNYY ' +
+            'EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4548,7 +4814,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadDocNoSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot YYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EnVar YNNNYN Both NNNNYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4560,7 +4828,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadDocNoSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYN EdNot YYNYYN EdText YYNYYN EdInt YYNYYN EdAnd YYNYYN EnVar YYNYYN Both YYNYYN ' +
+            'EnLit YNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar YNNNYN EdLitTrue YYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4577,7 +4847,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadDocSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4593,7 +4869,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4609,7 +4889,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadDocSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4624,7 +4908,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4637,7 +4925,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4650,7 +4940,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4667,7 +4959,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4684,7 +4982,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4701,7 +5005,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadDocSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4717,7 +5027,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4733,7 +5047,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadDocSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4748,7 +5066,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4761,7 +5083,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4774,7 +5098,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4791,7 +5117,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4808,7 +5140,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocSrcCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4825,7 +5163,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadDocLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4841,7 +5185,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4857,7 +5205,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadDocLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4872,7 +5224,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4885,7 +5241,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4898,7 +5256,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkLP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4915,7 +5275,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4932,7 +5298,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkLP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4949,7 +5321,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.SwitchField.SetValue(false);
         ReadDocLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot YYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4965,7 +5343,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4981,7 +5363,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseViaPart.Invoke();
         ReadDocLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4996,7 +5382,11 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadDocLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec NYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5009,7 +5399,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NNNNYN ' +
+            'Both NNNNYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NNNNYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5022,7 +5414,9 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkCP(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EdNot NYNYYN EdText NYNYYN EdInt NYNYYN EdAnd NYNYYN EdRec NYNYYN EnVar NYNYYN ' +
+            'Both NYNYYN EnLit NNNNYN EdLit NYNYYN EdLitEnVar NYNYYN EnLitEdVar NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5039,7 +5433,13 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5056,74 +5456,104 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadDocLnkCP(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EdNot YYNYYY EdText YYNYYY EdInt YYNYYY EdAnd YYNYYY EdRec YYNYYY EnVar YYNYYY ' +
+            'Both YYNYYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NYNYYY EnLitEdVar YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EdNot NYNYYY EdText NYNYYY EdInt NYNYYY EdAnd NYNYYY EdRec NYNYYY EnVar YNNNYY ' +
+            'Both NNNNYY EnLit YNNNYY EdLit NYNYYY EdLitEnVar NNNNYY EnLitEdVar NNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     local procedure ReadPinned(var TP: TestPage "LT PEM Card Lnk LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadUnlinked(var TP: TestPage "LT PEM Card Src LP"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadGrpEdOff(var TP: TestPage "LT PEM Grp Ed Off"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadGrpEnOff(var TP: TestPage "LT PEM Grp En Off"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadHostEdOff(var TP: TestPage "LT PEM Host Ed Off"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardExt(var TP: TestPage "LT PEM Card Ext"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdVar', L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable()));
-        Observer.Observe(Phase + ':EnVar', L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable()));
-        Observer.Observe(Phase + ':Both', L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable()));
-        Observer.Observe(Phase + ':EdLit', L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
-        Observer.Observe(Phase + ':ExtEd', L(TP.ExtEd.Quantity.Editable()) + L(TP.ExtEd.Quantity.Enabled()) + L(TP.ExtEd."No.".Editable()) + L(TP.ExtEd."No.".Enabled()) + L(TP.ExtEd.Mark.Enabled()) + L(TP.ExtEd.Editable()));
+        Row := 'EdVar ' + L(TP.EdVar.Quantity.Editable()) + L(TP.EdVar.Quantity.Enabled()) + L(TP.EdVar."No.".Editable()) + L(TP.EdVar."No.".Enabled()) + L(TP.EdVar.Mark.Enabled()) + L(TP.EdVar.Editable());
+        Row += ' EnVar ' + L(TP.EnVar.Quantity.Editable()) + L(TP.EnVar.Quantity.Enabled()) + L(TP.EnVar."No.".Editable()) + L(TP.EnVar."No.".Enabled()) + L(TP.EnVar.Mark.Enabled()) + L(TP.EnVar.Editable());
+        Row += ' Both ' + L(TP.Both.Quantity.Editable()) + L(TP.Both.Quantity.Enabled()) + L(TP.Both."No.".Editable()) + L(TP.Both."No.".Enabled()) + L(TP.Both.Mark.Enabled()) + L(TP.Both.Editable());
+        Row += ' EdLit ' + L(TP.EdLit.Quantity.Editable()) + L(TP.EdLit.Quantity.Enabled()) + L(TP.EdLit."No.".Editable()) + L(TP.EdLit."No.".Enabled()) + L(TP.EdLit.Mark.Enabled()) + L(TP.EdLit.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Row += ' ExtEd ' + L(TP.ExtEd.Quantity.Editable()) + L(TP.ExtEd.Quantity.Enabled()) + L(TP.ExtEd."No.".Editable()) + L(TP.ExtEd."No.".Enabled()) + L(TP.ExtEd.Mark.Enabled()) + L(TP.ExtEd.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadCardProc(var TP: TestPage "LT PEM Card Proc"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdProc', L(TP.EdProc.Quantity.Editable()) + L(TP.EdProc.Quantity.Enabled()) + L(TP.EdProc."No.".Editable()) + L(TP.EdProc."No.".Enabled()) + L(TP.EdProc.Mark.Enabled()) + L(TP.EdProc.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdProc ' + L(TP.EdProc.Quantity.Editable()) + L(TP.EdProc.Quantity.Enabled()) + L(TP.EdProc."No.".Editable()) + L(TP.EdProc."No.".Enabled()) + L(TP.EdProc.Mark.Enabled()) + L(TP.EdProc.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     local procedure ReadNoSrcProc(var TP: TestPage "LT PEM NoSrc Proc"; Phase: Text)
+    var
+        Row: Text;
     begin
-        Observer.Observe(Phase + ':EdProc', L(TP.EdProc.Quantity.Editable()) + L(TP.EdProc.Quantity.Enabled()) + L(TP.EdProc."No.".Editable()) + L(TP.EdProc."No.".Enabled()) + L(TP.EdProc.Mark.Enabled()) + L(TP.EdProc.Editable()));
-        Observer.Observe(Phase + ':Plain', L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable()));
+        Row := 'EdProc ' + L(TP.EdProc.Quantity.Editable()) + L(TP.EdProc.Quantity.Enabled()) + L(TP.EdProc."No.".Editable()) + L(TP.EdProc."No.".Enabled()) + L(TP.EdProc.Mark.Enabled()) + L(TP.EdProc.Editable());
+        Row += ' Plain ' + L(TP.Plain.Quantity.Editable()) + L(TP.Plain.Quantity.Enabled()) + L(TP.Plain."No.".Editable()) + L(TP.Plain."No.".Enabled()) + L(TP.Plain.Mark.Enabled()) + L(TP.Plain.Editable());
+        Observer.Observe(Phase, Row);
     end;
 
     [Test]
@@ -5140,7 +5570,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadGrpEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5157,7 +5590,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadGrpEnOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NNNNYY EnVar YNNNYY Both NNNNYY EdLit NNNNYY Plain YNNNYY');
+        Observer.Expect('2', 'EdVar YNNNYY EnVar YNNNYY Both YNNNYY EdLit NNNNYY Plain YNNNYY');
+        Observer.Expect('3', 'EdVar NNNNYY EnVar YNNNYY Both NNNNYY EdLit NNNNYY Plain YNNNYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5174,7 +5610,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5192,7 +5631,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadPinned(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5210,7 +5652,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadPinned(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5227,7 +5672,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadPinned(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5245,7 +5693,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadPinned(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5263,7 +5714,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadUnlinked(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5280,7 +5734,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadCardProc(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdProc NYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdProc NYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdProc NYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5293,7 +5750,8 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.GoToKey('H1');
         ReadCardProc(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdProc NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5309,7 +5767,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.CloseAll.Invoke();
         ReadNoSrcProc(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdProc NYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdProc NYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdProc NYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5321,7 +5782,8 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.OpenView();
         ReadNoSrcProc(TP, '1');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdProc NYNYYN Plain YYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5340,6 +5802,10 @@ codeunit 79805 "LT PEM Part Editable Matrix"
         TP.ExtClose.Invoke();
         ReadCardExt(TP, '4');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY ExtEd NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY Plain YYNYYY ExtEd YYNYYY');
+        Observer.Expect('3', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY Plain YYNYYY ExtEd YYNYYY');
+        Observer.Expect('4', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY Plain YYNYYY ExtEd NYNYYY');
+        Observer.Verify();
     end;
 }
