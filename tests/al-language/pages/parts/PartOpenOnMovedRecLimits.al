@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); from pages/parts/PartOpenOnGetRowShapes.al the table "LT OPF Stored Day" (71976); own tables 76521
-//   and 76522, codeunits 76523 (walker), 76524 (event subscriber) and 76525 (tests), pages 76526 to 76546
+//   "LT SF Day Host" (89311); from pages/parts/PartOpenOnGetRowShapes.al the table "LT OPF Stored Day" (71976); own tables 62204
+//   and 62205, codeunits 62206 (walker), 62207 (event subscriber) and 62208 (tests), pages 62209 to 62229
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view, at the limits of the
 //   states PartOpenOnGetRowShapes.al measured.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 3): PartOpenOnGetRowShapes.al measured one fact at a time away
@@ -26,7 +26,7 @@
 // BC versions: 27-29
 
 // Rows numbered by No. with a secondary key on Seq (Seq = No): a view over Seq read descending puts the higher numbers first.
-table 76521 "LT OPL Seq Row"
+table 62204 "LT OPL Seq Row"
 {
     TableType = Temporary;
 
@@ -44,7 +44,7 @@ table 76521 "LT OPL Seq Row"
 }
 
 // Days with a note; OnModify logs M<day>.
-table 76522 "LT OPL Logged Day"
+table 62205 "LT OPL Logged Day"
 {
     TableType = Temporary;
 
@@ -70,7 +70,7 @@ table 76522 "LT OPL Logged Day"
 
 // The log (Add, Take), the days (DayNo, DayOf) and the setup a test sets for its parts: Rows (N), Target (K) and AskKind (1 asks
 // Update(false), 2 asks Update(true)).
-codeunit 76523 "LT OPL Walker"
+codeunit 62206 "LT OPL Walker"
 {
     SingleInstance = true;
 
@@ -131,8 +131,8 @@ codeunit 76523 "LT OPL Walker"
     end;
 }
 
-// OnOpenPageEvent of part 76535: fills days 1 to 30 and gets day 2 through the event's Rec (the part has no OnOpenPage).
-codeunit 76524 "LT OPL Open Subscriber"
+// OnOpenPageEvent of part 62218: fills days 1 to 30 and gets day 2 through the event's Rec (the part has no OnOpenPage).
+codeunit 62207 "LT OPL Open Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT OPL Event Part", 'OnOpenPageEvent', '', false, false)]
     local procedure FillAndGet(var Rec: Record "LT SF Day Row")
@@ -152,7 +152,7 @@ codeunit 76524 "LT OPL Open Subscriber"
 }
 
 // A ListPart whose OnOpenPage fills days 1 to Rows and gets day Target (the walker's setup).
-page 76526 "LT OPL Count Part"
+page 62209 "LT OPL Count Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -205,7 +205,7 @@ page 76526 "LT OPL Count Part"
 }
 
 // A ListPlus host that asks nothing of its part.
-page 76527 "LT OPL Count Host"
+page 62210 "LT OPL Count Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -224,7 +224,7 @@ page 76527 "LT OPL Count Host"
 }
 
 // A ListPlus host whose OnAfterGetRecord calls the part's procedure.
-page 76528 "LT OPL Count Ask Host"
+page 62211 "LT OPL Count Ask Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -248,7 +248,7 @@ page 76528 "LT OPL Count Ask Host"
 }
 
 // A ListPart over Seq descending whose OnOpenPage fills rows 1 to Rows (Seq = No.) and gets row Target.
-page 76529 "LT OPL Desc Part"
+page 62212 "LT OPL Desc Part"
 {
     PageType = ListPart;
     SourceTable = "LT OPL Seq Row";
@@ -293,7 +293,7 @@ page 76529 "LT OPL Desc Part"
         Walker: Codeunit "LT OPL Walker";
 }
 
-page 76530 "LT OPL Desc Host"
+page 62213 "LT OPL Desc Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -312,7 +312,7 @@ page 76530 "LT OPL Desc Host"
 }
 
 // A ListPart over the stored days of its host's row; OnOpenPage gets day 2 of row A.
-page 76531 "LT OPL Stored Part"
+page 62214 "LT OPL Stored Part"
 {
     PageType = ListPart;
     SourceTable = "LT OPF Stored Day";
@@ -355,8 +355,8 @@ page 76531 "LT OPL Stored Part"
     end;
 }
 
-// Part 76531 as a CardPart.
-page 76532 "LT OPL Stored Card Part"
+// Part 62214 as a CardPart.
+page 62215 "LT OPL Stored Card Part"
 {
     PageType = CardPart;
     SourceTable = "LT OPF Stored Day";
@@ -396,8 +396,8 @@ page 76532 "LT OPL Stored Card Part"
     end;
 }
 
-// A Document host linked to part 76531 by Code, whose OnAfterGetRecord calls the part's procedure.
-page 76533 "LT OPL Stored Doc Host"
+// A Document host linked to part 62214 by Code, whose OnAfterGetRecord calls the part's procedure.
+page 62216 "LT OPL Stored Doc Host"
 {
     PageType = Document;
     SourceTable = "LT SF Day Host";
@@ -420,8 +420,8 @@ page 76533 "LT OPL Stored Doc Host"
     end;
 }
 
-// Host 76533 with the CardPart 76532.
-page 76534 "LT OPL Stored Card Doc Host"
+// Host 62216 with the CardPart 62215.
+page 62217 "LT OPL Stored Card Doc Host"
 {
     PageType = Document;
     SourceTable = "LT SF Day Host";
@@ -444,8 +444,8 @@ page 76534 "LT OPL Stored Card Doc Host"
     end;
 }
 
-// A ListPart without OnOpenPage: the subscriber 76524 fills it and gets day 2.
-page 76535 "LT OPL Event Part"
+// A ListPart without OnOpenPage: the subscriber 62207 fills it and gets day 2.
+page 62218 "LT OPL Event Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -474,7 +474,7 @@ page 76535 "LT OPL Event Part"
         Walker: Codeunit "LT OPL Walker";
 }
 
-page 76536 "LT OPL Event Host"
+page 62219 "LT OPL Event Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -493,7 +493,7 @@ page 76536 "LT OPL Event Host"
 }
 
 // A second ListPart whose OnOpenPage fills days 1 to 5 and finds the first; it logs Q<day>.
-page 76537 "LT OPL Second Part"
+page 62220 "LT OPL Second Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -535,8 +535,8 @@ page 76537 "LT OPL Second Part"
         Walker: Codeunit "LT OPL Walker";
 }
 
-// Host 76528 with the second part 76537 after the first.
-page 76538 "LT OPL Two Part Host"
+// Host 62211 with the second part 62220 after the first.
+page 62221 "LT OPL Two Part Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -560,9 +560,9 @@ page 76538 "LT OPL Two Part Host"
     end;
 }
 
-// An editable ListPart over table 76522: OnOpenPage fills days 1 to 30 and gets day 2; its procedure modifies the row (the
+// An editable ListPart over table 62205: OnOpenPage fills days 1 to 30 and gets day 2; its procedure modifies the row (the
 // table's OnModify runs) before it asks Update(false).
-page 76539 "LT OPL Edit Part"
+page 62222 "LT OPL Edit Part"
 {
     PageType = ListPart;
     SourceTable = "LT OPL Logged Day";
@@ -614,7 +614,7 @@ page 76539 "LT OPL Edit Part"
     end;
 }
 
-page 76540 "LT OPL Edit Host"
+page 62223 "LT OPL Edit Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -637,8 +637,8 @@ page 76540 "LT OPL Edit Host"
     end;
 }
 
-// Part 76526 fixed to days 1 to 30 and day 2, whose OnAfterGetRecord sets the global ShownNo the page shows.
-page 76541 "LT OPL Global Part"
+// Part 62209 fixed to days 1 to 30 and day 2, whose OnAfterGetRecord sets the global ShownNo the page shows.
+page 62224 "LT OPL Global Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -690,7 +690,7 @@ page 76541 "LT OPL Global Part"
     end;
 }
 
-page 76542 "LT OPL Global Host"
+page 62225 "LT OPL Global Host"
 {
     PageType = ListPlus;
     SourceTable = "LT SF Day Host";
@@ -713,8 +713,8 @@ page 76542 "LT OPL Global Host"
     end;
 }
 
-// A Worksheet host that asks nothing of part 76526.
-page 76543 "LT OPL Sheet Host"
+// A Worksheet host that asks nothing of part 62209.
+page 62226 "LT OPL Sheet Host"
 {
     PageType = Worksheet;
     SourceTable = "LT SF Day Host";
@@ -735,8 +735,8 @@ page 76543 "LT OPL Sheet Host"
     }
 }
 
-// Host 76543 whose OnAfterGetRecord calls the part's procedure.
-page 76544 "LT OPL Sheet Ask Host"
+// Host 62226 whose OnAfterGetRecord calls the part's procedure.
+page 62227 "LT OPL Sheet Ask Host"
 {
     PageType = Worksheet;
     SourceTable = "LT SF Day Host";
@@ -763,7 +763,7 @@ page 76544 "LT OPL Sheet Ask Host"
 }
 
 // A ListPart whose OnOpenPage fills days 1 and 2 and gets day 2; it logs OnAfterGetCurrRecord as C<day>.
-page 76545 "LT OPL Current Part"
+page 62228 "LT OPL Current Part"
 {
     PageType = ListPart;
     SourceTable = "LT SF Day Row";
@@ -811,8 +811,8 @@ page 76545 "LT OPL Current Part"
         Walker: Codeunit "LT OPL Walker";
 }
 
-// A Card host that asks nothing of part 76545; the tests open it by OpenView.
-page 76546 "LT OPL Current Card Host"
+// A Card host that asks nothing of part 62228; the tests open it by OpenView.
+page 62229 "LT OPL Current Card Host"
 {
     PageType = Card;
     SourceTable = "LT SF Day Host";
@@ -830,7 +830,7 @@ page 76546 "LT OPL Current Card Host"
     }
 }
 
-codeunit 76525 "LT OPL Limit Tests"
+codeunit 62208 "LT OPL Limit Tests"
 {
     Subtype = Test;
 
