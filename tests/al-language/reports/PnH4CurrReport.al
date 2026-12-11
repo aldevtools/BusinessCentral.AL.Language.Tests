@@ -253,7 +253,12 @@ codeunit 70613 "LT PnH CurrRpt Tests"
         // (2026-10-20) passed with U+202F, and every Windows nightly since fails on U+00A0 (for example run 46594055914, BC 28.5.54976.59207 on OS 10.0.26100.33822).
         // The U+00A0 of corpus commit 0c9e18537 came from a bc-linux image and from remote container runs, not from the Windows nightly (bc-linux #250).
         // No Windows nightly of BC 27 ran this test, so 27 follows 28 by the version guard only.
+#if LT_WINDOWS_HOST
         Observer.Expect('fr-FR', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1033 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Yes;get dec=1 234,5 date=05/03/24 bool=Yes;post dec=1 234,5 bool=Yes;');
+#else
+        // Linux image (BC 27 and 28): U+00A0, what the bc-linux image measures; the Windows value above is not asserted on Linux.
+        Observer.Expect('fr-FR', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1033 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Yes;get dec=1 234,5 date=05/03/24 bool=Yes;post dec=1 234,5 bool=Yes;');
+#endif
 #endif
         Observer.Expect('af227', 'no error');
         Observer.Expect('af227', 'no error');
@@ -321,7 +326,12 @@ codeunit 70613 "LT PnH CurrRpt Tests"
         // (2026-10-20) passed with U+202F, and every Windows nightly since fails on U+00A0 (for example run 46594055914, BC 28.5.54976.59207 on OS 10.0.26100.33822).
         // The U+00A0 of corpus commit 0c9e18537 came from a bc-linux image and from remote container runs, not from the Windows nightly (bc-linux #250).
         // No Windows nightly of BC 27 ran this test, so 27 follows 28 by the version guard only.
+#if LT_WINDOWS_HOST
         Observer.Expect('fr-FR + 1031', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1031 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Ja;get dec=1 234,5 date=05/03/24 bool=Ja;post dec=1 234,5 bool=Ja;');
+#else
+        // Linux image (BC 27 and 28): U+00A0, what the bc-linux image measures; the Windows value above is not asserted on Linux.
+        Observer.Expect('fr-FR + 1031', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1031 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Ja;get dec=1 234,5 date=05/03/24 bool=Ja;post dec=1 234,5 bool=Ja;');
+#endif
 #endif
         Observer.Verify();
     end;

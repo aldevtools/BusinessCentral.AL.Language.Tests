@@ -40,7 +40,12 @@ codeunit 92700 "LT Y39 WinLang Table"
 #if BC29PLUS
         exit('1');
 #else
+#if LT_WINDOWS_HOST
         exit('65001');
+#else
+        // Linux image on BC 27/28: '1' (aldevtools/MsDyn365Bc.On.Linux issue 254); the Windows value is not asserted on Linux.
+        exit('1');
+#endif
 #endif
     end;
 

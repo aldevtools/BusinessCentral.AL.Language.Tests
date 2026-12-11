@@ -326,6 +326,9 @@ jobs:
           $major = [int]($env:BC_VERSION -split '\.')[0]
           $symbols = @()
           foreach ($v in 27, 28, 29) { if ($v -le $major) { $symbols += "BC${v}PLUS" } }
+          # Only this Windows run defines LT_WINDOWS_HOST: a few BC 27/28 values (fr-FR group separator, Primary CodePage of the Windows Language rows)
+          # are asserted as the Windows containers give them, while the Linux CI legs assert what the bc-linux image gives (issues 250 and 254).
+          $symbols += 'LT_WINDOWS_HOST'
           Write-Host ("preprocessor symbols: {0}" -f ($symbols -join ','))
 
           # Order matters: the fixture and the cross-app fixtures A, B and C (CONTRIBUTING.md, "Multi-app fixtures") are
