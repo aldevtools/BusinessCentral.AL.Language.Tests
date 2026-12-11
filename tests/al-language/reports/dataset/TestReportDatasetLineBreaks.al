@@ -63,6 +63,51 @@ reportextension 52012 "RPT Breaks Link Extension" extends "RPT Breaks Link"
     }
 }
 
+// local object: the Word report's own global Text column is the line-break source under test.
+report 52014 "RPT Breaks Pdf"
+{
+    DefaultLayout = Word;
+    WordLayout = './reports/layouts-html-text/HtDefaults.docx';
+
+    dataset
+    {
+        dataitem(Header; "RPT Breaks Row")
+        {
+            DataItemTableView = sorting(Id);
+            column(PayloadText; PayloadText) { }
+
+            trigger OnAfterGetRecord()
+            var
+                CrLf: Text[2];
+            begin
+                case Payload of
+                    'plain':
+                        PayloadText := 'Red Blue';
+                    'paired', 'stacked':
+                        begin
+                            CrLf[1] := 13;
+                            CrLf[2] := 10;
+                            PayloadText := 'Red' + CrLf + 'Blue';
+                            if Payload = 'stacked' then
+                                PayloadText += CrLf + 'Green';
+                        end;
+                    else
+                        Error('The caller did not select the intended row.');
+                end;
+            end;
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        if PayloadText = '' then
+            Error('The selected report row was not read.');
+    end;
+
+    var
+        PayloadText: Text;
+}
+
 codeunit 52013 "RPT Breaks Link Tests"
 {
     Subtype = Test;
@@ -130,5 +175,49 @@ codeunit 52013 "RPT Breaks Link Tests"
         Row: Record "RPT Breaks Row";
     begin
         Row.DeleteAll();
+    end;
+
+    [Test]
+    procedure SavePdf_RecordRef_ComputedTextWithCrLf()
+    begin
+        Initialize();
+        AssertPdfForSelectedRow('paired');
+    end;
+
+    [Test]
+    procedure SavePdf_RecordRef_ComputedTextWithoutLineBreak()
+    begin
+        Initialize();
+        AssertPdfForSelectedRow('plain');
+    end;
+
+    [Test]
+    procedure SavePdf_RecordRef_ComputedTextWithRepeatedCrLf()
+    begin
+        Initialize();
+        AssertPdfForSelectedRow('stacked');
+    end;
+
+    local procedure AssertPdfForSelectedRow(PayloadMode: Text[100])
+    var
+        Row: Record "RPT Breaks Row";
+        TempBlob: Codeunit "Temp Blob";
+        Source: RecordRef;
+        Output: OutStream;
+        Input: InStream;
+        Signature: Text[5];
+    begin
+        Seed(1, 0, PayloadMode);
+        Seed(2, 0, 'unselected');
+        Row.SetRange(Id, 1);
+        Source.GetTable(Row);
+        TempBlob.CreateOutStream(Output);
+        if not Report.SaveAs(Report::"RPT Breaks Pdf", '', ReportFormat::Pdf, Output, Source) then
+            Error('Saving the selected row to PDF returned false.');
+        Source.Close();
+        TempBlob.CreateInStream(Input, TextEncoding::Windows);
+        Input.ReadText(Signature, 5);
+        if Signature <> '%PDF-' then
+            Error('The selected row did not produce a PDF stream.');
     end;
 }
