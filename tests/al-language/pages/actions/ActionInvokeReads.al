@@ -1,12 +1,19 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own table 96046, log codeunit 96047, page 96048, test codeunit 96049
+// Fixtures used: Probe Observer (codeunit 69160); own table 96046, log codeunit 96047, pages 96048, 96050, 96051 and 96052, test codeunit 96049
 // Probe (found while measuring al-runner PR 10521, review round 5): what a Card opened by OpenEdit runs when the test invokes one of
 //   its actions: whether OnAfterGetRecord runs before the action and after it, for an action that only logs and for one that calls
 //   CurrPage.Close(), right after the open and after a SetValue of a control bound to a page variable. The reading is the log.
 //   Log: G = OnAfterGetRecord, V = the variable control's OnValidate, A = the action's first step, B = its step after CurrPage.Close(),
 //   X = OnClosePage.
-//   The literals were written from al-runner's values; the corpus CI legs measure them.
+//   Round 2 asks the same of a ListPlus page: without a part (96052), with a ListPart (96050 with 96051, L = the part's
+//   OnAfterGetRecord), after a SetValue whose OnValidate asks the part's CurrPage.Update(false) (U = the ask), and with the page's
+//   own OnAfterGetRecord asking that Update (HostAsks), as the host of corpus PR 2155 does. al-runner
+//   PR 10521's probe (corpus PR 2155, the CloseAction cells) shows BC running no OnAfterGetRecord of such a host before its action.
+//   Result (round 1, run 48830053637 on e5dbdbb, alike on BC 27.5, 28.5 and 29.0): the Card runs OnAfterGetRecord before the action,
+//   twice after a plain one and once after CurrPage.Close(), with or without the SetValue before it: the 4 Card cells, written from
+//   al-runner's values, are green.
+//   The literals of round 2 were written from al-runner's values; the corpus CI legs measure them.
 // BC versions: 27, 28, 29 (measured by the corpus CI)
 
 // local object: the rows the card shows.
@@ -40,6 +47,20 @@ codeunit 96047 "LT AIR Log"
         Result := Entries;
         Entries := '';
     end;
+
+    // Round 2: whether OnAfterGetRecord of page 96050 asks its part's CurrPage.Update(false).
+    procedure SetHostAsks(NewHostAsks: Boolean)
+    begin
+        HostAsks := NewHostAsks;
+    end;
+
+    procedure HostAsks(): Boolean
+    begin
+        exit(HostAsks);
+    end;
+
+    var
+        HostAsks: Boolean;
 }
 
 // local object: the triggers and actions are what is under test.
@@ -105,6 +126,162 @@ page 96048 "LT AIR Card"
         Kind: Integer;
 }
 
+// local object: a ListPlus page with the Card's triggers and actions, and a ListPart (round 2).
+page 96050 "LT AIR Plus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT AIR Row";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            field(Kind; Kind)
+            {
+                ApplicationArea = All;
+                trigger OnValidate()
+                begin
+                    Log.Add('V');
+                    if Kind = 2 then
+                        CurrPage.Lines.Page.AskUpdate();
+                end;
+            }
+            part(Lines; "LT AIR Lines") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(LogOnly)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                end;
+            }
+            action(CloseIt)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                    CurrPage.Close();
+                    Log.Add('B');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('G');
+        if Log.HostAsks() then
+            CurrPage.Lines.Page.AskUpdate();
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X');
+    end;
+
+    var
+        Log: Codeunit "LT AIR Log";
+        Kind: Integer;
+}
+
+// local object: the ListPart of page 96050 (round 2).
+page 96051 "LT AIR Lines"
+{
+    PageType = ListPart;
+    SourceTable = "LT AIR Row";
+    UsageCategory = None;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('L');
+    end;
+
+    procedure AskUpdate()
+    begin
+        Log.Add('U');
+        CurrPage.Update(false);
+    end;
+
+    var
+        Log: Codeunit "LT AIR Log";
+}
+
+// local object: a ListPlus page without a part (round 2).
+page 96052 "LT AIR Plus Bare"
+{
+    PageType = ListPlus;
+    SourceTable = "LT AIR Row";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(LogOnly)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                end;
+            }
+            action(CloseIt)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    Log.Add('A');
+                    CurrPage.Close();
+                    Log.Add('B');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('G');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('X');
+    end;
+
+    var
+        Log: Codeunit "LT AIR Log";
+}
+
 codeunit 96049 "LT AIR Action Reads"
 {
     Subtype = Test;
@@ -120,6 +297,7 @@ codeunit 96049 "LT AIR Action Reads"
         Row.DeleteAll();
         Row.Code := 'A';
         Row.Insert();
+        Log.SetHostAsks(false);
         Log.Take();
     end;
 
@@ -175,6 +353,96 @@ codeunit 96049 "LT AIR Action Reads"
         if Card.Code.Value() = '' then;
     end;
 
+
+    // Round 2: the same steps on ListPlus page 96050 (SetKind 0: no SetValue).
+    local procedure RunPlus(SetKind: Integer; Close: Boolean; ExpectOpen: Text; ExpectSet: Text; ExpectInvoke: Text; ExpectAfter: Text)
+    var
+        Plus: TestPage "LT AIR Plus";
+        Observer: Codeunit "Probe Observer";
+        After: Text;
+    begin
+        Plus.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        if SetKind <> 0 then
+            if not TrySetPlus(Plus, SetKind) then
+                Log.Add('error=' + GetLastErrorText());
+        Observer.Observe('set', Log.Take());
+        if not TryInvokePlus(Plus, Close) then
+            Log.Add('error=' + GetLastErrorText());
+        Observer.Observe('invoke', Log.Take());
+        if TryReadPlusCode(Plus) then begin
+            After := 'open';
+            Plus.Close();
+        end else
+            After := GetLastErrorText();
+        Observer.Observe('after', After + '|' + Log.Take());
+        Observer.Expect('open', ExpectOpen);
+        Observer.Expect('set', ExpectSet);
+        Observer.Expect('invoke', ExpectInvoke);
+        Observer.Expect('after', ExpectAfter);
+        Observer.Verify();
+    end;
+
+    // Round 2: the same steps on ListPlus page 96052, without a SetValue.
+    local procedure RunBare(Close: Boolean; ExpectOpen: Text; ExpectInvoke: Text; ExpectAfter: Text)
+    var
+        Bare: TestPage "LT AIR Plus Bare";
+        Observer: Codeunit "Probe Observer";
+        After: Text;
+    begin
+        Bare.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        if not TryInvokeBare(Bare, Close) then
+            Log.Add('error=' + GetLastErrorText());
+        Observer.Observe('invoke', Log.Take());
+        if TryReadBareCode(Bare) then begin
+            After := 'open';
+            Bare.Close();
+        end else
+            After := GetLastErrorText();
+        Observer.Observe('after', After + '|' + Log.Take());
+        Observer.Expect('open', ExpectOpen);
+        Observer.Expect('invoke', ExpectInvoke);
+        Observer.Expect('after', ExpectAfter);
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TrySetPlus(var Plus: TestPage "LT AIR Plus"; SetKind: Integer)
+    begin
+        Plus.Kind.SetValue(SetKind);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokePlus(var Plus: TestPage "LT AIR Plus"; Close: Boolean)
+    begin
+        if Close then
+            Plus.CloseIt.Invoke()
+        else
+            Plus.LogOnly.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadPlusCode(var Plus: TestPage "LT AIR Plus")
+    begin
+        if Plus.Code.Value() = '' then;
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeBare(var Bare: TestPage "LT AIR Plus Bare"; Close: Boolean)
+    begin
+        if Close then
+            Bare.CloseIt.Invoke()
+        else
+            Bare.LogOnly.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadBareCode(var Bare: TestPage "LT AIR Plus Bare")
+    begin
+        if Bare.Code.Value() = '' then;
+    end;
+
     [Test]
     procedure Card_OpenEdit_InvokeLogOnly()
     begin
@@ -201,5 +469,93 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Run(true, true, 'G;', 'V;', 'G;A;X;B;G;', 'The TestPage is not open.|');
+    end;
+
+    [Test]
+    procedure ListPlusBare_OpenEdit_InvokeLogOnly()
+    begin
+        Initialize();
+        RunBare(false, 'G;', 'G;A;G;G;', 'open|X;');
+    end;
+
+    [Test]
+    procedure ListPlusBare_OpenEdit_InvokeCurrPageClose()
+    begin
+        Initialize();
+        RunBare(true, 'G;', 'G;A;X;B;G;', 'The TestPage is not open.|');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_OpenEdit_InvokeLogOnly()
+    begin
+        Initialize();
+        RunPlus(0, false, 'G;L;', '', 'G;A;G;G;L;', 'open|X;');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_OpenEdit_InvokeCurrPageClose()
+    begin
+        Initialize();
+        RunPlus(0, true, 'G;L;', '', 'G;A;X;B;G;', 'The TestPage is not open.|');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_OpenEdit_SetVariable_ThenInvokeLogOnly()
+    begin
+        Initialize();
+        RunPlus(1, false, 'G;L;', 'V;', 'G;A;G;G;L;', 'open|X;');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_OpenEdit_SetVariable_ThenInvokeCurrPageClose()
+    begin
+        Initialize();
+        RunPlus(1, true, 'G;L;', 'V;', 'G;A;X;B;G;', 'The TestPage is not open.|');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_OpenEdit_SetPartUpdate_ThenInvokeLogOnly()
+    begin
+        Initialize();
+        RunPlus(2, false, 'G;L;', 'V;U;', 'G;A;G;G;L;', 'open|X;');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_OpenEdit_SetPartUpdate_ThenInvokeCurrPageClose()
+    begin
+        Initialize();
+        RunPlus(2, true, 'G;L;', 'V;U;', 'G;A;X;B;G;', 'The TestPage is not open.|');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_HostAsks_OpenEdit_InvokeLogOnly()
+    begin
+        Initialize();
+        Log.SetHostAsks(true);
+        RunPlus(0, false, 'G;U;L;', '', 'G;U;A;G;U;G;U;L;', 'open|X;');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_HostAsks_OpenEdit_InvokeCurrPageClose()
+    begin
+        Initialize();
+        Log.SetHostAsks(true);
+        RunPlus(0, true, 'G;U;L;', '', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_HostAsks_OpenEdit_SetPartUpdate_ThenInvokeLogOnly()
+    begin
+        Initialize();
+        Log.SetHostAsks(true);
+        RunPlus(2, false, 'G;U;L;', 'V;U;', 'G;U;A;G;U;G;U;L;', 'open|X;');
+    end;
+
+    [Test]
+    procedure ListPlusWithPart_HostAsks_OpenEdit_SetPartUpdate_ThenInvokeCurrPageClose()
+    begin
+        Initialize();
+        Log.SetHostAsks(true);
+        RunPlus(2, true, 'G;U;L;', 'V;U;', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
     end;
 }
