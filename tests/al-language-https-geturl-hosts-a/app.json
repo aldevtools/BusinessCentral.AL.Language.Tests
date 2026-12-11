@@ -1,0 +1,50 @@
+{
+  "id": "35c3fd6d-60fb-54f2-9658-06d0ed6ef518",
+  "name": "AL Language Coverage Tests (GetUrl Hosts A)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Probe of GetUrl with the public base addresses of set A.",
+  "description": "Run only by the CI job BC GetUrl Hosts A, which sets the four Public*BaseUrl service-tier settings through bc-linux's server_settings input. Holds only tests whose result depends on them.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 81900,
+      "to": 81903
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}

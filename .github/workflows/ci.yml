@@ -734,6 +734,285 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test apps tests/al-language-https-geturl-hosts-a ... -f (al-runner issue 6924): GetUrl with the host, port, scheme and path
+  # shapes of the four service-tier settings PublicWebBaseUrl, PublicWinBaseUrl, PublicSOAPBaseUrl and PublicODataBaseUrl, one job per
+  # set of settings (bc-linux input server_settings, as the TryWrites job below).
+  #
+  # WHY SEPARATE JOBS. GetUrl builds its text from these settings. The settings are per service tier, so each set needs its own BC
+  # boot, and each job runs the test app of its set (the codeunit range of each app is its own). Every app holds the same
+  # tests; only the expected texts differ. Objects live in 81900..81923, four per app.
+  #
+  # Not required status checks yet: the checks are named "BC GetUrl Hosts <set> <ver> / test".
+  test-geturl-hosts-a:
+    name: BC GetUrl Hosts A ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-hosts-a']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published only because the test app depends on it (Probe Observer).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-https-geturl-hosts-a"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-a'] || '81900..81903' }}
+      server_settings:      "PublicWebBaseUrl=https://a-web.test/;PublicWinBaseUrl=https://a-win.test/;PublicSOAPBaseUrl=https://a-soap.test/;PublicODataBaseUrl=https://a-odata.test/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  test-geturl-hosts-b:
+    name: BC GetUrl Hosts B ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-hosts-b']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published only because the test app depends on it (Probe Observer).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-https-geturl-hosts-b"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-b'] || '81904..81907' }}
+      server_settings:      "PublicWebBaseUrl=https://b-web.test:8443/BC;PublicWinBaseUrl=https://b-win.test:8444/BC;PublicSOAPBaseUrl=https://b-soap.test:7047/BC;PublicODataBaseUrl=https://b-odata.test:7048/BC"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  test-geturl-hosts-c:
+    name: BC GetUrl Hosts C ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-hosts-c']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published only because the test app depends on it (Probe Observer).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-https-geturl-hosts-c"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-c'] || '81908..81911' }}
+      server_settings:      "PublicWebBaseUrl=https://C-Web.Test:443/x/y/;PublicWinBaseUrl=https://c-win.test:443/x/y;PublicSOAPBaseUrl=https://c-soap.test:443/x/WS/;PublicODataBaseUrl=https://c-odata.test:443/x/OData"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  test-geturl-hosts-d:
+    name: BC GetUrl Hosts D ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-hosts-d']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published only because the test app depends on it (Probe Observer).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-https-geturl-hosts-d"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-d'] || '81912..81915' }}
+      server_settings:      "PublicWebBaseUrl=https://10.1.2.3:80/bc/;PublicWinBaseUrl=https://10.1.2.4:7085/bc//;PublicSOAPBaseUrl=https://d-soap.test:7047/bc/ws/;PublicODataBaseUrl=https://d-odata.test:7048/bc/odata/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  test-geturl-hosts-e:
+    name: BC GetUrl Hosts E ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-hosts-e']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published only because the test app depends on it (Probe Observer).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-https-geturl-hosts-e"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-e'] || '81916..81919' }}
+      server_settings:      "PublicWebBaseUrl=http://e-web.test:8080/BC/;PublicWinBaseUrl=https://e-win.test/BC;PublicSOAPBaseUrl=http://e-soap.test:7047/BC/WS/;PublicODataBaseUrl=https://e-odata.test:7048/BC/OData/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  test-geturl-hosts-f:
+    name: BC GetUrl Hosts F ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-hosts-f']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published only because the test app depends on it (Probe Observer).
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-https-geturl-hosts-f"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-f'] || '81920..81923' }}
+      server_settings:      "PublicWebBaseUrl=http://f-web.test/Inst;PublicWinBaseUrl=HTTPS://F-Win.Test/Inst/Sub/Deep;PublicSOAPBaseUrl=http://f-soap.test/Inst/Other/;PublicODataBaseUrl=https://f-odata.test:65535/Inst/Other/x"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The test apps whose tests must run in a web-service session (a session without a client): BC answers dialogs, request
   # pages, TestPages, CurrentClientType and GetUrl(ClientType::Current) differently there. The legs above cannot run them:
   # bc-linux's test runners run every test in a session with a client, and a test cannot start a web-service session.
@@ -999,7 +1278,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl-hosts-a, test-geturl-hosts-b, test-geturl-hosts-c, test-geturl-hosts-d, test-geturl-hosts-e, test-geturl-hosts-f, test-install-session, test-login-session, test-implied-app]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
