@@ -11,7 +11,12 @@
 //   wrapped in the close's error; those cells now assert BC's values and read or close the host in a TryFunction after an error at the refill.
 //   On BC 28.5 (run 48780762608 on bdd0f9c) all 42 are green, and on BC 27.5, 28.5 and 29.0 (run 48787647552 on ee81b4c). Review round 4
 //   adds the cells of reports that render (WD_DayEffectHost_*_{Rdlc,Word}ReportOnce_*, reports 89362 and 89363) and what a second Close
-//   raises after the close's error (afterClose); they were written from al-runner's values, and the corpus CI legs measure them.
+//   raises after the close's error (afterClose); written from al-runner's values, they are green on BC 27.5, 28.5 and 29.0 (run 48803762890
+//   on a20e2f8). Review round 5 adds the error effect at the close read by other ways of closing the host (WD_DayEffectHost_*_ErrorOnce_AtClose_By*),
+//   an error at later reads of the refill and in the part's own triggers (WD_DayEffectHost_*_ErrorAt*_AtRefill_*), a TestField, a Get and a
+//   FieldError that fail (WD_DayEffectHost_*_{TestField,FailedGet,FieldError}Once_*), and the error effect at the host's own Next
+//   (WD_DayEffectHost_*_ErrorOnce_AtHostNext_*); they were written from al-runner's values where it runs them and otherwise as the round-3
+//   error cells, and the corpus CI legs measure them.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -5036,23 +5041,456 @@ codeunit 73874 "LT PnF Find List Moves"
             '', '0', 'R30;XPW;XE;', '', '0');
     end;
 
+    // Review round 5 of al-runner PR 10521, HIGH 1: the error effect (3) at the close read when the host is closed otherwise than by
+    // Close (OpenEdit, Trap) or OK (Page.RunModal): by OK, Cancel or the host's action that calls CurrPage.Close(), or, in the modal
+    // handler, by Close, Cancel or a return that leaves the host open. HIGH 2: an error at a later read of the refill (the walker's
+    // SetErrorAt: page extension 89358's OnAfterGetRecord on the row OnFindRecord('=>') found (read 2), on a middle (11) and the last (21)
+    // forward row, on the first (23) and the last (42) row read back, or the part's own OnFindRecord, OnNextRecord or OnAfterGetRecord
+    // at their first call). HIGH 3: a TestField (12), a Get (13) or a FieldError (14) that fails at the refill or at the close read,
+    // and the error effect at the host's own Next by OpenEdit and Page.RunModal.
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceBy(1, 3, true, false, 'OK', '', 0);
+        WD_VerifyErrorAtClose(1, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(1, 3, true, false, 'Cancel', '', 0);
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\WD effect error on day 30';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByCloseAction()
+    begin
+        WD_EffectOnceBy(1, 3, true, false, 'CloseAction', '', 0);
+        WD_VerifyErrorAtCloseLog(1, 'U(A):10;R30;', 'WD effect error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceBy(2, 3, true, false, 'OK', '', 0);
+        WD_VerifyErrorAtClose(2, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(2, 3, true, false, 'Cancel', '', 0);
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\WD effect error on day 30';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByCloseAction()
+    begin
+        WD_EffectOnceBy(2, 3, true, false, 'CloseAction', '', 0);
+        WD_VerifyErrorAtCloseLog(2, 'U(A):10;R30;', 'WD effect error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByClose()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'Close', '', 0);
+        WD_VerifyErrorAtClose(3, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', '', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByReturn()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'Return', '', 0);
+        WD_VerifyErrorAtClose(3, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCloseAction()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'CloseAction', '', 0);
+        WD_VerifyErrorAtCloseLog(3, 'U(A):10;R30;', 'WD effect error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 2);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'WD X error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 11);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'WD X error on day 39');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 21);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'WD X error on day 49');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 23);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'WD X error on day 29');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 42);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 42), 'WD X error on day 10');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'F', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'WD F error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'N', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'WD N error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'R', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('R', 1), 'WD R error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 2);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'WD X error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 11);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'WD X error on day 39');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 21);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'WD X error on day 49');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 23);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'WD X error on day 29');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 42);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 42), 'WD X error on day 10');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'F', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'WD F error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'N', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'WD N error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'R', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('R', 1), 'WD R error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtFoundRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 2);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'WD X error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtMiddleRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 11);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'WD X error on day 39');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtLastForwardRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 21);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'WD X error on day 49');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtFirstBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 23);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'WD X error on day 29');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtLastBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 42);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 42), 'WD X error on day 10');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartFind_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'F', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'WD F error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartNext_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'N', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'WD N error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'R', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('R', 1), 'WD R error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 12, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 12, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 13, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 13, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 14, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 14, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 12, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 12, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 13, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 13, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 14, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 14, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 12, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 12, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 13, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 13, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 14, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 14, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtHostNext_Close()
+    begin
+        WD_EffectOnceBy(1, 3, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtHostNext_Ok()
+    begin
+        WD_EffectOnceBy(3, 3, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
     // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
     // first read of the refill (AtClose false) or of the host's close (AtClose true), on the effect host opened by Route (1: OpenEdit,
     // 2: TestPage.Trap with Page.Run(Id, Rec), 3: Page.RunModal(Id, Rec)). An error of the SetValue, and one of the route (the close),
     // are caught with asserterror and observed.
     local procedure WD_EffectOnce(Route: Integer; Effect: Integer; AtClose: Boolean)
     begin
+        WD_EffectOnceBy(Route, Effect, AtClose, false, '', '', 0);
+    end;
+
+    // Review round 5 of al-runner PR 10521: as WD_EffectOnce, with the effect at the host's own Next after the SetValue (AtHostNext),
+    // the host closed by CloseKind ('': Close, or OK in the modal handler; OK, Cancel, Close, CloseAction: the host's action that calls
+    // CurrPage.Close(), Return: the modal handler returns with the host open), and for effect 15 the walker's SetErrorAt(ErrorTrigger,
+    // ErrorNth) error at the refill.
+    local procedure WD_EffectOnceBy(Route: Integer; Effect: Integer; AtClose: Boolean; AtHostNext: Boolean; CloseKind: Text; ErrorTrigger: Text; ErrorNth: Integer)
+    begin
         WD_SeedHostRows('', 'R');
         WdEffect := Effect;
         WdEffectAtClose := AtClose;
+        WdAtHostNext := AtHostNext;
+        WdCloseKind := CloseKind;
+        WdErrorTrigger := ErrorTrigger;
+        WdErrorNth := ErrorNth;
         WdSetError := '';
         WdRouteError := '';
         WdAfterCloseError := '';
-        if (Effect = 3) and AtClose and (Route = 3) then begin
+        if WD_IsErrorEffect(Effect) and AtClose and (Route = 3) then begin
             asserterror WD_EffectRoute(Route);
             WdRouteError := GetLastErrorText();
         end else
             WD_EffectRoute(Route);
+    end;
+
+    // The effects that raise an error: 3 (Error), 12 (TestField), 13 (Get), 14 (FieldError) and 15 (the walker's SetErrorAt).
+    local procedure WD_IsErrorEffect(Effect: Integer): Boolean
+    begin
+        exit(Effect in [3, 12, 13, 14, 15]);
+    end;
+
+    local procedure WD_EffectAtRefill(): Boolean
+    begin
+        exit(not WdEffectAtClose and not WdAtHostNext);
     end;
 
     local procedure WD_EffectRoute(Route: Integer)
@@ -5074,7 +5512,10 @@ codeunit 73874 "LT PnF Find List Moves"
                     WD_EffectClose(Host, false);
                 end;
             3:
-                Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+                if WdAtHostNext then
+                    Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowAOfTwo())
+                else
+                    Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
         end;
     end;
 
@@ -5087,14 +5528,19 @@ codeunit 73874 "LT PnF Find List Moves"
         Walker: Codeunit "TP FL Wide Day Walker";
     begin
         Log.Take();
-        if not WdEffectAtClose then
-            Walker.SetEffect(WdEffect);
-        if (WdEffect = 3) and not WdEffectAtClose then begin
+        if WD_EffectAtRefill() then begin
+            if WdEffect <> 15 then
+                Walker.SetEffect(WdEffect);
+            if WdErrorTrigger <> '' then
+                Walker.SetErrorAt(WdErrorTrigger, WdErrorNth);
+        end;
+        if WD_RefillErred() then begin
             asserterror Host.RefillCode.SetValue(WdRefillCode);
             WdSetError := GetLastErrorText();
         end else
             Host.RefillCode.SetValue(WdRefillCode);
         Walker.SetEffect(0);
+        Walker.SetErrorAt('', 0);
         if WD_RefillErred() then begin
             if WD_TryReadDay(Host) then
                 WdRefillSeen := WdDaySeen + '|' + Log.Take()
@@ -5103,14 +5549,26 @@ codeunit 73874 "LT PnF Find List Moves"
         end else
             WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
         WdStoredSeen := Format(Row.Count());
+        // Review round 5: the effect at the host's own Next onto row B, whose OnAfterGetRecord refills the part; the Next's error, then
+        // the day the part shows (or what reading it raises) and the log of the Next.
+        if WdAtHostNext then begin
+            Walker.SetEffect(WdEffect);
+            asserterror Host.Next();
+            WdSetError := GetLastErrorText();
+            Walker.SetEffect(0);
+            if WD_TryReadDay(Host) then
+                WdPartSeen := WdDaySeen + '|' + Log.Take()
+            else
+                WdPartSeen := 'error=' + GetLastErrorText() + '|' + Log.Take();
+        end;
         if WdEffectAtClose then
             Walker.SetEffect(WdEffect);
     end;
 
-    // The error effect at the refill: the host may be closed after it, so what reads or closes it runs in a TryFunction.
+    // An error effect at the refill: the host may be closed after it, so what reads or closes it runs in a TryFunction.
     local procedure WD_RefillErred(): Boolean
     begin
-        exit((WdEffect = 3) and not WdEffectAtClose);
+        exit(WD_IsErrorEffect(WdEffect) and WD_EffectAtRefill());
     end;
 
     [TryFunction]
@@ -5126,35 +5584,53 @@ codeunit 73874 "LT PnF Find List Moves"
     end;
 
     [TryFunction]
-    local procedure WD_TryOkHost(var Host: TestPage "TP FL Wide Day Effect Host")
+    local procedure WD_TryCloseBy(var Host: TestPage "TP FL Wide Day Effect Host"; Kind: Text)
     begin
-        Host.OK().Invoke();
+        WD_CloseBy(Host, Kind);
     end;
 
-    // Closes the host as the route does (OK in the modal handler); after the error effect at the refill, its error is the close's.
-    local procedure WD_EffectClose(var Host: TestPage "TP FL Wide Day Effect Host"; Ok: Boolean)
+    local procedure WD_CloseBy(var Host: TestPage "TP FL Wide Day Effect Host"; Kind: Text)
     begin
-        // The error effect at the close, by OpenEdit or Trap: the close's error, then what a second Close of the host raises.
-        if (WdEffect = 3) and WdEffectAtClose and not Ok then begin
-            if not WD_TryCloseHost(Host) then
+        case Kind of
+            'OK':
+                Host.OK().Invoke();
+            'Cancel':
+                Host.Cancel().Invoke();
+            'CloseAction':
+                Host.CloseHost.Invoke();
+            'Return':
+                ;
+            else
+                Host.Close();
+        end;
+    end;
+
+    // Closes the host as the route does (OK in the modal handler) or as WdCloseKind says; after an error effect at the refill or at the
+    // host's Next, its error is the close's.
+    local procedure WD_EffectClose(var Host: TestPage "TP FL Wide Day Effect Host"; Ok: Boolean)
+    var
+        Kind: Text;
+    begin
+        Kind := WdCloseKind;
+        if Kind = '' then
+            if Ok then
+                Kind := 'OK'
+            else
+                Kind := 'Close';
+        // An error effect at the close, by OpenEdit or Trap: the close's error, then what a second Close of the host raises.
+        if WD_IsErrorEffect(WdEffect) and WdEffectAtClose and not Ok then begin
+            if not WD_TryCloseBy(Host, Kind) then
                 WdRouteError := GetLastErrorText();
             if not WD_TryCloseHost(Host) then
                 WdAfterCloseError := GetLastErrorText();
             exit;
         end;
-        if not WD_RefillErred() then begin
-            if Ok then
-                Host.OK().Invoke()
-            else
-                Host.Close();
+        if not WD_RefillErred() and not (WdAtHostNext and WD_IsErrorEffect(WdEffect)) then begin
+            WD_CloseBy(Host, Kind);
             exit;
         end;
-        if Ok then begin
-            if not WD_TryOkHost(Host) then
-                WdRouteError := GetLastErrorText();
-        end else
-            if not WD_TryCloseHost(Host) then
-                WdRouteError := GetLastErrorText();
+        if not WD_TryCloseBy(Host, Kind) then
+            WdRouteError := GetLastErrorText();
     end;
 
     [ModalPageHandler]
@@ -5191,8 +5667,62 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Expect('afterClose', WdExpectAfterClose);
         WdExpectAfterClose := '';
         Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
-        WD_VerifyClose(ExpectRefill, '', ExpectClose);
+        WD_VerifyClose(ExpectRefill, WdExpectWalk, ExpectClose);
+        WdExpectWalk := '';
         Observer.Verify();
+    end;
+
+    // Review round 5: the refill log of the effect host (WD_EffectRefillLog('') without the day) up to an error of the walker's
+    // SetErrorAt(Trigger, Nth): through the Nth read of a row for X, before the first F(, N( or read of a row for F, N and R.
+    local procedure WD_RefillLogToError(Which: Text; Nth: Integer): Text
+    var
+        Entries: List of [Text];
+        Entry: Text;
+        Result: Text;
+        Seen: Integer;
+    begin
+        Entries := CopyStr(WD_EffectRefillLog(''), 4).Split(';');
+        foreach Entry in Entries do
+            if Entry <> '' then begin
+                if WD_EntryOf(Entry, Which) then begin
+                    Seen += 1;
+                    if Seen = Nth then begin
+                        if Which = 'X' then
+                            Result += Entry + ';';
+                        exit(Result);
+                    end;
+                end;
+                Result += Entry + ';';
+            end;
+        exit(Result);
+    end;
+
+    // Whether a log entry is a call of Trigger: F( or N( for F and N, the read of a row (R<day>) for R and X.
+    local procedure WD_EntryOf(Entry: Text; Which: Text): Boolean
+    begin
+        if (Which = 'R') or (Which = 'X') then
+            exit((StrLen(Entry) > 1) and (Entry[1] = 'R') and (Entry[2] >= '0') and (Entry[2] <= '9'));
+        exit(Entry.StartsWith(Which + '('));
+    end;
+
+    // An error at the refill: the SetValue raises it, and the host is closed.
+    local procedure WD_VerifyErrorAtRefill(ExpectLog: Text; ExpectError: Text)
+    begin
+        WD_VerifyEffectOnce('error=The TestPage is not open.|' + ExpectLog, ExpectError, '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    // An error at the close read: the close raises it wrapped; by OpenEdit and Trap, a second Close raises that the page is not open.
+    local procedure WD_VerifyErrorAtClose(Route: Integer; ExpectError: Text)
+    begin
+        WD_VerifyErrorAtCloseLog(Route, 'R30;', ExpectError);
+    end;
+
+    // The same, with the log of the close (ExpectClose).
+    local procedure WD_VerifyErrorAtCloseLog(Route: Integer; ExpectClose: Text; ExpectError: Text)
+    begin
+        if Route <> 3 then
+            WdExpectAfterClose := 'The TestPage is not open.';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', ExpectClose, 'One or more errors occurred while closing the page.\\' + ExpectError, '0');
     end;
 
     // The refill log of the effect host (WD_RefillLog with XE after each read), First logged at the first read, before its XE.
@@ -5222,6 +5752,11 @@ codeunit 73874 "LT PnF Find List Moves"
         WdDaySeen: Text;
         WdAfterCloseError: Text;
         WdExpectAfterClose: Text;
+        WdAtHostNext: Boolean;
+        WdCloseKind: Text;
+        WdErrorTrigger: Text;
+        WdErrorNth: Integer;
+        WdExpectWalk: Text;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -6197,14 +6732,38 @@ codeunit 89316 "TP FL Wide Day Walker"
         StartDayNo: Integer;
         NoRows: Boolean;
         EffectKind: Integer;
+        ErrorTrigger: Text;
+        ErrorNth: Integer;
+        ErrorCalls: Integer;
 
-    // Also ends SetNoRows and SetEffect.
+    // Also ends SetNoRows, SetEffect and SetErrorAt.
     procedure SetDays(NewLastDayNo: Integer; NewStartDayNo: Integer)
     begin
         LastDayNo := NewLastDayNo;
         StartDayNo := NewStartDayNo;
         NoRows := false;
         EffectKind := 0;
+        ErrorTrigger := '';
+    end;
+
+    // Review round 5 of al-runner PR 10521: the Nth call from now of Trigger (F: the part's OnFindRecord, N: its OnNextRecord, R: its
+    // OnAfterGetRecord, X: page extension 89358's OnAfterGetRecord) raises 'WD <Trigger> error on day <day>' once ('' ends it).
+    procedure SetErrorAt(NewErrorTrigger: Text; NewErrorNth: Integer)
+    begin
+        ErrorTrigger := NewErrorTrigger;
+        ErrorNth := NewErrorNth;
+        ErrorCalls := 0;
+    end;
+
+    procedure ErrorIfAt(Which: Text; Day: Integer)
+    begin
+        if Which <> ErrorTrigger then
+            exit;
+        ErrorCalls += 1;
+        if ErrorCalls <> ErrorNth then
+            exit;
+        ErrorTrigger := '';
+        Error('WD %1 error on day %2', Which, Day);
     end;
 
     // Every Find finds nothing until the next SetDays.
@@ -6259,6 +6818,7 @@ codeunit 89316 "TP FL Wide Day Walker"
     begin
         if Pos = 0D then
             Pos := StartDay();
+        ErrorIfAt('F', DayNo(Pos));
         if NoRows then begin
             Log.Add('F(' + Which + ')=N:' + Format(DayNo(Pos)));
             exit(false);
@@ -6302,6 +6862,7 @@ codeunit 89316 "TP FL Wide Day Walker"
     begin
         if Row.Day <> Pos then
             Pos := Row.Day;
+        ErrorIfAt('N', DayNo(Pos));
         Target := Pos + Steps;
         if Target < FirstDay() then
             Target := FirstDay();
@@ -6318,6 +6879,7 @@ codeunit 89316 "TP FL Wide Day Walker"
 
     procedure Read(var Row: Record "LT SF Day Row" temporary; var Pos: Date)
     begin
+        ErrorIfAt('R', DayNo(Row.Day));
         Pos := Row.Day;
         Log.Add('R' + Format(DayNo(Row.Day)));
     end;
@@ -7501,6 +8063,8 @@ page 89357 "TP FL Wide Day Effect Part"
 // as the walker says, only logs XE (0), also changes the shared Rec's Day No. (1), or also inserts a stored row (2). Review round 3:
 // once, at the next read, raises an error (3), inserts a stored row and commits (4), asks CurrPage.Update(false) (5), raises an
 // error a TryFunction catches and logs XT (6), shows a Message (7), runs report 89361 (8), or logs CurrPage.Editable as XG0/XG1 (9).
+// Review round 4: runs report 89362 (10) or 89363 (11). Review round 5: a TestField (12), a Get (13) or a FieldError (14) that fails,
+// and the walker's SetErrorAt('X', N) error at its Nth read.
 // local object: what its OnAfterGetRecord does is what the tests check.
 pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Effect Part"
 {
@@ -7509,6 +8073,7 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
         Row: Record "LT PnF FL Row";
         Kind: Integer;
     begin
+        Walker.ErrorIfAt('X', Rec."Day No.");
         Kind := Walker.Effect();
         case Kind of
             1:
@@ -7552,6 +8117,20 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
                     Report.Run(Report::"TP FL Wide Day Rdlc Report", false);
                 11:
                     Report.Run(Report::"TP FL Wide Day Word Report", false);
+                12:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.TestField(Name);
+                    end;
+                13:
+                    Row.Get(-7);
+                14:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.FieldError(Name, 'is wrong');
+                    end;
             end;
         end;
         Log.Add('XE');
@@ -7598,6 +8177,22 @@ page 89359 "TP FL Wide Day Effect Host"
             part(Lines; "TP FL Wide Day Effect Part")
             {
                 ApplicationArea = All;
+            }
+        }
+    }
+
+    // Review round 5 of al-runner PR 10521: the host closed by CurrPage.Close() from its own action.
+    actions
+    {
+        area(Processing)
+        {
+            action(CloseHost)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                end;
             }
         }
     }
