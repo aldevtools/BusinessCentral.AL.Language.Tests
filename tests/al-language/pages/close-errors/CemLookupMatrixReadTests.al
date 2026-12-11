@@ -19,7 +19,7 @@
 //   (the Description, the field Code) and after GoToKey C1 (Code), OpenEdit over 2 rows and OpenView over 2 and 3 rows. GoToKey C2, delete C2, OK ends TestValidation and the next List Close() runs no
 //   trigger, as for a delete before GoToKey; GoToKey C2, OK, delete C2 afterwards writes C2 (stored at the List close, no validation). Modify C2, GoToKey C2, Cancel leaves the field blank (asked once, LookupOK).
 // local object: none of its own
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field: reads of other controls after GoToKey, changes around GoToKey, and the errors of a handler that went through GoToKey (al-runner issue 10499).
 
 codeunit 99757 "CEM Lookup Matrix Read Tests"
