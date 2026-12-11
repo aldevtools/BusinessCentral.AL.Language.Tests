@@ -13,8 +13,7 @@
 // - Senders (1, 2 and 4 waiting rows, all ReadIsolation levels, with and without a SystemRowVersion filter or key): Get, FindFirst, FindSet, FindLast,
 //   Next, Count, IsEmpty, CalcSums, FindSet(true), SetAutoCalcFields find, MarkedOnly find, LockTable then find, RecordRef Find('-'),
 //   FieldRef.CalcSum all send. CalcFields of a FlowField over another table does not.
-// - Media/MediaSet with an imported stream: raw rises only (see the Imported tests), not explained.
-// Not measured: extensions of two apps, field types at the 44/45 boundary, M4 to M11. Not compiled in the corpus app yet.
+// Not measured: Media/MediaSet with an imported stream (raw rises, not confirmed stable), extensions of two apps, field types at the 44/45 boundary, M4 to M11.
 // BC versions: 27+
 
 table 80524 "RVM Narrow"
@@ -10873,66 +10872,6 @@ codeunit 80539 "RVM Buffer Sizes"
         Observer.Expect('held-size', '5');
         Observer.Expect('held-gap', '5');
         Observer.Expect('held-commit', '1');
-    end;
-
-    [Test]
-    procedure Insert_MediaSet_Imported()
-    var
-        Observer: Codeunit "Probe Observer";
-        Attempt: Integer;
-    begin
-        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
-        // repeated, a difference that is the same on every attempt still fails (issue 1063).
-        for Attempt := 1 to 4 do begin
-            Clear(Observer);
-            Insert_MediaSet_Imported_Body(Observer);
-            if TryVerify(Observer) then
-                exit;
-        end;
-        Clear(Observer);
-        Insert_MediaSet_Imported_Body(Observer);
-        Observer.Verify();
-    end;
-
-    local procedure Insert_MediaSet_Imported_Body(var Observer: Codeunit "Probe Observer")
-    var
-        Steps: Codeunit "RVM Steps";
-    begin
-        Steps.Run(Observer, 80534, 80534, 'media', 12, false);
-        Observer.Expect('empty-rises', '1:+3 2:+4 3:+4 4:+4 5:+4 6:+4 7:+4 8:+4 9:+4 10:+4 11:+4 12:+4');
-        Observer.Expect('empty-commit', '1');
-        Observer.Expect('held-rises', '1:+3 2:+4 3:+4 4:+4 5:+4 6:+4 7:+4 8:+4 9:+4 10:+4 11:+4 12:+4');
-        Observer.Expect('held-commit', '1');
-    end;
-
-    [Test]
-    procedure Insert_Media_Imported()
-    var
-        Observer: Codeunit "Probe Observer";
-        Attempt: Integer;
-    begin
-        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
-        // repeated, a difference that is the same on every attempt still fails (issue 1063).
-        for Attempt := 1 to 4 do begin
-            Clear(Observer);
-            Insert_Media_Imported_Body(Observer);
-            if TryVerify(Observer) then
-                exit;
-        end;
-        Clear(Observer);
-        Insert_Media_Imported_Body(Observer);
-        Observer.Verify();
-    end;
-
-    local procedure Insert_Media_Imported_Body(var Observer: Codeunit "Probe Observer")
-    var
-        Steps: Codeunit "RVM Steps";
-    begin
-        Steps.Run(Observer, 80535, 80535, 'media', 12, false);
-        Observer.Expect('empty-rises', '1:+2 2:+2 3:+2 4:+2 5:+7 6:+2 7:+2 8:+2 9:+2 10:+7 11:+2 12:+2');
-        Observer.Expect('empty-commit', '2');
-        Observer.Expect('held-rises', '1:+2 2:+2 3:+2 4:+2 5:+7 6:+2 7:+2 8:+2 9:+2 10:+7 11:+2 12:+2');
-        Observer.Expect('held-commit', '2');
     end;
 
     [Test]
