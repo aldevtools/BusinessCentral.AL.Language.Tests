@@ -28,6 +28,7 @@
 //     stores nothing (the row stays `/`). The same on the three hosts.
 //   - TypedSave_Card_PartVisible: as corpus PR 2053 on ListPlus and Document: `[H.OnModify:/N1;]` and the row `/N1` at
 //     Visible(), nothing at Close.
+// Result: asserted; the values of run 48756050264, the same on 27.5, 28.5 and 29.0 (no call raised an error).
 // Skipped: a field-linked part (PartLineBeforeHostKey.al), the calls other than Visible() on the part.
 // BC versions: 27-29
 
