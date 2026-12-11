@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 67251 and 67252, pages 67251 to 67267, test codeunit 67251
+// Fixtures used: Probe Observer (69160); own tables 67251 and 67252, pages 67251 to 67268, test codeunit 67251
 // local object: the part control's Editable and Enabled property, the expression it holds and what sets the page variable it
 //   reads are what the tests measure.
 // Probe (al-runner issue 10709): a Card without a source table shows a ListPart in a part control that says
@@ -10,13 +10,22 @@
 //   variable set in the host's OnAfterGetRecord on a Card with a source table and a linked part. This file measures the
 //   reporter's shape and its neighbors, each host differing from the reporter's Card ("LT PEX Card") in one fact:
 //     the expression: a bare Boolean variable (Flag), `not Locked`, a field of the host's Rec (Rec.Reason <> '');
-//     the property: Enabled = Reason <> '', both Editable and Enabled = Reason <> '', the literal Enabled = false, no property;
+//     the property: Enabled = Reason <> '', both Editable and Enabled = Reason <> '', the literals Enabled = false and
+//       Editable = false, no property;
 //     what sets the variable: the field's OnValidate (into another variable), an action, OnOpenPage;
 //     the host: a Card with a source table (a page variable Why as before), the same with a SubPageLink, a Document;
 //     the part: a CardPart instead of a ListPart;
-//     the open: OpenView.
+//     the open: OpenView (with the plain part control as its control).
 //   SetValue through the part while the expression is false and while it is true. Each read is written
 //   <Quantity Editable>/<Quantity Enabled>/<"No." Editable>/<"No." Enabled>.
+// Result (BC 27.5, 28.5 and 29.0 alike, observe run 48756239575): on every host, the part control's Editable decides Editable() of
+//   a field of the part as the expression stands at the read: false reads No, true leaves the field's own answer (Quantity Yes,
+//   "No." No), also when the expression turns false again; its Enabled (an expression, or the literal Enabled = false) decides
+//   Enabled() the same way. Neither changes the other read: Enabled() is Yes behind a false Editable, Editable() is the field's
+//   own behind a false Enabled. The expression form, what sets the variable, the source table, the SubPageLink, Card or
+//   Document, ListPart or CardPart change nothing. OpenView: Quantity reads No behind a false expression and Yes behind a true
+//   one. SetValue through the part writes and stores the value while the expression is false and while it is true.
+//   Plain_OpenView and EditableLiteral_Sequence: observe round.
 // BC versions: 27-29
 
 table 67251 "LT PEX Line"
@@ -648,6 +657,37 @@ page 67267 "LT PEX Card CardPart"
         Reason: Text[100];
 }
 
+// The literal Editable = false (added after the observe round: Enabled() behind it on the reporter's Card).
+page 67268 "LT PEX Card Ed Lit"
+{
+    ApplicationArea = All;
+    Caption = 'LT PEX Card Ed Lit';
+    PageType = Card;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(ReasonField; Reason)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Reason';
+                }
+            }
+            part(Lines; "LT PEX Lines")
+            {
+                ApplicationArea = All;
+                Editable = false;
+            }
+        }
+    }
+
+    var
+        Reason: Text[100];
+}
+
 codeunit 67251 "LT PEX Part Editable Tests"
 {
     Subtype = Test;
@@ -693,7 +733,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.OpenEdit();
         Note(Observer, 'open', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -707,7 +748,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('Winter break');
         Note(Observer, 'set', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -722,7 +764,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     // The reporter's Card, read after each step.
@@ -740,7 +783,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -753,7 +799,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.OpenView();
         Note(Observer, 'open', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -793,7 +840,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         Observer: Codeunit "Probe Observer";
     begin
         SetThroughPart(Observer, '');
-        Observer.Finish();
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('value', '9.00');
+        Observer.Expect('stored', '9');
+        Observer.Verify();
     end;
 
     [Test]
@@ -802,7 +852,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         Observer: Codeunit "Probe Observer";
     begin
         SetThroughPart(Observer, 'Winter break');
-        Observer.Finish();
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('value', '9.00');
+        Observer.Expect('stored', '9');
+        Observer.Verify();
     end;
 
     [Test]
@@ -819,7 +872,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.FlagField.SetValue(false);
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -836,7 +892,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.LockedField.SetValue(false);
         Note(Observer, 'unlocked', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/Yes/No/Yes');
+        Observer.Expect('locked', 'No/Yes/No/Yes');
+        Observer.Expect('unlocked', 'Yes/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -853,7 +912,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/No/No/No');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'Yes/No/No/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -870,7 +932,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/No/No/No');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/No/No/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -887,7 +952,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -904,7 +972,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ClearReason.Invoke();
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -921,7 +992,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('Winter break');
         Note(Observer, 'set', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -934,7 +1008,8 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.OpenView();
         Note(Observer, 'open', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -952,7 +1027,11 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('at', 'H1');
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -970,7 +1049,11 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('at', 'H1');
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -988,7 +1071,11 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('at', 'H1|L1');
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1003,7 +1090,9 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('Winter break');
         Note(Observer, 'set', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/No/No/No');
+        Observer.Expect('set', 'Yes/No/No/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1020,7 +1109,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'Yes/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1037,7 +1129,10 @@ codeunit 67251 "LT PEX Part Editable Tests"
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1053,6 +1148,39 @@ codeunit 67251 "LT PEX Part Editable Tests"
         Note(Observer, 'set', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.ReasonField.SetValue('');
         Note(Observer, 'cleared', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
+        TP.Close();
+        Observer.Expect('open', 'No/Yes/No/Yes');
+        Observer.Expect('set', 'Yes/Yes/No/Yes');
+        Observer.Expect('cleared', 'No/Yes/No/Yes');
+        Observer.Verify();
+    end;
+
+    // Added after the observe round: the control of OnOpen_OpenView (a part control without the property, OpenView).
+    [Test]
+    procedure Plain_OpenView()
+    var
+        Observer: Codeunit "Probe Observer";
+        TP: TestPage "LT PEX Card Plain";
+    begin
+        Seed();
+        TP.OpenView();
+        Note(Observer, 'open', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
+        TP.Close();
+        Observer.Finish();
+    end;
+
+    // Added after the observe round: the literal Editable = false on the reporter's Card, read with Editable() and Enabled().
+    [Test]
+    procedure EditableLiteral_Sequence()
+    var
+        Observer: Codeunit "Probe Observer";
+        TP: TestPage "LT PEX Card Ed Lit";
+    begin
+        Seed();
+        TP.OpenEdit();
+        Note(Observer, 'open', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
+        TP.ReasonField.SetValue('Winter break');
+        Note(Observer, 'set', TP.Lines.Quantity.Editable(), TP.Lines.Quantity.Enabled(), TP.Lines."No.".Editable(), TP.Lines."No.".Enabled());
         TP.Close();
         Observer.Finish();
     end;
