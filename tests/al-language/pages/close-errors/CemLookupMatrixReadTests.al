@@ -15,6 +15,9 @@
 //   and stores nothing; so does GoToKey C2, delete C2, GoToKey C2 again, OK. Errors after GoToKey: an error of the handler after OK ends TestWrapped:Dialog and the field holds C2, stored at the List
 //   close; an error of OnQueryClosePage after Cancel (OpenEdit, 2 rows) or OK (OpenView, 3 rows) ends TestWrapped:MissingUIHandler after one ask with LookupOK and a blank field; an error of
 //   OnClosePage and an unhandled Confirm there end TestWrapped with a blank field; the List Close() then comes back.
+//   A read that the handler does not catch ends the lookup with TestFieldNotFound (the handler stops, OnQueryClosePage is asked once with LookupOK, the field stays blank, the List Close() comes back) after GoToKey C2
+//   (the Description, the field Code) and after GoToKey C1 (Code), OpenEdit over 2 rows and OpenView over 2 and 3 rows. GoToKey C2, delete C2, OK ends TestValidation and the next List Close() runs no
+//   trigger, as for a delete before GoToKey; GoToKey C2, OK, delete C2 afterwards writes C2 (stored at the List close, no validation). Modify C2, GoToKey C2, Cancel leaves the field blank (asked once, LookupOK).
 // local object: none of its own
 // BC versions: 27, 28, 29
 // File: Lookup of a TableRelation field: reads of other controls after GoToKey, changes around GoToKey, and the errors of a handler that went through GoToKey (al-runner issue 10499).
@@ -571,9 +574,213 @@ codeunit 99757 "CEM Lookup Matrix Read Tests"
         O.Verify();
     end;
 
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 2 rows with a blank Description, the handler goes to C2 with GoToKey and reads the Description without catching an error (the handler raises its own error when it is blank), then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows2BlankDescriptionHandlerGoToC2ReadDescriptionUncaught_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 141, 2, false, true);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestFieldNotFound');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1= C2=');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldOpenView: plain lookup page from a stored row (field blank) of a list opened with OpenView, the code table holds 3 rows with a blank Description, the handler goes to C2 with GoToKey and reads the Description without catching an error (the handler raises its own error when it is blank), then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListFieldOpenView_Lookup_Rows3BlankDescriptionHandlerGoToC2ReadDescriptionUncaught_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 141, 3, true, true);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestFieldNotFound');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1= C2= C3=');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldOpenView: plain lookup page from a stored row (field blank) of a list opened with OpenView, the code table holds 2 rows, the handler goes to C2 with GoToKey and reads the Description without catching an error, then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListFieldOpenView_Lookup_Rows2HandlerGoToC2ReadDescriptionUncaught_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 141, 2, true, false);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestFieldNotFound');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 2 rows, the handler goes to C1 with GoToKey and reads the field Code without catching an error, then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows2HandlerGoToC1ReadCodeUncaught_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 142, 2, false, false);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestFieldNotFound');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldOpenView: plain lookup page from a stored row (field blank) of a list opened with OpenView, the code table holds 3 rows, the handler goes to C1 with GoToKey and reads the field Code without catching an error, then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListFieldOpenView_Lookup_Rows3HandlerGoToC1ReadCodeUncaught_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 142, 3, true, false);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestFieldNotFound');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 2 rows, the handler goes to C2 with GoToKey and reads the field Code without catching an error, then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows2HandlerGoToC2ReadCodeUncaught_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 143, 2, false, false);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestFieldNotFound');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 2 rows, the handler modifies C2, goes to C2 with GoToKey, then cancels.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows2HandlerModifyC2GoToC2_Cancel_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 144, 2, false, false);
+        O.Expect('returned', 'value= | goto=Yes; Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=changed');
+        O.Expect('closed', 'goto=Yes; Q-codes LookupOK; C-codes; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=changed');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'goto=Yes; Q-codes LookupOK; C-codes; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 2 rows, the handler goes to C2 with GoToKey, deletes C2, then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows2HandlerGoToC2DeleteC2_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 145, 2, false, false);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'goto=Yes; Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', '');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 3 rows, the handler goes to C2 with GoToKey, deletes C2, then OK.Invoke.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows3HandlerGoToC2DeleteC2_Ok_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 145, 3, false, false);
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'goto=Yes; Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', '');
+        O.Expect('rowsAfterClose', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 2 rows, the handler goes to C2 with GoToKey, invokes OK, then deletes C2.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows2HandlerGoToC2Ok_ThenDeleteC2_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 146, 2, false, false);
+        O.Expect('returned', 'value=C2 | goto=Yes; Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first');
+        O.Expect('closed', 'goto=Yes; Q-codes LookupOK; C-codes; M-list start; T-mod R1 start; Q-list OK; C-list; | R1=start/C2 (1 rows) L1=1 L2=2 codes: C1=first');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'goto=Yes; Q-codes LookupOK; C-codes; M-list start; T-mod R1 start; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: plain lookup page from a stored row (field blank) of a list opened with OpenEdit, the code table holds 3 rows, the handler goes to C2 with GoToKey, invokes OK, then deletes C2.
+    [Test]
+    [HandlerFunctions('CodesReadModal')]
+    procedure ListField_Lookup_Rows3HandlerGoToC2Ok_ThenDeleteC2_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 146, 3, false, false);
+        O.Expect('returned', 'value=C2 | goto=Yes; Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C3=third');
+        O.Expect('closed', 'goto=Yes; Q-codes LookupOK; C-codes; M-list start; T-mod R1 start; Q-list OK; C-list; | R1=start/C2 (1 rows) L1=1 L2=2 codes: C1=first C3=third');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'goto=Yes; Q-codes LookupOK; C-codes; M-list start; T-mod R1 start; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Verify();
+    end;
+
     // Modes: 101 go to C2, read the Description, OK; 102 the same, then return; 103 go to C1, read the field Code, OK; 111 delete C2, go to C2, read the Description, return; 112 the same, go to C2 again; 113 modify C2
     // instead of the delete; 114 delete C2, go to C2, read the Description, OK; 115 go to C2, delete C2, go to C2 again, OK; 121 go to C2, read the Description, then Code, OK; 122 Code, then Description, OK;
-    // 131 go to C2, OK, then an error; 132 go to C2, Cancel; 133 go to C2, OK.
+    // 131 go to C2, OK, then an error; 132 go to C2, Cancel; 133 go to C2, OK; 141 go to C2, read the Description uncaught, OK; 142 go to C1, read Code uncaught, OK; 143 go to C2, read Code uncaught, OK; 144 modify C2,
+    // go to C2, Cancel; 145 go to C2, delete C2, OK; 146 go to C2, OK, delete C2.
     [ModalPageHandler]
     procedure CodesReadModal(var P: TestPage "CEM Codes")
     var
@@ -649,6 +856,52 @@ codeunit 99757 "CEM Lookup Matrix Read Tests"
                     Found := P.GoToKey('C2');
                     Cfg.Add('goto=' + Format(Found));
                     P.Cancel().Invoke();
+                end;
+            141:
+                begin
+                    Found := P.GoToKey('C2');
+                    if P.Description.Value() = '' then
+                        Error('CEM blank');
+                    P.OK().Invoke();
+                end;
+            142:
+                begin
+                    Found := P.GoToKey('C1');
+                    if P."Code".Value() = '' then
+                        Error('CEM blank');
+                    P.OK().Invoke();
+                end;
+            143:
+                begin
+                    Found := P.GoToKey('C2');
+                    if P."Code".Value() = '' then
+                        Error('CEM blank');
+                    P.OK().Invoke();
+                end;
+            144:
+                begin
+                    CodeRec.Get('C2');
+                    CodeRec.Description := 'changed';
+                    CodeRec.Modify();
+                    Found := P.GoToKey('C2');
+                    Cfg.Add('goto=' + Format(Found));
+                    P.Cancel().Invoke();
+                end;
+            145:
+                begin
+                    Found := P.GoToKey('C2');
+                    Cfg.Add('goto=' + Format(Found));
+                    CodeRec.Get('C2');
+                    CodeRec.Delete();
+                    P.OK().Invoke();
+                end;
+            146:
+                begin
+                    Found := P.GoToKey('C2');
+                    Cfg.Add('goto=' + Format(Found));
+                    P.OK().Invoke();
+                    CodeRec.Get('C2');
+                    CodeRec.Delete();
                 end;
             133:
                 begin
