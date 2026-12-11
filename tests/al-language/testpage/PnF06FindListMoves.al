@@ -33,8 +33,10 @@
 //   (WD_DayEffectHost_*_Failed{FindFirst,Modify,Delete,Relation,Rename,GetBySystemId,ChangeCompany,FieldRelation,IsolatedStorageDelete,CopyCompany,KeyRelation}Once_AtClose_*), and each other effect of the extension at the close
 //   read after Cancel in the modal handler and after its own error (WD_DayEffectHost_RunModal_*_AtClose_By{Cancel,HandlerError}).
 //   They were written from al-runner's values where it runs them; the FindFirst and relation texts follow the corpus's texts of those
-//   errors, and the GetBySystemId text is '{x}' where the Guid stands, as the Probe Observer masks what stands between braces (BC
-//   29.0, run 48859000890 on f493644: every other round-6 cell green with these values).
+//   errors. The GetBySystemId cells assert '{x}' where the Guid stands: that is the Probe Observer's mask, not BC's text (its Scrub
+//   replaces what stands between 'Identification fields and values: {' and '}' with x in each value it records), so the cells do not
+//   measure how BC writes the Guid. Run 48873042249 on 740fbe7 has all 98 round-6 cells green on BC 27.5, 28.5 and 29.0
+//   with these values, the same on each, so no cell needs a version gate.
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
