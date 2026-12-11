@@ -52,6 +52,9 @@
 //   twice, Previous, First and Last, then Close; their logs write each whole window of 40 rows from day d as W<d>;. BC 27.5,
 //   28.5 and 29.0 give the same: after Next, Next twice and Previous the Close reads the row the part landed on; after First
 //   and Last, whose own reads end on that row, it reads nothing.
+// Then (al-runner PR 10509, review round 3 of its third pass) after OpenEdit_Open_PartReadsTwice's open: the part's Next 18
+//   to 21 times and Previous 19 to 22 times, then Close: the last rows its window holds and the first moves past them.
+//   Observe round.
 // BC versions: 27-29
 
 codeunit 69430 "PAG RH Period Walker"
@@ -2339,6 +2342,215 @@ codeunit 69434 "PAG RH Refill Tests"
         Observer.Expect('Lines.Last', 'Yes|60|' + MovesStepDown());
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Next 18 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartNext18Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 18 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x18', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Next 19 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartNext19Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Next 20 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartNext20Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Next 21 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartNext21Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Previous 19 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartPrevious19Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Previous 20 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartPrevious20Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Previous 21 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartPrevious21Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    // After the second read on OpenEdit_Open_PartReadsTwice's open: the part's Previous 22 times, then Close.
+    [Test]
+    procedure OpenEdit_Open_PartPrevious22Times_ThenClose()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Log.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        for i := 1 to 22 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x22', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Log.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Log.Take()));
+        HostRow.DeleteAll();
+        Observer.Finish();
     end;
 
 }
