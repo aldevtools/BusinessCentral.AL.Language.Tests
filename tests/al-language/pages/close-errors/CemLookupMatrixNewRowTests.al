@@ -12,6 +12,9 @@
 //   call came back: the field value, the log so far, the rows, the code table), 'closed' (the same after the List page was closed with Close()),
 //   'end|text' and 'end|code' (CEM_NO_ERROR when the call came back; the text of BC's own errors is not asserted, it is localized), 'log', 'rows'
 //   and, after a call that ended with an error, 'fieldAfter', 'closeAfter' (whether List.Close() then comes back), 'logAfterClose' and 'rowsAfterClose'.
+//   Also: the plain new row with a raising store and Cancel.Invoke where the test does not close the List page (the next test reads the log and the rows after
+//   the test ended, 'logAfterTestEnd' and 'rowsAfterTestEnd'); handler Close() with a Confirm nobody handles or an OnQueryClosePage error (also with a MessageHandler);
+//   OpenEdit and OpenView over 2 and 3 code rows, GoToKey C2 then Cancel.Invoke.
 //   The bare lookup page has no OnQueryClosePage and no OnClosePage, so it has no close-error and no veto cells.
 // Facts: Bare new row, a handler error: before any close or after Close() the call ends TestWrapped:Dialog with a blank field and List.Close() stores
 //   Y9 with a blank Ref; after OK.Invoke the field holds N1 and List.Close() stores Y9 with N1; after Cancel.Invoke OnInsertRecord already ran in the call,
@@ -24,6 +27,11 @@
 //   page is asked once after a return or Close(), twice after OK.Invoke or Cancel.Invoke, and OnClosePage does not run, except that a veto once lets
 //   OnClosePage run after OK.Invoke or Cancel.Invoke. OK.Invoke writes C1 only with a veto once. GoToKey C2 and OK.Invoke on a stored row writes C2 (stored
 //   at the List close, with M-list and T-mod); a return or Close() after GoToKey leaves the field blank, over 2 and over 3 rows, from OpenEdit and OpenView.
+//   Left open at the end of the test, a plain new row whose store raised at Cancel.Invoke runs nothing at the end of the test: no OnQueryClosePage, no OnClosePage, no
+//   OnInsertRecord, no error, and R9 is not stored (the page's OnInsertRecord and the table's OnInsert, the same). Handler Close() on the plain new row: an unhandled
+//   Confirm in OnClosePage ends the call with TestWrapped, an OnQueryClosePage error with TestWrapped:MissingUIHandler (the field blank, List.Close() then stores R9);
+//   with a MessageHandler the call comes back, the message is shown once and List.Close() stores R9. GoToKey C2 then Cancel.Invoke on a stored row leaves the field blank and
+//   writes nothing, over 2 and 3 rows from OpenEdit and OpenView.
 // local object: none of its own (the origin pages and tables of CemLookupBarePageTests.al and CemFixtures.al)
 // BC versions: 27, 28, 29
 // File: Lookup of a TableRelation field from a new row, with a raising store, close errors and a veto, and GoToKey C2 on an unchanged code table (al-runner issue 10499).
@@ -139,6 +147,40 @@ codeunit 99754 "CEM Lookup Matrix NewRow Tests"
             O.Observe('logAfterClose', Cfg.Take());
             O.Observe('rowsAfterClose', Help.Names());
         end;
+        Cfg.Quiet();
+    end;
+
+    // The List page is a local variable and is not closed by the test: the next test reads what ran when the test ended.
+    local procedure LookupPlainOpen(var O: Codeunit "Probe Observer"; Source: Text; Scope: Text; Mode: Integer; NameTyped: Text)
+    var
+        ListHeld: TestPage "CEM List";
+        Value: Text;
+    begin
+        Help.Setup(Source, Scope, Mode);
+        ListHeld.OpenEdit();
+        ListHeld.New();
+        if NameTyped <> '' then
+            ListHeld.Name.SetValue(NameTyped);
+        ListHeld."Code".SetValue('R9');
+        asserterror begin
+            ListHeld.Ref.Lookup();
+            O.Observe('returned', 'value=' + ListHeld.Ref.Value() + ' | ' + Cfg.Peek() + '| ' + Help.Names());
+            Error('CEM_NO_ERROR');
+        end;
+        O.ObserveError('end');
+        O.Observe('log', Cfg.Peek());
+        O.Observe('rows', Help.Names());
+        if TryReadRef(ListHeld, Value) then
+            O.Observe('fieldAfter', Value)
+        else
+            O.ObserveError('fieldAfter');
+        Cfg.Add('test ends');
+    end;
+
+    local procedure ReadAfterTestEnd(var O: Codeunit "Probe Observer")
+    begin
+        O.Observe('logAfterTestEnd', Cfg.Take());
+        O.Observe('rowsAfterTestEnd', Help.Names());
         Cfg.Quiet();
     end;
 
@@ -902,6 +944,186 @@ codeunit 99754 "CEM Lookup Matrix NewRow Tests"
         O.Verify();
     end;
 
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, the List page's OnInsertRecord raises an Error, lookup handler Cancel.Invoke, the List page stays open when the test method ends (this test observes the call).
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListFieldNewRowPageInsertRaisesOpenAtTestEnd_Lookup_HandlerCancel_Write_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlainOpen(O, 'insrec', 'list', 2, '');
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-list ; Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Expect('fieldAfter', '');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, the List page's OnInsertRecord raises an Error, lookup handler Cancel.Invoke, the List page stayed open at the end of the previous test (this test observes what the close at the end of that test ran).
+    [Test]
+    procedure ListFieldNewRowPageInsertRaisesOpenAtTestEnd_Lookup_HandlerCancel_Read()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        ReadAfterTestEnd(O);
+        O.Expect('logAfterTestEnd', 'I-list ; Q-codes LookupOK; C-codes; test ends; ');
+        O.Expect('rowsAfterTestEnd', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, the table's OnInsert raises an Error (Name FAILINS typed first), lookup handler Cancel.Invoke, the List page stays open when the test method ends (this test observes the call).
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListFieldNewRowTableInsertRaisesOpenAtTestEnd_Lookup_HandlerCancel_Write_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlainOpen(O, 'none', 'codes', 2, 'FAILINS');
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestValidation');
+        O.Expect('log', 'I-list FAILINS; T-ins R9 FAILINS; Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Expect('fieldAfter', '');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, the table's OnInsert raises an Error (Name FAILINS typed first), lookup handler Cancel.Invoke, the List page stayed open at the end of the previous test (this test observes what the close at the end of that test ran).
+    [Test]
+    procedure ListFieldNewRowTableInsertRaisesOpenAtTestEnd_Lookup_HandlerCancel_Read()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        ReadAfterTestEnd(O);
+        O.Expect('logAfterTestEnd', 'I-list FAILINS; T-ins R9 FAILINS; Q-codes LookupOK; C-codes; test ends; ');
+        O.Expect('rowsAfterTestEnd', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, lookup handler Close(), OnClosePage of the lookup page calls Confirm and no ConfirmHandler exists, then the List page is closed with Close().
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListFieldNewRowClosePageConfirmUnhandled_Lookup_HandlerClose_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'confirm', 'codes', 3, 2, false, true, '');
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestWrapped');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'I-list ; T-ins R9 ; Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ R9=/ (2 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, lookup handler Close(), OnQueryClosePage of the lookup page raises an Error, then the List page is closed with Close().
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListFieldNewRowQueryCloseError_Lookup_HandlerClose_Error()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'query', 'codes', 3, 2, false, true, '');
+        O.Ignore('end|text');
+        O.Expect('end|code', 'TestWrapped:MissingUIHandler');
+        O.Expect('log', 'Q-codes LookupOK; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Expect('fieldAfter', '');
+        O.Expect('closeAfter', 'ok');
+        O.Expect('logAfterClose', 'I-list ; T-ins R9 ; Q-list OK; C-list; ');
+        O.Expect('rowsAfterClose', 'R1=start/ R9=/ (2 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField on a new row of a list opened with OpenEdit, key R9 typed, 2 related rows, plain lookup page, lookup handler Close(), OnQueryClosePage of the lookup page raises an Error and a MessageHandler exists, then the List page is closed with Close().
+    [Test]
+    [HandlerFunctions('CodesPlainModal,CemMessage')]
+    procedure ListFieldNewRowQueryCloseError_Lookup_HandlerCloseMessageHandler_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'query', 'codes', 3, 2, false, true, '');
+        O.Expect('returned', 'value= | Q-codes LookupOK; Msg CEM query close error; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('closed', 'Q-codes LookupOK; Msg CEM query close error; I-list ; T-ins R9 ; Q-list OK; C-list; | R1=start/ R9=/ (2 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'Q-codes LookupOK; Msg CEM query close error; I-list ; T-ins R9 ; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: lookup handler GoToKey C2 then Cancel.Invoke and the code table unchanged; the field is blank; the list is opened with OpenView on an existing row and the code table holds 2 rows.
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListFieldOpenView_Lookup_Rows2HandlerPicksC2Cancel_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 43, 2, true, false, '');
+        O.Expect('returned', 'value= | Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('closed', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: lookup handler GoToKey C2 then Cancel.Invoke and the code table unchanged; the field is blank; the list is opened with OpenView on an existing row and the code table holds 3 rows.
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListFieldOpenView_Lookup_Rows3HandlerPicksC2Cancel_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 43, 3, true, false, '');
+        O.Expect('returned', 'value= | Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Expect('closed', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: lookup handler GoToKey C2 then Cancel.Invoke and the code table unchanged; the field is blank; the list is opened with OpenEdit on an existing row and the code table holds 2 rows.
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListField_Lookup_Rows2HandlerPicksC2Cancel_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 43, 2, false, false, '');
+        O.Expect('returned', 'value= | Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('closed', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+    // CLAIM: ListField: lookup handler GoToKey C2 then Cancel.Invoke and the code table unchanged; the field is blank; the list is opened with OpenEdit on an existing row and the code table holds 3 rows.
+    [Test]
+    [HandlerFunctions('CodesPlainModal')]
+    procedure ListField_Lookup_Rows3HandlerPicksC2Cancel_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupPlain(O, 'none', 'codes', 43, 3, false, false, '');
+        O.Expect('returned', 'value= | Q-codes LookupOK; C-codes; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Expect('closed', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; | R1=start/ (1 rows) L1=1 L2=2 codes: C1=first C2=second C3=third');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'Q-codes LookupOK; C-codes; Q-list OK; C-list; ');
+        O.Expect('rows', 'R1=start/ (1 rows) L1=1 L2=2');
+        O.Verify();
+    end;
+
+
     [ModalPageHandler]
     procedure CodesPlainModal(var P: TestPage "CEM Codes")
     begin
@@ -938,6 +1160,11 @@ codeunit 99754 "CEM Lookup Matrix NewRow Tests"
                 end;
             42:
                 P.GoToKey('C2');
+            43:
+                begin
+                    P.GoToKey('C2');
+                    P.Cancel().Invoke();
+                end;
             44:
                 begin
                     P.GoToKey('C2');
