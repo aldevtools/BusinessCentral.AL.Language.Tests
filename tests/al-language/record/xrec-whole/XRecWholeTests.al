@@ -4988,7 +4988,12 @@ codeunit 55449 "LT XRM Tests"
         N.Validate(B, 'X');
         UnbindSubscription(NameSubs);
         Flush(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('1', 'N.VA');
+        Observer.Expect('2', 'S.BVAB');
+        Observer.Expect('3', 'N.VAB');
+        Observer.Expect('4', 'S.AVAB');
+        Observer.Verify();
     end;
 
     [Test]
