@@ -16,8 +16,11 @@
 //   Result (round 2, run 48848761909 on 613af74, alike on BC 27.5, 28.5 and 29.0): the bare ListPlus and the ListPlus with a part,
 //   with or without a SetValue that asks nothing, run OnAfterGetRecord before the action as the Card does (6 cells green). The part's
 //   own CurrPage.Update(false), asked from the host's OnValidate, runs the part's OnAfterGetRecord at once (set V;U;L;), and the
-//   host's OnAfterGetRecord asking it makes the open read the part twice (G;U;L;L;). Each cell's summary, observed first, holds every
-//   step, so the next run shows the remaining steps of those 6 cells; their later literals are still al-runner's values.
+//   host's OnAfterGetRecord asking it makes the open read the part twice (G;U;L;L;). Run 48853811956 on e226c4d (the summary,
+//   observed first, holds every step; alike on BC 27.5, 28.5 and 29.0) shows the rest: each Update the host's OnAfterGetRecord asks
+//   around a plain action reads the part at once (G;U;A;G;U;L;G;U;L;), and the host still runs OnAfterGetRecord before the action,
+//   also before CurrPage.Close() after a SetValue that asked the part's Update (G;U;A;X;B;G;U;). So a ListPlus host with a plain
+//   ListPart reads its row before an action as the Card does; al-runner reads the part only later. Every cell now asserts BC.
 // BC versions: 27, 28, 29 (measured by the corpus CI)
 
 // local object: the rows the card shows.
@@ -545,7 +548,7 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(0, false, 'G;U;L;L;', '', 'G;U;A;G;U;G;U;L;', 'open|X;');
+        RunPlus(0, false, 'G;U;L;L;', '', 'G;U;A;G;U;L;G;U;L;', 'open|X;');
     end;
 
     [Test]
@@ -561,7 +564,7 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(2, false, 'G;U;L;L;', 'V;U;', 'G;U;A;G;U;G;U;L;', 'open|X;');
+        RunPlus(2, false, 'G;U;L;L;', 'V;U;L;', 'G;U;A;G;U;L;G;U;L;', 'open|X;');
     end;
 
     [Test]
@@ -569,6 +572,6 @@ codeunit 96049 "LT AIR Action Reads"
     begin
         Initialize();
         Log.SetHostAsks(true);
-        RunPlus(2, true, 'G;U;L;L;', 'V;U;', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
+        RunPlus(2, true, 'G;U;L;L;', 'V;U;L;', 'G;U;A;X;B;G;U;', 'The TestPage is not open.|');
     end;
 }
