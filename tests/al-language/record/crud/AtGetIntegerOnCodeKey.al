@@ -134,8 +134,8 @@ codeunit 80006 "LT AT Get Integer On Code Key"
         SlimProbeBase: Integer;
     begin
         // Slim-build test only (never merged): the table is named nowhere, so a slim app drops it and this fails there; the full app has it.
-        SlimProbeBase := 65159;
-        SlimProbeRef.Open(SlimProbeBase + 12345);
+        SlimProbeBase := 65159;  // 65159 + 5831 = 70990, table "LT P101 Blob" (tests/al-language/json/json/P101Table.al, no #if: it exists on every BC version)
+        SlimProbeRef.Open(SlimProbeBase + 5831);
         SlimProbeRef.Close();
     end;
 }
