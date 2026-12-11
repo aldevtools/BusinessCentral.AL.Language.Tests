@@ -14,7 +14,7 @@
 //   The host is a ListPlus page over row A. Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of
 //   the part, C<n> for each OnAfterGetCurrRecord. Each test opens the host once and closes it (a warm open), then observes the
 //   part's row and the log of the second open, the result and log of the move, and the log of Close.
-// Result: observe round.
+// Result: asserted. BC 27.5, 28.5 and 29.0 gave the same values (observe round, run 48825272793).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -522,6 +522,19 @@ codeunit 76812 "LT OPM Order Tests"
     var
         Observer: Codeunit "Probe Observer";
 
+    // The log of OnAfterGetRecord (P<n>) from row FromNo to row ToNo, either way.
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
+    end;
+
     // Host row A; the part's setup; an empty log.
     local procedure Initialize(OrderKind: Integer; OrderInOpen: Boolean)
     var
@@ -559,7 +572,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;P6;P7;' + Reads('P', 5, 1) + 'P5;P5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart with OnAfterGetCurrRecord over Seq descending, row 5 of rows 1 to 7.
@@ -578,7 +593,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;P5;P5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart with OnAfterGetCurrRecord over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7.
@@ -597,7 +614,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P6;P5;P4;P2;P5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart with OnAfterGetCurrRecord over the primary key descending, row 5 of rows 1 to 7.
@@ -616,7 +635,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 1) + 'P5;P6;P7;P5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart with OnAfterGetCurrRecord over Seq ascending, row 5 of rows 1 to 7.
@@ -635,7 +656,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart with OnAfterGetCurrRecord over Seq descending, row 5 of rows 1 to 7.
@@ -654,7 +677,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart with OnAfterGetCurrRecord over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7.
@@ -673,7 +698,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;C5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart sorted by its SourceTableView (Seq descending), row 5 of rows 1 to 7.
@@ -692,7 +719,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A CardPart sorted by its SourceTableView (Seq descending), row 5 of rows 1 to 7.
@@ -711,7 +740,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart sorted by the host's code (Seq descending), row 5 of rows 1 to 7.
@@ -730,7 +761,9 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;O5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq ascending, row 5 of rows 1 to 7: the part's First, then Close.
@@ -756,7 +789,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('first', 'Yes|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq ascending, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -782,7 +818,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('last', 'Yes|7|');
+        Observer.Expect('close', 'P7;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq ascending, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -808,7 +847,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('next', 'Yes|6|');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq ascending, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -834,7 +876,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('previous', 'Yes|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq descending, row 5 of rows 1 to 7: the part's First, then Close.
@@ -860,7 +905,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('first', 'Yes|7|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq descending, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -886,7 +934,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('last', 'Yes|1|');
+        Observer.Expect('close', 'P1;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq descending, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -912,7 +963,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('next', 'Yes|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
     // A ListPart over Seq descending, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -938,7 +992,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('previous', 'Yes|6|');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // A ListPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's First, then Close.
@@ -964,7 +1021,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P6;P5;P4;P2;');
+        Observer.Expect('first', 'Yes|2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -990,7 +1050,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P6;P5;P4;P2;');
+        Observer.Expect('last', 'Yes|6|');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // A ListPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -1016,7 +1079,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P6;P5;P4;P2;');
+        Observer.Expect('next', 'Yes|6|');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // A ListPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -1042,7 +1108,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P6;P5;P4;P2;');
+        Observer.Expect('previous', 'Yes|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
     // A ListPart over the primary key descending, row 5 of rows 1 to 7: the part's First, then Close.
@@ -1068,7 +1137,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('first', 'Yes|7|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart over the primary key descending, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -1094,7 +1166,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('last', 'Yes|1|');
+        Observer.Expect('close', 'P1;');
+        Observer.Verify();
     end;
 
     // A ListPart over the primary key descending, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -1120,7 +1195,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('next', 'Yes|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
     // A ListPart over the primary key descending, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -1146,7 +1224,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('previous', 'Yes|6|');
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq ascending, row 5 of rows 1 to 7: the part's First, then Close.
@@ -1172,7 +1253,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('first', 'Yes|1|P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq ascending, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -1198,7 +1282,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('last', 'No|5|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq ascending, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -1224,7 +1311,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('next', 'Yes|6|P6;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq ascending, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -1250,7 +1340,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('previous', 'Yes|4|P4;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq descending, row 5 of rows 1 to 7: the part's First, then Close.
@@ -1276,7 +1369,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('first', 'Yes|7|P7;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq descending, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -1302,7 +1398,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('last', 'No|5|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq descending, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -1328,7 +1427,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('next', 'Yes|4|P4;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over Seq descending, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -1354,7 +1456,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;P5;');
+        Observer.Expect('previous', 'Yes|6|P6;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's First, then Close.
@@ -1380,7 +1485,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;');
+        Observer.Expect('first', 'Yes|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's Last, then Close.
@@ -1406,7 +1514,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;');
+        Observer.Expect('last', 'No|5|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's Next, then Close.
@@ -1432,7 +1543,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;');
+        Observer.Expect('next', 'Yes|6|P6;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over MarkedOnly on rows 2, 4, 5 and 6, row 5 of rows 1 to 7: the part's Previous, then Close.
@@ -1458,7 +1572,10 @@ codeunit 76812 "LT OPM Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;P5;');
+        Observer.Expect('previous', 'Yes|4|P4;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The part's First; false when it raises (the test records the error and goes on).
