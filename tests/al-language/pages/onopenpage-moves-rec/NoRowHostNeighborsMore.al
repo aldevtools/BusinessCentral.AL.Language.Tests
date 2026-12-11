@@ -1,8 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects table 68581, codeunit 68582 (log), pages 68583 - 68594 and 68623 - 68640, test
-//   codeunit 68641 (writer NRX); from OpenFirstRowWhich.al the page 68779 "LT OFR Host No Row" with its part 68773 "LT OFR Part", the
-//   log codeunit 68771 and table 68770 (a change to them changes the cells of (5))
+//   codeunit 68641 (writer NRX)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord, OnAfterGetCurrRecord and OnNewRecord are under
 //   test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10682 (PR 10724): more neighbors of NoRowHostNeighbors.al and OpenFirstRowWhich.al
@@ -21,17 +20,12 @@
 //   R60) on a Card host with no row and on one with a row. (4) After the open on the Card host with no row and on the Document host
 //   with a row: First and then Filter.SetFilter("No.", 'R2..R3'); Filter.SetFilter(Name, 'bravo|charlie') (a field outside the key);
 //   Filter.SetFilter("No.", 'R2..R3') in the part with OnAfterGetCurrRecord; control: Filter.SetFilter("No.", 'R2..R3').
-//   (5) The cell OpenFirstRowWhich.al HostNoRow_OpenView_PartFirstRow (host 68779 with no row, part 68773, log mode FirstRow), then
-//   as the first call after the second open: the part's Filter.SetFilter("No.", 'R2..R3'), Filter.SetFilter("No.", 'R2'),
-//   Filter.SetCurrentKey("No."), Filter.Ascending(false), or the host's Filter.SetFilter("No.", 'H'), each followed by the part's
-//   First; and the part's First alone. Observed: 'call' (ok or its error), 'call_log', 'after', and 'first', 'first_log',
-//   'first_current' for the First.
 //   Every cell but those of (1) opens and closes its host once first, so the open it observes is not the first one of the page.
 //   A cell observes 'open' (the log of the open), 'current' (the part's No. after the open) and, in (4), 'first' and 'first_log'
 //   (First's answer and log), 'call' (ok, or the error of the SetFilter), 'call_log' (the log of the SetFilter) and 'after' (the
 //   part's No. after it). Each read of the part and each call runs in a TryFunction: an error is observed (ObserveError) and the
 //   cell goes on.
-// Result (27.5, 28.5, 29.0 alike, cells (1) to (4)): the first open of a host and its part reads as a later one. On every host, with
+// Result (27.5, 28.5, 29.0 alike): the first open of a host and its part reads as a later one. On every host, with
 //   no row or with one, the self-filled part reads F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and shows R1; the stored
 //   part reads from '=><' and shows R1, and with no rows gives F:=><=No;W;. A Document and a ListPlus host with no row and an empty
 //   OnOpenPage read as the Card one. The stored part with one row reads F:=><=Yes;R:R1;N:1=0;N:-1=0;; with sixty rows it reads
@@ -39,7 +33,7 @@
 //   on both hosts: First answers Yes with no read; Filter.SetFilter then reads the new view from '-' with no step back
 //   (F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;, R2 shown), on the key and on Name alike; in the part with OnAfterGetCurrRecord the same read is
 //   followed by R:R2;F:==Yes;R:R2;C:R2; (F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;F:==Yes;R:R2;C:R2;), and its open ends with
-//   F:==Yes;R:R1;C:R1;. Cells (5): observe round.
+//   F:==Yes;R:R1;C:R1;.
 // BC versions: 27, 28, 29
 
 table 68581 "LT NRX Row"
@@ -1140,8 +1134,6 @@ codeunit 68641 "LT NRX Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT NRX Log";
-        OfrLog: Codeunit "LT OFR Log";
-        OfrMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered,OneRow,OneRowFirst,Reverse,FindMinus,FindSetFirst,LastBack,BySystemId,ReverseFindEq,CopyShared;
 
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
@@ -1150,7 +1142,6 @@ codeunit 68641 "LT NRX Tests"
     begin
         Row.DeleteAll();
         Log.Clear();
-        OfrLog.Clear();
         Clear(Observer);
     end;
 
@@ -1582,79 +1573,6 @@ codeunit 68641 "LT NRX Tests"
             Observer.Observe(Name, Value)
         else
             Observer.ObserveError(Name);
-    end;
-
-    [TryFunction]
-    local procedure TryOfrCurrent(var H: TestPage "LT OFR Host No Row"; var Value: Text)
-    begin
-        Value := H.Lines.NoCtl.Value();
-    end;
-
-    local procedure ObserveOfrCurrent(Name: Text; var H: TestPage "LT OFR Host No Row")
-    var
-        Value: Text;
-    begin
-        ClearLastError();
-        if TryOfrCurrent(H, Value) then
-            Observer.Observe(Name, Value)
-        else
-            Observer.ObserveError(Name);
-    end;
-
-    [TryFunction]
-    local procedure TryOfrFirst(var H: TestPage "LT OFR Host No Row"; var Found: Boolean)
-    begin
-        Found := H.Lines.First();
-    end;
-
-    // The part's First, its log and the row it shows after it.
-    local procedure ObserveOfrFirst(Prefix: Text; var H: TestPage "LT OFR Host No Row")
-    var
-        Found: Boolean;
-    begin
-        ClearLastError();
-        if TryOfrFirst(H, Found) then
-            Observer.Observe(Prefix, Format(Found))
-        else
-            Observer.ObserveError(Prefix);
-        Observer.Observe(Prefix + '_log', TakeOfrLog());
-        ObserveOfrCurrent(Prefix + '_current', H);
-    end;
-
-    local procedure TakeOfrLog() Taken: Text
-    begin
-        Taken := OfrLog.Dump();
-        OfrLog.Clear();
-    end;
-
-    [TryFunction]
-    local procedure TryOfrSetFilterRange(var H: TestPage "LT OFR Host No Row")
-    begin
-        H.Lines.Filter.SetFilter("No.", 'R2..R3');
-    end;
-
-    [TryFunction]
-    local procedure TryOfrSetFilterOne(var H: TestPage "LT OFR Host No Row")
-    begin
-        H.Lines.Filter.SetFilter("No.", 'R2');
-    end;
-
-    [TryFunction]
-    local procedure TryOfrSetCurrentKey(var H: TestPage "LT OFR Host No Row")
-    begin
-        H.Lines.Filter.SetCurrentKey("No.");
-    end;
-
-    [TryFunction]
-    local procedure TryOfrDescending(var H: TestPage "LT OFR Host No Row")
-    begin
-        H.Lines.Filter.Ascending(false);
-    end;
-
-    [TryFunction]
-    local procedure TryOfrHostFilter(var H: TestPage "LT OFR Host No Row")
-    begin
-        H.Filter.SetFilter("No.", 'H');
     end;
 
     // (1) The first open of the host and of its part in the session.
@@ -2143,148 +2061,4 @@ codeunit 68641 "LT NRX Tests"
         Observer.Verify();
     end;
 
-    // (5) OpenFirstRowWhich.al HostNoRow_OpenView_PartFirstRow (host 68779, part 68773): the first call on the part after the open.
-
-    [Test]
-    procedure OfrHostNoRow_OpenView_ThenSetFilterRange()
-    var
-        H: TestPage "LT OFR Host No Row";
-    begin
-        Initialize();
-        OfrLog.SetMode(OfrMode::FirstRow);
-        H.OpenView();
-        H.Close();
-        OfrLog.Clear();
-        H.OpenView();
-        Observer.Observe('open', TakeOfrLog());
-        ObserveOfrCurrent('current', H);
-        ClearLastError();
-        if TryOfrSetFilterRange(H) then
-            Observer.Observe('call', 'ok')
-        else
-            Observer.ObserveError('call');
-        Observer.Observe('call_log', TakeOfrLog());
-        ObserveOfrCurrent('after', H);
-        ObserveOfrFirst('first', H);
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OfrHostNoRow_OpenView_ThenSetFilterOne()
-    var
-        H: TestPage "LT OFR Host No Row";
-    begin
-        Initialize();
-        OfrLog.SetMode(OfrMode::FirstRow);
-        H.OpenView();
-        H.Close();
-        OfrLog.Clear();
-        H.OpenView();
-        Observer.Observe('open', TakeOfrLog());
-        ObserveOfrCurrent('current', H);
-        ClearLastError();
-        if TryOfrSetFilterOne(H) then
-            Observer.Observe('call', 'ok')
-        else
-            Observer.ObserveError('call');
-        Observer.Observe('call_log', TakeOfrLog());
-        ObserveOfrCurrent('after', H);
-        ObserveOfrFirst('first', H);
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OfrHostNoRow_OpenView_ThenSetCurrentKey()
-    var
-        H: TestPage "LT OFR Host No Row";
-    begin
-        Initialize();
-        OfrLog.SetMode(OfrMode::FirstRow);
-        H.OpenView();
-        H.Close();
-        OfrLog.Clear();
-        H.OpenView();
-        Observer.Observe('open', TakeOfrLog());
-        ObserveOfrCurrent('current', H);
-        ClearLastError();
-        if TryOfrSetCurrentKey(H) then
-            Observer.Observe('call', 'ok')
-        else
-            Observer.ObserveError('call');
-        Observer.Observe('call_log', TakeOfrLog());
-        ObserveOfrCurrent('after', H);
-        ObserveOfrFirst('first', H);
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OfrHostNoRow_OpenView_ThenDescending()
-    var
-        H: TestPage "LT OFR Host No Row";
-    begin
-        Initialize();
-        OfrLog.SetMode(OfrMode::FirstRow);
-        H.OpenView();
-        H.Close();
-        OfrLog.Clear();
-        H.OpenView();
-        Observer.Observe('open', TakeOfrLog());
-        ObserveOfrCurrent('current', H);
-        ClearLastError();
-        if TryOfrDescending(H) then
-            Observer.Observe('call', 'ok')
-        else
-            Observer.ObserveError('call');
-        Observer.Observe('call_log', TakeOfrLog());
-        ObserveOfrCurrent('after', H);
-        ObserveOfrFirst('first', H);
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OfrHostNoRow_OpenView_ThenHostFilter()
-    var
-        H: TestPage "LT OFR Host No Row";
-    begin
-        Initialize();
-        OfrLog.SetMode(OfrMode::FirstRow);
-        H.OpenView();
-        H.Close();
-        OfrLog.Clear();
-        H.OpenView();
-        Observer.Observe('open', TakeOfrLog());
-        ObserveOfrCurrent('current', H);
-        ClearLastError();
-        if TryOfrHostFilter(H) then
-            Observer.Observe('call', 'ok')
-        else
-            Observer.ObserveError('call');
-        Observer.Observe('call_log', TakeOfrLog());
-        ObserveOfrCurrent('after', H);
-        ObserveOfrFirst('first', H);
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OfrHostNoRow_OpenView_ThenFirst()
-    var
-        H: TestPage "LT OFR Host No Row";
-    begin
-        Initialize();
-        OfrLog.SetMode(OfrMode::FirstRow);
-        H.OpenView();
-        H.Close();
-        OfrLog.Clear();
-        H.OpenView();
-        Observer.Observe('open', TakeOfrLog());
-        ObserveOfrCurrent('current', H);
-        ObserveOfrFirst('first', H);
-        H.Close();
-        Observer.Finish();
-    end;
 }
