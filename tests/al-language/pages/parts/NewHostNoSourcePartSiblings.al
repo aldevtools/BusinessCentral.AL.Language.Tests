@@ -1,0 +1,2148 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160)
+// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (pages 83327-83343,
+//   test codeunit 83346; the host table, log codeunit and parts of NewHostNoSourcePart.al and
+//   NewHostNoSourcePartFields.al).
+// Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures TwoParts_*: a ListPlus host on the row OpenNew
+//   opened with the line part next to one part without a SourceTable), asked by the eighth review of al-runner PR 10508:
+//   - LinesInfo_*, LinesEmpty_*: the line part in the content next to the CardPart "LT NNS Info" or the control-less
+//     ListPart "LT NNS Empty", in the content or the FactBoxes of a ListPlus, a Card and a Document host, on the row
+//     OpenNew opened and on a row New() started after OpenNew, OpenEdit or OpenView (with a stored host and on an empty
+//     table); the first call is Visible() of the part without a SourceTable;
+//   - Multi_*: on a ListPlus host on the row OpenNew opened, Visible() of each part in the order the name gives: two and
+//     three parts without a SourceTable and no line part; the line part next to two and three of them; the line part
+//     next to a CardPart with two or ten Text fields, or with an Integer, a Boolean and a Date field.
+//   Observed per cell: each call's answer, the log and the host rows right after it, and again after Close.
+// Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
+// BC versions: 27-29
+
+page 83327 "LT NNC LInfo Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83328 "LT NNC LInfo Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83329 "LT NNC LInfo FactBox ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83330 "LT NNC LInfo FactBox Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83331 "LT NNC LInfo FactBox Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83332 "LT NNC LEmpty Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83333 "LT NNC LEmpty Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83334 "LT NNC LEmpty FactBox ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83335 "LT NNC LEmpty FactBox Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83336 "LT NNC LEmpty FactBox Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+        }
+        area(FactBoxes)
+        {
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83337 "LT NNC Info Empty ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83338 "LT NNC Three ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+            part(Two; "LT NNC Info Two") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83339 "LT NNC LinesInfoEmpty ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83340 "LT NNC Lines Three ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Info; "LT NNS Info") { ApplicationArea = All; }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+            part(Two; "LT NNC Info Two") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83341 "LT NNC Lines Two ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Two; "LT NNC Info Two") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83342 "LT NNC Lines Ten ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Ten; "LT NNC Info Ten") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83343 "LT NNC Lines Typed ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NNS Lines") { ApplicationArea = All; }
+            part(Typed; "LT NNC Info Typed") { ApplicationArea = All; }
+        }
+    }
+}
+
+codeunit 83346 "LT NNC Sibling Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NNS Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NNS Host";
+        Line: Record "LT NNS Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NNS Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Host: Record "LT NNS Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host."No." + '/' + Host.Name;
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    // What the call did: its answer, then the log and the host rows right after it.
+    local procedure AfterRead(Name: Text; Value: Text)
+    begin
+        Observer.Observe(Name, Value);
+        Observer.Observe(Name + '_log', Log.Take());
+        Observer.Observe(Name + '_rows', Rows());
+    end;
+
+    // What Close did: the log and the host rows after it.
+    local procedure AfterClose()
+    begin
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+    end;
+
+    // Opens "LT NNS Two Parts ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLICL(var P: TestPage "LT NNS Two Parts ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS Two Parts ListPlus".
+    local procedure ReadLICL(var P: TestPage "LT NNS Two Parts ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Info.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LInfo Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLICC(var P: TestPage "LT NNC LInfo Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LInfo Card".
+    local procedure ReadLICC(var P: TestPage "LT NNC LInfo Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Info.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LInfo Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLICD(var P: TestPage "LT NNC LInfo Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LInfo Document".
+    local procedure ReadLICD(var P: TestPage "LT NNC LInfo Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Info.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LInfo FactBox ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLIFL(var P: TestPage "LT NNC LInfo FactBox ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LInfo FactBox ListPlus".
+    local procedure ReadLIFL(var P: TestPage "LT NNC LInfo FactBox ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Info.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LInfo FactBox Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLIFC(var P: TestPage "LT NNC LInfo FactBox Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LInfo FactBox Card".
+    local procedure ReadLIFC(var P: TestPage "LT NNC LInfo FactBox Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Info.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LInfo FactBox Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLIFD(var P: TestPage "LT NNC LInfo FactBox Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LInfo FactBox Document".
+    local procedure ReadLIFD(var P: TestPage "LT NNC LInfo FactBox Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Info.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNS Empty Parts ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLECL(var P: TestPage "LT NNS Empty Parts ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS Empty Parts ListPlus".
+    local procedure ReadLECL(var P: TestPage "LT NNS Empty Parts ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LEmpty Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLECC(var P: TestPage "LT NNC LEmpty Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LEmpty Card".
+    local procedure ReadLECC(var P: TestPage "LT NNC LEmpty Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LEmpty Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLECD(var P: TestPage "LT NNC LEmpty Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LEmpty Document".
+    local procedure ReadLECD(var P: TestPage "LT NNC LEmpty Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LEmpty FactBox ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLEFL(var P: TestPage "LT NNC LEmpty FactBox ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LEmpty FactBox ListPlus".
+    local procedure ReadLEFL(var P: TestPage "LT NNC LEmpty FactBox ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LEmpty FactBox Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLEFC(var P: TestPage "LT NNC LEmpty FactBox Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LEmpty FactBox Card".
+    local procedure ReadLEFC(var P: TestPage "LT NNC LEmpty FactBox Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LEmpty FactBox Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenLEFD(var P: TestPage "LT NNC LEmpty FactBox Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LEmpty FactBox Document".
+    local procedure ReadLEFD(var P: TestPage "LT NNC LEmpty FactBox Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Info Empty ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMInfoEmpty(var P: TestPage "LT NNC Info Empty ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Info Empty ListPlus".
+    local procedure ReadMInfoEmpty(var P: TestPage "LT NNC Info Empty ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Info':
+                exit(Answer(P.Info.Visible()));
+            'Empty':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Three ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMThree(var P: TestPage "LT NNC Three ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Three ListPlus".
+    local procedure ReadMThree(var P: TestPage "LT NNC Three ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Info':
+                exit(Answer(P.Info.Visible()));
+            'Empty':
+                exit(Answer(P.Empty.Visible()));
+            'Two':
+                exit(Answer(P.Two.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC LinesInfoEmpty ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMLinesInfoEmpty(var P: TestPage "LT NNC LinesInfoEmpty ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC LinesInfoEmpty ListPlus".
+    local procedure ReadMLinesInfoEmpty(var P: TestPage "LT NNC LinesInfoEmpty ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Lines':
+                exit(Answer(P.Lines.Visible()));
+            'Info':
+                exit(Answer(P.Info.Visible()));
+            'Empty':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Lines Three ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMLinesThree(var P: TestPage "LT NNC Lines Three ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Lines Three ListPlus".
+    local procedure ReadMLinesThree(var P: TestPage "LT NNC Lines Three ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Lines':
+                exit(Answer(P.Lines.Visible()));
+            'Info':
+                exit(Answer(P.Info.Visible()));
+            'Empty':
+                exit(Answer(P.Empty.Visible()));
+            'Two':
+                exit(Answer(P.Two.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Lines Two ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMLinesTwo(var P: TestPage "LT NNC Lines Two ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Lines Two ListPlus".
+    local procedure ReadMLinesTwo(var P: TestPage "LT NNC Lines Two ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Lines':
+                exit(Answer(P.Lines.Visible()));
+            'Two':
+                exit(Answer(P.Two.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Lines Ten ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMLinesTen(var P: TestPage "LT NNC Lines Ten ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Lines Ten ListPlus".
+    local procedure ReadMLinesTen(var P: TestPage "LT NNC Lines Ten ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Lines':
+                exit(Answer(P.Lines.Visible()));
+            'Ten':
+                exit(Answer(P.Ten.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Lines Typed ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenMLinesTyped(var P: TestPage "LT NNC Lines Typed ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Lines Typed ListPlus".
+    local procedure ReadMLinesTyped(var P: TestPage "LT NNC Lines Typed ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'Lines':
+                exit(Answer(P.Lines.Visible()));
+            'Typed':
+                exit(Answer(P.Typed.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_ListPlus_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNS Two Parts ListPlus";
+    begin
+        Initialize();
+        OpenLICL(P, 'OpenNew_New');
+        AfterRead('read', ReadLICL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_ListPlus_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNS Two Parts ListPlus";
+    begin
+        Initialize();
+        OpenLICL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLICL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_ListPlus_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNS Two Parts ListPlus";
+    begin
+        Initialize();
+        OpenLICL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLICL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNS Two Parts ListPlus";
+    begin
+        Initialize();
+        OpenLICL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLICL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNS Two Parts ListPlus";
+    begin
+        Initialize();
+        OpenLICL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLICL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Card_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Card";
+    begin
+        Initialize();
+        OpenLICC(P, 'OpenNew');
+        AfterRead('read', ReadLICC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Card_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Card";
+    begin
+        Initialize();
+        OpenLICC(P, 'OpenNew_New');
+        AfterRead('read', ReadLICC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Card_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Card";
+    begin
+        Initialize();
+        OpenLICC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLICC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Card_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Card";
+    begin
+        Initialize();
+        OpenLICC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLICC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Card";
+    begin
+        Initialize();
+        OpenLICC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLICC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Card";
+    begin
+        Initialize();
+        OpenLICC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLICC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Document_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Document";
+    begin
+        Initialize();
+        OpenLICD(P, 'OpenNew');
+        AfterRead('read', ReadLICD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Document_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Document";
+    begin
+        Initialize();
+        OpenLICD(P, 'OpenNew_New');
+        AfterRead('read', ReadLICD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Document_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Document";
+    begin
+        Initialize();
+        OpenLICD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLICD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Document_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Document";
+    begin
+        Initialize();
+        OpenLICD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLICD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Document";
+    begin
+        Initialize();
+        OpenLICD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLICD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_Content_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo Document";
+    begin
+        Initialize();
+        OpenLICD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLICD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_ListPlus_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLIFL(P, 'OpenNew');
+        AfterRead('read', ReadLIFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_ListPlus_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLIFL(P, 'OpenNew_New');
+        AfterRead('read', ReadLIFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_ListPlus_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLIFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLIFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_ListPlus_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLIFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLIFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLIFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLIFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLIFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLIFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Card_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Card";
+    begin
+        Initialize();
+        OpenLIFC(P, 'OpenNew');
+        AfterRead('read', ReadLIFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Card_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Card";
+    begin
+        Initialize();
+        OpenLIFC(P, 'OpenNew_New');
+        AfterRead('read', ReadLIFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Card_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Card";
+    begin
+        Initialize();
+        OpenLIFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLIFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Card_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Card";
+    begin
+        Initialize();
+        OpenLIFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLIFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Card";
+    begin
+        Initialize();
+        OpenLIFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLIFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Card";
+    begin
+        Initialize();
+        OpenLIFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLIFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Document_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Document";
+    begin
+        Initialize();
+        OpenLIFD(P, 'OpenNew');
+        AfterRead('read', ReadLIFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Document_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Document";
+    begin
+        Initialize();
+        OpenLIFD(P, 'OpenNew_New');
+        AfterRead('read', ReadLIFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Document_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Document";
+    begin
+        Initialize();
+        OpenLIFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLIFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Document_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Document";
+    begin
+        Initialize();
+        OpenLIFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLIFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Document";
+    begin
+        Initialize();
+        OpenLIFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLIFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesInfo_FactBox_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LInfo FactBox Document";
+    begin
+        Initialize();
+        OpenLIFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLIFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_ListPlus_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNS Empty Parts ListPlus";
+    begin
+        Initialize();
+        OpenLECL(P, 'OpenNew_New');
+        AfterRead('read', ReadLECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_ListPlus_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNS Empty Parts ListPlus";
+    begin
+        Initialize();
+        OpenLECL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_ListPlus_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNS Empty Parts ListPlus";
+    begin
+        Initialize();
+        OpenLECL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNS Empty Parts ListPlus";
+    begin
+        Initialize();
+        OpenLECL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNS Empty Parts ListPlus";
+    begin
+        Initialize();
+        OpenLECL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Card_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Card";
+    begin
+        Initialize();
+        OpenLECC(P, 'OpenNew');
+        AfterRead('read', ReadLECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Card_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Card";
+    begin
+        Initialize();
+        OpenLECC(P, 'OpenNew_New');
+        AfterRead('read', ReadLECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Card_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Card";
+    begin
+        Initialize();
+        OpenLECC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Card_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Card";
+    begin
+        Initialize();
+        OpenLECC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Card";
+    begin
+        Initialize();
+        OpenLECC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Card";
+    begin
+        Initialize();
+        OpenLECC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Document_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Document";
+    begin
+        Initialize();
+        OpenLECD(P, 'OpenNew');
+        AfterRead('read', ReadLECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Document_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Document";
+    begin
+        Initialize();
+        OpenLECD(P, 'OpenNew_New');
+        AfterRead('read', ReadLECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Document_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Document";
+    begin
+        Initialize();
+        OpenLECD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Document_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Document";
+    begin
+        Initialize();
+        OpenLECD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Document";
+    begin
+        Initialize();
+        OpenLECD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_Content_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty Document";
+    begin
+        Initialize();
+        OpenLECD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_ListPlus_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLEFL(P, 'OpenNew');
+        AfterRead('read', ReadLEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_ListPlus_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLEFL(P, 'OpenNew_New');
+        AfterRead('read', ReadLEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_ListPlus_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLEFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_ListPlus_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLEFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLEFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenLEFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Card_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Card";
+    begin
+        Initialize();
+        OpenLEFC(P, 'OpenNew');
+        AfterRead('read', ReadLEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Card_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Card";
+    begin
+        Initialize();
+        OpenLEFC(P, 'OpenNew_New');
+        AfterRead('read', ReadLEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Card_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Card";
+    begin
+        Initialize();
+        OpenLEFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Card_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Card";
+    begin
+        Initialize();
+        OpenLEFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Card";
+    begin
+        Initialize();
+        OpenLEFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Card";
+    begin
+        Initialize();
+        OpenLEFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Document_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Document";
+    begin
+        Initialize();
+        OpenLEFD(P, 'OpenNew');
+        AfterRead('read', ReadLEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Document_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Document";
+    begin
+        Initialize();
+        OpenLEFD(P, 'OpenNew_New');
+        AfterRead('read', ReadLEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Document_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Document";
+    begin
+        Initialize();
+        OpenLEFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadLEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Document_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Document";
+    begin
+        Initialize();
+        OpenLEFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadLEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Document";
+    begin
+        Initialize();
+        OpenLEFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadLEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LinesEmpty_FactBox_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC LEmpty FactBox Document";
+    begin
+        Initialize();
+        OpenLEFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadLEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_InfoEmpty_Info_Empty()
+    var
+        P: TestPage "LT NNC Info Empty ListPlus";
+    begin
+        Initialize();
+        OpenMInfoEmpty(P, 'OpenNew');
+        AfterRead('read1_Info', ReadMInfoEmpty(P, 'Info'));
+        AfterRead('read2_Empty', ReadMInfoEmpty(P, 'Empty'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_InfoEmpty_Empty_Info()
+    var
+        P: TestPage "LT NNC Info Empty ListPlus";
+    begin
+        Initialize();
+        OpenMInfoEmpty(P, 'OpenNew');
+        AfterRead('read1_Empty', ReadMInfoEmpty(P, 'Empty'));
+        AfterRead('read2_Info', ReadMInfoEmpty(P, 'Info'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_Three_Info_Empty_Two()
+    var
+        P: TestPage "LT NNC Three ListPlus";
+    begin
+        Initialize();
+        OpenMThree(P, 'OpenNew');
+        AfterRead('read1_Info', ReadMThree(P, 'Info'));
+        AfterRead('read2_Empty', ReadMThree(P, 'Empty'));
+        AfterRead('read3_Two', ReadMThree(P, 'Two'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesInfoEmpty_Lines_Info_Empty()
+    var
+        P: TestPage "LT NNC LinesInfoEmpty ListPlus";
+    begin
+        Initialize();
+        OpenMLinesInfoEmpty(P, 'OpenNew');
+        AfterRead('read1_Lines', ReadMLinesInfoEmpty(P, 'Lines'));
+        AfterRead('read2_Info', ReadMLinesInfoEmpty(P, 'Info'));
+        AfterRead('read3_Empty', ReadMLinesInfoEmpty(P, 'Empty'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesInfoEmpty_Info_Empty_Lines()
+    var
+        P: TestPage "LT NNC LinesInfoEmpty ListPlus";
+    begin
+        Initialize();
+        OpenMLinesInfoEmpty(P, 'OpenNew');
+        AfterRead('read1_Info', ReadMLinesInfoEmpty(P, 'Info'));
+        AfterRead('read2_Empty', ReadMLinesInfoEmpty(P, 'Empty'));
+        AfterRead('read3_Lines', ReadMLinesInfoEmpty(P, 'Lines'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesThree_Lines_Info_Empty_Two()
+    var
+        P: TestPage "LT NNC Lines Three ListPlus";
+    begin
+        Initialize();
+        OpenMLinesThree(P, 'OpenNew');
+        AfterRead('read1_Lines', ReadMLinesThree(P, 'Lines'));
+        AfterRead('read2_Info', ReadMLinesThree(P, 'Info'));
+        AfterRead('read3_Empty', ReadMLinesThree(P, 'Empty'));
+        AfterRead('read4_Two', ReadMLinesThree(P, 'Two'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesThree_Two_Lines()
+    var
+        P: TestPage "LT NNC Lines Three ListPlus";
+    begin
+        Initialize();
+        OpenMLinesThree(P, 'OpenNew');
+        AfterRead('read1_Two', ReadMLinesThree(P, 'Two'));
+        AfterRead('read2_Lines', ReadMLinesThree(P, 'Lines'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesTwo_Lines_Two()
+    var
+        P: TestPage "LT NNC Lines Two ListPlus";
+    begin
+        Initialize();
+        OpenMLinesTwo(P, 'OpenNew');
+        AfterRead('read1_Lines', ReadMLinesTwo(P, 'Lines'));
+        AfterRead('read2_Two', ReadMLinesTwo(P, 'Two'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesTen_Lines_Ten()
+    var
+        P: TestPage "LT NNC Lines Ten ListPlus";
+    begin
+        Initialize();
+        OpenMLinesTen(P, 'OpenNew');
+        AfterRead('read1_Lines', ReadMLinesTen(P, 'Lines'));
+        AfterRead('read2_Ten', ReadMLinesTen(P, 'Ten'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Multi_LinesTyped_Lines_Typed()
+    var
+        P: TestPage "LT NNC Lines Typed ListPlus";
+    begin
+        Initialize();
+        OpenMLinesTyped(P, 'OpenNew');
+        AfterRead('read1_Lines', ReadMLinesTyped(P, 'Lines'));
+        AfterRead('read2_Typed', ReadMLinesTyped(P, 'Typed'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+}

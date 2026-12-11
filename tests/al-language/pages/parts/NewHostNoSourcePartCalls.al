@@ -1,0 +1,3930 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160)
+// local object: the host table's OnInsert and OnModify and the host pages' parts are under test (pages 83303-83308,
+//   test codeunit 83344; the host table, log codeunit and parts of NewHostNoSourcePart.al).
+// Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures Visible() of the part and Value() of its field),
+//   asked by the eighth review of al-runner PR 10508. A part without a link whose page has NO SourceTable, on a new,
+//   unsaved host row of a ListPlus, a Card and a Document host, in the content and in the FactBoxes, on the row OpenNew
+//   opened and on a row New() started after OpenNew, OpenEdit or OpenView (with a stored host and on an empty table):
+//   - Content_*, FactBox_*: the CardPart "LT NNS Info" (one Text field bound to a page variable); the first call is
+//     Editable(), First() or Last() of the part, or Visible(), Editable() or AsInteger() of its field;
+//   - Empty_*: a ListPart with no control ("LT NNS Empty") alone on its host; the first call is Visible() of the part.
+//   Observed per cell: each call's answer, the log and the host rows right after it, and again after Close.
+// Skipped: a part without a SourceTable on a host without one; a field-linked part (PartLineBeforeHostKey.al).
+// BC versions: 27-29
+
+page 83303 "LT NNC Empty ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83304 "LT NNC Empty Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83305 "LT NNC Empty Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83306 "LT NNC Empty FactBox ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83307 "LT NNC Empty FactBox Card"
+{
+    PageType = Card;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 83308 "LT NNC Empty FactBox Document"
+{
+    PageType = Document;
+    SourceTable = "LT NNS Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Empty; "LT NNS Empty") { ApplicationArea = All; }
+        }
+    }
+}
+
+codeunit 83344 "LT NNC Call Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NNS Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NNS Host";
+        Line: Record "LT NNS Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NNS Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Host: Record "LT NNS Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host."No." + '/' + Host.Name;
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    // What the call did: its answer, then the log and the host rows right after it.
+    local procedure AfterRead(Name: Text; Value: Text)
+    begin
+        Observer.Observe(Name, Value);
+        Observer.Observe(Name + '_log', Log.Take());
+        Observer.Observe(Name + '_rows', Rows());
+    end;
+
+    // What Close did: the log and the host rows after it.
+    local procedure AfterClose()
+    begin
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+    end;
+
+    // Opens "LT NNS ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenCL(var P: TestPage "LT NNS ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS ListPlus".
+    local procedure ReadCL(var P: TestPage "LT NNS ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Info.Editable()));
+            'PartFirst':
+                exit(Answer(P.Info.First()));
+            'PartLast':
+                exit(Answer(P.Info.Last()));
+            'ControlVisible':
+                exit(Answer(P.Info.Note.Visible()));
+            'ControlEditable':
+                exit(Answer(P.Info.Note.Editable()));
+            'ControlAsInteger':
+                exit(Format(P.Info.Note.AsInteger()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNS Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenCC(var P: TestPage "LT NNS Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS Card".
+    local procedure ReadCC(var P: TestPage "LT NNS Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Info.Editable()));
+            'PartFirst':
+                exit(Answer(P.Info.First()));
+            'PartLast':
+                exit(Answer(P.Info.Last()));
+            'ControlVisible':
+                exit(Answer(P.Info.Note.Visible()));
+            'ControlEditable':
+                exit(Answer(P.Info.Note.Editable()));
+            'ControlAsInteger':
+                exit(Format(P.Info.Note.AsInteger()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNS Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenCD(var P: TestPage "LT NNS Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS Document".
+    local procedure ReadCD(var P: TestPage "LT NNS Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Info.Editable()));
+            'PartFirst':
+                exit(Answer(P.Info.First()));
+            'PartLast':
+                exit(Answer(P.Info.Last()));
+            'ControlVisible':
+                exit(Answer(P.Info.Note.Visible()));
+            'ControlEditable':
+                exit(Answer(P.Info.Note.Editable()));
+            'ControlAsInteger':
+                exit(Format(P.Info.Note.AsInteger()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNS FactBox ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenFL(var P: TestPage "LT NNS FactBox ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS FactBox ListPlus".
+    local procedure ReadFL(var P: TestPage "LT NNS FactBox ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Info.Editable()));
+            'PartFirst':
+                exit(Answer(P.Info.First()));
+            'PartLast':
+                exit(Answer(P.Info.Last()));
+            'ControlVisible':
+                exit(Answer(P.Info.Note.Visible()));
+            'ControlEditable':
+                exit(Answer(P.Info.Note.Editable()));
+            'ControlAsInteger':
+                exit(Format(P.Info.Note.AsInteger()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNS FactBox Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenFC(var P: TestPage "LT NNS FactBox Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS FactBox Card".
+    local procedure ReadFC(var P: TestPage "LT NNS FactBox Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Info.Editable()));
+            'PartFirst':
+                exit(Answer(P.Info.First()));
+            'PartLast':
+                exit(Answer(P.Info.Last()));
+            'ControlVisible':
+                exit(Answer(P.Info.Note.Visible()));
+            'ControlEditable':
+                exit(Answer(P.Info.Note.Editable()));
+            'ControlAsInteger':
+                exit(Format(P.Info.Note.AsInteger()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNS FactBox Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenFD(var P: TestPage "LT NNS FactBox Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNS FactBox Document".
+    local procedure ReadFD(var P: TestPage "LT NNS FactBox Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartEditable':
+                exit(Answer(P.Info.Editable()));
+            'PartFirst':
+                exit(Answer(P.Info.First()));
+            'PartLast':
+                exit(Answer(P.Info.Last()));
+            'ControlVisible':
+                exit(Answer(P.Info.Note.Visible()));
+            'ControlEditable':
+                exit(Answer(P.Info.Note.Editable()));
+            'ControlAsInteger':
+                exit(Format(P.Info.Note.AsInteger()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Empty ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenECL(var P: TestPage "LT NNC Empty ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Empty ListPlus".
+    local procedure ReadECL(var P: TestPage "LT NNC Empty ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Empty Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenECC(var P: TestPage "LT NNC Empty Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Empty Card".
+    local procedure ReadECC(var P: TestPage "LT NNC Empty Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Empty Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenECD(var P: TestPage "LT NNC Empty Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Empty Document".
+    local procedure ReadECD(var P: TestPage "LT NNC Empty Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Empty FactBox ListPlus" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenEFL(var P: TestPage "LT NNC Empty FactBox ListPlus"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Empty FactBox ListPlus".
+    local procedure ReadEFL(var P: TestPage "LT NNC Empty FactBox ListPlus"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Empty FactBox Card" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenEFC(var P: TestPage "LT NNC Empty FactBox Card"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Empty FactBox Card".
+    local procedure ReadEFC(var P: TestPage "LT NNC Empty FactBox Card"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    // Opens "LT NNC Empty FactBox Document" on the route: OpenNew, OpenEdit or OpenView, with a stored host (HostRow) or on an empty table
+    // (Empty), then New() for a route that ends in _New.
+    local procedure OpenEFD(var P: TestPage "LT NNC Empty FactBox Document"; Route: Text)
+    begin
+        if Route.Contains('HostRow') then
+            AddHost();
+        case true of
+            Route.StartsWith('OpenNew'):
+                P.OpenNew();
+            Route.StartsWith('OpenEdit'):
+                P.OpenEdit();
+            Route.StartsWith('OpenView'):
+                P.OpenView();
+        end;
+        Observer.Observe('open', Log.Take());
+        if Route.EndsWith('_New') then begin
+            P.New();
+            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_rows', Rows());
+        end;
+    end;
+
+    // The first call on a part of "LT NNC Empty FactBox Document".
+    local procedure ReadEFD(var P: TestPage "LT NNC Empty FactBox Document"; Call: Text): Text
+    begin
+        case Call of
+            'PartVisible':
+                exit(Answer(P.Empty.Visible()));
+        end;
+        Error('No call %1', Call);
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_PartEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew');
+        AfterRead('read', ReadCL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_PartFirst()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew');
+        AfterRead('read', ReadCL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_PartLast()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew');
+        AfterRead('read', ReadCL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_ControlVisible()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew');
+        AfterRead('read', ReadCL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_ControlEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew');
+        AfterRead('read', ReadCL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_ControlAsInteger()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew');
+        AfterRead('read', ReadCL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_New_PartEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew_New');
+        AfterRead('read', ReadCL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_New_PartFirst()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew_New');
+        AfterRead('read', ReadCL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_New_PartLast()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew_New');
+        AfterRead('read', ReadCL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_New_ControlVisible()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew_New');
+        AfterRead('read', ReadCL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_New_ControlEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew_New');
+        AfterRead('read', ReadCL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenNew_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenNew_New');
+        AfterRead('read', ReadCL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenEdit_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_ListPlus_OpenView_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS ListPlus";
+    begin
+        Initialize();
+        OpenCL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_PartEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew');
+        AfterRead('read', ReadCC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_PartFirst()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew');
+        AfterRead('read', ReadCC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_PartLast()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew');
+        AfterRead('read', ReadCC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_ControlVisible()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew');
+        AfterRead('read', ReadCC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_ControlEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew');
+        AfterRead('read', ReadCC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew');
+        AfterRead('read', ReadCC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_New_PartEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew_New');
+        AfterRead('read', ReadCC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_New_PartFirst()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew_New');
+        AfterRead('read', ReadCC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_New_PartLast()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew_New');
+        AfterRead('read', ReadCC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew_New');
+        AfterRead('read', ReadCC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew_New');
+        AfterRead('read', ReadCC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenNew_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenNew_New');
+        AfterRead('read', ReadCC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenEdit_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Card_OpenView_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Card";
+    begin
+        Initialize();
+        OpenCC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_PartEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew');
+        AfterRead('read', ReadCD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_PartFirst()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew');
+        AfterRead('read', ReadCD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_PartLast()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew');
+        AfterRead('read', ReadCD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_ControlVisible()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew');
+        AfterRead('read', ReadCD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_ControlEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew');
+        AfterRead('read', ReadCD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew');
+        AfterRead('read', ReadCD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_New_PartEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew_New');
+        AfterRead('read', ReadCD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_New_PartFirst()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew_New');
+        AfterRead('read', ReadCD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_New_PartLast()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew_New');
+        AfterRead('read', ReadCD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew_New');
+        AfterRead('read', ReadCD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew_New');
+        AfterRead('read', ReadCD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenNew_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenNew_New');
+        AfterRead('read', ReadCD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadCD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenEdit_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadCD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadCD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Content_Document_OpenView_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS Document";
+    begin
+        Initialize();
+        OpenCD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadCD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew');
+        AfterRead('read', ReadFL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew');
+        AfterRead('read', ReadFL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_PartLast()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew');
+        AfterRead('read', ReadFL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew');
+        AfterRead('read', ReadFL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew');
+        AfterRead('read', ReadFL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew');
+        AfterRead('read', ReadFL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew_New');
+        AfterRead('read', ReadFL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew_New');
+        AfterRead('read', ReadFL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew_New');
+        AfterRead('read', ReadFL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew_New');
+        AfterRead('read', ReadFL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew_New');
+        AfterRead('read', ReadFL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenNew_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenNew_New');
+        AfterRead('read', ReadFL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenEdit_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFL(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFL(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFL(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFL(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFL(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_ListPlus_OpenView_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox ListPlus";
+    begin
+        Initialize();
+        OpenFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFL(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew');
+        AfterRead('read', ReadFC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew');
+        AfterRead('read', ReadFC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew');
+        AfterRead('read', ReadFC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew');
+        AfterRead('read', ReadFC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew');
+        AfterRead('read', ReadFC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew');
+        AfterRead('read', ReadFC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew_New');
+        AfterRead('read', ReadFC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew_New');
+        AfterRead('read', ReadFC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew_New');
+        AfterRead('read', ReadFC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew_New');
+        AfterRead('read', ReadFC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew_New');
+        AfterRead('read', ReadFC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenNew_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenNew_New');
+        AfterRead('read', ReadFC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenEdit_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFC(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFC(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFC(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFC(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFC(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Card_OpenView_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Card";
+    begin
+        Initialize();
+        OpenFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFC(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew');
+        AfterRead('read', ReadFD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew');
+        AfterRead('read', ReadFD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew');
+        AfterRead('read', ReadFD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew');
+        AfterRead('read', ReadFD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew');
+        AfterRead('read', ReadFD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew');
+        AfterRead('read', ReadFD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew_New');
+        AfterRead('read', ReadFD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew_New');
+        AfterRead('read', ReadFD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew_New');
+        AfterRead('read', ReadFD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew_New');
+        AfterRead('read', ReadFD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew_New');
+        AfterRead('read', ReadFD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenNew_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenNew_New');
+        AfterRead('read', ReadFD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadFD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenEdit_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadFD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_HostRow_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_HostRow_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_HostRow_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_HostRow_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_HostRow_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_HostRow_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadFD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_Empty_New_PartEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFD(P, 'PartEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_Empty_New_PartFirst()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFD(P, 'PartFirst'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_Empty_New_PartLast()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFD(P, 'PartLast'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_Empty_New_ControlVisible()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFD(P, 'ControlVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_Empty_New_ControlEditable()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFD(P, 'ControlEditable'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FactBox_Document_OpenView_Empty_New_ControlAsInteger()
+    var
+        P: TestPage "LT NNS FactBox Document";
+    begin
+        Initialize();
+        OpenFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadFD(P, 'ControlAsInteger'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_ListPlus_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC Empty ListPlus";
+    begin
+        Initialize();
+        OpenECL(P, 'OpenNew');
+        AfterRead('read', ReadECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_ListPlus_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty ListPlus";
+    begin
+        Initialize();
+        OpenECL(P, 'OpenNew_New');
+        AfterRead('read', ReadECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_ListPlus_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty ListPlus";
+    begin
+        Initialize();
+        OpenECL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_ListPlus_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty ListPlus";
+    begin
+        Initialize();
+        OpenECL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty ListPlus";
+    begin
+        Initialize();
+        OpenECL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty ListPlus";
+    begin
+        Initialize();
+        OpenECL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadECL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Card_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Card";
+    begin
+        Initialize();
+        OpenECC(P, 'OpenNew');
+        AfterRead('read', ReadECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Card_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Card";
+    begin
+        Initialize();
+        OpenECC(P, 'OpenNew_New');
+        AfterRead('read', ReadECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Card_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Card";
+    begin
+        Initialize();
+        OpenECC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Card_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Card";
+    begin
+        Initialize();
+        OpenECC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Card";
+    begin
+        Initialize();
+        OpenECC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Card";
+    begin
+        Initialize();
+        OpenECC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadECC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Document_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Document";
+    begin
+        Initialize();
+        OpenECD(P, 'OpenNew');
+        AfterRead('read', ReadECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Document_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Document";
+    begin
+        Initialize();
+        OpenECD(P, 'OpenNew_New');
+        AfterRead('read', ReadECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Document_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Document";
+    begin
+        Initialize();
+        OpenECD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Document_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Document";
+    begin
+        Initialize();
+        OpenECD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Document";
+    begin
+        Initialize();
+        OpenECD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_Content_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty Document";
+    begin
+        Initialize();
+        OpenECD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadECD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_ListPlus_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenEFL(P, 'OpenNew');
+        AfterRead('read', ReadEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_ListPlus_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenEFL(P, 'OpenNew_New');
+        AfterRead('read', ReadEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_ListPlus_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenEFL(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_ListPlus_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenEFL(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenEFL(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox ListPlus";
+    begin
+        Initialize();
+        OpenEFL(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadEFL(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Card_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Card";
+    begin
+        Initialize();
+        OpenEFC(P, 'OpenNew');
+        AfterRead('read', ReadEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Card_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Card";
+    begin
+        Initialize();
+        OpenEFC(P, 'OpenNew_New');
+        AfterRead('read', ReadEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Card_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Card";
+    begin
+        Initialize();
+        OpenEFC(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Card_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Card";
+    begin
+        Initialize();
+        OpenEFC(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Card";
+    begin
+        Initialize();
+        OpenEFC(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Card";
+    begin
+        Initialize();
+        OpenEFC(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadEFC(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Document_OpenNew_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Document";
+    begin
+        Initialize();
+        OpenEFD(P, 'OpenNew');
+        AfterRead('read', ReadEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Document_OpenNew_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Document";
+    begin
+        Initialize();
+        OpenEFD(P, 'OpenNew_New');
+        AfterRead('read', ReadEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Document_OpenEdit_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Document";
+    begin
+        Initialize();
+        OpenEFD(P, 'OpenEdit_HostRow_New');
+        AfterRead('read', ReadEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Document_OpenEdit_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Document";
+    begin
+        Initialize();
+        OpenEFD(P, 'OpenEdit_Empty_New');
+        AfterRead('read', ReadEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Document";
+    begin
+        Initialize();
+        OpenEFD(P, 'OpenView_HostRow_New');
+        AfterRead('read', ReadEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Empty_FactBox_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NNC Empty FactBox Document";
+    begin
+        Initialize();
+        OpenEFD(P, 'OpenView_Empty_New');
+        AfterRead('read', ReadEFD(P, 'PartVisible'));
+        P.Close();
+        AfterClose();
+        Observer.Finish();
+    end;
+}
