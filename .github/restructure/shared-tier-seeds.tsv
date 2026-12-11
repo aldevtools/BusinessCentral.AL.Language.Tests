@@ -30,3 +30,15 @@ tests/al-language/ui-handlers/MqcRow.Table.al	table	60272	MQC Row
 tests/al-language/ui-handlers/MqcTrace.Table.al	table	60271	MQC Trace
 tests/al-language/ui-handlers/OpfResult.Table.al	table	60638	Opf Result
 tests/al-language/ui-handlers/TestPageModalHandler_ModalPage.al	page	60703	Test Page Modal
+tests/al-language/codeunits/interfaces/OjT71038.al	enum	71038	LT OjT Color
+tests/al-language/codeunits/interfaces/OjT71038.al	enum	71040	LT OjT NoZero
+tests/al-language/codeunits/interfaces/OjT71038.al	enum	71041	LT OjT BlankName
+tests/al-language/codeunits/run-onrun/UTestIsolation.al	table	69596	LT U Isolation Row
+tests/al-language/pages/deleted-rows/Y80GoneRows.al	page	94231	LT Y80 List All
+tests/al-language/pages/deleted-rows/Y80GoneRows.al	page	94232	LT Y80 List NoNew
+tests/al-language/pages/deleted-rows/Y80GoneRows.al	page	94233	LT Y80 List ReadOnly
+tests/al-language/pages/deleted-rows/Y80GoneRows.al	page	94234	LT Y80 List NoInsMod
+tests/al-language/pages/properties/PageMetadataTypes.al	table	73196	LT P163 PM Row
+tests/al-language/reports/dataset/QwTernaryColumns.al	table	87500	LT QW Tern Row
+tests/al-language/testpage/Y72MaskedShortText.al	page	93858	LT Y72 Mask Card
+tests/al-language/types/enum-option/EnumFromIntegerVariant.al	enum	67070	LT FI Color
