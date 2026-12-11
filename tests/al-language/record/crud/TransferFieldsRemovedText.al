@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 87960-87964, table extensions 87965-87966 on Sales Invoice Header and
-//   Sales Header, codeunit 87967; round 2: own tables 87968-87972, table extensions 87973-87974 on Customer and Contact (field 87990), codeunit 87975
+//   Sales Header, codeunit 87967; round 2: own tables 87968-87972, table extensions 87973-87974 on Customer and Contact (field 87990), codeunit 87975;
+//   round 3: own table 87976, codeunit 87977
 // local object: the facts are about fields declared ObsoleteState = Removed, which only a table's or table extension's own definition can declare
 // Probe: al-runner issues 10194, 10187 and 10001, after record/TransferFieldsRemovedField.al and TransferFieldsRemovedOption.al. Source and target
 //   tables are of one app; the cross-app cells of removed Code[10] and Text[30] fields are in record/transferfields-cross-app/. Every literal
@@ -13,6 +14,8 @@
 //   Every target field is seeded to a non-blank value before the call and keeps it; nothing raises; the live fields are copied, the
 //   primary key unless InitPrimaryKeyFields is false. The same for table extension fields of one app on two Base Application tables
 //   (a removed Code[20] field on Sales Invoice Header into a live Code[20] field on Sales Header).
+//   Round 3: the same default call from a source buffer that is never inserted, inserted and modified, read back with Get (all three
+//   temporary), or stored and filled by TransferFields from a second record; a live Code[10] source field into a live Code[20] field is the control.
 // Results: see the Expect lines of each test.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -2453,6 +2456,890 @@ codeunit 87975 "TFX TransferFields Db Source"
         Observer.Expect('no', 'T');
         Observer.Expect('keep', '5');
         Observer.Expect('live', 'KEEP');
+        Observer.Verify();
+    end;
+}
+
+// ---- Round 3: the source buffer of TransferFields. The temporary-source cells of the first codeunit insert the source and call TransferFields once.
+// Here the same shape (default arguments, the same removed source fields into the same four target types) with the source buffer in four other
+// states: a temporary source never inserted, a temporary source after Insert and Modify, a temporary source filled by Get after Insert, and a stored
+// (not temporary) source whose content came from TransferFields out of a second record of the same table. Control cells: a LIVE Code[10] source
+// field (not removed) into a live Code[20] field of the same number, in the same four buffer states. Own table 87976, codeunit 87977.
+table 87976 "TFX Live Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(5; Live; Code[10]) { }
+        field(9; Keep; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+codeunit 87977 "TFX TransferFields Buffers"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [TryFunction]
+    local procedure TryCode5(var Src: Record "TFX Src Removed"; var Tgt: Record "TFX Tgt Code5")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryCode250(var Src: Record "TFX Src Removed"; var Tgt: Record "TFX Tgt Code250")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryText5(var Src: Record "TFX Src Removed"; var Tgt: Record "TFX Tgt Text5")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryText2048(var Src: Record "TFX Src Removed"; var Tgt: Record "TFX Tgt Text2048")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    [TryFunction]
+    local procedure TryLive(var Src: Record "TFX Live Src"; var Tgt: Record "TFX Db Tgt Code20")
+    begin
+        Tgt.TransferFields(Src);
+    end;
+
+    local procedure Initialize()
+    var
+        Src: Record "TFX Src Removed";
+        LiveSrc: Record "TFX Live Src";
+        TgtCode5: Record "TFX Tgt Code5";
+        TgtCode250: Record "TFX Tgt Code250";
+        TgtText5: Record "TFX Tgt Text5";
+        TgtText2048: Record "TFX Tgt Text2048";
+        TgtCode20: Record "TFX Db Tgt Code20";
+    begin
+        Src.DeleteAll();
+        LiveSrc.DeleteAll();
+        TgtCode5.DeleteAll();
+        TgtCode250.DeleteAll();
+        TgtText5.DeleteAll();
+        TgtText2048.DeleteAll();
+        TgtCode20.DeleteAll();
+    end;
+
+    local procedure Report(var Observer: Codeunit "Probe Observer"; Ok: Boolean)
+    begin
+        if Ok then
+            Observer.Observe('result', 'no error')
+        else
+            Observer.ObserveError('result');
+    end;
+
+    // removed Code and Text source fields of a temporary source never inserted (built in memory only) into live Code[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode5_TempNeverInserted()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Code5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source never inserted (built in memory only) into live Code[250] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode250_TempNeverInserted()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Code250";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode250(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source never inserted (built in memory only) into live Text[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText5_TempNeverInserted()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Text5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source never inserted (built in memory only) into live Text[2048] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText2048_TempNeverInserted()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Text2048";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText2048(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] source field (not removed) of a temporary source never inserted (built in memory only) into the live Code[20] field of the same number, seeded to KEEP, default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_TempNeverInserted()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src" temporary;
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Live := 'SRC';
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'SRC');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source after Insert, then Modify into live Code[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode5_TempInsertModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Code5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Src.Keep := 6;
+        Src.Modify();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '6');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source after Insert, then Modify into live Code[250] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode250_TempInsertModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Code250";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Src.Keep := 6;
+        Src.Modify();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode250(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '6');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source after Insert, then Modify into live Text[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText5_TempInsertModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Text5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Src.Keep := 6;
+        Src.Modify();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '6');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source after Insert, then Modify into live Text[2048] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText2048_TempInsertModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Text2048";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Src.Keep := 6;
+        Src.Modify();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText2048(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '6');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] source field (not removed) of a temporary source after Insert, then Modify into the live Code[20] field of the same number, seeded to KEEP, default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_TempInsertModify()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src" temporary;
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Live := 'SRC';
+        Src.Insert();
+        Src.Keep := 6;
+        Src.Modify();
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '6');
+        Observer.Expect('live', 'SRC');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source filled by Get after Insert into live Code[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode5_TempInsertGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Code5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Clear(Src);
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source filled by Get after Insert into live Code[250] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode250_TempInsertGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Code250";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Clear(Src);
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode250(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source filled by Get after Insert into live Text[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText5_TempInsertGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Text5";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Clear(Src);
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a temporary source filled by Get after Insert into live Text[2048] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText2048_TempInsertGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Src Removed" temporary;
+        Tgt: Record "TFX Tgt Text2048";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Insert();
+        Clear(Src);
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText2048(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] source field (not removed) of a temporary source filled by Get after Insert into the live Code[20] field of the same number, seeded to KEEP, default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_TempInsertGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "TFX Live Src" temporary;
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        Src."No." := 'A';
+        Src.Keep := 5;
+        Src.Live := 'SRC';
+        Src.Insert();
+        Clear(Src);
+        Src.Get('A');
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'SRC');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a stored source filled by TransferFields from a second record (the target of an earlier TransferFields, used as the source) into live Code[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode5_StoredFromTransfer()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "TFX Src Removed";
+        Src: Record "TFX Src Removed";
+        Tgt: Record "TFX Tgt Code5";
+    begin
+        Initialize();
+        First."No." := 'A';
+        First.Keep := 5;
+        First.Insert(false);
+        Clear(First);
+        First.Get('A');
+        Src.TransferFields(First);
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a stored source filled by TransferFields from a second record (the target of an earlier TransferFields, used as the source) into live Code[250] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoCode250_StoredFromTransfer()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "TFX Src Removed";
+        Src: Record "TFX Src Removed";
+        Tgt: Record "TFX Tgt Code250";
+    begin
+        Initialize();
+        First."No." := 'A';
+        First.Keep := 5;
+        First.Insert(false);
+        Clear(First);
+        First.Get('A');
+        Src.TransferFields(First);
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryCode250(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a stored source filled by TransferFields from a second record (the target of an earlier TransferFields, used as the source) into live Text[5] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText5_StoredFromTransfer()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "TFX Src Removed";
+        Src: Record "TFX Src Removed";
+        Tgt: Record "TFX Tgt Text5";
+    begin
+        Initialize();
+        First."No." := 'A';
+        First.Keep := 5;
+        First.Insert(false);
+        Clear(First);
+        First.Get('A');
+        Src.TransferFields(First);
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText5(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // removed Code and Text source fields of a stored source filled by TransferFields from a second record (the target of an earlier TransferFields, used as the source) into live Text[2048] target fields seeded to K<field no.>, default arguments.
+    [Test]
+    procedure TransferFields_RemovedTextCodeIntoText2048_StoredFromTransfer()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "TFX Src Removed";
+        Src: Record "TFX Src Removed";
+        Tgt: Record "TFX Tgt Text2048";
+    begin
+        Initialize();
+        First."No." := 'A';
+        First.Keep := 5;
+        First.Insert(false);
+        Clear(First);
+        First.Get('A');
+        Src.TransferFields(First);
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.F11 := 'K11';
+        Tgt.F12 := 'K12';
+        Tgt.F13 := 'K13';
+        Tgt.F14 := 'K14';
+        Tgt.F15 := 'K15';
+        Tgt.F16 := 'K16';
+        Report(Observer, TryText2048(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('f11', Tgt.F11);
+        Observer.Observe('f12', Tgt.F12);
+        Observer.Observe('f13', Tgt.F13);
+        Observer.Observe('f14', Tgt.F14);
+        Observer.Observe('f15', Tgt.F15);
+        Observer.Observe('f16', Tgt.F16);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('f11', 'K11');
+        Observer.Expect('f12', 'K12');
+        Observer.Expect('f13', 'K13');
+        Observer.Expect('f14', 'K14');
+        Observer.Expect('f15', 'K15');
+        Observer.Expect('f16', 'K16');
+        Observer.Verify();
+    end;
+
+    // control: a LIVE Code[10] source field (not removed) of a stored source filled by TransferFields from a second record (the target of an earlier TransferFields, used as the source) into the live Code[20] field of the same number, seeded to KEEP, default arguments.
+    [Test]
+    procedure TransferFields_LiveCode10IntoCode20_StoredFromTransfer()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "TFX Live Src";
+        Src: Record "TFX Live Src";
+        Tgt: Record "TFX Db Tgt Code20";
+    begin
+        Initialize();
+        First."No." := 'A';
+        First.Keep := 5;
+        First.Live := 'SRC';
+        First.Insert(false);
+        Clear(First);
+        First.Get('A');
+        Src.TransferFields(First);
+        Tgt."No." := 'T';
+        Tgt.Keep := 3;
+        Tgt.Live := 'KEEP';
+        Report(Observer, TryLive(Src, Tgt));
+        Observer.Observe('no', Tgt."No.");
+        Observer.Observe('keep', Format(Tgt.Keep));
+        Observer.Observe('live', Tgt.Live);
+        Observer.Expect('result', 'no error');
+        Observer.Expect('no', 'A');
+        Observer.Expect('keep', '5');
+        Observer.Expect('live', 'SRC');
         Observer.Verify();
     end;
 }
