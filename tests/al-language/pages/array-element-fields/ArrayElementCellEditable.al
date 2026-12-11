@@ -42,7 +42,13 @@
 //   List page that says Editable = false, and by OpenEdit of the Card whose OnOpenPage calls CurrPage.Editable(false). The
 //   two-dimensional element reads Yes; the arithmetic expression of two elements reads No, in the part and in a Card's own
 //   group. OpenNew of the Card host without a source table fails with "Sorry, the current permissions prevented the action."
-//   before any cell is read. BC 27.5, 28.5 and 29.0 agree. Round 2: observe round.
+//   before any cell is read. BC 27.5, 28.5 and 29.0 agree.
+//   Round 2: the array-element control again answers as its twin in every cell: by OpenView as by OpenEdit in each state of
+//   round 1; Yes over an empty table on every page type, on the new line after New() and after OpenNew; Yes under a part
+//   control whose Visible is a variable (false or true) and whose Enabled is true, false or a variable that is true. A part
+//   control that says `Visible = false` is not found by the TestPage: each read of both cells fails with "The part with
+//   ID = 114709853 was not found on the page." (the Probe Observer writes the id as n). Reads that can fail go through a
+//   TryFunction (`ObserveRead`), so a failed read records its error text and the test goes on.
 // BC versions: 27-29
 
 table 78866 "LT ACE Row"
@@ -1038,7 +1044,11 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('row', 'C2');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1053,7 +1063,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1068,7 +1081,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1082,7 +1098,9 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('HostPlain', Format(Host.HostPlain.Editable()));
         Observer.Observe('HostCell', Format(Host.HostCell.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('HostCell', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1097,7 +1115,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1112,7 +1133,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1127,7 +1151,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1142,7 +1169,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
         Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1157,7 +1187,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('Plain', Format(Rows.Plain.Editable()));
         Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'No');
+        Observer.Expect('Cell1', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1172,7 +1205,10 @@ codeunit 78883 "LT ACE Tests"
         Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
         Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1180,15 +1216,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row: the part shows none.
         Initialize(0);
         Host.OpenEdit();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryCardHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryCardHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryCardHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1196,15 +1240,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Card Cells Host";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row: the CardPart shows none.
         Initialize(0);
         Host.OpenEdit();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryCardPartHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryCardPartHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryCardPartHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1212,15 +1264,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Rows: TestPage "LT ACE List";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, and the List allows no insert.
         Initialize(0);
         Rows.OpenEdit();
-        Observer.Observe('row', Rows."No.".Value());
-        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Read := TryListRead(Rows, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryListRead(Rows, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryListRead(Rows, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1228,15 +1288,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Card: TestPage "LT ACE Own Row Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, and the Card allows no insert.
         Initialize(0);
         Card.OpenEdit();
-        Observer.Observe('row', Card."No.".Value());
-        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
-        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Read := TrySourceCardRead(Card, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TrySourceCardRead(Card, 'HostPlain', Result);
+        ObserveRead(Observer, 'HostPlain', Read, Result);
+        Read := TrySourceCardRead(Card, 'HostCell', Result);
+        ObserveRead(Observer, 'HostCell', Read, Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1244,15 +1312,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Rows: TestPage "LT ACE Insert List";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, on a List that allows insert.
         Initialize(0);
         Rows.OpenEdit();
-        Observer.Observe('row', Rows."No.".Value());
-        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Read := TryInsertListRead(Rows, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertListRead(Rows, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryInsertListRead(Rows, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1260,15 +1336,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Insert Cells Host";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, in a ListPart that allows insert.
         Initialize(0);
         Host.OpenEdit();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryInsertPartHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertPartHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryInsertPartHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1276,15 +1360,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Card: TestPage "LT ACE Insert Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, on a Card over the table that allows insert.
         Initialize(0);
         Card.OpenEdit();
-        Observer.Observe('row', Card."No.".Value());
-        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
-        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Read := TryInsertCardRead(Card, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostPlain', Result);
+        ObserveRead(Observer, 'HostPlain', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostCell', Result);
+        ObserveRead(Observer, 'HostCell', Read, Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1292,15 +1384,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row: the part shows none.
         Initialize(0);
         Host.OpenView();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryCardHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryCardHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryCardHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1308,15 +1408,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Card Cells Host";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row: the CardPart shows none.
         Initialize(0);
         Host.OpenView();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryCardPartHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryCardPartHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryCardPartHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1324,15 +1432,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Rows: TestPage "LT ACE List";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, and the List allows no insert.
         Initialize(0);
         Rows.OpenView();
-        Observer.Observe('row', Rows."No.".Value());
-        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Read := TryListRead(Rows, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryListRead(Rows, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryListRead(Rows, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1340,15 +1456,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Card: TestPage "LT ACE Own Row Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, and the Card allows no insert.
         Initialize(0);
         Card.OpenView();
-        Observer.Observe('row', Card."No.".Value());
-        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
-        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Read := TrySourceCardRead(Card, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TrySourceCardRead(Card, 'HostPlain', Result);
+        ObserveRead(Observer, 'HostPlain', Read, Result);
+        Read := TrySourceCardRead(Card, 'HostCell', Result);
+        ObserveRead(Observer, 'HostCell', Read, Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1356,15 +1480,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Rows: TestPage "LT ACE Insert List";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, on a List that allows insert.
         Initialize(0);
         Rows.OpenView();
-        Observer.Observe('row', Rows."No.".Value());
-        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Read := TryInsertListRead(Rows, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertListRead(Rows, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryInsertListRead(Rows, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1372,15 +1504,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Insert Cells Host";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, in a ListPart that allows insert.
         Initialize(0);
         Host.OpenView();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryInsertPartHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertPartHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryInsertPartHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1388,15 +1528,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Card: TestPage "LT ACE Insert Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // No row, on a Card over the table that allows insert.
         Initialize(0);
         Card.OpenView();
-        Observer.Observe('row', Card."No.".Value());
-        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
-        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Read := TryInsertCardRead(Card, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostPlain', Result);
+        ObserveRead(Observer, 'HostPlain', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostCell', Result);
+        ObserveRead(Observer, 'HostCell', Read, Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1404,16 +1552,24 @@ codeunit 78883 "LT ACE Tests"
     var
         Rows: TestPage "LT ACE Insert List";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The new line after New(), next to a stored row.
         Initialize(1);
         Rows.OpenEdit();
         Rows.New();
-        Observer.Observe('row', Rows."No.".Value());
-        Observer.Observe('Plain', Format(Rows.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Rows.Cell1.Editable()));
+        Read := TryInsertListRead(Rows, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertListRead(Rows, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryInsertListRead(Rows, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Rows.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1421,16 +1577,24 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Insert Cells Host";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part's new line after New(), next to a stored row.
         Initialize(1);
         Host.OpenEdit();
         Host.Cells.New();
-        Observer.Observe('row', Host.Cells."No.".Value());
-        Observer.Observe('Plain', Format(Host.Cells.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.Cells.Cell1.Editable()));
+        Read := TryInsertPartHostRead(Host, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertPartHostRead(Host, 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryInsertPartHostRead(Host, 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1438,16 +1602,24 @@ codeunit 78883 "LT ACE Tests"
     var
         Card: TestPage "LT ACE Insert Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The new record after New() on a Card opened over a stored row.
         Initialize(1);
         Card.OpenEdit();
         Card.New();
-        Observer.Observe('row', Card."No.".Value());
-        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
-        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Read := TryInsertCardRead(Card, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostPlain', Result);
+        ObserveRead(Observer, 'HostPlain', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostCell', Result);
+        ObserveRead(Observer, 'HostCell', Read, Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1455,15 +1627,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Card: TestPage "LT ACE Insert Card";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The new record of OpenNew.
         Initialize(1);
         Card.OpenNew();
-        Observer.Observe('row', Card."No.".Value());
-        Observer.Observe('HostPlain', Format(Card.HostPlain.Editable()));
-        Observer.Observe('HostCell', Format(Card.HostCell.Editable()));
+        Read := TryInsertCardRead(Card, 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostPlain', Result);
+        ObserveRead(Observer, 'HostPlain', Read, Result);
+        Read := TryInsertCardRead(Card, 'HostCell', Result);
+        ObserveRead(Observer, 'HostCell', Read, Result);
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('row', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('HostCell', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1471,15 +1651,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
-        // The part control says Visible = false.
+        // The part control says Visible = false. The TestPage does not find that part: each read fails.
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('row', Host.HiddenLit."No.".Value());
-        Observer.Observe('Plain', Format(Host.HiddenLit.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.HiddenLit.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'HiddenLit', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenLit', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenLit', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'error: The part with ID = n was not found on the page.');
+        Observer.Expect('Plain', 'error: The part with ID = n was not found on the page.');
+        Observer.Expect('Cell1', 'error: The part with ID = n was not found on the page.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1487,15 +1675,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Visible = a page variable that is false.
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('row', Host.HiddenVar."No.".Value());
-        Observer.Observe('Plain', Format(Host.HiddenVar.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.HiddenVar.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'HiddenVar', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenVar', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenVar', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1503,15 +1699,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Visible = a page variable that is true.
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('row', Host.ShownVar."No.".Value());
-        Observer.Observe('Plain', Format(Host.ShownVar.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.ShownVar.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'ShownVar', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'ShownVar', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'ShownVar', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1519,15 +1723,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Enabled = true.
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('row', Host.EnabledLit."No.".Value());
-        Observer.Observe('Plain', Format(Host.EnabledLit.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.EnabledLit.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'EnabledLit', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledLit', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledLit', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1535,15 +1747,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Enabled = false.
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('row', Host.EnabledOff."No.".Value());
-        Observer.Observe('Plain', Format(Host.EnabledOff.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.EnabledOff.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'EnabledOff', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledOff', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledOff', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1551,15 +1771,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Enabled = a page variable that is true.
         Initialize(1);
         Host.OpenEdit();
-        Observer.Observe('row', Host.EnabledVar."No.".Value());
-        Observer.Observe('Plain', Format(Host.EnabledVar.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.EnabledVar.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'EnabledVar', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledVar', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledVar', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1567,15 +1795,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
-        // The part control says Visible = false.
+        // The part control says Visible = false. The TestPage does not find that part: each read fails.
         Initialize(1);
         Host.OpenView();
-        Observer.Observe('row', Host.HiddenLit."No.".Value());
-        Observer.Observe('Plain', Format(Host.HiddenLit.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.HiddenLit.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'HiddenLit', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenLit', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenLit', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'error: The part with ID = n was not found on the page.');
+        Observer.Expect('Plain', 'error: The part with ID = n was not found on the page.');
+        Observer.Expect('Cell1', 'error: The part with ID = n was not found on the page.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1583,15 +1819,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Visible = a page variable that is false.
         Initialize(1);
         Host.OpenView();
-        Observer.Observe('row', Host.HiddenVar."No.".Value());
-        Observer.Observe('Plain', Format(Host.HiddenVar.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.HiddenVar.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'HiddenVar', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenVar', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'HiddenVar', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1599,15 +1843,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Visible = a page variable that is true.
         Initialize(1);
         Host.OpenView();
-        Observer.Observe('row', Host.ShownVar."No.".Value());
-        Observer.Observe('Plain', Format(Host.ShownVar.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.ShownVar.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'ShownVar', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'ShownVar', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'ShownVar', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1615,15 +1867,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Enabled = true.
         Initialize(1);
         Host.OpenView();
-        Observer.Observe('row', Host.EnabledLit."No.".Value());
-        Observer.Observe('Plain', Format(Host.EnabledLit.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.EnabledLit.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'EnabledLit', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledLit', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledLit', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1631,15 +1891,23 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Enabled = false.
         Initialize(1);
         Host.OpenView();
-        Observer.Observe('row', Host.EnabledOff."No.".Value());
-        Observer.Observe('Plain', Format(Host.EnabledOff.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.EnabledOff.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'EnabledOff', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledOff', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledOff', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1647,15 +1915,168 @@ codeunit 78883 "LT ACE Tests"
     var
         Host: TestPage "LT ACE Part States";
         Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
     begin
         // The part control says Enabled = a page variable that is true.
         Initialize(1);
         Host.OpenView();
-        Observer.Observe('row', Host.EnabledVar."No.".Value());
-        Observer.Observe('Plain', Format(Host.EnabledVar.Plain.Editable()));
-        Observer.Observe('Cell1', Format(Host.EnabledVar.Cell1.Editable()));
+        Read := TryPartStatesRead(Host, 'EnabledVar', 'row', Result);
+        ObserveRead(Observer, 'row', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledVar', 'Plain', Result);
+        ObserveRead(Observer, 'Plain', Read, Result);
+        Read := TryPartStatesRead(Host, 'EnabledVar', 'Cell1', Result);
+        ObserveRead(Observer, 'Cell1', Read, Result);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('row', 'C1');
+        Observer.Expect('Plain', 'Yes');
+        Observer.Expect('Cell1', 'Yes');
+        Observer.Verify();
+    end;
+
+    // A read that fails (a part the TestPage does not find, a page with no row) records its error text and the test goes on.
+    local procedure ObserveRead(var Observer: Codeunit "Probe Observer"; ObservedName: Text; Read: Boolean; Result: Text)
+    begin
+        if Read then
+            Observer.Observe(ObservedName, Result)
+        else begin
+            Observer.Observe(ObservedName, 'error: ' + GetLastErrorText());
+            ClearLastError();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardHostRead(var Host: TestPage "LT ACE Card"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Host.Cells."No.".Value();
+            'Plain':
+                Result := Format(Host.Cells.Plain.Editable());
+            'Cell1':
+                Result := Format(Host.Cells.Cell1.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCardPartHostRead(var Host: TestPage "LT ACE Card Cells Host"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Host.Cells."No.".Value();
+            'Plain':
+                Result := Format(Host.Cells.Plain.Editable());
+            'Cell1':
+                Result := Format(Host.Cells.Cell1.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryListRead(var Rows: TestPage "LT ACE List"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Rows."No.".Value();
+            'Plain':
+                Result := Format(Rows.Plain.Editable());
+            'Cell1':
+                Result := Format(Rows.Cell1.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySourceCardRead(var Card: TestPage "LT ACE Own Row Card"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Card."No.".Value();
+            'HostPlain':
+                Result := Format(Card.HostPlain.Editable());
+            'HostCell':
+                Result := Format(Card.HostCell.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryInsertListRead(var Rows: TestPage "LT ACE Insert List"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Rows."No.".Value();
+            'Plain':
+                Result := Format(Rows.Plain.Editable());
+            'Cell1':
+                Result := Format(Rows.Cell1.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryInsertPartHostRead(var Host: TestPage "LT ACE Insert Cells Host"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Host.Cells."No.".Value();
+            'Plain':
+                Result := Format(Host.Cells.Plain.Editable());
+            'Cell1':
+                Result := Format(Host.Cells.Cell1.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryInsertCardRead(var Card: TestPage "LT ACE Insert Card"; What: Text; var Result: Text)
+    begin
+        case What of
+            'row':
+                Result := Card."No.".Value();
+            'HostPlain':
+                Result := Format(Card.HostPlain.Editable());
+            'HostCell':
+                Result := Format(Card.HostCell.Editable());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryPartStatesRead(var Host: TestPage "LT ACE Part States"; PartName: Text; What: Text; var Result: Text)
+    begin
+        case PartName + '.' + What of
+            'HiddenLit.row':
+                Result := Host.HiddenLit."No.".Value();
+            'HiddenLit.Plain':
+                Result := Format(Host.HiddenLit.Plain.Editable());
+            'HiddenLit.Cell1':
+                Result := Format(Host.HiddenLit.Cell1.Editable());
+            'HiddenVar.row':
+                Result := Host.HiddenVar."No.".Value();
+            'HiddenVar.Plain':
+                Result := Format(Host.HiddenVar.Plain.Editable());
+            'HiddenVar.Cell1':
+                Result := Format(Host.HiddenVar.Cell1.Editable());
+            'ShownVar.row':
+                Result := Host.ShownVar."No.".Value();
+            'ShownVar.Plain':
+                Result := Format(Host.ShownVar.Plain.Editable());
+            'ShownVar.Cell1':
+                Result := Format(Host.ShownVar.Cell1.Editable());
+            'EnabledLit.row':
+                Result := Host.EnabledLit."No.".Value();
+            'EnabledLit.Plain':
+                Result := Format(Host.EnabledLit.Plain.Editable());
+            'EnabledLit.Cell1':
+                Result := Format(Host.EnabledLit.Cell1.Editable());
+            'EnabledOff.row':
+                Result := Host.EnabledOff."No.".Value();
+            'EnabledOff.Plain':
+                Result := Format(Host.EnabledOff.Plain.Editable());
+            'EnabledOff.Cell1':
+                Result := Format(Host.EnabledOff.Cell1.Editable());
+            'EnabledVar.row':
+                Result := Host.EnabledVar."No.".Value();
+            'EnabledVar.Plain':
+                Result := Format(Host.EnabledVar.Plain.Editable());
+            'EnabledVar.Cell1':
+                Result := Format(Host.EnabledVar.Cell1.Editable());
+        end;
     end;
 }
 
