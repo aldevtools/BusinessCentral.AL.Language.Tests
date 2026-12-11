@@ -92,13 +92,49 @@ jobs:
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
       pre_compile_script:     ${{ format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64) }}
 
+  # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
+  # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
+  slim_check:
+    needs: shard_slim
+    if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - id: check
+        name: Check that the slim run left results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLIM_RESULT: ${{ needs.shard_slim.result }}
+          NAME: junit-test-results-${{ inputs.bc_version }}
+          TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          if [ "$SLIM_RESULT" != "success" ]; then echo "slim run: $SLIM_RESULT" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          set -euo pipefail
+          xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
+          n=$(python3 -c 'import json,sys; s=sys.argv[1]; print(1 if s == "null" else len(json.loads(s)))' "$SHARDS")
+          bash .github/scripts/run-artifacts.sh "$NAME" slim "$xml" > folders.txt
+          files=(); while read -r f; do files+=("slim/$f/$xml"); done < folders.txt
+          if python3 .github/scripts/slim-app.py check --expected "$n" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"   # the last value of a key wins
+          fi
+
   # Slim and full shards upload the same artifact name, and the merge job lets the newest per codeunit win. A failed slim run may have
   # uploaded results for codeunits that the full run then does not reach (a full shard that dies before its tests), so a slim result
-  # could survive next to a red full run. When the slim run did not succeed, delete this leg's artifacts before the full run starts:
+  # could survive next to a red full run. When the slim run does not count, delete this leg's artifacts before the full run starts:
   # only the full run's results are left to merge.
   drop_slim_results:
-    needs: shard_slim
-    if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' && needs.shard_slim.result != 'success' }}
+    needs: slim_check
+    if: ${{ !cancelled() && inputs.slim_seeds_b64 != '' && inputs.shards != '[]' && needs.slim_check.outputs.ok != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -122,10 +158,10 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
           done < folders.txt
 
-  # The full run: always when no slim app was planned, otherwise only when the slim run did not succeed.
+  # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
   shard:
-    needs: [shard_slim, drop_slim_results]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.shard_slim.result != 'success') && needs.drop_slim_results.result != 'failure' }}
+    needs: [slim_check, drop_slim_results]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
@@ -166,7 +202,7 @@ jobs:
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
 
   test:
-    needs: [shard_slim, drop_slim_results, shard]
+    needs: [slim_check, drop_slim_results, shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -185,6 +221,7 @@ jobs:
           TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
           SHARDS: ${{ inputs.shards }}
           BC_ARTIFACT_URL: ${{ inputs.bc_artifact_url }}
+          SLIM_OK: ${{ needs.slim_check.outputs.ok }}
         run: |
           set -euo pipefail
           xml="junit-$(basename "$(printf '%s\n' "$TEST_APP_DIRS" | sed '/^$/d' | head -n 1)").xml"
@@ -204,7 +241,7 @@ jobs:
           # Where each codeunit's result came from (CONTRIBUTING.md, "BC build and result provenance"). A codeunit that
           # an earlier attempt of this run stamped keeps its stamp.
           python3 .github/scripts/provenance.py stamp --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
-            --commit "$GITHUB_SHA" --bc-artifact-url "$BC_ARTIFACT_URL" --app full "merged/$xml"
+            --commit "$GITHUB_SHA" --bc-artifact-url "$BC_ARTIFACT_URL" --app "$([ "$SLIM_OK" = true ] && echo partial || echo full)" "merged/$xml"
           python3 - "merged/$xml" <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import sys, xml.etree.ElementTree as ET
           r = ET.parse(sys.argv[1]).getroot()
@@ -230,15 +267,16 @@ jobs:
       - name: Leg result
         env:
           RESULT: ${{ needs.shard.result }}
-          SLIM_RESULT: ${{ needs.shard_slim.result }}
+          SLIM_OK: ${{ needs.slim_check.outputs.ok }}
+          SLIM_RESULT: ${{ needs.slim_check.result }}
           SHARDS: ${{ inputs.shards }}
         run: |
-          # A green slim run is the leg's result; a failed one only means the full run decides (job `shard`).
-          if [ "$SLIM_RESULT" = "success" ]; then
+          # A slim run that counted (green, with results) is the leg's result; any other one only means the full run decides (job `shard`).
+          if [ "$SLIM_OK" = "true" ]; then
             echo "slim app: success" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          [ "$SLIM_RESULT" = "skipped" ] || echo "slim app: $SLIM_RESULT; the full app ran" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$SLIM_RESULT" = "skipped" ] || echo "slim app did not count (see job slim_check); the full app ran" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$SHARDS" = "[]" ] && [ "$RESULT" = "skipped" ]; then
             echo "Nothing in this leg's test app is affected by the change: no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

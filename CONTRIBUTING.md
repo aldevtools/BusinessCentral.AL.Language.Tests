@@ -437,18 +437,18 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 
 ## Slim app in pull requests
 
-Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, the same leg runs the full app and its result decides. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
+Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, or a shard ran no test (job `slim_check`), the same leg runs the full app and its result decides. The merged JUnit of a slim success is stamped `app=partial`. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
 
 `.github/scripts/slim-app.py` (self-test `test-slim-app.py`, config `.github/slim-app.json`) picks the files:
 
 - **Seeds:** the `.al` files the pull request changed and the files of the test codeunits the selection picked.
 - **Forward:** every file that declares an object a kept file names (by name or id), until nothing new is found.
 - **Reverse:** an extension object of something a kept file names, and an automatic event subscriber of a kept publisher.
-- **Always kept (global effect):** Install, Upgrade and TestRunner codeunits; permission sets, entitlements and profiles; an automatic event subscriber of a publisher outside the app (platform, System, Base Application) or one the scan cannot read; a file with an object the scan cannot read; everything under `_fixtures/`. The script prints the reason per file, and its self-test checks the classification on the real tree.
+- **Always kept (global effect):** Install, Upgrade and TestRunner codeunits; permission sets, entitlements and profiles; an automatic event subscriber of a publisher outside the app (platform, System, Base Application) or one the scan cannot read; an extension object of a Base Application or platform object (Base Application code can reach it in any test, also by number); a file with an object the scan cannot read; everything under `_fixtures/`. The script prints the reason per file, and its self-test checks the classification on the real tree.
 
 The unit is a file, not a folder: 20 of 29 top folders hold a file with a global effect, so a folder cut would keep nearly everything. Moving files between folders changes nothing here.
 
-**Full app instead** (the same as master): any non-pull-request run, a full-run selection, a change to a CI file, `app.json`, a shared fixture, any non-`.al` file of the app, or a file with a global effect (head or base version), a kept test file that lists the objects of the whole app (`full_tokens` in the config), more than 400 seed files, a slim app of more than 60% of the files, and any error in the script. The other test apps (OnPrem, TestLibraries, ...) keep publishing the full app.
+**Full app instead** (the same as master): any non-pull-request run, a full-run selection, a change to a CI file, `app.json`, a shared fixture, any non-`.al` file of the app, or a file with a global effect (head or base version), a file the seeds reach that lists something of the whole app: object metadata (`full_tokens` in the config), a system table such as Event Subscription, Field, Key or Table Relations Metadata (`full_tables`), or a platform system table number (2000000000 to 2000000999), more than 400 seed files, a slim app of more than 60% of the files, and any error in the script. The other test apps (OnPrem, TestLibraries, ...) keep publishing the full app.
 
 ## Shards in CI
 

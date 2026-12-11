@@ -4,6 +4,7 @@ instead of about 24,000 (the publish step is most of a leg's time).
 
     slim-app.py plan  [--repo DIR] --selection FILE [--base REV] [--config FILE] [--json FILE] [--github]
     slim-app.py apply [--repo DIR] --seeds-b64 TEXT [--config FILE]
+    slim-app.py check --expected N JUNIT_FILE...
 
 It is the SAME app: app.json, id, name, publisher and id ranges are not touched. Only .al files are left out of the
 build tree, so what BC measures about the app (module info, Internal access, permissions, texts that name the
@@ -28,17 +29,24 @@ ALWAYS KEPT (a global effect, or one the scan cannot place; each has a reason in
   * an automatic event subscriber whose publisher is not an object of this app (platform, System or Base Application:
     it can run in any test), or whose publisher the scan cannot read; a Manual subscriber that is not SingleInstance
     runs only when bound, which names its codeunit, so the forward scan covers it,
+  * an extension object (tableextension, enumextension, pageextension, ...) of an object that is not in this app (Base
+    Application, platform): Base Application code can reach the extended table or enum without any test naming it,
+    and a by-number use (RecRef.Open(18)) never names it either,
   * a file with an object the scan cannot read,
   * the paths of `always_prefixes` (the shared fixtures).
 
 THE FULL PATH (mode full, the leg publishes the whole app, as master does) is taken when any of these holds:
   the selection is not a subset run; a changed file is outside the app, is not .al, is app.json, is under .github/ or
   is under an `always_prefixes` path; a changed file (head or base version) is an always file; a kept file names
-  something in `full_tokens` (a test that reads the metadata of the whole app); more than `max_seeds` seeds; the slim
+  something in `full_tokens`, or uses a table of `full_tables` as a Record or Database:: type, or holds a number
+  literal of the platform system table range 2000000000..2000000999 (a test that reads a listing of the whole app:
+  object metadata, event subscribers, fields, keys, relations, report layouts); more than `max_seeds` seeds; the slim
   app would keep more than `max_keep_ratio` of the files. Any error in this script also means the full path.
 
 The leg compiles the slim app; if the slim leg fails for any reason, bc-leg.yml runs the full app in the same leg and
-its result is the leg's result. A missed reference costs time, not correctness.
+its result is the leg's result, provided it ran at least one test per shard (`slim-app.py check`, job slim_check). A missed
+compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could still let a slim
+run pass where the full app fails; master builds the full app.
 """
 import argparse
 import base64
@@ -67,6 +75,7 @@ class Tree:
     """The objects of the app's .al files: {path: [Obj]}, read from a directory or from texts."""
 
     def __init__(self, texts):
+        self.texts = texts
         self.files = {p: st.parse_al(p, t) for p, t in texts.items()}
         self.objs = [o for p in sorted(self.files) for o in self.files[p]]
         self.corpus = set()  # (publisher kind, name or id) of every object that can publish an event
@@ -86,6 +95,9 @@ class Tree:
             if o.kind in st.EXTENSION_KINDS and o.target:
                 self.ext_by_target[o.target].add(o.path)
             self._classify(o)
+        for o in self.objs:  # needs by_key complete
+            if o.kind in st.EXTENSION_KINDS and o.target and o.target not in self.by_key and o.path not in self.always:
+                self.always[o.path] = 'extension of %s, an object outside this app: Base Application code can use it in any test' % o.target
 
     def _classify(self, o):
         why = None
@@ -109,8 +121,9 @@ class Tree:
             self.always[o.path] = why
 
 
-def closure(tree, seeds, always_paths):
-    """({file: why}, set of files). why: how the file got into the slim app."""
+def closure(tree, seeds, always_paths, with_always=True):
+    """{file: why}: how each kept file got into the slim app. with_always=False leaves the always files out as a start: what
+    the seeds reach by themselves (an always file is in it only when something reached names it)."""
     kept = {}
     work = []
     keys, tokens = set(), set()
@@ -123,10 +136,11 @@ def closure(tree, seeds, always_paths):
 
     for p in sorted(seeds):
         keep(p, 'seed')
-    for p in sorted(tree.always):
-        keep(p, 'always: ' + tree.always[p])
-    for p in sorted(always_paths):
-        keep(p, 'always: ' + always_paths[p])
+    if with_always:
+        for p in sorted(tree.always):
+            keep(p, 'always: ' + tree.always[p])
+        for p in sorted(always_paths):
+            keep(p, 'always: ' + always_paths[p])
     while work:
         path = work.pop()
         for o in tree.files[path]:
@@ -145,6 +159,23 @@ def closure(tree, seeds, always_paths):
                 for f in tree.ext_by_target.get(k, ()):
                     keep(f, 'extends %s (kept in %s)' % (k, path))
     return kept
+
+
+PLATFORM_ID = re.compile(r'(?<![\w.])2000000\d{3}(?![\w.])')
+
+
+def whole_app_reads(text, tables):
+    """What in a file's text reads a listing of the whole app: a Record or Database:: use of a table of `tables`, or a number
+    literal of the platform system table range (RecordRef.Open(2000000141)). A slim app lists fewer objects, so such a test
+    sees another app."""
+    text = re.sub(r"//[^\n]*|/\*.*?\*/", ' ', text, flags=re.S)
+    hits = set()
+    for t in tables:
+        if re.search(r'(?:\bRecord\s+|\bDatabase\s*::\s*)("%s"|%s\b)' % (re.escape(t), re.escape(t)), text, re.I):
+            hits.add(t)
+    if PLATFORM_ID.search(text):
+        hits.add('a platform system table number')
+    return sorted(hits)
 
 
 def always_paths(tree, config):
@@ -219,10 +250,12 @@ def plan(root, config, selection, git=None, base=None):
         return full_path(reasons)
     kept = closure(tree, seeds, always)
     full_tokens = set(config.get('full_tokens', []))
-    for p, why in sorted(kept.items()):
-        if p in always or p in tree.always:
-            continue
+    # What a test can read is what the seeds reach. An always file that nothing reached is kept only for its global effect;
+    # a subscriber in it runs only when its event is raised, by a test that names the publisher.
+    reached = closure(tree, seeds, always, with_always=False)
+    for p, why in sorted(reached.items()):
         hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens)
+        hit += whole_app_reads(tree.texts[p], config.get('full_tables', []))
         if hit:
             reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
     if reasons:
@@ -250,6 +283,24 @@ def apply(root, config, seeds):
     return len(kept), len(dropped)
 
 
+def check_results(files, expected):
+    """(ok, text): every one of `expected` slim shards left a JUnit file, and each holds at least one test. A shard that
+    exits 0 without running a test must not decide the leg."""
+    import xml.etree.ElementTree as ET
+    if len(files) != expected:
+        return False, 'slim run left %d JUnit files, %d shards planned' % (len(files), expected)
+    for f in files:
+        try:
+            root = ET.parse(f).getroot()
+        except (OSError, ET.ParseError) as e:
+            return False, 'slim JUnit %s cannot be read: %s' % (f, e)
+        suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
+        tests = sum(int(x.get('tests') or 0) for x in suites)
+        if tests == 0:
+            return False, 'slim JUnit %s holds no test' % f
+    return True, 'slim run: %d JUnit files, every one with tests' % len(files)
+
+
 def encode_seeds(seeds):
     return base64.b64encode(json.dumps(sorted(seeds)).encode()).decode()
 
@@ -275,7 +326,7 @@ def summary(p):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('cmd', choices=['plan', 'apply'])
+    ap.add_argument('cmd', choices=['plan', 'apply', 'check'])
     ap.add_argument('--repo', default='.')
     ap.add_argument('--config')
     ap.add_argument('--selection')
@@ -285,7 +336,13 @@ def main(argv=None):
     ap.add_argument('--json')
     ap.add_argument('--github', action='store_true')
     ap.add_argument('--seeds-b64')
+    ap.add_argument('--expected', type=int)
+    ap.add_argument('files', nargs='*')
     a = ap.parse_args(argv)
+    if a.cmd == 'check':
+        ok, text = check_results(a.files, a.expected)
+        print(text)
+        return 0 if ok else 1
     config = load_config(a.config or os.path.join(a.repo, DEFAULT_CONFIG))
     if a.cmd == 'apply':
         apply(a.repo, config, decode_seeds(a.seeds_b64))
