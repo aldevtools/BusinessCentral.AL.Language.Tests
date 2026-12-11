@@ -31,6 +31,42 @@ each file a project with a generated `app.json` (`runtime` 16.1 for BC 27, 17.1 
 package is written, and the `error ALxxxx: text` lines equal the `@expect` lines. `.github/scripts/test-must-not-compile.py` tests the parsing and the
 comparison without a compiler (it runs in the existing self-test job).
 
+## Order of the diagnostics
+
+The `@expect` lines of a case are a multiset: the checker does not look at their order, and the writer of a case may list them in any order
+(for 10 cases of BC 29 the lines are not in the order of the compiler). The order in which the compiler REPORTS the diagnostics is recorded
+apart, in `order.tsv`, so no case file changes. One row per case with two or more `@expect` lines, BC major and compiler order:
+
+| column | meaning |
+|---|---|
+| case | the file name of the case without `.al` |
+| BC major | 27, 28 or 29 (the cases that do not apply to a major, `@from` / `@until`, have no row for it) |
+| AL major | the compilers the row holds for: 16 (BC 27), 17 (BC 28), 18 (BC 29), 30 (the compiler of the CI legs). A compiler that cannot compile the case as recorded (older than the feature) has no row |
+| codes | the codes in the order the compiler printed them, one per diagnostic |
+| positions | `line:col` of each code, in the same order (one sample: the order of equal codes between lines can change, see below) |
+
+The checker compares the printed codes with the rows of its `--bc-major` and `--al-major` (without `--al-major`, any recorded row passes). The positions are for
+people and for runtimes; they are not compared. `--require-order` fails a case with two or more `@expect` lines and no row. `--record-order FILE`
+(with `--al-major`) measures instead of checks and updates the rows of that BC major and compiler. `test-must-not-compile.py` checks the file without a compiler: every row
+belongs to a case that applies to its BC major, holds exactly the `@expect` codes, and every case with two or more `@expect` lines has a row for each BC major it applies to.
+
+What the measurement shows (compilers AL 16.2, 17.0, 18.0 and 30.0 on the symbols of 27.5, 28.5 and 29.0; the 27 and 28 compilers with runtime 16.0 and 17.0, the others with
+the runtime of the CI legs):
+
+- The order is the same on BC 27, 28 and 29, and the same on the compiler of the BC major and on AL 30. The exceptions are six cases whose order is not the same twice (below).
+- It is not the order of the codes, and warnings between the errors do not change it (only errors are recorded). It is mostly the order of the source
+  (about 95% of the cases with two or more distinct codes), but it is the compiler's order of passes, not of positions: a diagnostic of an inner node comes before
+  that of its outer node on the same line (AL0345 at column 23 before AL0353 at column 20 in 0058; AL0850 before AL0296 in 0705), a duplicate declaration is reported at
+  the later declaration first (0016), and some checks of a whole object come after the checks of its members (0217).
+- In 6 cases the compiler's order changes from run to run on the same compiler and the same input (0709, 1377, 1384, 1411, 1427, 3902; the analysis runs in parallel). For these the
+  file lists every order seen in 30 or more runs per compiler, as several rows, and the checker accepts each of them. For 1377, 1384 and 3902 the FIRST code changes too
+  (1377: AL0582 or AL0922, 1384: AL0582 or AL0831, 3902: AL0440 or AL0582). For all other cases the first code of the file is the first code of every run.
+- Equal codes at different positions can swap their positions between runs (13 more cases did in two runs); the codes of the row do not change.
+- The case lists another first code than the compiler reports in 6 cases, on every BC major the case applies to: 0023 and 0024 (AL0161 listed, AL0296 first), 0328 (AL0104 listed, AL0114 first),
+  1380 (AL0353 listed, AL0815 first), 1386 (AL0224 listed, AL0870 first), 1413 (AL0161 listed, AL0118 first).
+
+A runtime that wants the first code of a case reads it from `order.tsv`, not from the `@expect` lines, and accepts every first code of the rows of an unstable case.
+
 ## For the runtime
 
 The format is plain text on purpose. A runtime reads a case with: the header lines (`// @expect CODE | text`) and the rest of the file as source.
