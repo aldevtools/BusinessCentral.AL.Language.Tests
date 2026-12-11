@@ -117,6 +117,19 @@ class SplitAndCheck(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(root, 'tests/al-language-support/a/Row.al')))
             self.assertEqual(sa.cmd_check(self.args(root)), 0)
 
+    def test_split_appends_to_a_file_already_in_the_support_app(self):
+        # a later run moves more objects of a file whose first part is already in the support app: append, never overwrite
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/Mixed.al': 'page 50002 "Card"\n{\n SourceTable = "Row";\n}\n'},
+                 {'S.al': 'codeunit 51000 "S"\n{\n Subtype = Test;\n var C: Page "Card";\n}\n'})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'dependencies': []}))
+            put(root, 'tests/al-language-support/a/Mixed.al', 'table 50001 "Row"\n{\n}\n')
+            self.assertEqual(sa.cmd_split(self.args(root)), 0)
+            moved = open(os.path.join(root, 'tests/al-language-support/a/Mixed.al'), encoding='utf-8').read()
+            self.assertIn('table 50001 "Row"', moved)
+            self.assertIn('page 50002 "Card"', moved)
+            self.assertFalse(os.path.exists(os.path.join(root, 'tests/al-language/a/Mixed.al')))
+
     def test_check_reports_an_edge_back_into_al_language(self):
         with tempfile.TemporaryDirectory() as root:
             tree(root, {'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n}\n'}, {})

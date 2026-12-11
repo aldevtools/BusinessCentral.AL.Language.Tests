@@ -442,6 +442,15 @@ def split_file(text, spans, moving):
 LAYOUT = re.compile(r"(?:LayoutFile|RDLCLayout|WordLayout|ExcelLayout)\s*=\s*'([^']+)'", re.I)
 
 
+def place(target, text):
+    """Write text into the support app. A file that an earlier run already moved objects of gets the new objects appended."""
+    if os.path.exists(target):
+        with open(target, encoding='utf-8', newline='') as f:
+            text = f.read().rstrip() + '\n\n' + text.lstrip('\r\n')
+    with open(target, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+
+
 def cmd_split(a):
     """Move the members into tests/al-language-support (the files of the working tree change; run it once)."""
     (g, deps, why, order, _sh, _sb, _ss, edges), keep = plan(a.repo, a.min_folders, not a.no_ids, a.seed_prefix, not a.no_keepback)
@@ -465,14 +474,15 @@ def cmd_split(a):
         target = os.path.join(a.repo, SUPPORT, rel)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         if len(moving) == len(parsed):
-            os.rename(os.path.join(a.repo, path), target)
+            with open(os.path.join(a.repo, path), encoding='utf-8', newline='') as f:
+                place(target, f.read())
+            os.remove(os.path.join(a.repo, path))
             layouts.update(m for o in objs for m in LAYOUT.findall(o.text))
             continue
         stay, move = split_file(text, spans, moving)
         for i in moving:
             layouts.update(LAYOUT.findall(parsed[i].text))
-        with open(target, 'w', encoding='utf-8', newline='') as f:
-            f.write(tidy(move))
+        place(target, tidy(move))
         with open(os.path.join(a.repo, path), 'w', encoding='utf-8', newline='') as f:
             f.write(stay)
     for lay in sorted(layouts):
