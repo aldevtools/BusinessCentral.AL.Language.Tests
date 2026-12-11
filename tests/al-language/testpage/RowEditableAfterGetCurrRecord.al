@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope (Cloud)
 // local object: the page shapes (OnAfterGetCurrRecord, ShowAsTree, a temporary source table) and their triggers are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898, test codeunit 69899, trigger log codeunit 69889
+// Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898 and 69871 to 69877, test codeunit 69899,
+//   trigger log codeunit 69889
 // Probe (al-runner issue 5808, follow-up): a repeater control with Editable = IsOrderRow (and a second one with Enabled = IsOrderRow), the page
 //   variable set in OnAfterGetRecord from the row (true on an order row). What TestPage <control>.Editable() and Enabled() answer, and the
 //   control's value, on the row the TestPage lands on after First, Next, Previous, Last, GoToKey, GoToRecord and Expand, when the page ALSO
@@ -14,16 +15,23 @@
 //   Quantity): 3G-2 H<G> Header 0 100G; 3G-1 O<G> Order 1 100G+1; 3G C<G> Comment 1 100G+2. IsOrderRow is true on the O rows only.
 //   The walk cells walk the page as the reported test does: First, then Next until the row, calling Expand(true) on each header
 //   row that is not expanded (a flat page: First and Next only); reaching O9 passes row 20, and the walk back to H1 starts with First.
-//   Last is read on the flat pages and after the walk only: where Last lands on a tree longer than a window is measured on its own.
 //   Each read is <code>:<Editable of Quantity>/<Enabled of Description>/<Quantity>; a move's read starts with its return value.
 //   The _WalkLog_ tests read no Editable: they log the page triggers (codeunit 69889: R<code> for OnAfterGetRecord, C<code> for
 //   OnAfterGetCurrRecord) of the open, the first Next, and the moves after the walk back to H1.
+//   The _OpenLog_ tests log the open, Last and First of neighbors that flip one fact of the open of 69897 (flat, stored, rows
+//   filled in OnOpenPage through Rec, OpenEdit): 69871 the test inserts the rows before the open (no OnOpenPage); 69872
+//   PageType List; 69873 OnOpenPage fills the rows through another record variable; 69874 no OnAfterGetCurrRecord; 69875 60
+//   rows; 69876 102 rows; 69877 a tree (ExpandAll) whose rows the test inserts; and 69897 opened with OpenView.
 // Result (27.5, 28.5 and 29.0 alike): on every page Editable() and Enabled() answer the value of the row the TestPage landed on,
 //   after every move, Expand, and the walk past row 20 and back with First: IsOrderRow as OnAfterGetRecord and then
 //   OnAfterGetCurrRecord left it for that row (69893 answers the opposite of the row's kind on every row, the others the row's kind).
 //   With or without OnAfterGetCurrRecord, tree or flat, temporary or stored, ExpandAll or CollapseAll: the same. A tree page shows
 //   its level-0 rows only until Expand(true); GoToKey and GoToRecord of a row it does not show answer No and stay on the row.
-//   The _WalkLog_ tests: observe round.
+//   Last on a tree page lands on its last level-0 row, H10.
+//   The open reads the whole view of 30 rows: the window of 20, the row it opens on, then rows 20 to 30 (a tree runs
+//   OnAfterGetCurrRecord on the row it opens on before it reads on, a flat page after). Every later move reads the row it lands
+//   on twice, then runs OnAfterGetCurrRecord (`RO1;RO1;CO1;`), also after the walk past row 20 and back; Expand runs no trigger.
+//   The _OpenLog_ tests: observe round.
 // BC versions: 27, 28, 29
 
 table 69890 "TP RE Agcr Row"
@@ -47,11 +55,17 @@ table 69890 "TP RE Agcr Row"
 
     // Fills this instance (the page's temporary Rec or the stored table) with the 30 rows and leaves it on the first.
     procedure FillProbeRows()
+    begin
+        FillProbeGroups(10);
+    end;
+
+    // The same with Groups groups of three rows.
+    procedure FillProbeGroups(Groups: Integer)
     var
         G: Integer;
     begin
         Rec.DeleteAll();
-        for G := 1 to 10 do begin
+        for G := 1 to Groups do begin
             AddProbeRow(G * 3 - 2, 'H' + Format(G), Rec.Kind::Header, 0, G * 100, 'Head');
             AddProbeRow(G * 3 - 1, 'O' + Format(G), Rec.Kind::Order, 1, G * 100 + 1, 'Order');
             AddProbeRow(G * 3, 'C' + Format(G), Rec.Kind::Comment, 1, G * 100 + 2, 'Comment');
@@ -540,6 +554,325 @@ page 69898 "TP RE Agcr Collapsed Temp"
         CurrentLineNo: Integer;
 }
 
+page 69871 "TP RE Open By Test"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+        CurrentLineNo: Integer;
+}
+
+page 69872 "TP RE Open List"
+{
+    PageType = List;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.FillProbeGroups(10);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+        CurrentLineNo: Integer;
+}
+
+page 69873 "TP RE Open Aside"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Row: Record "TP RE Agcr Row";
+    begin
+        Row.FillProbeGroups(10);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+        CurrentLineNo: Integer;
+}
+
+page 69874 "TP RE Open NoAgcr Flat"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.FillProbeGroups(10);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+}
+
+page 69875 "TP RE Open 60 Rows"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.FillProbeGroups(20);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+        CurrentLineNo: Integer;
+}
+
+page 69876 "TP RE Open 102 Rows"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.FillProbeGroups(34);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+        CurrentLineNo: Integer;
+}
+
+page 69877 "TP RE Open By Test Tree"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RE Agcr Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                IndentationColumn = Rec.Indentation;
+                IndentationControls = CodeCtl;
+                ShowAsTree = true;
+                TreeInitialState = ExpandAll;
+
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = IsOrderRow;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        IsOrderRow := Rec.Kind = Rec.Kind::Order;
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CurrentLineNo := Rec."Line No.";
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RE Agcr Log";
+        IsOrderRow: Boolean;
+        CurrentLineNo: Integer;
+}
+
 codeunit 69899 "TP RE Agcr Tests"
 {
     Subtype = Test;
@@ -754,7 +1087,7 @@ codeunit 69899 "TP RE Agcr Tests"
         exit(ReadAgcrCollapsedTemp(P) + '|' + Format(P.IsExpanded()));
     end;
 
-    // First, Next, Previous, GoToKey and GoToRecord on page 69891.
+    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69891.
     [Test]
     procedure AgcrTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -766,6 +1099,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrTreeTemp(P));
@@ -779,6 +1113,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next', 'Yes|H2:No/No/200');
         Observer.Expect('next2', 'Yes|H3:No/No/300');
         Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Expect('first', 'Yes|H1:No/No/100');
         Observer.Expect('gotokey5', 'No|H1:No/No/100');
         Observer.Expect('gotorecord29', 'No|H1:No/No/100');
@@ -789,7 +1124,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Verify();
     end;
 
-    // First, Next, Previous, GoToKey and GoToRecord on page 69892.
+    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69892.
     [Test]
     procedure NoAgcrTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -801,6 +1136,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadNoAgcrTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadNoAgcrTreeTemp(P));
@@ -814,6 +1150,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next', 'Yes|H2:No/No/200');
         Observer.Expect('next2', 'Yes|H3:No/No/300');
         Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Expect('first', 'Yes|H1:No/No/100');
         Observer.Expect('gotokey5', 'No|H1:No/No/100');
         Observer.Expect('gotorecord29', 'No|H1:No/No/100');
@@ -824,7 +1161,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Verify();
     end;
 
-    // First, Next, Previous, GoToKey and GoToRecord on page 69893.
+    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69893.
     [Test]
     procedure AgcrInverseTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -836,6 +1173,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrInverseTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrInverseTreeTemp(P));
@@ -849,6 +1187,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next', 'Yes|H2:Yes/Yes/200');
         Observer.Expect('next2', 'Yes|H3:Yes/Yes/300');
         Observer.Expect('previous', 'Yes|H2:Yes/Yes/200');
+        Observer.Expect('last', 'Yes|H10:Yes/Yes/1000');
         Observer.Expect('first', 'Yes|H1:Yes/Yes/100');
         Observer.Expect('gotokey5', 'No|H1:Yes/Yes/100');
         Observer.Expect('gotorecord29', 'No|H1:Yes/Yes/100');
@@ -859,7 +1198,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Verify();
     end;
 
-    // First, Next, Previous, GoToKey and GoToRecord on page 69894.
+    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69894.
     [Test]
     procedure AgcrSameTreeTemp_Moves_EditableOfLandedRow()
     var
@@ -871,6 +1210,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrSameTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrSameTreeTemp(P));
@@ -884,6 +1224,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next', 'Yes|H2:No/No/200');
         Observer.Expect('next2', 'Yes|H3:No/No/300');
         Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Expect('first', 'Yes|H1:No/No/100');
         Observer.Expect('gotokey5', 'No|H1:No/No/100');
         Observer.Expect('gotorecord29', 'No|H1:No/No/100');
@@ -931,7 +1272,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Verify();
     end;
 
-    // First, Next, Previous, GoToKey and GoToRecord on page 69896.
+    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69896.
     [Test]
     procedure AgcrTreeStored_Moves_EditableOfLandedRow()
     var
@@ -943,6 +1284,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrTreeStored(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrTreeStored(P));
@@ -956,6 +1298,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next', 'Yes|H2:No/No/200');
         Observer.Expect('next2', 'Yes|H3:No/No/300');
         Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Expect('first', 'Yes|H1:No/No/100');
         Observer.Expect('gotokey5', 'No|H1:No/No/100');
         Observer.Expect('gotorecord29', 'No|H1:No/No/100');
@@ -1003,7 +1346,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Verify();
     end;
 
-    // First, Next, Previous, GoToKey and GoToRecord on page 69898.
+    // First, Next, Previous, Last, GoToKey and GoToRecord on page 69898.
     [Test]
     procedure AgcrCollapsedTemp_Moves_EditableOfLandedRow()
     var
@@ -1015,6 +1358,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('next', Format(P.Next()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('next2', Format(P.Next()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('previous', Format(P.Previous()) + '|' + ReadAgcrCollapsedTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('first', Format(P.First()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('gotokey5', Format(P.GoToKey(5)) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('gotorecord29', Format(P.GoToRecord(KeyOf(29))) + '|' + ReadAgcrCollapsedTemp(P));
@@ -1028,6 +1372,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('next', 'Yes|H2:No/No/200');
         Observer.Expect('next2', 'Yes|H3:No/No/300');
         Observer.Expect('previous', 'Yes|H2:No/No/200');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Expect('first', 'Yes|H1:No/No/100');
         Observer.Expect('gotokey5', 'No|H1:No/No/100');
         Observer.Expect('gotorecord29', 'No|H1:No/No/100');
@@ -1294,6 +1639,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeTemp(P));
         P.Close();
         Initialize();
         Observer.Expect('open', 'H1:No/No/100|No');
@@ -1310,6 +1656,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('expand2', 'H3:No/No/300|Yes');
         Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
         Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Verify();
     end;
 
@@ -1337,6 +1684,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadNoAgcrTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadNoAgcrTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadNoAgcrTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadNoAgcrTreeTemp(P));
         P.Close();
         Initialize();
         Observer.Expect('open', 'H1:No/No/100|No');
@@ -1353,6 +1701,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('expand2', 'H3:No/No/300|Yes');
         Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
         Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Verify();
     end;
 
@@ -1380,6 +1729,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrInverseTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrInverseTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrInverseTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrInverseTreeTemp(P));
         P.Close();
         Initialize();
         Observer.Expect('open', 'H1:Yes/Yes/100|No');
@@ -1396,6 +1746,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('expand2', 'H3:Yes/Yes/300|Yes');
         Observer.Expect('next7', 'Yes|O3:No/No/301');
         Observer.Expect('first2', 'Yes|H1:Yes/Yes/100');
+        Observer.Expect('last', 'Yes|H10:Yes/Yes/1000');
         Observer.Verify();
     end;
 
@@ -1423,6 +1774,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrSameTreeTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrSameTreeTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrSameTreeTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrSameTreeTemp(P));
         P.Close();
         Initialize();
         Observer.Expect('open', 'H1:No/No/100|No');
@@ -1439,6 +1791,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('expand2', 'H3:No/No/300|Yes');
         Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
         Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Verify();
     end;
 
@@ -1466,6 +1819,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrTreeStored(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrTreeStored(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrTreeStored(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrTreeStored(P));
         P.Close();
         Initialize();
         Observer.Expect('open', 'H1:No/No/100|No');
@@ -1482,6 +1836,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('expand2', 'H3:No/No/300|Yes');
         Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
         Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Verify();
     end;
 
@@ -1509,6 +1864,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('expand2', ExpandAndReadAgcrCollapsedTemp(P));
         Observer.Observe('next7', Format(P.Next()) + '|' + ReadAgcrCollapsedTemp(P));
         Observer.Observe('first2', Format(P.First()) + '|' + ReadAgcrCollapsedTemp(P));
+        Observer.Observe('last', Format(P.Last()) + '|' + ReadAgcrCollapsedTemp(P));
         P.Close();
         Initialize();
         Observer.Expect('open', 'H1:No/No/100|No');
@@ -1525,6 +1881,7 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Expect('expand2', 'H3:No/No/300|Yes');
         Observer.Expect('next7', 'Yes|O3:Yes/Yes/301');
         Observer.Expect('first2', 'Yes|H1:No/No/100');
+        Observer.Expect('last', 'Yes|H10:No/No/1000');
         Observer.Verify();
     end;
 
@@ -1550,7 +1907,15 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('expand log', 'H1|');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69892: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1575,7 +1940,15 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('expand log', 'H1|');
+        Observer.Expect('next log', 'Yes|O1|');
+        Observer.Expect('walkH1 log', 'H1,|');
+        Observer.Expect('next after walk log', 'Yes|O1|');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|');
+        Observer.Expect('last log', 'Yes|C10|');
+        Observer.Expect('first log', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69893: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1600,7 +1973,15 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('expand log', 'H1|');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69894: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1625,7 +2006,15 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('expand log', 'H1|');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69895: the open, Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1648,7 +2037,14 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69896: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1673,7 +2069,15 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('expand log', 'H1|');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69897: the open, Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1696,7 +2100,14 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // The page triggers on page 69898: the open, Expand(true) on H1 and Next; then, after the walk to O10, the walk back to H1 (First),
@@ -1717,6 +2128,148 @@ codeunit 69899 "TP RE Agcr Tests"
         Observer.Observe('walkH1 log', WalkToAgcrCollapsedTemp(P, 'H1') + '|' + TriggerLog.Take());
         Observer.Observe('next after walk log', Format(P.Next()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         Observer.Observe('walkH2 log', WalkToAgcrCollapsedTemp(P, 'H2') + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Expect('open log', 'H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('expand log', 'H1|');
+        Observer.Expect('next log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH1 log', 'H1,|RH1;RH1;CH1;');
+        Observer.Expect('next after walk log', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('walkH2 log', 'H1,O1,C1,H2,|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;');
+        Observer.Expect('last log', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first log', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
+    end;
+
+    // OpenEdit of page 69871, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure OpenByTest_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open By Test";
+        Row: Record "TP RE Agcr Row";
+    begin
+        Initialize();
+        Row.FillProbeGroups(10);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of page 69872, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure OpenList_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open List";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of page 69873, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure OpenAside_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open Aside";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of page 69874, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure OpenNoAgcrFlat_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open NoAgcr Flat";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of page 69875, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure Open60Rows_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open 60 Rows";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of page 69876, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure Open102Rows_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open 102 Rows";
+    begin
+        Initialize();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of page 69877, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure OpenByTestTree_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Open By Test Tree";
+        Row: Record "TP RE Agcr Row";
+    begin
+        Initialize();
+        Row.FillProbeGroups(10);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenView of page 69897, then Last and First, with the page triggers each runs.
+    [Test]
+    procedure AgcrFlatStoredView_OpenLog_ReadsOfTheOpen()
+    var
+        P: TestPage "TP RE Agcr Flat Stored";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
         Observer.Observe('last log', Format(P.Last()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         Observer.Observe('first log', Format(P.First()) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
         P.Close();
