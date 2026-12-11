@@ -20,13 +20,21 @@
 //   flag letters a, b, c; plain with one page extension (67446; 67447) that adds a control and writes flag letter c.
 //   The List over the normal table (67448; the test inserts R1, R2, R3 and two rows of the other table for R1) moves Rec in
 //   OnOpenPage by Rec.FindFirst() and then, by the mode: nothing (FirstRow), Rec.CalcFields(Lines) on the FlowField that counts the
-//   other table's rows of the row, 2 for R1 (CalcFields), Rec.Lines := 7 (SetFlowField), Rec."Date Filter" := 2030-01-01 on a FlowFilter field (SetFlowFilter),
-//   Rec.SystemId := CreateGuid() (SetSystemId). 67449 is a List over a normal table with a Blob field (R1 holds a text in it), its
-//   OnOpenPage calls Rec.FindFirst().
+//   other table's rows of the row, 2 for R1 (CalcFields), Rec.Lines := 7 (SetFlowField), Rec."Date Filter" := 2030-01-01 on a
+//   FlowFilter field (SetFlowFilter), Rec.SystemId := CreateGuid() (SetSystemId). 67449 is a List over a normal table with a Blob
+//   field (R1 holds a text in it), its OnOpenPage calls Rec.FindFirst().
 //   Review round 1: the later parts that ran next to the temporary first part only (Update, CardPart, a part over a normal table, two
 //   and three extensions, an extension that adds a control) also next to the first part over the normal table (68642 - 68647); the
 //   five modes also on a List over a temporary table (68648), whose OnOpenPage inserts R1, R2, R3 into Rec first.
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike): in every cell the first OnFindRecord of the open gets '=>', reads R1, R2, R3 and back up to R1
+//   (F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;), and the page or its first part shows R1. The same with either kind of
+//   first part next to every later part: plain, inserting into another normal table (rows: 1), calling CurrPage.Update(false) (the
+//   first part's log does not change), a CardPart, and a ListPart over another normal table. The page extensions of the later part
+//   run their OnOpenPage before the first part's first find: F:=>=Yes@ab with two, @abc with three, @c with the one that adds a
+//   control, and the flag holds the same letters after the open. When the later part inserts R4 into the first part's normal table,
+//   R4 is there before the first find: F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=1;R:R4;N:1=0;R:R1;N:-1=0; (rows: R1;R2;R3;R4;).
+//   The Lists over the normal and over the temporary table read the same in all five modes (nothing, CalcFields, an assigned
+//   FlowField, an assigned FlowFilter, an assigned SystemId), and so does the List with a Blob field.
 // BC versions: 27, 28, 29
 
 table 67427 "LT OFX Row"
@@ -1298,7 +1306,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1318,7 +1329,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1342,7 +1356,11 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('flag', Log.GetFlag());
         Observer.Observe('rows', RowNos(Row));
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=1;R:R4;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Expect('rows', 'R1;R2;R3;R4;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1363,7 +1381,11 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('flag', Log.GetFlag());
         Observer.Observe('rows', Format(Other.Count()));
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1385,7 +1407,11 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('flag', Log.GetFlag());
         Observer.Observe('rows', Format(Other.Count()));
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1402,7 +1428,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1419,7 +1448,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1436,7 +1468,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1453,7 +1488,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@ab;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'ab');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1470,7 +1508,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@abc;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'abc');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1487,7 +1528,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@c;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'c');
+        Observer.Verify();
     end;
 
     // The state of Rec on the first row of the List over the normal table.
@@ -1509,7 +1553,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1530,7 +1576,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1551,7 +1599,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1572,7 +1622,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1593,7 +1645,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1610,7 +1664,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     // Review round 1 (LOW 1, LOW 2): the later parts next to the first part over the normal table; the modes on the temporary List.
@@ -1631,7 +1687,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1651,7 +1710,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1671,7 +1733,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1691,7 +1756,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@ab;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'ab');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1711,7 +1779,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@abc;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'abc');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1731,7 +1802,10 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('current', H.Lines.NoCtl.Value());
         Observer.Observe('flag', Log.GetFlag());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes@c;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('flag', 'c');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1752,7 +1826,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1773,7 +1849,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1794,7 +1872,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1815,7 +1895,9 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1836,6 +1918,8 @@ codeunit 67397 "LT OFX Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }
