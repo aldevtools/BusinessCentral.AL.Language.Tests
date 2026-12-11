@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 67427 - 67429, codeunit 67430 (log), pages 67431 - 67449 and 67386 - 67396
-//   (with page extensions 67440, 67441, 67443 - 67445 and 67447), test codeunit 67397 (writer OFX)
+// Fixtures used: Probe Observer (69160); own objects tables 67427 - 67429, codeunit 67430 (log), pages 67431 - 67449, 67386 - 67396 and
+//   68642 - 68648 (with page extensions 67440, 67441, 67443 - 67445 and 67447), test codeunit 67397 (writer OFX)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord, later parts' OnOpenPage and page
 //   extensions' OnOpenPage are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10481 (PR 10506, review round 5): what a later part of the host and the state of Rec on the first row do to
@@ -23,6 +23,9 @@
 //   other table's rows of the row, 2 for R1 (CalcFields), Rec.Lines := 7 (SetFlowField), Rec."Date Filter" := 2030-01-01 on a FlowFilter field (SetFlowFilter),
 //   Rec.SystemId := CreateGuid() (SetSystemId). 67449 is a List over a normal table with a Blob field (R1 holds a text in it), its
 //   OnOpenPage calls Rec.FindFirst().
+//   Review round 1: the later parts that ran next to the temporary first part only (Update, CardPart, a part over a normal table, two
+//   and three extensions, an extension that adds a control) also next to the first part over the normal table (68642 - 68647); the
+//   five modes also on a List over a temporary table (68648), whose OnOpenPage inserts R1, R2, R3 into Rec first.
 // Result: observe round.
 // BC versions: 27, 28, 29
 
@@ -147,6 +150,13 @@ codeunit 67430 "LT OFX Log"
         Other."Row No." := RowNo;
         Other."Line No." := LineNo;
         Other.Insert();
+    end;
+
+    // The List over a temporary table: its own rows, then as Position.
+    procedure FillPositioned(var Row: Record "LT OFX Row")
+    begin
+        InsertRows(Row);
+        Position(Row);
     end;
 
     // The List over the normal table: Rec on R1, then the mode's change.
@@ -709,6 +719,56 @@ page 67449 "LT OFX Blob List"
     end;
 }
 
+// The List over a temporary table: OnOpenPage inserts R1, R2, R3 into Rec, moves Rec to R1, then the mode's change.
+page 68648 "LT OFX List"
+{
+    PageType = List;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFX Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFX Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFX Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFX Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
 // The plain later part (control).
 page 67386 "LT OFX Host"
 {
@@ -994,6 +1054,168 @@ page 67396 "LT OFX Host Ctl Ext"
         {
             field(HostNo; Rec."No.") { ApplicationArea = All; }
             part(Lines; "LT OFX Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFX Later Ctl Ext") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The first part over the normal table; the later part calls CurrPage.Update(false).
+page 68642 "LT OFX Host Real Update"
+{
+    PageType = Card;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFX Real Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFX Later Update") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The first part over the normal table; a later CardPart.
+page 68643 "LT OFX Host Real Card Part"
+{
+    PageType = Card;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFX Real Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFX Later Card") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The first part over the normal table; a later part over another normal table.
+page 68644 "LT OFX Host Real Real Later"
+{
+    PageType = Card;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFX Real Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFX Later Real") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The first part over the normal table; a later part with two page extensions.
+page 68645 "LT OFX Host Real Two Ext"
+{
+    PageType = Card;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFX Real Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFX Later Two Ext") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The first part over the normal table; a later part with three page extensions.
+page 68646 "LT OFX Host Real Three Ext"
+{
+    PageType = Card;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFX Real Part") { ApplicationArea = All; }
+            part(LinesB; "LT OFX Later Three Ext") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+}
+
+// The first part over the normal table; a later part with a page extension that adds a control.
+page 68647 "LT OFX Host Real Ctl Ext"
+{
+    PageType = Card;
+    SourceTable = "LT OFX Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFX Real Part") { ApplicationArea = All; }
             part(LinesB; "LT OFX Later Ctl Ext") { ApplicationArea = All; }
         }
     }
@@ -1381,6 +1603,232 @@ codeunit 67397 "LT OFX Tests"
     begin
         Initialize();
         InsertBlobRows();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    // Review round 1 (LOW 1, LOW 2): the later parts next to the first part over the normal table; the modes on the temporary List.
+    [Test]
+    procedure RealPartHostTwoParts_OpenView_LaterPartUpdates()
+    var
+        H: TestPage "LT OFX Host Real Update";
+        Row: Record "LT OFX Row";
+        Other: Record "LT OFX Other";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('flag', Log.GetFlag());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPartHostTwoParts_OpenView_LaterCardPart()
+    var
+        H: TestPage "LT OFX Host Real Card Part";
+        Row: Record "LT OFX Row";
+        Other: Record "LT OFX Other";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('flag', Log.GetFlag());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPartHostTwoParts_OpenView_LaterPartOverNormalTable()
+    var
+        H: TestPage "LT OFX Host Real Real Later";
+        Row: Record "LT OFX Row";
+        Other: Record "LT OFX Other";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('flag', Log.GetFlag());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPartHostTwoParts_OpenView_LaterPartTwoExtensions()
+    var
+        H: TestPage "LT OFX Host Real Two Ext";
+        Row: Record "LT OFX Row";
+        Other: Record "LT OFX Other";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('flag', Log.GetFlag());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPartHostTwoParts_OpenView_LaterPartThreeExtensions()
+    var
+        H: TestPage "LT OFX Host Real Three Ext";
+        Row: Record "LT OFX Row";
+        Other: Record "LT OFX Other";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('flag', Log.GetFlag());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPartHostTwoParts_OpenView_LaterPartExtensionAddsControl()
+    var
+        H: TestPage "LT OFX Host Real Ctl Ext";
+        Row: Record "LT OFX Row";
+        Other: Record "LT OFX Other";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        Observer.Observe('flag', Log.GetFlag());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_FirstRow()
+    var
+        P: TestPage "LT OFX List";
+        Row: Record "LT OFX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.InsertOther('R1', 10);
+        Log.InsertOther('R1', 20);
+        Log.SetMode(Mode::FirstRow);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_FirstRowCalcFields()
+    var
+        P: TestPage "LT OFX List";
+        Row: Record "LT OFX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.InsertOther('R1', 10);
+        Log.InsertOther('R1', 20);
+        Log.SetMode(Mode::CalcFields);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_FirstRowAssignedFlowField()
+    var
+        P: TestPage "LT OFX List";
+        Row: Record "LT OFX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.InsertOther('R1', 10);
+        Log.InsertOther('R1', 20);
+        Log.SetMode(Mode::SetFlowField);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_FirstRowAssignedFlowFilter()
+    var
+        P: TestPage "LT OFX List";
+        Row: Record "LT OFX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.InsertOther('R1', 10);
+        Log.InsertOther('R1', 20);
+        Log.SetMode(Mode::SetFlowFilter);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_FirstRowAssignedSystemId()
+    var
+        P: TestPage "LT OFX List";
+        Row: Record "LT OFX Row";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.InsertOther('R1', 10);
+        Log.InsertOther('R1', 20);
+        Log.SetMode(Mode::SetSystemId);
         P.OpenView();
         P.Close();
         Log.Clear();
