@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 76990 and 76991, codeunits 76990 (walker) and 76991 (tests), pages 76990 to
-//   76993
+// Fixtures used: Probe Observer (69160); own tables 76945 and 76946, codeunits 76945 (walker) and 76946 (tests), pages 76945 to
+//   76948
 // local object: where a part opens and what its host's close reads when the part's OnOpenPage leaves Rec on a row of its view
 //   other than the first, with 0 to 21 rows before that row and after it, in a sort order other than the primary key ascending.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 5, HIGH 8): PartOpenOnMovedRecCloses.al measured the second key
@@ -17,7 +17,7 @@
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
-table 76990 "LT OPN Seq Row"
+table 76945 "LT OPN Seq Row"
 {
     TableType = Temporary;
 
@@ -35,7 +35,7 @@ table 76990 "LT OPN Seq Row"
 }
 
 // The host's rows.
-table 76991 "LT OPN Host Row"
+table 76946 "LT OPN Host Row"
 {
     DataClassification = SystemMetadata;
 
@@ -52,7 +52,7 @@ table 76991 "LT OPN Host Row"
 
 // The log (Add, Take) and the setup a test sets for its part: Rows (N), Target (K) and Order (1 Seq ascending, 3 MarkedOnly on
 // every row, 4 the primary key descending).
-codeunit 76990 "LT OPN Walker"
+codeunit 76945 "LT OPN Walker"
 {
     SingleInstance = true;
 
@@ -107,7 +107,7 @@ codeunit 76990 "LT OPN Walker"
 }
 
 // A ListPart whose OnOpenPage sets the walker's order, fills rows 1 to Rows and gets row Target.
-page 76990 "LT OPN List Part"
+page 76945 "LT OPN List Part"
 {
     PageType = ListPart;
     SourceTable = "LT OPN Seq Row";
@@ -141,8 +141,8 @@ page 76990 "LT OPN List Part"
         Walker: Codeunit "LT OPN Walker";
 }
 
-// Part 76990 as a CardPart.
-page 76991 "LT OPN Card Part"
+// Part 76945 as a CardPart.
+page 76946 "LT OPN Card Part"
 {
     PageType = CardPart;
     SourceTable = "LT OPN Seq Row";
@@ -173,8 +173,8 @@ page 76991 "LT OPN Card Part"
         Walker: Codeunit "LT OPN Walker";
 }
 
-// A ListPlus host of part 76990 that asks nothing.
-page 76992 "LT OPN List Host"
+// A ListPlus host of part 76945 that asks nothing.
+page 76947 "LT OPN List Host"
 {
     PageType = ListPlus;
     SourceTable = "LT OPN Host Row";
@@ -192,8 +192,8 @@ page 76992 "LT OPN List Host"
     }
 }
 
-// A ListPlus host of part 76991 that asks nothing.
-page 76993 "LT OPN Card Host"
+// A ListPlus host of part 76946 that asks nothing.
+page 76948 "LT OPN Card Host"
 {
     PageType = ListPlus;
     SourceTable = "LT OPN Host Row";
@@ -211,7 +211,7 @@ page 76993 "LT OPN Card Host"
     }
 }
 
-codeunit 76991 "LT OPN Count Tests"
+codeunit 76946 "LT OPN Count Tests"
 {
     Subtype = Test;
 
