@@ -19,7 +19,10 @@
 //   error cells. Run 48820986249 on 1c600cb, alike on BC 27.5, 28.5 and 29.0: 47 green; the host's CurrPage.Close() action runs no
 //   OnAfterGetRecord of the host before the close read (R30;), Cancel in the modal handler is followed by the close read (R30;), and a
 //   failed Get at the refill leaves the host open. Those 7 cells now assert what BC showed and are otherwise as before; a summary line
-//   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run. Review round 5b adds an
+//   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run. Run 48832654091 on 9d89996,
+//   alike on BC 27.5, 28.5 and 29.0, showed the rest of those cells: the CurrPage.Close() action raises the close read's error as it is,
+//   not wrapped, and leaves the host open (a second Close raises nothing), and the failed Get's text at the refill starts with ': ';
+//   those 6 cells now assert it, and every other cell of the file is green on every leg. Review round 5b adds an
 //   error in the part's own OnAfterGetRecord at the close read (WD_DayEffectHost_*_ErrorAtPartRead_AtClose_*), and the close read after
 //   Cancel in the modal handler with no effect, a message and each kind of AL error (WD_DayEffectHost_RunModal_*_AtClose_ByCancel)
 //   and after an error the handler raises itself (WD_DayEffectHost_RunModal_*_AtClose_ByHandlerError),
@@ -5081,7 +5084,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByCloseAction()
     begin
         WD_EffectOnceBy(1, 3, true, false, 'CloseAction', '', 0);
-        WD_VerifyErrorAtCloseLog(1, 'R30;', 'WD effect error on day 30');
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD effect error on day 30', '0');
     end;
 
     [Test]
@@ -5103,7 +5106,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByCloseAction()
     begin
         WD_EffectOnceBy(2, 3, true, false, 'CloseAction', '', 0);
-        WD_VerifyErrorAtCloseLog(2, 'R30;', 'WD effect error on day 30');
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD effect error on day 30', '0');
     end;
 
     [Test]
@@ -5135,7 +5138,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCloseAction()
     begin
         WD_EffectOnceBy(3, 3, true, false, 'CloseAction', '', 0);
-        WD_VerifyErrorAtCloseLog(3, 'R30;', 'WD effect error on day 30');
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD effect error on day 30', '0');
     end;
 
     // Review round 5b: an error in the part's own OnAfterGetRecord at the close read.
@@ -5422,7 +5425,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtRefill_Close()
     begin
         WD_EffectOnceBy(1, 13, false, false, '', '', 0);
-        WD_VerifyEffectOnce('|U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
+        WD_VerifyEffectOnce('|U(R):10;R30;', ': The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
     end;
 
     [Test]
@@ -5464,7 +5467,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_Trap_FailedGetOnce_AtRefill_Close()
     begin
         WD_EffectOnceBy(2, 13, false, false, '', '', 0);
-        WD_VerifyEffectOnce('|U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
+        WD_VerifyEffectOnce('|U(R):10;R30;', ': The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
     end;
 
     [Test]
@@ -5509,7 +5512,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtRefill_Ok()
     begin
         WD_EffectOnceBy(3, 13, false, false, '', '', 0);
-        WD_VerifyEffectOnce('|U(R):10;R30;', 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
+        WD_VerifyEffectOnce('|U(R):10;R30;', ': The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
     end;
 
     [Test]
