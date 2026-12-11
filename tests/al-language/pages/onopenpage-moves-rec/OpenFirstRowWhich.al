@@ -31,6 +31,8 @@
 //   Other host controls: 68784 inserts H and has a field whose source expression asks the part's UpdateNoSave; 68785 inserts H and
 //   has a second part, 68786 "LT OFR Part B" (unlinked, temporary, one row its OnOpenPage inserts, no log).
 //   A cell observes 'open' (the log of the open) and 'current' (the row the page shows after the open).
+//   Calls after the open (corpus PR 2151, al-runner issue 10682): on host 68779 with no row, the part's or the host's filter, key or
+//   sort, each followed by the part's First, and First alone; see the comment above OfrHostNoRow_OpenView_ThenSetFilterRange.
 // Result (27.5, 28.5, 29.0 alike): the first OnFindRecord of the open gets '=>' on every route and in the part, also with Rec left on
 //   the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page shows. The same when Rec reached R1 by
 //   Get('R1') instead of a find, and over the normal table. With Rec left on R2 the reads start at R2, and with Rec on R3 (no find) at R3;
@@ -47,6 +49,12 @@
 //   table, Rec moved to R1 in OnInit gives I:R1;O; and then the same log, whether OnOpenPage leaves Rec or finds again. A host field
 //   whose source expression asks the part's CurrPage.Update(false) reads as the host's OnAfterGetRecord does (P:Update, then the whole
 //   view twice from '=>'); a second unlinked part leaves the first part's log as in the plain host.
+//   The calls after the open on host 68779 (the open reads as in the plain host, R1 shown): the part's Filter.SetFilter("No.",
+//   'R2..R3') reads again from F:-=Yes at R2 (R:R2;N:1=1;R:R3;N:1=0;) and shows R2; SetFilter("No.", 'R2') gives F:-=Yes;R:R2;N:1=0;
+//   and R2; SetCurrentKey("No.") reads the whole view again from F:-=Yes at R1 and shows R1; Ascending(false) reads it from R3 down
+//   (F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;) and shows R3. The host's Filter.SetFilter("No.", 'H') reads nothing in the part,
+//   which stays on R1. Every call returns without an error, and the part's First after it, or alone, returns Yes, reads nothing and
+//   leaves the row shown.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -1200,6 +1208,7 @@ codeunit 68775 "LT OFR Tests"
         Observer.Expect('current', 'R1');
         Observer.Verify();
     end;
+
     [TryFunction]
     local procedure TryOfrCurrent(var H: TestPage "LT OFR Host No Row"; var Value: Text)
     begin
@@ -1302,7 +1311,15 @@ codeunit 68775 "LT OFR Tests"
         ObserveOfrCurrent('after', H);
         ObserveOfrFirst('first', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('after', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1327,7 +1344,15 @@ codeunit 68775 "LT OFR Tests"
         ObserveOfrCurrent('after', H);
         ObserveOfrFirst('first', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('after', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1352,7 +1377,15 @@ codeunit 68775 "LT OFR Tests"
         ObserveOfrCurrent('after', H);
         ObserveOfrFirst('first', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('after', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1377,7 +1410,15 @@ codeunit 68775 "LT OFR Tests"
         ObserveOfrCurrent('after', H);
         ObserveOfrFirst('first', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('after', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1402,7 +1443,15 @@ codeunit 68775 "LT OFR Tests"
         ObserveOfrCurrent('after', H);
         ObserveOfrFirst('first', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('after', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1420,6 +1469,11 @@ codeunit 68775 "LT OFR Tests"
         ObserveOfrCurrent('current', H);
         ObserveOfrFirst('first', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_current', 'R1');
+        Observer.Verify();
     end;
 }
