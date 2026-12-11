@@ -19,7 +19,9 @@
 //   observes the part's row and the log of the second open, then the log of Close.
 // Then (al-runner PR 10509, review round 2 of its third pass) the part's Next, Next twice, Previous, First and Last after the
 //   second read, then Close, on the empty-OnOpenPage part and on both hosts that ask their own Update; their logs write each
-//   whole window of 40 rows from day d as W<d>;.
+//   whole window of 40 rows from day d as W<d>;. BC 27.5, 28.5 and 29.0 give the same: after Next,
+//   Next twice and Previous the Close reads the row the part landed on; after First and Last, whose own reads end on that row,
+//   it reads nothing.
 // Result (BC 27.5, 28.5 and 29.0 alike): each find part reads twice whatever its OnOpenPage left (the open read on day 30,
 //   then R30;F(=>)=Y:30; and the same window again), as the find part without OnOpenPage does. The open read finds with '=>'
 //   after FindFirst or Get, with '=><' after the empty OnOpenPage. Close reads R30;. The plain part reads again as it opened,
@@ -744,6 +746,28 @@ codeunit 69922 "PAG OP Open Page Tests"
             Result := Result.Replace(MovesWindow(Day), 'W' + Format(Day) + ';');
     end;
 
+    // The part's First after the second read: its read of day 30, then of day 10, and each step up to day 1 (Next(-1)).
+    local procedure MovesStepUp() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R30;R10;';
+        for Day := 9 downto 1 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(-1)=0:1;';
+    end;
+
+    // The part's Last after the second read: its read of day 30, then of day 49, and each step down to day 60 (Next(1)).
+    local procedure MovesStepDown() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R30;R49;';
+        for Day := 50 to 60 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(1)=0:60;';
+    end;
+
     [Test]
     procedure OpenView_CardHost_PartFindFirst()
     var
@@ -914,7 +938,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Next then Next, then Close.
@@ -939,7 +966,11 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|31|');
+        Observer.Expect('Lines.Next again', 'Yes|32|');
+        Observer.Expect('close', 'R32;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Previous, then Close.
@@ -962,7 +993,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous', 'Yes|29|');
+        Observer.Expect('close', 'R29;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's First, then Close.
@@ -985,7 +1019,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.First', 'Yes|1|' + MovesStepUp());
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Last, then Close.
@@ -1008,7 +1045,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Last', 'Yes|60|' + MovesStepDown());
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Next, then Close.
@@ -1031,7 +1071,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Next then Next, then Close.
@@ -1056,7 +1099,11 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|31|');
+        Observer.Expect('Lines.Next again', 'Yes|32|');
+        Observer.Expect('close', 'R32;');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Previous, then Close.
@@ -1079,7 +1126,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous', 'Yes|29|');
+        Observer.Expect('close', 'R29;');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's First, then Close.
@@ -1102,7 +1152,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.First', 'Yes|1|' + MovesStepUp());
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Last, then Close.
@@ -1125,7 +1178,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Last', 'Yes|60|' + MovesStepDown());
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Next, then Close.
@@ -1148,7 +1204,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|31|');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Next then Next, then Close.
@@ -1173,7 +1232,11 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|31|');
+        Observer.Expect('Lines.Next again', 'Yes|32|');
+        Observer.Expect('close', 'R32;');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Previous, then Close.
@@ -1196,7 +1259,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous', 'Yes|29|');
+        Observer.Expect('close', 'R29;');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's First, then Close.
@@ -1219,7 +1285,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.First', 'Yes|1|' + MovesStepUp());
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Last, then Close.
@@ -1242,7 +1311,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Last', 'Yes|60|' + MovesStepDown());
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
 }
