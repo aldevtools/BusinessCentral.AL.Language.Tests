@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Self-test for slim-app.py: the closure (forward references, extensions, subscribers), the always-kept files, every
+reason for the full path, `apply` on a temporary tree, and the real tree against .github/slim-app.json."""
+import importlib.util
+import json
+import os
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('slim_app', HERE / 'slim-app.py')
+sa = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sa)
+
+FAILED = []
+
+
+def check(name, cond, detail=''):
+    print('%s %s%s' % ('ok  ' if cond else 'FAIL', name, '' if cond else ': %s' % detail))
+    if not cond:
+        FAILED.append(name)
+
+
+APP = 'tests/app'
+CONFIG = {'app': APP, 'max_seeds': 5, 'max_keep_ratio': 0.9,
+          'always_prefixes': {APP + '/_fixtures/': 'shared fixtures'},
+          'full_tokens': ['allobj'],
+          'full_tables': ['Event Subscription', 'Field']}
+
+
+def codeunit(id_, name, body='', attrs=''):
+    return 'codeunit %d "%s"\n{\n%s\n    trigger OnRun()\n    begin\n%s\n    end;\n}\n' % (id_, name, attrs, body)
+
+
+def table(id_, name):
+    return 'table %d "%s"\n{\n    fields { field(1; Id; Integer) { } }\n}\n' % (id_, name)
+
+
+TREE = {
+    '_fixtures/Fix.al': codeunit(60001, 'Fix'),
+    'a/Test.al': codeunit(50001, 'Test A', 'Rec.Run(); "Lib A".Run();', 'Subtype = Test;'),
+    'a/LibA.al': codeunit(50002, 'Lib A', '"Table A".Init();'),
+    'a/TableA.al': table(50003, 'Table A'),
+    'a/ExtA.al': 'tableextension 50004 "Ext A" extends "Table A"\n{\n    fields { field(50004; X; Integer) { } }\n}\n',
+    'a/SubA.al': codeunit(50005, 'Sub A', '', 'EventSubscriberInstance = StaticAutomatic;') +
+                 'codeunit 50015 "Sub A2"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Table A", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                 '    local procedure X() begin end;\n}\n',
+    'b/TestB.al': codeunit(50011, 'Test B', '"Lib B".Run();', 'Subtype = Test;'),
+    'b/LibB.al': codeunit(50012, 'Lib B'),
+    'b/TableB.al': table(50013, 'Table B'),
+    'b/SubB.al': 'codeunit 50014 "Sub B"\n{\n    [EventSubscriber(ObjectType::Table, Database::"Table B", \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                 '    local procedure X() begin end;\n}\n',
+    'b/ExtB.al': 'tableextension 50016 "Ext B" extends "Table B"\n{\n}\n',
+    'g/PlatformSub.al': 'codeunit 50020 "Platform Sub"\n{\n    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                        '    local procedure X() begin end;\n}\n',
+    'g/Install.al': codeunit(50021, 'Inst', '', 'Subtype = Install;'),
+    'g/Perm.al': 'permissionset 50022 "Perm"\n{\n    Assignable = true;\n}\n',
+    'g/ManualSub.al': 'codeunit 50023 "Manual Sub"\n{\n    EventSubscriberInstance = Manual;\n'
+                      '    [EventSubscriber(ObjectType::Table, Database::Customer, \'OnAfterInsertEvent\', \'\', false, false)]\n'
+                      '    local procedure X() begin end;\n}\n',
+    'g/BaseExt.al': 'tableextension 50040 "Base Ext" extends Customer\n{\n    fields { field(50040; X; Integer) { } }\n}\n',
+    'c/Unrelated.al': codeunit(50030, 'Unrelated'),
+    'c/Meta.al': codeunit(50031, 'Meta', 'AllObj.FindFirst();', 'Subtype = Test;'),
+}
+
+
+def paths(prefix=APP + '/'):
+    return {prefix + k: v for k, v in TREE.items()}
+
+
+def tree():
+    return sa.Tree(paths())
+
+
+def kept(seeds):
+    t = tree()
+    return set(sa.closure(t, {APP + '/' + s for s in seeds}, sa.always_paths(t, CONFIG)))
+
+
+def rel(s):
+    return {p[len(APP) + 1:] for p in s}
+
+
+# --- closure
+k = rel(kept(['a/Test.al']))
+check('forward: the test keeps what it names, transitively', {'a/Test.al', 'a/LibA.al', 'a/TableA.al'} <= k, k)
+check('forward: an unrelated file is left out', 'c/Unrelated.al' not in k and 'b/TestB.al' not in k and 'b/LibB.al' not in k, k)
+check('reverse: an extension of a kept table is kept', 'a/ExtA.al' in k, k)
+check('reverse: a subscriber of a kept publisher is kept', 'a/SubA.al' in k, k)
+check('reverse: the subscriber and extension of a table nobody kept stay out',
+      'b/SubB.al' not in k and 'b/ExtB.al' not in k, k)
+check('always: shared fixtures', '_fixtures/Fix.al' in k, k)
+check('always: platform subscriber, install codeunit, permission set',
+      {'g/PlatformSub.al', 'g/Install.al', 'g/Perm.al'} <= k, k)
+check('a Manual subscriber that nothing names is left out', 'g/ManualSub.al' not in k, k)
+check('a changed file in a second folder keeps its own closure', {'b/TestB.al', 'b/LibB.al'} <= rel(kept(['b/TestB.al'])))
+t = tree()
+check('classification: always reasons are named', all(t.always[APP + '/' + f] for f in
+      ('g/PlatformSub.al', 'g/Install.al', 'g/Perm.al')))
+check('classification: ordinary files are not always', not any(APP + '/' + f in t.always for f in
+      ('a/Test.al', 'a/LibA.al', 'a/SubA.al', 'b/SubB.al', 'g/ManualSub.al')), sorted(t.always))
+
+
+# --- plan
+def selection(**kw):
+    s = {'mode': 'subset', 'changed_files': [], 'ignored_files': [],
+         'apps': {APP: {'codeunits': [{'id': 50001, 'file': APP + '/a/Test.al'}]}}}
+    s.update(kw)
+    return s
+
+
+def plan(sel, config=CONFIG, texts=None):
+    with tempfile.TemporaryDirectory() as d:
+        for p, text in (texts or paths()).items():
+            f = Path(d) / p
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding='utf-8')
+        return sa.plan(d, config, sel)
+
+
+p = plan(selection(changed_files=[APP + '/a/Test.al']))
+check('plan: a changed test is a slim app', p['mode'] == 'slim' and APP + '/a/LibA.al' in p['keep'], p)
+check('plan: the slim app is smaller than the app', p['files_kept'] < p['files_total'], p)
+check('plan: the seeds are the changed file and the selected files', p['seeds'] == [APP + '/a/Test.al'], p)
+p2 = plan(selection(changed_files=[APP + '/b/LibB.al']))
+check('plan: a selected test that is not a changed file is a seed', p2['mode'] == 'slim' and APP + '/a/Test.al' in p2['seeds'], p2)
+
+
+def why_full(sel, text, **kw):
+    p = plan(sel, **kw)
+    check('full: ' + text, p['mode'] == 'full' and p['reasons'], p)
+    return p
+
+
+why_full(selection(mode='full'), 'the selection is a full run')
+why_full(selection(changed_files=['.github/workflows/ci.yml']), 'a CI file changed')
+why_full(selection(changed_files=['.github/scripts/facts.py'], ignored_files=['.github/scripts/facts.py']),
+         'a CI script changed even when the selection ignores it')
+why_full(selection(changed_files=[APP + '/app.json']), 'app.json changed')
+why_full(selection(changed_files=[APP + '/_fixtures/Fix.al']), 'a shared fixture changed')
+why_full(selection(changed_files=[APP + '/g/Install.al']), 'a file with a global effect changed')
+why_full(selection(changed_files=[APP + '/g/PlatformSub.al']), 'a platform subscriber changed')
+why_full(selection(changed_files=['tests/other/X.al']), 'a file outside the app changed')
+why_full(selection(changed_files=[APP + '/session/res/x.json']), 'a resource of the app changed')
+why_full(selection(changed_files=[APP + '/c/Meta.al'], apps={APP: {'codeunits': [{'id': 50031, 'file': APP + '/c/Meta.al'}]}}),
+         'a kept file lists the objects of the app')
+why_full(selection(changed_files=[APP + '/a/Test.al']), 'too many files kept',
+         config=dict(CONFIG, max_keep_ratio=0.2))
+why_full(selection(changed_files=[APP + '/a/Test.al']), 'too many seeds', config=dict(CONFIG, max_seeds=0))
+why_full(selection(changed_files=[], apps={}), 'no seed file')
+ig = plan(selection(changed_files=[APP + '/a/Test.al', 'docs/x.md'], ignored_files=['docs/x.md']))
+check('plan: an ignored file outside the app is no reason', ig['mode'] == 'slim', ig)
+odd = dict(paths())
+odd[APP + "/a/It's.al"] = codeunit(50040, 'Odd')
+why_full(selection(changed_files=[APP + "/a/It's.al"]), 'a path with a quote is never put into a command', texts=odd)
+
+# --- apply
+with tempfile.TemporaryDirectory() as d:
+    for rp, text in paths().items():
+        f = Path(d) / rp
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding='utf-8')
+    (Path(d) / APP / 'app.json').write_text('{}')
+    (Path(d) / APP / 'res').mkdir()
+    (Path(d) / APP / 'res' / 'x.json').write_text('{}')
+    sa.apply(d, CONFIG, [APP + '/a/Test.al'])
+    left = {str(f.relative_to(Path(d) / APP)) for f in (Path(d) / APP).rglob('*') if f.is_file()}
+    check('apply: app.json and resources stay', {'app.json', 'res/x.json'} <= left, left)
+    check('apply: kept files stay', {'a/Test.al', 'a/LibA.al', '_fixtures/Fix.al', 'g/Install.al'} <= left, left)
+    check('apply: other files go', not ({'b/TestB.al', 'c/Unrelated.al'} & left), left)
+    try:
+        sa.apply(d, CONFIG, [APP + '/zzz.al'])
+        check('apply: a seed that is not in the tree fails', False)
+    except SystemExit:
+        check('apply: a seed that is not in the tree fails', True)
+
+# --- seeds
+enc = sa.encode_seeds(['b.al', 'a.al'])
+check('seeds: round trip, sorted', sa.decode_seeds(enc) == ['a.al', 'b.al'])
+try:
+    sa.decode_seeds(sa.encode_seeds(["x';rm -rf /;'.al"]))
+    check('seeds: an unsafe path is refused', False)
+except SystemExit:
+    check('seeds: an unsafe path is refused', True)
+
+# --- the real tree and the real config
+# --- whole-app listings (review r1, finding 2)
+check('whole-app read: Record "Event Subscription"', sa.whole_app_reads('var R: Record "Event Subscription";', ['Event Subscription']) == ['Event Subscription'])
+check('whole-app read: Database::Field and Record Field', sa.whole_app_reads('x := Database::Field; var F: Record Field;', ['Field']) == ['Field'])
+check('whole-app read: a field(...) declaration is not a read', sa.whole_app_reads('fields { field(1; Id; Integer) { } }', ['Field']) == [])
+check('whole-app read: a comment is not a read', sa.whole_app_reads('// Record Field\nx := 1;', ['Field']) == [])
+check('whole-app read: Record FieldX is another table', sa.whole_app_reads('var R: Record FieldX;', ['Field']) == [])
+check('whole-app read: a platform system table number', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [])))
+check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', []) == [])
+texts = paths()
+texts[APP + '/a/LibA.al'] = codeunit(50002, 'Lib A', '"Table A".Init(); EventSubscr.FindSet();').replace('{\n', '{\n    var EventSubscr: Record "Event Subscription";\n', 1)
+p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
+check('full: a kept file reads a listing of the whole app (Record "Event Subscription")',
+      p['mode'] == 'full' and any('Event Subscription' in r for r in p['reasons']), p)
+texts = paths()
+texts[APP + '/g/PlatformSub.al'] = texts[APP + '/g/PlatformSub.al'].replace('local procedure X() begin end;', 'local procedure X() var R: Record "Event Subscription"; begin end;')
+p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
+check('slim: an always file nothing reached does not force the full app', p['mode'] == 'slim', p)
+
+# --- extensions of objects outside the app (finding 3)
+t = tree()
+check('always: an extension of a Base Application object', APP + '/g/BaseExt.al' in t.always, sorted(t.always))
+check('always: an extension of an object of this app is not always', APP + '/a/ExtA.al' not in t.always)
+check('kept in every slim app: the extension of a Base Application object', 'g/BaseExt.al' in rel(kept(['b/TestB.al'])))
+
+# --- the slim run must have run tests (finding 5)
+with tempfile.TemporaryDirectory() as d:
+    def junit(name, tests):
+        f = Path(d) / name
+        f.write_text('<testsuites><testsuite name="x" tests="%d"/></testsuites>' % tests, encoding='utf-8')
+        return str(f)
+    check('check: one shard with tests', sa.check_results([junit('a.xml', 3)], 1)[0])
+    check('check: a shard with zero tests fails', not sa.check_results([junit('b.xml', 0)], 1)[0])
+    check('check: a missing shard file fails', not sa.check_results([junit('c.xml', 3)], 2)[0])
+    check('check: an unreadable file fails', not sa.check_results([str(Path(d) / 'none.xml')], 1)[0])
+    check('check: command line, exit code', sa.main(['check', '--expected', '1', junit('d.xml', 2)]) == 0
+          and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
+
+
+ROOT = HERE.parent.parent
+cfg = sa.load_config(str(ROOT / '.github' / 'slim-app.json'))
+app_dir = ROOT / cfg['app']
+check('config: the app has an app.json', (app_dir / 'app.json').is_file())
+for prefix in cfg['always_prefixes']:
+    check('config: always prefix %s exists' % prefix, any(True for _ in (ROOT / prefix).glob('*.al')) or (ROOT / prefix).is_dir())
+if app_dir.is_dir():
+    real = sa.Tree(sa.read_app(str(ROOT), cfg['app']))
+    check('real tree: every file is read', len(real.files) > 1000, len(real.files))
+    check('real tree: global-effect files are found', 50 < len(real.always) < 600, len(real.always))
+    reasons = set(r.split(':')[0].split(' (')[0] for r in real.always.values())
+    check('real tree: install, permission and platform-subscriber reasons occur',
+          any('Install' in r for r in real.always.values()) and any('permissionset' in r for r in real.always.values())
+          and any('outside this app' in r for r in real.always.values()), reasons)
+    always = sa.always_paths(real, cfg)
+    seed = sorted(p for p in real.files if p not in always and p not in real.always)[:1]
+    k = sa.closure(real, set(seed), always)
+    check('real tree: a seed keeps every shared fixture', all(p in k for p in always), len(k))
+    check('real tree: one seed keeps far less than the app', len(k) < 0.6 * len(real.files), (len(k), len(real.files)))
+
+print('\n%d failed' % len(FAILED) if FAILED else '\nall passed')
+raise SystemExit(1 if FAILED else 0)
