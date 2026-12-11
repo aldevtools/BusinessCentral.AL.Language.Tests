@@ -130,6 +130,7 @@ codeunit 69578 "REC Failed Insert DB Hook"
             Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
+        Assert.ExpectedError('The changes to the REC Database Hook Row record cannot be saved because some information on the page is not up-to-date.');
         Target.Get(20);
         Target.TestField(Qty, 20);
         Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
@@ -286,7 +287,7 @@ codeunit 69578 "REC Failed Insert DB Hook"
     end;
 
     [Test]
-    procedure Record_Modify_FailedInsertAfterEarlierTargetModify_Writes()
+    procedure Record_Modify_FailedInsertAfterInsertAndTargetModify_Writes()
     // CLAIM: An earlier Modify of the target does not stop the stale copy from saving.
     var
         Seed: Record "REC Database Hook Row";
@@ -317,7 +318,7 @@ codeunit 69578 "REC Failed Insert DB Hook"
     end;
 
     [Test]
-    procedure Record_Modify_FailedInsertAfterEarlierSourceModify_Writes()
+    procedure Record_Modify_FailedInsertAfterSourceAndTargetModify_Writes()
     // CLAIM: A source modified before the read remains older than the next target write.
     var
         Seed: Record "REC Database Hook Row";
@@ -350,7 +351,7 @@ codeunit 69578 "REC Failed Insert DB Hook"
     end;
 
     [Test]
-    procedure Record_Modify_FailedInsertAfterInsertOfSource_Writes()
+    procedure Record_Modify_FailedInsertAfterSourceInsertAndTargetModify_Writes()
     // CLAIM: The inserted source is older than the target modified after that Insert.
     var
         Seed: Record "REC Database Hook Row";
@@ -405,6 +406,216 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target.TestField(Qty, 99);
         Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
         Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_FailedInsertAfterTargetModifyAlone_Writes()
+    // CLAIM: A Modify of only the target before FindSet lets the duplicate copy save.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+    begin
+        Initialize();
+        Seed.Get(20);
+        Seed.Qty += 1;
+        Seed.Modify(false);
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(20);
+        Target.TestField(Qty, 99);
+        Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        Source.Get(10);
+        Source.TestField(Qty, 10);
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_FailedInsertAfterSourceModifyAlone_Writes()
+    // CLAIM: A Modify of only the source before FindSet lets the duplicate copy save.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+    begin
+        Initialize();
+        Seed.Get(10);
+        Seed.Qty += 1;
+        Seed.Modify(false);
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(20);
+        Target.TestField(Qty, 99);
+        Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        Source.Get(10);
+        Source.TestField(Qty, 11);
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_FailedInsertWithSecondTargetBeforeFirstTarget_WritesBothTargets()
+    // CLAIM: The first and successive copies save with the second target at 12, the first target at 20, and the inserted row at 30.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+    begin
+        Initialize();
+        Seed.Id := 11;
+        Seed.Qty := 11;
+        Seed.Insert(false);
+        Seed.Id := 12;
+        Seed.Qty := 12;
+        Seed.Insert(false);
+        Commit();
+        Seed.Id := 30;
+        Seed.Qty := 30;
+        Seed.Insert(false);
+        Seed.Qty += 1;
+        Seed.Modify(false);
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(20);
+        Target.TestField(Qty, 99);
+        Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the second source row.');
+        Source.TestField(Id, 11);
+        Target := Source;
+        Target.Id := 12;
+        Target.Qty := 100;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(12);
+        Target.TestField(Qty, 100);
+        Assert.AreEqual(2, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(2, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_FailedInsertWithSecondTargetBetweenFirstTargetAndInsert_WritesBothTargets()
+    // CLAIM: The first and successive copies save with the second target at 25, the first target at 20, and the inserted row at 30.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+    begin
+        Initialize();
+        Seed.Id := 11;
+        Seed.Qty := 11;
+        Seed.Insert(false);
+        Seed.Id := 25;
+        Seed.Qty := 25;
+        Seed.Insert(false);
+        Commit();
+        Seed.Id := 30;
+        Seed.Qty := 30;
+        Seed.Insert(false);
+        Seed.Qty += 1;
+        Seed.Modify(false);
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(20);
+        Target.TestField(Qty, 99);
+        Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the second source row.');
+        Source.TestField(Id, 11);
+        Target := Source;
+        Target.Id := 25;
+        Target.Qty := 100;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(25);
+        Target.TestField(Qty, 100);
+        Assert.AreEqual(2, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(2, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_FailedInsertWithSecondTargetAfterInsert_WritesBothTargets()
+    // CLAIM: The first and successive copies save with the second target at 40, the first target at 20, and the inserted row at 30.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+    begin
+        Initialize();
+        Seed.Id := 11;
+        Seed.Qty := 11;
+        Seed.Insert(false);
+        Seed.Id := 40;
+        Seed.Qty := 40;
+        Seed.Insert(false);
+        Commit();
+        Seed.Id := 30;
+        Seed.Qty := 30;
+        Seed.Insert(false);
+        Seed.Qty += 1;
+        Seed.Modify(false);
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(20);
+        Target.TestField(Qty, 99);
+        Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the second source row.');
+        Source.TestField(Id, 11);
+        Target := Source;
+        Target.Id := 40;
+        Target.Qty := 100;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        Target.Modify(false);
+        Target.Get(40);
+        Target.TestField(Qty, 100);
+        Assert.AreEqual(2, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(2, Events.ModifyCount(), 'Database Modify callbacks for the save.');
         CleanUp();
     end;
 

@@ -81,9 +81,11 @@ codeunit 69573 "REC Failed Insert Controls"
             Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
+        Assert.ExpectedError('The changes to the REC Unguarded Hook Row record cannot be saved because some information on the page is not up-to-date.');
         Target.Get(20);
         Target.TestField(Qty, 20);
         Assert.AreEqual(0, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(0, Events.ModifyCount(), 'Database Modify callbacks for the stale save.');
         CleanUp();
     end;
 
@@ -174,6 +176,58 @@ codeunit 69573 "REC Failed Insert Controls"
         Target.TestField(Qty, 99);
         Assert.AreEqual(0, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
         Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_InsertHookOnlyReadBeforeWrite_RaisesRecordChanged()
+    // CLAIM: The stale-version error also occurs with only the Insert database hook enabled.
+    var
+        Source: Record "REC Insert Hook Only Row";
+        Target: Record "REC Insert Hook Only Row";
+    begin
+        Initialize();
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        asserterror Target.Modify(false);
+        Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
+        Assert.ExpectedError('The changes to the REC Insert Hook Only Row record cannot be saved because some information on the page is not up-to-date.');
+        Target.Get(20);
+        Target.TestField(Qty, 20);
+        Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(0, Events.ModifyCount(), 'Database Modify callbacks for the stale save.');
+        CleanUp();
+    end;
+
+    [Test]
+    procedure Record_Modify_ModifyHookOnlyReadBeforeWrite_RaisesRecordChanged()
+    // CLAIM: The stale-version error also occurs with only the Modify database hook enabled.
+    var
+        Source: Record "REC Modify Hook Only Row";
+        Target: Record "REC Modify Hook Only Row";
+    begin
+        Initialize();
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The target key already exists.');
+        asserterror Target.Modify(false);
+        Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
+        Assert.ExpectedError('The changes to the REC Modify Hook Only Row record cannot be saved because some information on the page is not up-to-date.');
+        Target.Get(20);
+        Target.TestField(Qty, 20);
+        Assert.AreEqual(0, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
+        Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the stale save.');
         CleanUp();
     end;
 
