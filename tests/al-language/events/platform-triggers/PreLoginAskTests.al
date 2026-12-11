@@ -21,8 +21,9 @@
 //   27.5: one ask comes before OnCompanyOpen (a platform write, User Personalization 2000000073 in the standalone measurement), and
 //   User Login (9008) is asked once in the window, between OnCompanyOpen and OnCompanyOpenCompleted (inside System Initialization's own
 //   OnAfterLogin subscriber), which Microsoft's subscriber does for interactive client types only.
-//   28.5 and 29.0: no ask comes before OnCompanyOpen, and User Login is not asked until OnCompanyOpenCompleted although the test session
-//   is a Web session (BjNoClientRecords.al; the relation "asked iff interactive" breaks there). The asks of the standalone measurement below were taken on
+//   28.5 and 29.0: no ask comes before OnCompanyOpen, and User Login is not asked until OnCompanyOpenCompleted. The relation "asked iff
+//   interactive" is not asserted there: the corpus CI route (altool) read it as broken on one run and as holding on a later one (the
+//   client type of the route is not pinned), so only the count of asks is asserted. The asks of the standalone measurement below were taken on
 //   another test route (page 130455 and 130450 of BcContainerHelper); the session start differs between routes and versions, so
 //   these cells describe the corpus CI route (websocket runner on 27.5, altool on 28.5 and 29.0) and are guarded by version.
 // Measured outside CI (standalone apps, same versions): on the BcContainerHelper route (page 130455, 130450, client type Web,
@@ -253,10 +254,12 @@ codeunit 54533 "LT PLA PreLogin Ask"
 {
     Subtype = Test;
 
+#if not BC28PLUS
     local procedure IsInteractive(): Boolean
     begin
         exit(CurrentClientType() in [ClientType::Web, ClientType::Windows, ClientType::Desktop, ClientType::Tablet, ClientType::Phone]);
     end;
+#endif
 
     [Test]
     procedure PLA_01_AsksUntilCompanyOpenCompleted()
@@ -276,7 +279,9 @@ codeunit 54533 "LT PLA PreLogin Ask"
         Observer.Observe('every ask until open completed saw a company', Format(Log.AllBeforeSawCompany(Done)));
         Observer.Observe('every ask until open completed in Normal context', Format(Log.AllBeforeNormal(Done)));
         Observer.Observe('each table asked once until open completed', Format(Log.EachTableOnceBefore(Done)));
+#if not BC28PLUS
         Observer.Observe('User Login asked until open completed = interactive client', Format((Log.AsksForBefore(9008, Done) = 1) = IsInteractive()));
+#endif
         Observer.Observe('asks for User Login until open completed', Format(Log.AsksForBefore(9008, Done)));
         Observer.Observe('User Login ask, when made, between company open and open completed', Format((UserLoginAsk = 0) or ((UserLoginAsk > Opened) and (UserLoginAsk < Done))));
         Observer.Observe('asks for 130450 before login start', Format(Log.AsksForBefore(130450, LoginStart)));
@@ -293,7 +298,6 @@ codeunit 54533 "LT PLA PreLogin Ask"
         Observer.Expect('every ask until open completed in Normal context', 'Yes');
         Observer.Expect('each table asked once until open completed', 'Yes');
 #if BC28PLUS
-        Observer.Expect('User Login asked until open completed = interactive client', 'No');
         Observer.Expect('asks for User Login until open completed', '0');
 #else
         Observer.Expect('User Login asked until open completed = interactive client', 'Yes');
