@@ -16,7 +16,18 @@
 //     and Visible() of the part, on a ListPlus, a Card and a Document host; once without Close, once with it, so a
 //     failing Close does not hide what Visible() did. TypedSave_Card_PartVisible: the plain host of corpus PR 2053 on a
 //     Card host.
-//   Observed per cell: the call's answer, the log, the host rows and the shown key and name after each step.
+//   Asserted per cell: the call's answer, the log, the host rows and the shown key and name after each step. Measured in
+//   round 1 (run 48756050264), the same on 27.5, 28.5 and 29.0:
+//   - Typed_*: on every route and host, Visible() of the part inserts the row with its blank key (`[H.OnInsert:/;]`, one
+//     more host row, the page shows `/`). A typed key is not kept: no trigger runs, the page still shows the blank key,
+//     the rows stay as they were and Close stores nothing (`[]`). A typed name is shown and runs no trigger; Close saves
+//     it (`[H.OnModify:/N1;]`, the row `/N1`).
+//   - TypedFail_*: the SetValue inserts the host (`[H.OnInsert:/;]`, row `/`); Visible() of the part runs the save, whose
+//     OnModify raises: the error is swallowed (Visible() answers true, no error reaches the test), the log shows
+//     `[H.OnModify:/N1;]`, the stored row keeps its blank name, the page shows `/N1`; Close then runs nothing (`[]`) and
+//     stores nothing (the row stays `/`). The same on the three hosts.
+//   - TypedSave_Card_PartVisible: as corpus PR 2053 on ListPlus and Document: `[H.OnModify:/N1;]` and the row `/N1` at
+//     Visible(), nothing at Close.
 // Skipped: a field-linked part (PartLineBeforeHostKey.al), the calls other than Visible() on the part.
 // BC versions: 27-29
 
@@ -352,7 +363,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -377,7 +400,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -403,7 +438,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '2|/|H1/Stored');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -429,7 +476,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '2|/|H1/Stored');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '2|/N1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -454,7 +513,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -479,7 +550,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -504,7 +587,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -529,7 +624,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -555,7 +662,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '2|/|H1/Stored');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -581,7 +700,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '2|/|H1/Stored');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '2|/N1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -606,7 +737,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -631,7 +774,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -656,7 +811,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -681,7 +848,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -707,7 +886,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '2|/|H1/Stored');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '2|/|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -733,7 +924,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '2|/|H1/Stored');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '2|/|H1/Stored');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '2|/N1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -758,7 +961,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -783,7 +998,19 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('typed_shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -801,7 +1028,14 @@ codeunit 78384 "LT NTS Tests"
         Observer.Observe('read_log', Log.Take());
         Observer.Observe('read_rows', FailRows());
         Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -822,7 +1056,16 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', FailRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -840,7 +1083,14 @@ codeunit 78384 "LT NTS Tests"
         Observer.Observe('read_log', Log.Take());
         Observer.Observe('read_rows', FailRows());
         Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -861,7 +1111,16 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', FailRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -879,7 +1138,14 @@ codeunit 78384 "LT NTS Tests"
         Observer.Observe('read_log', Log.Take());
         Observer.Observe('read_rows', FailRows());
         Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -900,7 +1166,16 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', FailRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('read_shown', '/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -920,6 +1195,14 @@ codeunit 78384 "LT NTS Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:/;]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1;]');
+        Observer.Expect('read_rows', '1|/N1');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 }
