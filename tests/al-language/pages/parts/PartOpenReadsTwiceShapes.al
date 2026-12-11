@@ -21,12 +21,18 @@
 //   second read, then Close, on OpenView, with Update(true), with two Update(false) and on the Card host by OpenEdit and
 //   OpenView; and the host's Next over two host rows after the test changed what the procedure asks (Update(true), two
 //   Update(false), no Update, rows kept). Their logs write each whole window of 40 rows from day d as W<d>;.
+//   On BC 27.5, 28.5 and 29.0 the part's moves read at the Close as on the other cells (Next, Next twice and Previous the row
+//   they landed on; First and Last nothing), and each host Next whose procedure asks Update refills the part as one
+//   Update(false) does. With no Update asked, BC 29.0 still refills the part on the host's Next and BC 27.5 and 28.5 do not
+//   (#if BC29PLUS); all close with R30;.
 //   Then (al-runner PR 10509, review round 3 of its third pass) on the same five cells the part's Next 18 to 21 times and
-//   Previous 19 to 22 times, then Close: the last rows its window holds and the first moves past them. Observe round. On BC 27.5,
-//   28.5 and 29.0 the part's moves read at the Close as on the other cells (Next, Next twice and Previous the row they landed
-//   on; First and Last nothing), and each host Next whose procedure asks Update refills the part as one Update(false) does. With
-//   no Update asked, BC 29.0 still refills the part on the host's Next and BC 27.5 and 28.5 do not (#if BC29PLUS); all close
-//   with R30;.
+//   Previous 19 to 22 times, then Close: the last rows its window holds and the first moves past them. On BC 27.5, 28.5 and
+//   29.0 alike, on each cell, the part's Next 18 times lands on day 48 and reads nothing; the 19th, onto the last row the
+//   window holds, reads days 48 and 49 and on to day 60 and past it (R48;R49;N(1)=1:50;...;N(1)=0:60;), and the 20th and
+//   21st land on days 50 and 51 reading nothing. Previous 19 and 20 times land on days 11 and 10 reading nothing; the 21st,
+//   on the top row the window holds, steps up to day 1 (N(-1)=-1:9;R9;...;N(-1)=0:1;), answers No and stays on day 10, and a
+//   22nd lands on day 9. Close reads the row the part stands on (R48; to R51;, R11;, R10;, R9;), nothing after Previous 20
+//   times, whose own read ended on day 10.
 // Result (BC 27.5, 28.5 and 29.0 alike): the part reads twice (the open read, then R30;F(=>)=Y:30; and the same window again) on
 //   OpenEdit and OpenView, on the ListPlus and the Card host, with Update(true), with two Update(false), with its rows kept, and
 //   with two host rows; once when the procedure asks no Update or when the host's OnOpenPage calls it. Close then reads the row
@@ -395,6 +401,28 @@ codeunit 69909 "PAG OR Open Read Tests"
         end;
         Walker.SetAsk(1, false, false);
         Walker.Take();
+    end;
+
+    // The part's Next onto the last row its window holds (day 49) after the second read: it reads days 48 and 49, then on to
+    // day 60 and past it.
+    local procedure ReadOnToDaySixty() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R48;R49;';
+        for Day := 50 to 60 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(1)=0:60;';
+    end;
+
+    // The part's Previous on the top row its window holds (day 10) after the second read: each step up to day 1 (Next(-1)).
+    local procedure StepUpPastDayTen() Result: Text
+    var
+        Day: Integer;
+    begin
+        for Day := 9 downto 1 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(-1)=0:1;';
     end;
 
     // The window the part reads from day 30: day 30, forward to day 49, day 30 again, back to day 10.
@@ -1463,7 +1491,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Next 19 times, then Close.
@@ -1485,7 +1516,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Next 20 times, then Close.
@@ -1507,7 +1541,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Next 21 times, then Close.
@@ -1529,7 +1566,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Previous 19 times, then Close.
@@ -1551,7 +1591,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Previous 20 times, then Close.
@@ -1573,7 +1616,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Previous 21 times, then Close.
@@ -1595,7 +1641,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenView: the part's Previous 22 times, then Close.
@@ -1617,7 +1666,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Next 18 times, then Close.
@@ -1640,7 +1692,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Next 19 times, then Close.
@@ -1663,7 +1718,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Next 20 times, then Close.
@@ -1686,7 +1744,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Next 21 times, then Close.
@@ -1709,7 +1770,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Previous 19 times, then Close.
@@ -1732,7 +1796,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Previous 20 times, then Close.
@@ -1755,7 +1822,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Previous 21 times, then Close.
@@ -1778,7 +1848,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking Update(true): the part's Previous 22 times, then Close.
@@ -1801,7 +1874,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Next 18 times, then Close.
@@ -1824,7 +1900,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Next 19 times, then Close.
@@ -1847,7 +1926,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Next 20 times, then Close.
@@ -1870,7 +1952,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Next 21 times, then Close.
@@ -1893,7 +1978,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Previous 19 times, then Close.
@@ -1916,7 +2004,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Previous 20 times, then Close.
@@ -1939,7 +2030,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Previous 21 times, then Close.
@@ -1962,7 +2056,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit, the procedure asking two Update(false): the part's Previous 22 times, then Close.
@@ -1985,7 +2082,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Next 18 times, then Close.
@@ -2007,7 +2107,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Next 19 times, then Close.
@@ -2029,7 +2132,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Next 20 times, then Close.
@@ -2051,7 +2157,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Next 21 times, then Close.
@@ -2073,7 +2182,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Previous 19 times, then Close.
@@ -2095,7 +2207,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Previous 20 times, then Close.
@@ -2117,7 +2232,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Previous 21 times, then Close.
@@ -2139,7 +2257,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenEdit: the part's Previous 22 times, then Close.
@@ -2161,7 +2282,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Next 18 times, then Close.
@@ -2183,7 +2307,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Next 19 times, then Close.
@@ -2205,7 +2332,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Next 20 times, then Close.
@@ -2227,7 +2357,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Next 21 times, then Close.
@@ -2249,7 +2382,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Previous 19 times, then Close.
@@ -2271,7 +2407,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Previous 20 times, then Close.
@@ -2293,7 +2432,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Previous 21 times, then Close.
@@ -2315,7 +2457,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
     end;
 
     // After the second read on the Card host by OpenView: the part's Previous 22 times, then Close.
@@ -2337,7 +2482,10 @@ codeunit 69909 "PAG OR Open Read Tests"
         Host.Close();
         Observer.Observe('close', MovesSqueeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
     end;
 
 }

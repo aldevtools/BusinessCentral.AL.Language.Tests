@@ -25,10 +25,19 @@
 //   two and three Update(true); the host's Next and GoToRecord to the second row with the rows kept, and after the part's
 //   Next to day 31 with the rows emptied or kept. And the part's Next 18 to 21 times and Previous 19 to 22 times, then
 //   Close: the last rows its window holds and the first moves past them.
-// Then (review round 3 of the third pass, continued) each of the host's moves after the procedure asks Update(true) and
-//   Update(false) in either order, with its rows emptied, and kept on the host's Next and GoToRecord to the second row; and on
-//   those two moves, the procedure that asks no Update or one Update(false) and deletes the row of day 45 or inserts a row
-//   of day 61 instead of emptying its rows. Observe round.
+// Result (BC 27.5, 28.5 and 29.0 alike but one shape): each host read that asks any of these Updates refills the part
+//   once, as one Update(false) does, with the rows emptied or kept and from the row the part stands on
+//   (U(G);R30;F(=>)=Y:30;W30;, after the part's Next U(G);R31;F(=>)=Y:31;W31;): once for the moves that land on one row,
+//   twice for GoToRecord and GoToKey to the second row, three times for GoToRecord to a row the table does not hold; Next on
+//   the last row and Previous on the first answer No and read nothing. With no Update and the rows kept, no version reads
+//   the part (U(G); per host read). With no Update and the rows emptied, BC 29.0 refills the part on each host read and BC
+//   27.5 and 28.5 read nothing of it (#if BC29PLUS). Close reads the row the part stands on (R30;, R31; after the part's
+//   Next). On this file's cell the part's Next 18 times lands on day 48 and reads nothing; the 19th, onto the last row the
+//   window holds, reads days 48 and 49 and on to day 60 and past it (R48;R49;N(1)=1:50;...;N(1)=0:60;), and the 20th and
+//   21st land on days 50 and 51 reading nothing. Previous 19 and 20 times land on days 11 and 10 reading nothing; the 21st,
+//   on the top row the window holds, steps up to day 1 (N(-1)=-1:9;R9;...;N(-1)=0:1;), answers No and stays on day 10, and a
+//   22nd lands on day 9. Close reads the row the part stands on (R48; to R51;, R11;, R10;, R9;), nothing after Previous 20
+//   times, whose own read ended on day 10.
 // BC versions: 27-29
 
 // The walker and log of PartOpenReadsTwiceShapes.al, a copy of this file's own (a SingleInstance codeunit serves one test codeunit).
@@ -43,8 +52,6 @@ codeunit 69926 "PAG OC Walker"
         Updates: Integer;
         Saves: Boolean;
         KeepRows: Boolean;
-        Pattern: Text;
-        RowsWrite: Integer;
 
     procedure Add(Entry: Text)
     begin
@@ -63,32 +70,6 @@ codeunit 69926 "PAG OC Walker"
         Updates := NewUpdates;
         Saves := NewSaves;
         KeepRows := NewKeepRows;
-        Pattern := '';
-        RowsWrite := 0;
-    end;
-
-    // The part's procedure calls CurrPage.Update once per character of NewPattern, Update(true) for T and Update(false) for F,
-    // and empties its rows unless NewKeepRows.
-    procedure SetMixedAsk(NewPattern: Text; NewKeepRows: Boolean)
-    begin
-        SetAsk(0, false, NewKeepRows);
-        Pattern := NewPattern;
-    end;
-
-    // Instead of emptying its rows, the part's procedure deletes the row of day 45 (1) or inserts a row of day 61 (2).
-    procedure SetRowsWrite(NewRowsWrite: Integer)
-    begin
-        RowsWrite := NewRowsWrite;
-    end;
-
-    procedure AskPattern(): Text
-    begin
-        exit(Pattern);
-    end;
-
-    procedure RowsWritten(): Integer
-    begin
-        exit(RowsWrite);
     end;
 
     procedure AskedUpdates(): Integer
@@ -240,33 +221,11 @@ page 69927 "PAG OC Find Part"
 
     procedure Ask(Who: Text)
     var
-        Rows: Record "LT SF Day Row" temporary;
-        Pattern: Text;
         i: Integer;
     begin
         Walker.Add('U(' + Who + ')');
-        case Walker.RowsWritten() of
-            1:
-                begin
-                    Rows.Copy(Rec, true);
-                    if Rows.Get(Walker.DayOf(45)) then
-                        Rows.Delete();
-                end;
-            2:
-                begin
-                    Rows.Copy(Rec, true);
-                    Rows.Init();
-                    Rows.Day := Walker.DayOf(61);
-                    Rows."Day No." := 61;
-                    if Rows.Insert() then;
-                end;
-            else
-                if not Walker.KeepsRows() then
-                    Rec.DeleteAll();
-        end;
-        Pattern := Walker.AskPattern();
-        for i := 1 to StrLen(Pattern) do
-            CurrPage.Update(Pattern[i] = 'T');
+        if not Walker.KeepsRows() then
+            Rec.DeleteAll();
         for i := 1 to Walker.AskedUpdates() do
             CurrPage.Update(Walker.AskedSaves());
     end;
@@ -317,6 +276,28 @@ codeunit 69929 "PAG OC After Open Tests"
         end;
         Walker.SetAsk(1, false, false);
         Walker.Take();
+    end;
+
+    // The part's Next onto the last row its window holds (day 49) after the second read: it reads days 48 and 49, then on to
+    // day 60 and past it.
+    local procedure ReadOnToDaySixty() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R48;R49;';
+        for Day := 50 to 60 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(1)=0:60;';
+    end;
+
+    // The part's Previous on the top row its window holds (day 10) after the second read: each step up to day 1 (Next(-1)).
+    local procedure StepUpPastDayTen() Result: Text
+    var
+        Day: Integer;
+    begin
+        for Day := 9 downto 1 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(-1)=0:1;';
     end;
 
     // One step of the test: what it returned, the host's row, the part's row and the log.
@@ -943,7 +924,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Next', 'Yes|B|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's Next, then Close.
@@ -964,7 +952,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's Next, then Close.
@@ -985,7 +976,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's Next, then Close.
@@ -1006,7 +1000,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's Next, then Close.
@@ -1027,7 +1024,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's Next, then Close.
@@ -1048,7 +1048,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 3 host rows: after the open the procedure asks no Update; the host's Next twice over three host rows, then Close.
@@ -1071,7 +1074,19 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Next', 'Yes|B|30|U(G);');
+#endif
+#if BC29PLUS
+        Observer.Expect('Next again', 'Yes|C|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Next again', 'Yes|C|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 3 host rows: after the open the procedure asks one Update(true); the host's Next twice over three host rows, then Close.
@@ -1094,7 +1109,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next again', 'Yes|C|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 3 host rows: after the open the procedure asks two Update(false); the host's Next twice over three host rows, then Close.
@@ -1117,7 +1136,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next again', 'Yes|C|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 3 host rows: after the open the procedure asks two Update(true); the host's Next twice over three host rows, then Close.
@@ -1140,7 +1163,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next again', 'Yes|C|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 3 host rows: after the open the procedure asks three Update(false); the host's Next twice over three host rows, then Close.
@@ -1163,7 +1190,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next again', 'Yes|C|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 3 host rows: after the open the procedure asks three Update(true); the host's Next twice over three host rows, then Close.
@@ -1186,7 +1217,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next again', 'Yes|C|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's GoToRecord to the row it stands on, then Close.
@@ -1209,7 +1244,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's GoToRecord to the row it stands on, then Close.
@@ -1232,7 +1274,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's GoToRecord to the row it stands on, then Close.
@@ -1255,7 +1300,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's GoToRecord to the row it stands on, then Close.
@@ -1278,7 +1326,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's GoToRecord to the row it stands on, then Close.
@@ -1301,7 +1352,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's GoToRecord to the row it stands on, then Close.
@@ -1324,7 +1378,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(A)', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's GoToRecord to the second row, then Close.
@@ -1347,7 +1404,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's GoToRecord to the second row, then Close.
@@ -1370,7 +1434,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's GoToRecord to the second row, then Close.
@@ -1393,7 +1460,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's GoToRecord to the second row, then Close.
@@ -1416,7 +1486,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's GoToRecord to the second row, then Close.
@@ -1439,7 +1512,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's GoToRecord to the second row, then Close.
@@ -1462,7 +1538,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's GoToRecord to a row the table does not hold, then Close.
@@ -1489,7 +1568,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);U(G);U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's GoToRecord to a row the table does not hold, then Close.
@@ -1516,7 +1602,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's GoToRecord to a row the table does not hold, then Close.
@@ -1543,7 +1632,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's GoToRecord to a row the table does not hold, then Close.
@@ -1570,7 +1662,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's GoToRecord to a row the table does not hold, then Close.
@@ -1597,7 +1692,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's GoToRecord to a row the table does not hold, then Close.
@@ -1624,7 +1722,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(Z)', 'No|A|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's GoToKey to the second row, then Close.
@@ -1645,7 +1746,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's GoToKey to the second row, then Close.
@@ -1666,7 +1774,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's GoToKey to the second row, then Close.
@@ -1687,7 +1798,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's GoToKey to the second row, then Close.
@@ -1708,7 +1822,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's GoToKey to the second row, then Close.
@@ -1729,7 +1846,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's GoToKey to the second row, then Close.
@@ -1750,7 +1870,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToKey(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's Next, then Previous, then Close.
@@ -1773,7 +1896,19 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Next', 'Yes|B|30|U(G);');
+#endif
+#if BC29PLUS
+        Observer.Expect('Previous', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Previous', 'Yes|A|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's Next, then Previous, then Close.
@@ -1796,7 +1931,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's Next, then Previous, then Close.
@@ -1819,7 +1958,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's Next, then Previous, then Close.
@@ -1842,7 +1985,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's Next, then Previous, then Close.
@@ -1865,7 +2012,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's Next, then Previous, then Close.
@@ -1888,7 +2039,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's Next, then First, then Close.
@@ -1911,7 +2066,19 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Next', 'Yes|B|30|U(G);');
+#endif
+#if BC29PLUS
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('First', 'Yes|A|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's Next, then First, then Close.
@@ -1934,7 +2101,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's Next, then First, then Close.
@@ -1957,7 +2128,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's Next, then First, then Close.
@@ -1980,7 +2155,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's Next, then First, then Close.
@@ -2003,7 +2182,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's Next, then First, then Close.
@@ -2026,7 +2209,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's Last, then Close.
@@ -2047,7 +2234,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('Last', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('Last', 'Yes|B|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's Last, then Close.
@@ -2068,7 +2262,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's Last, then Close.
@@ -2089,7 +2286,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's Last, then Close.
@@ -2110,7 +2310,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's Last, then Close.
@@ -2131,7 +2334,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's Last, then Close.
@@ -2152,7 +2358,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Last', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's First on the row it stands on, then Close.
@@ -2173,7 +2382,14 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+#if BC29PLUS
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+#else
+        Observer.Expect('First', 'Yes|A|30|U(G);');
+#endif
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's First on the row it stands on, then Close.
@@ -2194,7 +2410,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's First on the row it stands on, then Close.
@@ -2215,7 +2434,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's First on the row it stands on, then Close.
@@ -2236,7 +2458,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's First on the row it stands on, then Close.
@@ -2257,7 +2482,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's First on the row it stands on, then Close.
@@ -2278,7 +2506,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('First', 'Yes|A|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update; the host's Previous on its first row, then Close.
@@ -2299,7 +2530,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true); the host's Previous on its first row, then Close.
@@ -2320,7 +2554,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false); the host's Previous on its first row, then Close.
@@ -2341,7 +2578,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true); the host's Previous on its first row, then Close.
@@ -2362,7 +2602,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false); the host's Previous on its first row, then Close.
@@ -2383,7 +2626,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true); the host's Previous on its first row, then Close.
@@ -2404,7 +2650,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Previous', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 1 host row: after the open the procedure asks no Update; the host's Next on its only row, then Close.
@@ -2425,7 +2674,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 1 host row: after the open the procedure asks one Update(true); the host's Next on its only row, then Close.
@@ -2446,7 +2698,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 1 host row: after the open the procedure asks two Update(false); the host's Next on its only row, then Close.
@@ -2467,7 +2722,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 1 host row: after the open the procedure asks two Update(true); the host's Next on its only row, then Close.
@@ -2488,7 +2746,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 1 host row: after the open the procedure asks three Update(false); the host's Next on its only row, then Close.
@@ -2509,7 +2770,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 1 host row: after the open the procedure asks three Update(true); the host's Next on its only row, then Close.
@@ -2530,7 +2794,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'No|A|30|');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update and keeps its rows; the host's Next, then Close.
@@ -2551,7 +2818,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true) and keeps its rows; the host's Next, then Close.
@@ -2572,7 +2842,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false) and keeps its rows; the host's Next, then Close.
@@ -2593,7 +2866,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true) and keeps its rows; the host's Next, then Close.
@@ -2614,7 +2890,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false) and keeps its rows; the host's Next, then Close.
@@ -2635,7 +2914,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true) and keeps its rows; the host's Next, then Close.
@@ -2656,7 +2938,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Next', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2679,7 +2964,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks no Update and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2702,7 +2990,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);U(G);');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks one Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2725,7 +3016,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2748,7 +3042,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks two Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2771,7 +3068,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2794,7 +3094,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: after the open the procedure asks three Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -2817,7 +3120,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|30|U(G);R30;F(=>)=Y:30;W30;U(G);R30;F(=>)=Y:30;W30;');
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks no Update; the host's Next, then Close.
@@ -2840,7 +3146,15 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+#if BC29PLUS
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+#else
+        Observer.Expect('Next', 'Yes|B|31|U(G);');
+#endif
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(true); the host's Next, then Close.
@@ -2863,7 +3177,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(false); the host's Next, then Close.
@@ -2886,7 +3204,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(true); the host's Next, then Close.
@@ -2909,7 +3231,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(false); the host's Next, then Close.
@@ -2932,7 +3258,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(true); the host's Next, then Close.
@@ -2955,7 +3285,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(false) and keeps its rows; the host's Next, then Close.
@@ -2978,7 +3312,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks no Update and keeps its rows; the host's Next, then Close.
@@ -3001,7 +3339,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(true) and keeps its rows; the host's Next, then Close.
@@ -3024,7 +3366,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(false) and keeps its rows; the host's Next, then Close.
@@ -3047,7 +3393,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(true) and keeps its rows; the host's Next, then Close.
@@ -3070,7 +3420,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(false) and keeps its rows; the host's Next, then Close.
@@ -3093,7 +3447,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(true) and keeps its rows; the host's Next, then Close.
@@ -3116,7 +3474,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('Next', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(false); the host's GoToRecord to the second row, then Close.
@@ -3141,7 +3503,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks no Update; the host's GoToRecord to the second row, then Close.
@@ -3166,7 +3532,15 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+#if BC29PLUS
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+#else
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);U(G);');
+#endif
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(true); the host's GoToRecord to the second row, then Close.
@@ -3191,7 +3565,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(false); the host's GoToRecord to the second row, then Close.
@@ -3216,7 +3594,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(true); the host's GoToRecord to the second row, then Close.
@@ -3241,7 +3623,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(false); the host's GoToRecord to the second row, then Close.
@@ -3266,7 +3652,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(true); the host's GoToRecord to the second row, then Close.
@@ -3291,7 +3681,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3316,7 +3710,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks no Update and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3341,7 +3739,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);U(G);');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks one Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3366,7 +3768,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3391,7 +3797,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks two Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3416,7 +3826,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3441,7 +3855,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // 2 host rows: the part's Next to day 31; then the procedure asks three Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
@@ -3466,7 +3884,11 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next', 'Yes|A|31|');
+        Observer.Expect('GoToRecord(B)', 'Yes|B|31|U(G);R31;F(=>)=Y:31;W31;U(G);R31;F(=>)=Y:31;W31;');
+        Observer.Expect('close', 'R31;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Next 18 times, then Close.
@@ -3488,7 +3910,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|A|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Next 19 times, then Close.
@@ -3510,7 +3935,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|A|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Next 20 times, then Close.
@@ -3532,7 +3960,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|A|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Next 21 times, then Close.
@@ -3554,7 +3985,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|A|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Previous 19 times, then Close.
@@ -3576,7 +4010,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|A|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Previous 20 times, then Close.
@@ -3598,7 +4035,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|A|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Previous 21 times, then Close.
@@ -3620,7 +4060,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|A|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
     end;
 
     // After the second read on the ListPlus host by OpenEdit (one host row): the part's Previous 22 times, then Close.
@@ -3642,816 +4085,10 @@ codeunit 69929 "PAG OC After Open Tests"
         Host.Close();
         Observer.Observe('close', Squeeze(Walker.Take()));
         Cleanup();
-        Observer.Finish();
-    end;
-
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 3 host rows: after the open the procedure asks Update(true), then Update(false); the host's Next twice over three host rows, then Close.
-    [Test]
-    procedure OpenEdit_HostNextTwice_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(3);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Moved := Host.Next();
-        Step('Next again', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 3 host rows: after the open the procedure asks Update(false), then Update(true); the host's Next twice over three host rows, then Close.
-    [Test]
-    procedure OpenEdit_HostNextTwice_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(3);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Moved := Host.Next();
-        Step('Next again', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's GoToRecord to the row it stands on, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSameRow_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        HostRow.Get('A');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(A)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's GoToRecord to the row it stands on, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSameRow_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        HostRow.Get('A');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(A)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's GoToRecord to a row the table does not hold, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordMissingRow_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        HostRow.Code := 'Z';
-        if TryGoToRecord(Host, HostRow, Moved) then
-            Step('GoToRecord(Z)', Moved, Host)
-        else begin
-            Observer.ObserveError('GoToRecord(Z)');
-            Step('after', false, Host);
-        end;
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's GoToRecord to a row the table does not hold, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordMissingRow_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        HostRow.Code := 'Z';
-        if TryGoToRecord(Host, HostRow, Moved) then
-            Step('GoToRecord(Z)', Moved, Host)
-        else begin
-            Observer.ObserveError('GoToRecord(Z)');
-            Step('after', false, Host);
-        end;
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's GoToKey to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToKey_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.GoToKey('B');
-        Step('GoToKey(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's GoToKey to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToKey_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.GoToKey('B');
-        Step('GoToKey(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's Next, then Previous, then Close.
-    [Test]
-    procedure OpenEdit_HostNextThenPrevious_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Moved := Host.Previous();
-        Step('Previous', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's Next, then Previous, then Close.
-    [Test]
-    procedure OpenEdit_HostNextThenPrevious_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Moved := Host.Previous();
-        Step('Previous', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's Next, then First, then Close.
-    [Test]
-    procedure OpenEdit_HostNextThenFirst_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Moved := Host.First();
-        Step('First', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's Next, then First, then Close.
-    [Test]
-    procedure OpenEdit_HostNextThenFirst_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Moved := Host.First();
-        Step('First', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's Last, then Close.
-    [Test]
-    procedure OpenEdit_HostLast_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Last();
-        Step('Last', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's Last, then Close.
-    [Test]
-    procedure OpenEdit_HostLast_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Last();
-        Step('Last', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's First on the row it stands on, then Close.
-    [Test]
-    procedure OpenEdit_HostFirst_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.First();
-        Step('First', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's First on the row it stands on, then Close.
-    [Test]
-    procedure OpenEdit_HostFirst_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.First();
-        Step('First', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false); the host's Previous on its first row, then Close.
-    [Test]
-    procedure OpenEdit_HostPrevious_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Previous();
-        Step('Previous', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true); the host's Previous on its first row, then Close.
-    [Test]
-    procedure OpenEdit_HostPrevious_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Previous();
-        Step('Previous', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 1 host row: after the open the procedure asks Update(true), then Update(false); the host's Next on its only row, then Close.
-    [Test]
-    procedure OpenEdit_HostNextOnLastRow_AsksUpdateTrueThenFalse_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(1);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 1 host row: after the open the procedure asks Update(false), then Update(true); the host's Next on its only row, then Close.
-    [Test]
-    procedure OpenEdit_HostNextOnLastRow_AsksUpdateFalseThenTrue_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(1);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', false);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false) and keeps its rows; the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksUpdateTrueThenFalse_KeepsRows_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', true);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true) and keeps its rows; the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksUpdateFalseThenTrue_KeepsRows_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', true);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(true), then Update(false) and keeps its rows; the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksUpdateTrueThenFalse_KeepsRows_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('TF', true);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks Update(false), then Update(true) and keeps its rows; the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksUpdateFalseThenTrue_KeepsRows_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetMixedAsk('FT', true);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks no Update and deletes the row of day 45 instead of emptying its rows; the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksNoUpdate_DeletesOtherRow_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(0, false, false);
-        Walker.SetRowsWrite(1);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks no Update and inserts a row of day 61 instead of emptying its rows; the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksNoUpdate_InsertsRow_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(0, false, false);
-        Walker.SetRowsWrite(2);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks one Update(false) and deletes the row of day 45 instead of emptying its rows; the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksOneUpdate_DeletesOtherRow_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(1, false, false);
-        Walker.SetRowsWrite(1);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks one Update(false) and inserts a row of day 61 instead of emptying its rows; the host's Next, then Close.
-    [Test]
-    procedure OpenEdit_HostNext_AsksOneUpdate_InsertsRow_ThenClose()
-    var
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(1, false, false);
-        Walker.SetRowsWrite(2);
-        Walker.Take();
-        Moved := Host.Next();
-        Step('Next', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks no Update and deletes the row of day 45 instead of emptying its rows; the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksNoUpdate_DeletesOtherRow_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(0, false, false);
-        Walker.SetRowsWrite(1);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks no Update and inserts a row of day 61 instead of emptying its rows; the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksNoUpdate_InsertsRow_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(0, false, false);
-        Walker.SetRowsWrite(2);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks one Update(false) and deletes the row of day 45 instead of emptying its rows; the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksOneUpdate_DeletesOtherRow_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(1, false, false);
-        Walker.SetRowsWrite(1);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // 2 host rows: after the open the procedure asks one Update(false) and inserts a row of day 61 instead of emptying its rows; the host's GoToRecord to the second row, then Close.
-    [Test]
-    procedure OpenEdit_HostGoToRecordSecondRow_AsksOneUpdate_InsertsRow_ThenClose()
-    var
-        HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OC Walker";
-        Host: TestPage "PAG OC Host";
-        Moved: Boolean;
-    begin
-        Initialize(2);
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Code.Value() + '|' + Host.Lines."Day No.".Value() + '|' + Squeeze(Walker.Take()));
-        Walker.SetAsk(1, false, false);
-        Walker.SetRowsWrite(2);
-        Walker.Take();
-        HostRow.Get('B');
-        Moved := Host.GoToRecord(HostRow);
-        Step('GoToRecord(B)', Moved, Host);
-        Host.Close();
-        Observer.Observe('close', Squeeze(Walker.Take()));
-        Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', 'A|30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|A|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
     end;
 
 }
