@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own tables 71976 and 71909, pages 71977 to 71983, 71985 to 71987, 71990, 71991 and 71910 to
-//   71920, page extension 71984, codeunit 71989 (a copy of the walker of pages/parts/PartOpenReadsTwiceOpenPage.al), test
+//   "LT SF Day Host" (89311); own tables 71976 and 71909, pages 71977 to 71983, 71985 to 71987, 71990, 71991, 71910 to 71920,
+//   71992 and 71993, page extension 71984, codeunit 71989 (a copy of the walker of pages/parts/PartOpenReadsTwiceOpenPage.al), test
 //   codeunit 71988
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view.
 // Probe (al-runner issue 10534, review of runner PR 10543): PartOpenReadsTwiceOpenPage.al measured one shape: the plain ListPart
@@ -13,7 +13,8 @@
 //   - a CardPart, a ListPart whose OnOpenPage comes from a page extension, and a ListPart over a stored table linked to its host
 //     by SubPageLink (OnOpenPage: Get('A', day 2)), each on a ListPlus host that asks the part's Update(false) by OpenEdit;
 //   - Rec where the part's OnOpenPage leaves it, each on a ListPlus host that asks nothing, by OpenEdit: on the blank primary key
-//     (row 0 of rows -2 to 2), on day 7 of a view it filtered to days 5 to 30, and on day 2 as the last row it inserted (no Get);
+//     (row 0 of rows -2 to 2), on day 7 of a view it filtered to days 5 to 30, on day 2 as the last row it inserted (no Get), and on row 0, the blank
+//     primary key Rec had before, as the last row it inserted (no Get) of rows -2 to 2;
 //   - a part that logs OnAfterGetCurrRecord: two days on a Card host that asks nothing, by OpenView, and 30 days on the ListPlus
 //     host that asks Update(false);
 //   - the linked stored part on a Document host that asks the part's Update(false).
@@ -855,6 +856,72 @@ page 71920 "LT OPF Document Host"
     end;
 }
 
+// Part 71910 whose OnOpenPage inserts rows 1, 2, -2, -1 and 0 and reads no row: Rec ends on row 0, the blank primary key it had
+// before the inserts, the last row it inserted and the third row of its view.
+page 71992 "LT OPF Zero Kept Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT OPF Number Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        No: Integer;
+    begin
+        for No := 1 to 2 do begin
+            Rec.Init();
+            Rec."No." := No;
+            Rec.Insert();
+        end;
+        for No := -2 to 0 do begin
+            Rec.Init();
+            Rec."No." := No;
+            Rec.Insert();
+        end;
+        Walker.Add('O' + Format(Rec."No."));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Add('P' + Format(Rec."No."));
+    end;
+
+    var
+        Walker: Codeunit "LT OPF Walker";
+}
+
+page 71993 "LT OPF Zero Kept Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "LT OPF Zero Kept Part") { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 71988 "LT OPF Shape Tests"
 {
     Subtype = Test;
@@ -906,6 +973,16 @@ codeunit 71988 "LT OPF Shape Tests"
         for No := 2 to 21 do
             Log += 'P' + Format(No) + ';';
         Log += 'P2;P1;';
+    end;
+
+    // The read from day 7 of the view the OnOpenPage filtered to days 5 to 30: days 7 to 26, day 7 again, then the rows above it.
+    local procedure ReadFromDay7() Log: Text
+    var
+        No: Integer;
+    begin
+        for No := 7 to 26 do
+            Log += 'P' + Format(No) + ';';
+        Log += 'P7;P6;P5;';
     end;
 
     [Test]
@@ -1083,7 +1160,9 @@ codeunit 71988 "LT OPF Shape Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '0|O0;P0;P1;P2;P0;P-1;P-2;');
+        Observer.Expect('close', 'P0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1101,7 +1180,9 @@ codeunit 71988 "LT OPF Shape Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '7|O7;' + ReadFromDay7());
+        Observer.Expect('close', 'P7;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1119,7 +1200,9 @@ codeunit 71988 "LT OPF Shape Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + ReadFromDay2());
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1137,7 +1220,9 @@ codeunit 71988 "LT OPF Shape Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;P2;P1;P2;P2;C2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,7 +1240,9 @@ codeunit 71988 "LT OPF Shape Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + ReadFromDay2() + 'P2;P2;C2;' + ReadFromDay2() + 'P2;P2;C2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1170,6 +1257,26 @@ codeunit 71988 "LT OPF Shape Tests"
         Walker.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Expect('open', '2|O2;U(G);' + ReadFromDay2() + 'P2;' + ReadFromDay2());
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_NoAsk_ZeroKeptInsert()
+    var
+        Walker: Codeunit "LT OPF Walker";
+        Host: TestPage "LT OPF Zero Kept Host";
+    begin
+        Initialize(1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
