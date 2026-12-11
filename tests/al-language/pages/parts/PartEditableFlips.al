@@ -21,7 +21,17 @@
 //   Each read writes one row per phase: per part control its name and one letter per value (Y or N): <Quantity Editable()>
 //   <Quantity Enabled()><"No." Editable()><"No." Enabled()><Mark Enabled()><TestPart Editable()>. "No." says Editable = false
 //   itself; Mark is an action of the part page without properties.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same): on every host and page variant, alone and two at a time, the part control's
+//   Editable decides Editable() of the part's fields and its Enabled decides Enabled() as on the unflipped host
+//   (PartEditableMatrix.al): false reads No, true leaves the field's own answer. Mark reads Enabled() Yes everywhere.
+//   The field's own answer follows the flips. In view mode (the View action, with or without the host or the part on no
+//   row) and on a page with Editable = false, every field reads Editable() No and TestPart.Editable() No. Editable = true
+//   on the page, or a group with Editable = true or Enabled = true, reads as the page as declared. On an empty CardPart,
+//   or a CardPart of a host on no row, every field reads Editable() No.
+//   Not measured: the Edit action on a page with Editable = false or without a source table. Such a page has no built-in
+//   Edit action, and TestPage.Edit().Invoke() raises a NullReferenceException that no AL statement catches (as
+//   pages/testpage/TestPageModeSwitchAction_Tests.al says). The observe round shows it on all three versions for the 15
+//   tests that do it, so the assert round leaves them out.
 // BC versions: 27, 28, 29
 
 table 80058 "LT PEF Line"
@@ -2804,7 +2814,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2822,7 +2838,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2839,7 +2861,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2857,7 +2885,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2875,7 +2909,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2893,7 +2933,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2912,7 +2958,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2931,7 +2983,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2948,25 +3006,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardLnkLP_HostEdOff_EditAction()
-    var
-        TP: TestPage "LT PEF CardLnkLP HostEdOff";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.GoToKey('H1');
-        TP.Edit().Invoke();
-        ReadCardLnkLPHostEdOff(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardLnkLPHostEdOff(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardLnkLPHostEdOff(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2984,7 +3030,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3001,7 +3053,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3019,7 +3077,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3036,7 +3100,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3054,7 +3124,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3072,7 +3148,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3089,7 +3171,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3107,7 +3195,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3124,7 +3218,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3142,7 +3242,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3160,7 +3266,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3177,7 +3289,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3195,7 +3313,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3212,7 +3336,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3230,7 +3360,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3248,7 +3384,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3265,7 +3407,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3283,7 +3431,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3301,7 +3455,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3319,7 +3479,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3336,7 +3502,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3354,7 +3526,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3372,7 +3550,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3390,7 +3574,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3409,7 +3599,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3428,7 +3624,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3445,25 +3647,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocLnkLP_HostEdOff_EditAction()
-    var
-        TP: TestPage "LT PEF DocLnkLP HostEdOff";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.GoToKey('H1');
-        TP.Edit().Invoke();
-        ReadDocLnkLPHostEdOff(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocLnkLPHostEdOff(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocLnkLPHostEdOff(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3481,7 +3671,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3498,7 +3694,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3516,7 +3718,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3533,7 +3741,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3551,7 +3765,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3569,7 +3789,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3586,7 +3812,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3604,7 +3836,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3621,7 +3859,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3639,7 +3883,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3657,7 +3907,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3674,7 +3930,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3692,7 +3954,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3709,7 +3977,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3727,7 +4001,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3745,7 +4025,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3762,7 +4048,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3780,7 +4072,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocLnkLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3798,7 +4096,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3816,7 +4120,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3833,7 +4143,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3851,7 +4167,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3869,7 +4191,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3887,7 +4215,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3906,7 +4240,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3925,7 +4265,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3942,25 +4288,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardLnkCP_HostEdOff_EditAction()
-    var
-        TP: TestPage "LT PEF CardLnkCP HostEdOff";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.GoToKey('H1');
-        TP.Edit().Invoke();
-        ReadCardLnkCPHostEdOff(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardLnkCPHostEdOff(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardLnkCPHostEdOff(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3978,7 +4312,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3995,7 +4335,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4013,7 +4359,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4030,7 +4382,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4048,7 +4406,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4066,7 +4430,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4083,7 +4453,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4101,7 +4477,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4118,7 +4500,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4136,7 +4524,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4154,7 +4548,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4171,7 +4571,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4189,7 +4595,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4206,7 +4618,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4224,7 +4642,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4242,7 +4666,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4259,7 +4689,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4277,24 +4713,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardLnkCPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoSrcLP_Base_EditAction()
-    var
-        TP: TestPage "LT PEF CardNoSrcLP Base";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadCardNoSrcLPBase(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardNoSrcLPBase(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardNoSrcLPBase(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('2', 'EdVar NYNYYY EnVar NYNYYY Both NYNYYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar NNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit NNNNYY EdLitTrue NYNYYY Plain NYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4311,7 +4736,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4329,7 +4760,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4348,26 +4785,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoSrcLP_Base_EmptyPartEdit()
-    var
-        Line: Record "LT PEF Line";
-        TP: TestPage "LT PEF CardNoSrcLP Base";
-    begin
-        Seed();
-        Line.DeleteAll();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadCardNoSrcLPBase(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardNoSrcLPBase(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardNoSrcLPBase(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4383,24 +4807,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoSrcLP_HostEdOff_EditAction()
-    var
-        TP: TestPage "LT PEF CardNoSrcLP HostEdOff";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadCardNoSrcLPHostEdOff(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardNoSrcLPHostEdOff(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardNoSrcLPHostEdOff(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4417,7 +4830,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4435,7 +4854,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4451,24 +4876,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoSrcLP_HostEdOn_EditAction()
-    var
-        TP: TestPage "LT PEF CardNoSrcLP HostEdOn";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadCardNoSrcLPHostEdOn(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardNoSrcLPHostEdOn(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardNoSrcLPHostEdOn(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4485,7 +4899,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4503,7 +4923,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4519,24 +4945,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoSrcLP_GrpEdOn_EditAction()
-    var
-        TP: TestPage "LT PEF CardNoSrcLP GrpEdOn";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadCardNoSrcLPGrpEdOn(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardNoSrcLPGrpEdOn(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardNoSrcLPGrpEdOn(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4553,7 +4968,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4571,7 +4992,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4587,24 +5014,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoSrcLP_GrpEnOn_EditAction()
-    var
-        TP: TestPage "LT PEF CardNoSrcLP GrpEnOn";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadCardNoSrcLPGrpEnOn(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadCardNoSrcLPGrpEnOn(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadCardNoSrcLPGrpEnOn(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4621,7 +5037,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4639,24 +5061,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadCardNoSrcLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocNoSrcLP_Base_EditAction()
-    var
-        TP: TestPage "LT PEF DocNoSrcLP Base";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadDocNoSrcLPBase(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocNoSrcLPBase(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocNoSrcLPBase(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4673,7 +5084,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4691,7 +5108,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4710,26 +5133,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPBase(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocNoSrcLP_Base_EmptyPartEdit()
-    var
-        Line: Record "LT PEF Line";
-        TP: TestPage "LT PEF DocNoSrcLP Base";
-    begin
-        Seed();
-        Line.DeleteAll();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadDocNoSrcLPBase(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocNoSrcLPBase(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocNoSrcLPBase(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4745,24 +5155,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocNoSrcLP_HostEdOff_EditAction()
-    var
-        TP: TestPage "LT PEF DocNoSrcLP HostEdOff";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadDocNoSrcLPHostEdOff(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocNoSrcLPHostEdOff(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocNoSrcLPHostEdOff(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4779,7 +5178,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4797,7 +5202,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPHostEdOff(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4813,24 +5224,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocNoSrcLP_HostEdOn_EditAction()
-    var
-        TP: TestPage "LT PEF DocNoSrcLP HostEdOn";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadDocNoSrcLPHostEdOn(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocNoSrcLPHostEdOn(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocNoSrcLPHostEdOn(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4847,7 +5247,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4865,7 +5271,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPHostEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4881,24 +5293,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocNoSrcLP_GrpEdOn_EditAction()
-    var
-        TP: TestPage "LT PEF DocNoSrcLP GrpEdOn";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadDocNoSrcLPGrpEdOn(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocNoSrcLPGrpEdOn(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocNoSrcLPGrpEdOn(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4915,7 +5316,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4933,7 +5340,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPGrpEdOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4949,24 +5362,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure DocNoSrcLP_GrpEnOn_EditAction()
-    var
-        TP: TestPage "LT PEF DocNoSrcLP GrpEnOn";
-    begin
-        Seed();
-        TP.OpenView();
-        TP.Edit().Invoke();
-        ReadDocNoSrcLPGrpEnOn(TP, '1');
-        TP.OpenAll.Invoke();
-        ReadDocNoSrcLPGrpEnOn(TP, '2');
-        TP.CloseAll.Invoke();
-        ReadDocNoSrcLPGrpEnOn(TP, '3');
-        TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4983,7 +5385,13 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('2', 'EdVar NYNYYN EnVar NYNYYN Both NYNYYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Expect('3', 'EdVar NYNYYN EnVar NNNNYN Both NNNNYN EdLit NYNYYN ' +
+            'EnLit NNNNYN EdLitTrue NYNYYN Plain NYNYYN');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5001,6 +5409,12 @@ codeunit 80060 "LT PEF Part Editable Flips"
         TP.CloseAll.Invoke();
         ReadDocNoSrcLPGrpEnOn(TP, '3');
         TP.Close();
-        Observer.Finish();
+        Observer.Expect('1', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('2', 'EdVar YYNYYY EnVar YYNYYY Both YYNYYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Expect('3', 'EdVar NYNYYY EnVar YNNNYY Both NNNNYY EdLit NYNYYY ' +
+            'EnLit YNNNYY EdLitTrue YYNYYY Plain YYNYYY');
+        Observer.Verify();
     end;
 }
