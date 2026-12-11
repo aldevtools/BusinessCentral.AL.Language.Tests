@@ -127,3 +127,5 @@ codeunit 80006 "LT AT Get Integer On Code Key"
         Observer.Verify();
     end;
 }
+
+// slim-build test: comment-only change in one non-global file
