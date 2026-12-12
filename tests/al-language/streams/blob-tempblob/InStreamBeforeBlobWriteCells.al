@@ -13,7 +13,7 @@
 //           CalcFields in place, Clear of the Temp Blob);
 //        4. an earlier reader handed to a consumer after the replacement (XmlDocument.ReadFrom, Media.ImportStream, an XMLport import,
 //           CopyStream, ReadText), with and without a call of EOS before the hand-over;
-//        5. an InStream in a codeunit variable that survives between procedure calls and between tests.
+//        5. an InStream in a codeunit variable that survives between procedure calls of one test. A cell that read the stream in a later test was dropped: it depended on test order (corpus issue 1811), and the stream is not defined without the earlier test.
 //        Reading past the end of the new content returns bytes of freed memory: those cells are not asserted.
 // Probe: written against a local BC service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27, 28, 29
@@ -2633,28 +2633,6 @@ codeunit 74086 "LT IB Global"
         Observer.Observe('second', ReadIt());
         Observer.Expect('first', 'llo');
         Observer.Expect('second', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Global_AcrossTests_Make()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Make(2);
-        Replace();
-        Observer.Observe('eos', Format(GS.EOS));
-        Observer.Expect('eos', 'No');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Global_AcrossTests_Read()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.Observe('text', ReadIt());
-        Observer.Expect('text', 'llo');
         Observer.Verify();
     end;
 }
