@@ -1771,7 +1771,6 @@ stem	area
 3925-interface-list-other-app-root-to-list-and-sibling	codeunits
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
-4022-permissionset-include-and-exclude-same-set	permissions
 4023-permissionset-include-named-three-times	permissions
 4024-permissionset-include-twice-other-case	permissions
 4025-permissionset-exclude-named-twice	permissions
@@ -1779,4 +1778,5 @@ stem	area
 4027-permissionset-exclude-before-include-other-case	permissions
 4028-permissionset-include-named-twice	permissions
 4029-permissionsetextension-include-named-twice	permissions
+4030-permissionset-include-and-exclude-same-set	permissions
 4022-codeunit-method-and-global-same-name	language
