@@ -513,13 +513,13 @@ codeunit 81914 "LT HGD Records"
         Observer: Codeunit "Probe Observer";
     begin
         Forms(Observer, 1, 2, 'My Company');
-        Observer.Expect('Default record', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Default recordref', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Default false', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default record', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default false', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Default true filter', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('Windows record', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Windows recordref', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Windows false', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Windows record', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Windows recordref', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Windows false', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Windows true filter', 'ok|https://10.1.2.4:7085/bc/My%20Company/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
@@ -530,9 +530,9 @@ codeunit 81914 "LT HGD Records"
         Observer: Codeunit "Probe Observer";
     begin
         Forms(Observer, 3, 3, 'My Company');
-        Observer.Expect('Web record', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Web recordref', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Web false', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web false', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Web true filter', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
@@ -577,13 +577,13 @@ codeunit 81914 "LT HGD Records"
         Observer: Codeunit "Probe Observer";
     begin
         Forms(Observer, 8, 9, 'My Company');
-        Observer.Expect('Current record', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Current recordref', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Current false', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current record', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current false', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Current true filter', 'ok|https://10.1.2.3:80/bc/?company=My%20Company&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('Tablet record', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Tablet false', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet record', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet false', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Tablet true filter', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
@@ -594,13 +594,13 @@ codeunit 81914 "LT HGD Records"
         Observer: Codeunit "Probe Observer";
     begin
         Forms(Observer, 10, 11, 'My Company');
-        Observer.Expect('Phone record', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Phone recordref', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Phone false', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Phone record', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Phone recordref', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Phone false', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Phone true filter', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
-        Observer.Expect('Desktop record', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Desktop recordref', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Desktop false', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Desktop record', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Desktop recordref', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Desktop false', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Desktop true filter', 'ok|ms-dynamicsnav://10.1.2.3:80/bc?company=My%20Company&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
@@ -611,9 +611,9 @@ codeunit 81914 "LT HGD Records"
         Observer: Codeunit "Probe Observer";
     begin
         Forms(Observer, 1, 1, '');
-        Observer.Expect('Default record', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Default recordref', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Default false', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default record', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default false', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Default true filter', 'ok|https://10.1.2.4:7085/bc//runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
@@ -624,9 +624,9 @@ codeunit 81914 "LT HGD Records"
         Observer: Codeunit "Probe Observer";
     begin
         Forms(Observer, 3, 3, '');
-        Observer.Expect('Web record', 'ok|https://10.1.2.3:80/bc/?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Web recordref', 'ok|https://10.1.2.3:80/bc/?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
-        Observer.Expect('Web false', 'ok|https://10.1.2.3:80/bc/?page=21&bookmark=15%3b+D8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://10.1.2.3:80/bc/?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://10.1.2.3:80/bc/?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web false', 'ok|https://10.1.2.3:80/bc/?page=21&bookmark=15%3b%2bD8BAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('Web true filter', 'ok|https://10.1.2.3:80/bc/?page=21&filter=%27Name%27%20IS%20%27Alpha%27');
         Observer.Verify();
     end;
