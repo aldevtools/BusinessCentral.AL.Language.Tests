@@ -8,7 +8,8 @@
 //   Guid values that change one group of bytes at a time (to read the byte order), the null Guid, a row that is inserted against one that is not, the Job
 //   Queue Entry table (key: ID, a Guid) with page 673, and the forms Record and RecordRef, with 5 arguments, UseFilters false and true, for ClientType::Web,
 //   Default and Windows. Each result is shown after the base address of the same client type ('<base>'), with %20 written as <sp>.
-// Results: a Guid key is written like any other key field: the bookmark starts with a key header (NioBAACR for a Guid alone) and then
+// Results: a Guid key is written like any other key field: the bookmark starts with a key header (NioBAACR here: the table number
+//   76342 as 4 bytes little endian, then the bytes 00 91) and then
 //   the 16 bytes of the Guid in the order of a .NET Guid (the first three groups little endian: {01020304-0506-0708-090A-0B0C0D0E0F10} gives
 //   BAMCAQYFCAcJCgsMDQ4PEA), trailing zero bytes are cut (the null Guid ends after ACR) and a Code[10] before or after it adds the Code form of the
 //   other cells. Record, RecordRef, the 5-argument form, UseFilters false, Default, Windows and Web all give the same bookmark; UseFilters true gives
