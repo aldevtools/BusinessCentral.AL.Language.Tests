@@ -14,6 +14,10 @@
 // menu=0 in 'calls' records that none was answered. The *_StrMenuAllowOnce/_StrMenuBlockOnce/_StrMenuCancel tests keep their names and the
 // choice they would give; they now pin that the request runs the same as without a menu. Values: corpus CI on bc-linux bcc60c1c (27.5, 28.5,
 // 29.0); earlier images showed the prompt and the old values (status 200 OK / Unhandled UI / Block Once = status 400) were Linux-only.
+// Correction (bc-linux #268): a Windows sandbox container does show the outbound-request approval prompt (Windows nightly, BC 28.4 sandbox);
+//   the 'never shows it' finding came from an onprem tier. Under LT_HELD_BCLINUX_HTTP_PROMPT (the Windows nightly on sandbox artifacts) the tests
+//   that send a real request bind an Allow Once StrMenuHandler; the asserted values are the Allow Once values the Linux image produced when it
+//   answered the prompt itself (bc-linux patch 43). Linux CI defines the symbol once the bc-linux pin is past the change that turned patch 43 off.
 
 codeunit 98700 "LT PY Http Default Policy"
 {
@@ -79,6 +83,9 @@ codeunit 98700 "LT PY Http Default Policy"
         Observer.Observe('calls', Format(Calls) + ' menu=' + Format(MenuCalls) + ' ' + MenuSeen);
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure NoHandler_ConnectionRefused()
     var
@@ -92,6 +99,9 @@ codeunit 98700 "LT PY Http Default Policy"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure NoHandler_StrMenuAllowOnce_ConnectionRefused()
     var
@@ -207,6 +217,14 @@ codeunit 98700 "LT PY Http Default Policy"
         Observer.Discard();
 #endif
     end;
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt (a Windows sandbox does; see LtDaSendFailure.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
+    end;
+#endif
 }
 
 codeunit 98701 "LT PY Http Allow All"
@@ -274,6 +292,9 @@ codeunit 98701 "LT PY Http Allow All"
         Observer.Observe('calls', Format(Calls) + ' menu=' + Format(MenuCalls) + ' ' + MenuSeen);
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure NoHandler_ConnectionRefused()
     var
@@ -287,6 +308,9 @@ codeunit 98701 "LT PY Http Allow All"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure NoHandler_StrMenuAllowOnce_ConnectionRefused()
     var
@@ -402,4 +426,12 @@ codeunit 98701 "LT PY Http Allow All"
         Observer.Discard();
 #endif
     end;
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt (a Windows sandbox does; see LtDaSendFailure.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
+    end;
+#endif
 }
