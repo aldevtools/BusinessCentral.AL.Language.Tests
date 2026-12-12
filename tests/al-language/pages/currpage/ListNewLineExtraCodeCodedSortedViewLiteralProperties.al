@@ -20,11 +20,11 @@
 //   in place of Remark: Editable = true alone (:439), Style = None alone (:581), a Hint control with Visible = false (:723,
 //   never read) and the Remark pair with an OnValidate of its own (ListNewLineExtraCodeCodedLiteralPropertiesValidate.al :294).
 //   Its other pages and cells are left out. The readings and the expected values are those of the three files. Measured on a
-//   local BC 29.1 OnPrem w1 container.
-// Not measured: a test that reads or writes the hidden control (BC answers that the field is not found), a SetValue into a
-//   control that carries one of the literals, the literals on a control bound to a variable, a Style value other than None and
-//   Strong, Visible as a literal on a part's control, a literal on a control with a TableRelation, the literal control after
-//   the Value control on the page with every property kind, a view on two fields or descending.
+//   local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the same values.
+// Not measured: a test that reads or writes the hidden control, a SetValue into a control that carries one of the literals, the
+//   literals on a control bound to a variable, a Style value other than None and Strong, Visible as a literal on a part's
+//   control, a literal on a control with a TableRelation, the literal control after the Value control on the page with every
+//   property kind, a view on two fields or descending.
 // BC versions: 27, 28, 29
 table 87801 "LT NS6 Line"
 {

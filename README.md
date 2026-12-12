@@ -41,7 +41,7 @@ See [StefanMaron/MsDyn365Bc.On.Linux](https://github.com/StefanMaron/MsDyn365Bc.
 
 ## Test Areas
 
-Test apps: `tests/al-language` (target `Cloud`, where almost every test goes), `tests/al-language-onprem` and `tests/al-language-onprem-dotnet` (target `OnPrem`), `tests/al-language-isolation-probe` (run only by the Windows nightly), and `tests/al-language-install-session` (the install-session probe, in its own CI job so that the main app holds no global subscriber that reads a System Application table). `tests/al-language-internals-fixture` is a helper app the tests depend on. Each app's `app.json` lists its object id ranges. Files the compiler must reject are in `tests/must-not-compile`.
+Test apps: `tests/al-language` (target `Cloud`, where almost every test goes), `tests/al-language-onprem` and `tests/al-language-onprem-dotnet` (target `OnPrem`), `tests/al-language-isolation-probe` (run only by the Windows nightly), and `tests/al-language-install-session` (the install-session probe, in its own CI job so that the main app holds no global subscriber that reads a System Application table), and `tests/al-language-login-session` with the six fixture apps `tests/al-language-login-a` to `-f` (the login and setup-ask matrix, in its own CI job because the fixture apps hold global OnAfterLogin and setup-ask subscribers that change every session). `tests/al-language-internals-fixture` is a helper app the tests depend on. Each app's `app.json` lists its object id ranges. Files the compiler must reject are in `tests/must-not-compile`.
 
 | Area | Description |
 |------|-------------|

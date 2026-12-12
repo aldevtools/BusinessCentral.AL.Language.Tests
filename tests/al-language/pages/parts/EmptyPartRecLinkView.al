@@ -12,9 +12,9 @@
 //   sort only), a const and a field() link on a field outside the key, a link field wholly outside the key, a temporary against a
 //   stored source table, InsertAllowed = false against the default; read by an action of the part invoked through the TestPart, by
 //   an action of the host that calls a procedure of the part, and by the part's OnAfterGetCurrRecord; the host a Card or a Document,
-//   opened by OpenView, OpenEdit, OpenNew, or run by Page.Run with SetTableView and SetRecord behind TestPage.Trap, and moved by
-//   GoToRecord; the part in the content area or the FactBoxes area; a SourceTableView const and a link const on the same key field,
-//   of the same value and of another value.
+//   opened by OpenView, OpenEdit, OpenNew, or run by Page.Run behind TestPage.Trap (SetTableView of one row or of a range of two
+//   rows, with SetRecord on the second row or without it), and moved by GoToRecord; the part in the content area or the FactBoxes
+//   area; a SourceTableView const and a link const on the same key field, of the same value and of another value.
 // BC versions: 27-29
 
 table 76170 "PG EPV Head"
@@ -2120,7 +2120,7 @@ codeunit 76194 "PG EPV Tests"
         CardPage: Page "PG EPV Card ViewNonKey";
     begin
         Initialize();
-        Head.Get('A');
+        Head.Get('B');
         Head.SetRecFilter();
         CardPage.SetTableView(Head);
         CardPage.SetRecord(Head);
@@ -2129,7 +2129,7 @@ codeunit 76194 "PG EPV Tests"
         Card.ReadBox.Invoke();
         Card.Close();
         Observer.Observe('proc', Log.ProcLog());
-        Observer.Expect('proc', 'proc=A/0/false/');
+        Observer.Expect('proc', 'proc=B/0/false/');
         Observer.Verify();
     end;
 
@@ -2142,7 +2142,7 @@ codeunit 76194 "PG EPV Tests"
         CardPage: Page "PG EPV Card ViewNonKey";
     begin
         Initialize();
-        Head.Get('A');
+        Head.Get('B');
         Head.SetRecFilter();
         CardPage.SetTableView(Head);
         CardPage.SetRecord(Head);
@@ -2151,7 +2151,7 @@ codeunit 76194 "PG EPV Tests"
         Card.Box.ReadRec.Invoke();
         Card.Close();
         Observer.Observe('action', Log.ActionLog());
-        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Expect('action', 'act=B/0/false/');
         Observer.Verify();
     end;
 
@@ -2562,6 +2562,133 @@ codeunit 76194 "PG EPV Tests"
         Card.Close();
         Observer.Observe('proc', Log.ProcLog());
         Observer.Expect('proc', 'proc=A/0/false/');
+        Observer.Verify();
+    end;
+
+
+    [Test]
+    procedure EmptyPart_ViewNonKey_RunTrapViewOfB_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card ViewNonKey";
+        Head: Record "PG EPV Head";
+        CardPage: Page "PG EPV Card ViewNonKey";
+    begin
+        Initialize();
+        Head.Get('B');
+        Head.SetRecFilter();
+        CardPage.SetTableView(Head);
+        Card.Trap();
+        CardPage.Run();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=B/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ViewNonKey_RunTrapViewOfB_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card ViewNonKey";
+        Head: Record "PG EPV Head";
+        CardPage: Page "PG EPV Card ViewNonKey";
+    begin
+        Initialize();
+        Head.Get('B');
+        Head.SetRecFilter();
+        CardPage.SetTableView(Head);
+        Card.Trap();
+        CardPage.Run();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=B/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ViewNonKey_RunTrapViewAToBSetRecordB_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card ViewNonKey";
+        Head: Record "PG EPV Head";
+        CardPage: Page "PG EPV Card ViewNonKey";
+    begin
+        Initialize();
+        Head.SetRange("No.", 'A', 'B');
+        CardPage.SetTableView(Head);
+        Head.Get('B');
+        CardPage.SetRecord(Head);
+        Card.Trap();
+        CardPage.Run();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=B/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ViewNonKey_RunTrapViewAToBSetRecordB_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card ViewNonKey";
+        Head: Record "PG EPV Head";
+        CardPage: Page "PG EPV Card ViewNonKey";
+    begin
+        Initialize();
+        Head.SetRange("No.", 'A', 'B');
+        CardPage.SetTableView(Head);
+        Head.Get('B');
+        CardPage.SetRecord(Head);
+        Card.Trap();
+        CardPage.Run();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=B/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ViewNonKey_RunTrapViewAToB_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card ViewNonKey";
+        Head: Record "PG EPV Head";
+        CardPage: Page "PG EPV Card ViewNonKey";
+    begin
+        Initialize();
+        Head.SetRange("No.", 'A', 'B');
+        CardPage.SetTableView(Head);
+        Card.Trap();
+        CardPage.Run();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_ViewNonKey_RunTrapViewAToB_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card ViewNonKey";
+        Head: Record "PG EPV Head";
+        CardPage: Page "PG EPV Card ViewNonKey";
+    begin
+        Initialize();
+        Head.SetRange("No.", 'A', 'B');
+        CardPage.SetTableView(Head);
+        Card.Trap();
+        CardPage.Run();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
         Observer.Verify();
     end;
 

@@ -15,7 +15,8 @@
 //   filters on added to the tables as there (the line's Slot No., the choice's Slot No., Blocked and Choice Type), and each
 //   choice row a cell adds is Listed, as 1722's rows are (:1767), so a row of the line can match every condition, and 1722's
 //   cells of a row in another slot (:1459) or blocked (:1475) with its helper (:1763, AddSlotChoice). The readings and the
-//   expected values are those of 1761. Measured on a local BC 29.1 OnPrem w1 container.
+//   expected values are those of 1761. Measured on a local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the
+//   same values.
 // Not measured: the other condition counts of ListNewLineExtraCodeCodedLaterRelationSixConditions.al on such a page; a filter
 //   condition, a field condition to a field of another type, a Code field; the sorted view without the page properties and the
 //   page properties without the view; a view on two fields or descending.

@@ -1,0 +1,33 @@
+{
+  "id": "7fbaed38-955d-5650-bd03-d6662e0dd19d",
+  "name": "AL Language Login A",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Login and setup-ask probe fixture A (al-runner issue 9977): login app 1 (lowest): login holders, the holder shared by the logins of A, B, C and E, and the setup-ask subscriber with three phase holders (before, inside and after its own login).",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 80861,
+      "to": 80874
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
