@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-json-files
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the fixture apps tests/al-language-subord-lg .. -b5 (objects 62840..62865).
+// Fixtures used: Probe Observer (69160); the fixture apps tests/al-language-subord-lg .. -b5 (objects 62261..62285).
 // Probe: al-runner issue 10149, review of al-runner PR 10138. The order in which the subscribers of one event run when Microsoft apps
 //   and corpus apps subscribe to it. The fixtures are 16 corpus apps in five dependency forms: E (`application` floor, System
 //   Application, the log app), F (floor and the log app only), H (declares System Application and Base Application, no `application`),
@@ -28,7 +28,7 @@
 //   Microsoft business event (the Microsoft source has none); a corpus app that Microsoft apps depend on (not possible).
 // BC versions: 27 - 29
 
-codeunit 62880 "OA Order Tests"
+codeunit 62290 "OA Order Tests"
 {
     Subtype = Test;
 

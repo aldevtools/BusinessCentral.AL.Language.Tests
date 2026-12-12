@@ -6,7 +6,7 @@
 // Probe: written against BC 29.0, 28.5 and 27.5 as standalone apps first (compile, publish, run), then translated.
 // BC versions: 27 - 29
 
-codeunit 62840 "OA Log"
+codeunit 62261 "OA Log"
 {
     SingleInstance = true;
 
@@ -37,7 +37,7 @@ codeunit 62840 "OA Log"
     end;
 }
 
-codeunit 62841 "OA Pub"
+codeunit 62262 "OA Pub"
 {
     procedure RaiseTags(): Text
     var
@@ -76,7 +76,7 @@ codeunit 62841 "OA Pub"
     end;
 }
 
-codeunit 62842 "OA Probe"
+codeunit 62263 "OA Probe"
 {
     procedure Join(Tags: List of [Code[250]]): Text
     var

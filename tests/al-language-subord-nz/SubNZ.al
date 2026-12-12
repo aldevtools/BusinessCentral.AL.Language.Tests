@@ -6,7 +6,7 @@
 // Probe: written against BC 29.0, 28.5 and 27.5 as standalone apps first (compile, publish, run), then translated.
 // BC versions: 27 - 29
 
-codeunit 62864 "OA NZ Sub"
+codeunit 62284 "OA NZ Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
     local procedure OnTags(var PerCompanyUpgradeTags: List of [Code[250]])

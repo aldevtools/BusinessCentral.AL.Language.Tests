@@ -1017,8 +1017,8 @@ jobs:
   # The test app tests/al-language-subord-app, in a job of its own: the order of event subscribers when Microsoft apps (Base Application,
   # System Application, Business Foundation) and corpus apps subscribe to the same event (al-runner issue 10149, review of al-runner
   # PR 10138). Its fixture apps tests/al-language-subord-* have ids from below Base Application's to above Business Foundation's and
-  # five dependency forms; they hold global subscribers, so only this job publishes them. Objects in 62840..62889 (fixtures
-  # 62840..62865, test app 62880..62889).
+  # five dependency forms; they hold global subscribers, so only this job publishes them. Objects in 62261..62299 (fixtures
+  # 62261..62285, test app 62290..62299).
   #
   # Not a required status check: its checks are named "BC Subscriber Order <ver> / test".
   test-subscriber-order:
@@ -1073,7 +1073,7 @@ jobs:
         tests/al-language-subord-s5
         tests/al-language-subord-b5
       test_app_dirs:        "tests/al-language-subord-app"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-subord-app'] || '62880..62889' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-subord-app'] || '62290..62299' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
