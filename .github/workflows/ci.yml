@@ -782,7 +782,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -797,7 +797,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-hosts-a"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-a'] || '81900..81903' }}
       server_settings:      "PublicWebBaseUrl=https://a-web.test/;PublicWinBaseUrl=https://a-win.test/;PublicSOAPBaseUrl=https://a-soap.test/;PublicODataBaseUrl=https://a-odata.test/"
@@ -827,7 +827,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -842,7 +842,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-hosts-b"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-b'] || '81904..81907' }}
       server_settings:      "PublicWebBaseUrl=https://b-web.test:8443/BC;PublicWinBaseUrl=https://b-win.test:8444/BC;PublicSOAPBaseUrl=https://b-soap.test:7047/BC;PublicODataBaseUrl=https://b-odata.test:7048/BC"
@@ -872,7 +872,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -887,7 +887,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-hosts-c"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-c'] || '81908..81911' }}
       server_settings:      "PublicWebBaseUrl=https://C-Web.Test:443/x/y/;PublicWinBaseUrl=https://c-win.test:443/x/y;PublicSOAPBaseUrl=https://c-soap.test:443/x/WS/;PublicODataBaseUrl=https://c-odata.test:443/x/OData"
@@ -917,7 +917,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -932,7 +932,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-hosts-d"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-d'] || '81912..81915' }}
       server_settings:      "PublicWebBaseUrl=https://10.1.2.3:80/bc/;PublicWinBaseUrl=https://10.1.2.4:7085/bc//;PublicSOAPBaseUrl=https://d-soap.test:7047/bc/ws/;PublicODataBaseUrl=https://d-odata.test:7048/bc/odata/"
@@ -962,7 +962,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -977,7 +977,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-hosts-e"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-e'] || '81916..81919' }}
       server_settings:      "PublicWebBaseUrl=http://e-web.test:8080/BC/;PublicWinBaseUrl=https://e-win.test/BC;PublicSOAPBaseUrl=http://e-soap.test:7047/BC/WS/;PublicODataBaseUrl=https://e-odata.test:7048/BC/OData/"
@@ -1007,7 +1007,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -1022,7 +1022,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-hosts-f"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-hosts-f'] || '81920..81923' }}
       server_settings:      "PublicWebBaseUrl=http://f-web.test/Inst;PublicWinBaseUrl=HTTPS://F-Win.Test/Inst/Sub/Deep;PublicSOAPBaseUrl=http://f-soap.test/Inst/Other/;PublicODataBaseUrl=https://f-odata.test:65535/Inst/Other/x"
