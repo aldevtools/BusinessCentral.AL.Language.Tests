@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80426 and 80427, pages 80426 to 80435, test codeunit 80436
+// Fixtures used: Probe Observer (69160); own tables 80358 and 80359, pages 80358 to 80367, test codeunit 80368
 // local object: the host's page type, source table, Editable property and OnOpenPage, the part page's properties,
 //   bindings and rows, and the route that opens the host are what the tests measure.
 // Probe (al-runner issue 10745, the item from 10744): corpus pages/parts/PartFieldOpenViewHostShapes.al measured that a
@@ -22,7 +22,7 @@
 // Result: (observe round)
 // BC versions: 27, 28, 29
 
-table 80426 "LT PON Line"
+table 80358 "LT PON Line"
 {
     Caption = 'LT PON Line';
     DataClassification = SystemMetadata;
@@ -52,7 +52,7 @@ table 80426 "LT PON Line"
     }
 }
 
-table 80427 "LT PON Head"
+table 80359 "LT PON Head"
 {
     Caption = 'LT PON Head';
     DataClassification = SystemMetadata;
@@ -76,7 +76,7 @@ table 80427 "LT PON Head"
 
 // The base part page: a field with its own Editable = false, a plain field, a page-variable field and a second control
 // on Quantity whose Editable is an expression that is true.
-page 80426 "LT PON Lines"
+page 80358 "LT PON Lines"
 {
     ApplicationArea = All;
     Caption = 'LT PON Lines';
@@ -119,7 +119,7 @@ page 80426 "LT PON Lines"
 }
 
 // A part page whose property says Editable = false.
-page 80427 "LT PON Lines Locked"
+page 80359 "LT PON Lines Locked"
 {
     ApplicationArea = All;
     Caption = 'LT PON Lines Locked';
@@ -148,7 +148,7 @@ page 80427 "LT PON Lines Locked"
 }
 
 // A part page over a temporary table that its OnOpenPage fills with one row.
-page 80428 "LT PON Lines Temp"
+page 80360 "LT PON Lines Temp"
 {
     ApplicationArea = All;
     Caption = 'LT PON Lines Temp';
@@ -184,7 +184,7 @@ page 80428 "LT PON Lines Temp"
 }
 
 // A CardPart.
-page 80429 "LT PON Line Card"
+page 80361 "LT PON Line Card"
 {
     ApplicationArea = All;
     Caption = 'LT PON Line Card';
@@ -209,7 +209,7 @@ page 80429 "LT PON Line Card"
 }
 
 // The Card of PartFieldOpenViewHostShapes.al (no source table) with one part control per part-page fact.
-page 80430 "LT PON Card"
+page 80362 "LT PON Card"
 {
     ApplicationArea = All;
     Caption = 'LT PON Card';
@@ -272,7 +272,7 @@ page 80430 "LT PON Card"
 }
 
 // A Card without a source table whose OnOpenPage calls CurrPage.Editable(false).
-page 80431 "LT PON Card Locked"
+page 80363 "LT PON Card Locked"
 {
     ApplicationArea = All;
     Caption = 'LT PON Card Locked';
@@ -307,7 +307,7 @@ page 80431 "LT PON Card Locked"
 }
 
 // A ListPlus without a source table.
-page 80432 "LT PON ListPlus"
+page 80364 "LT PON ListPlus"
 {
     ApplicationArea = All;
     Caption = 'LT PON ListPlus';
@@ -341,7 +341,7 @@ page 80432 "LT PON ListPlus"
 }
 
 // A Card over a temporary source table that its OnOpenPage fills with H1; the part unlinked.
-page 80433 "LT PON Card Temp Src"
+page 80365 "LT PON Card Temp Src"
 {
     ApplicationArea = All;
     Caption = 'LT PON Card Temp Src';
@@ -383,7 +383,7 @@ page 80433 "LT PON Card Temp Src"
 }
 
 // A Card with a source table; the part unlinked.
-page 80434 "LT PON Card Src"
+page 80366 "LT PON Card Src"
 {
     ApplicationArea = All;
     Caption = 'LT PON Card Src';
@@ -418,7 +418,7 @@ page 80434 "LT PON Card Src"
 }
 
 // A Card without a source table whose property says Editable = false.
-page 80435 "LT PON Card Ed False"
+page 80367 "LT PON Card Ed False"
 {
     ApplicationArea = All;
     Caption = 'LT PON Card Ed False';
@@ -448,7 +448,7 @@ page 80435 "LT PON Card Ed False"
         Note: Text[100];
 }
 
-codeunit 80436 "LT PON Part OpenView Tests"
+codeunit 80368 "LT PON Part OpenView Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
