@@ -19,7 +19,25 @@
 //   <"No." Editable()><NoteField Editable()><QtyExpr Editable()><TestPart Editable()>; Locked, Temp, CardP:
 //   <Quantity Editable()><Quantity Enabled()><"No." Editable()><TestPart Editable()>. "No." says Editable = false itself.
 //   The host row writes <host Editable()><host NoteField Editable()> where the host has NoteField.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run 49028149973; no read raised): on a host without a source table
+//   opened for view, by OpenView or by Page.Run after Editable(false) on the page variable, a field of a part reads
+//   Editable() as it reads after OpenEdit: Yes for a field of the part's record, a page variable and an Editable
+//   expression that is true, No for a field that says Editable = false; on a ListPart, a ListPart over a temporary table, a
+//   CardPart that shows a row, a part linked by const, a part inside a group with Editable = true, and on a ListPlus.
+//   TestPart.Editable() reads No there (Yes after OpenEdit and Page.Run). The same host keeps No for a part page with
+//   Editable = false, a CardPart that shows no row, and every field of a part inside a group with Editable = false (also
+//   after OpenEdit). CurrPage.Editable(false) in the host's OnOpenPage leaves the OpenView answer as it is; after OpenEdit
+//   it makes the part's record field and expression field read No and leaves the page variable Yes. A host with a source
+//   table opened with OpenView, over a temporary table it fills or on no row, reads that same way (record field and
+//   expression No, page variable Yes). A host without a source table whose Editable property is false reads every part
+//   field No under OpenView, the page variable too. The host's own Editable() reads No after OpenView, after Editable(false)
+//   before Page.Run, with the property and after CurrPage.Editable(false); its page-variable field reads Yes after OpenView
+//   (also with CurrPage.Editable(false)) and No with the property, after Editable(false) before Page.Run and after
+//   CurrPage.Editable(false) and OpenEdit.
+// Not measured: OpenNew, RunModal and a List or Document host; a host with a source table opened by Page.Run after
+//   Editable(false); a part control with its own Editable or Enabled; an Editable expression that is false; a group with an
+//   Editable expression; Enabled() of a field other than Quantity; a page extension or an event subscriber; reads after
+//   the host or the part moves to another row.
 // BC versions: 27, 28, 29
 
 table 80358 "LT PON Line"
@@ -807,7 +825,15 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenView();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NY');
+        Observer.Expect('Lines', 'YYNYYN');
+        Observer.Expect('Locked', 'NYNN');
+        Observer.Expect('Temp', 'YYNN');
+        Observer.Expect('CardP', 'YYNN');
+        Observer.Expect('Const', 'YYNYYN');
+        Observer.Expect('GrpOff', 'NYNNNN');
+        Observer.Expect('GrpOn', 'YYNYYN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenEdit (control).
@@ -820,7 +846,15 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenEdit();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Lines', 'YYNYYY');
+        Observer.Expect('Locked', 'NYNN');
+        Observer.Expect('Temp', 'YYNY');
+        Observer.Expect('CardP', 'YYNY');
+        Observer.Expect('Const', 'YYNYYY');
+        Observer.Expect('GrpOff', 'NYNNNY');
+        Observer.Expect('GrpOn', 'YYNYYY');
+        Observer.Verify();
     end;
 
     // The same with no rows in the line table: every part on no row but Temp.
@@ -835,7 +869,15 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Line.DeleteAll();
         TP.OpenView();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NY');
+        Observer.Expect('Lines', 'YYNYYN');
+        Observer.Expect('Locked', 'NYNN');
+        Observer.Expect('Temp', 'YYNN');
+        Observer.Expect('CardP', 'NYNN');
+        Observer.Expect('Const', 'YYNYYN');
+        Observer.Expect('GrpOff', 'NYNNNN');
+        Observer.Expect('GrpOn', 'YYNYYN');
+        Observer.Verify();
     end;
 
     // The same run by Page.Run (control).
@@ -850,7 +892,15 @@ codeunit 80368 "LT PON Part OpenView Tests"
         TP.Trap();
         CardPage.Run();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Lines', 'YYNYYY');
+        Observer.Expect('Locked', 'NYNN');
+        Observer.Expect('Temp', 'YYNY');
+        Observer.Expect('CardP', 'YYNY');
+        Observer.Expect('Const', 'YYNYYY');
+        Observer.Expect('GrpOff', 'NYNNNY');
+        Observer.Expect('GrpOn', 'YYNYYY');
+        Observer.Verify();
     end;
 
     // The same run by Page.Run after Editable(false) on the page variable.
@@ -866,7 +916,15 @@ codeunit 80368 "LT PON Part OpenView Tests"
         CardPage.Editable(false);
         CardPage.Run();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Lines', 'YYNYYN');
+        Observer.Expect('Locked', 'NYNN');
+        Observer.Expect('Temp', 'YYNN');
+        Observer.Expect('CardP', 'YYNN');
+        Observer.Expect('Const', 'YYNYYN');
+        Observer.Expect('GrpOff', 'NYNNNN');
+        Observer.Expect('GrpOn', 'YYNYYN');
+        Observer.Verify();
     end;
 
     // A Card whose OnOpenPage calls CurrPage.Editable(false), OpenView.
@@ -879,7 +937,9 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenView();
         ReadCardLocked(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NY');
+        Observer.Expect('Lines', 'YYNYYN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenEdit.
@@ -892,7 +952,9 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenEdit();
         ReadCardLocked(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Lines', 'NYNYNN');
+        Observer.Verify();
     end;
 
     // A ListPlus without a source table, OpenView.
@@ -905,7 +967,10 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenView();
         ReadListPlus(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NY');
+        Observer.Expect('Lines', 'YYNYYN');
+        Observer.Expect('CardP', 'YYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenEdit (control).
@@ -918,7 +983,10 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenEdit();
         ReadListPlus(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Lines', 'YYNYYY');
+        Observer.Expect('CardP', 'YYNY');
+        Observer.Verify();
     end;
 
     // A Card over a temporary source table that its OnOpenPage fills, OpenView.
@@ -931,7 +999,9 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenView();
         ReadCardTempSrc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NY');
+        Observer.Expect('Lines', 'NYNYNN');
+        Observer.Verify();
     end;
 
     // A Card with a source table on no row, OpenView.
@@ -946,7 +1016,9 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Head.DeleteAll();
         TP.OpenView();
         ReadCardSrc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NY');
+        Observer.Expect('Lines', 'NYNYNN');
+        Observer.Verify();
     end;
 
     // A Card without a source table whose property says Editable = false, OpenView.
@@ -959,7 +1031,9 @@ codeunit 80368 "LT PON Part OpenView Tests"
         Initialize();
         TP.OpenView();
         ReadCardEdFalse(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Lines', 'NYNNNN');
+        Observer.Verify();
     end;
 
 }
