@@ -31,6 +31,8 @@
 //   Each cell of (1) to (4) ends with the host's Close (or the OK action) and observes its log as close_log (ok_log).
 //   (5) Codeunit 84200: A1 serves an open of the Card host, sets the part's filter 'R2..R3', marks the log and ends with the page
 //   open; B1, the next test, observes the log first. A2 and B2 are the same without the filter.
+//   B1 and B2 read what A1 and A2 left in the log, so the four tests must stay together in 84200 and in this order: A1, B1, A2,
+//   B2 (the order CI ran them in on all three versions).
 //   A cell observes 'pre' (the log of the earlier open and close), 'open' (the log of the observed open), 'current' (the part's No.
 //   after it); for a call, its answer ('ok' for a call with none, or the error) and <call>_log (its log), and in (1) <call>_cur
 //   (the part's No. after it). Each call runs in a TryFunction: an error is observed (ObserveError) and the cell goes on.
