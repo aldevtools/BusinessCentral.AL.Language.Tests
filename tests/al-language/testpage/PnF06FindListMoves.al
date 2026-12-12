@@ -37,6 +37,22 @@
 //   replaces what stands between 'Identification fields and values: {' and '}' with x in each value it records), so the cells do not
 //   measure how BC writes the Guid. Run 48873042249 on 740fbe7 has all 98 round-6 cells green on BC 27.5, 28.5 and 29.0
 //   with these values, the same on each, so no cell needs a version gate.
+//   Review round 7 (observe round, 69 cells) measures the rest of the error class:
+//   - a TestField and a FieldError on the last row read back and in the part's own OnAfterGetRecord at the refill
+//     (WD_DayEffectHost_*_{TestField,FieldError}At{LastBackRow,PartRead}_AtRefill_*);
+//   - those two and a failed Get (the walker's kind 13) in the part's own OnAfterGetRecord at the close read, also after each exit of
+//     the modal handler (..._{TestField,FieldError,FailedGet}AtPartRead_AtClose_*, and ..._ErrorAtPartRead_AtClose_ByHandlerError);
+//   - the extension's TestField, FieldError and failed Get once at the close read by OK, Cancel, the modal handler's Close, its return
+//     and its own error (..._{TestField,FieldError,FailedGet}Once_AtClose_By{OK,Cancel,Close,Return,HandlerError});
+//   - the other exit of the modal handler where one was measured: the message after the handler's own error
+//     (..._RunModal_MessageOnce_AtClose_ByHandlerError) and each failed call after Cancel (..._RunModal_Failed*Once_AtClose_ByCancel);
+//   - a stored write of the extension at the close read after each exit of the modal handler, and by OK as the control
+//     (..._RunModal_StoredWrite_AtClose_{Ok,ByCancel,ByHandlerError}): whether asserterror rolls it back;
+//   - a statement IsolatedStorage.Get of a missing key (effect 27) at the close read and after each exit of the modal handler
+//     (..._FailedIsolatedStorageGetOnce_AtClose_*).
+//   These cells record BC's values (WD_ObserveEffectOnce); they are asserted once the CI run has shown them on BC 27.5, 28.5 and 29.0.
+//   Not measured: the failed calls other than Get by OK, Cancel, Close and the return (the round-6 and round-7 cells measure them at
+//   Close, OK and after each exit of the modal handler), and other receivers of the same calls (RecordRef).
 //   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -6318,6 +6334,559 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPW;XE;', 'WD handler error', '0');
     end;
 
+    // Review round 7 of al-runner PR 10521 (observe round): the error kinds at the positions and closes only an Error was measured at.
+    // A TestField (12) and a FieldError (14) on the last row read back and in the part's own OnAfterGetRecord at the refill; those
+    // two and a failed Get (13) in the part's own OnAfterGetRecord at the close read, also after Cancel in the modal handler; and the
+    // extension's TestField, FieldError and failed Get once at the close read by OK, Cancel, the modal handler's Close, its return and
+    // its own error. Review round 7 also asks the other exit of the modal handler where one was measured (the message and the part's
+    // own errors after the handler's error, each failed call after Cancel), and a statement IsolatedStorage.Get of a missing key (27).
+    // Each cell records what BC does (WD_ObserveEffectOnce).
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 42, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 42, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 42, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 42, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtLastBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 42, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtLastBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 42, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartRead_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartRead_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, true, false, '', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, true, false, '', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, true, false, '', 'R', 1, 13);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, true, false, '', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, true, false, '', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, true, false, '', 'R', 1, 13);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartRead_AtClose_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, '', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartRead_AtClose_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, '', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetAtPartRead_AtClose_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, '', 'R', 1, 13);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartRead_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'Cancel', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartRead_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'Cancel', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetAtPartRead_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'Cancel', 'R', 1, 13);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceByKind(1, 12, true, false, 'OK', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceByKind(1, 14, true, false, 'OK', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceByKind(1, 13, true, false, 'OK', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(1, 12, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(1, 14, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(1, 13, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceByKind(2, 12, true, false, 'OK', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceByKind(2, 14, true, false, 'OK', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceByKind(2, 13, true, false, 'OK', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(2, 12, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(2, 14, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(2, 13, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_ByClose()
+    begin
+        WD_EffectOnceByKind(3, 12, true, false, 'Close', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_ByClose()
+    begin
+        WD_EffectOnceByKind(3, 14, true, false, 'Close', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_ByClose()
+    begin
+        WD_EffectOnceByKind(3, 13, true, false, 'Close', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_ByReturn()
+    begin
+        WD_EffectOnceByKind(3, 12, true, false, 'Return', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_ByReturn()
+    begin
+        WD_EffectOnceByKind(3, 14, true, false, 'Return', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_ByReturn()
+    begin
+        WD_EffectOnceByKind(3, 13, true, false, 'Return', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 12, true, false, 'HandlerError', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 14, true, false, 'HandlerError', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 13, true, false, 'HandlerError', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartRead_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'HandlerError', 'R', 1, 12);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartRead_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'HandlerError', 'R', 1, 14);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetAtPartRead_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'HandlerError', 'R', 1, 13);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 15, true, false, 'HandlerError', 'R', 1, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 7, true, false, 'HandlerError', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 16, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedModifyOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 17, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedDeleteOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 18, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 19, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRenameOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 20, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetBySystemIdOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 21, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedChangeCompanyOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 22, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFieldRelationOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 23, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedIsolatedStorageDeleteOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 24, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedCopyCompanyOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 25, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedKeyRelationOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 26, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_StoredWrite_AtClose_Ok()
+    begin
+        WD_EffectOnceByKind(3, 2, true, false, '', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_StoredWrite_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 2, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_StoredWrite_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 2, true, false, 'HandlerError', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedIsolatedStorageGetOnce_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(1, 27, true, false, '', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedIsolatedStorageGetOnce_AtClose_Close()
+    begin
+        WD_EffectOnceByKind(2, 27, true, false, '', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedIsolatedStorageGetOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceByKind(3, 27, true, false, '', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedIsolatedStorageGetOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceByKind(3, 27, true, false, 'Cancel', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedIsolatedStorageGetOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceByKind(3, 27, true, false, 'HandlerError', '', 0, 0);
+        WD_ObserveEffectOnce();
+    end;
+
+    // Review round 7: records the values WD_VerifyEffectOnce asserts (the summary, the SetValue's error, the stored rows, the close's
+    // error, a second Close's error, the stored rows after the close, the log of the close and the refill) and raises them.
+    local procedure WD_ObserveEffectOnce()
+    var
+        Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+        CloseLog: Text;
+    begin
+        CloseLog := Log.Take();
+        Observer.Observe('summary', WD_Summary(WdSetError, WdRouteError, WdAfterCloseError, WdRefillSeen, WdPartSeen, CloseLog));
+        Observer.Observe('setError', WdSetError);
+        Observer.Observe('stored', WdStoredSeen);
+        Observer.Observe('closeError', WdRouteError);
+        Observer.Observe('afterClose', WdAfterCloseError);
+        Observer.Observe('storedAfterClose', Format(Row.Count()));
+        Observer.Observe('closeLog', CloseLog);
+        Observer.Observe('refill', WdRefillSeen);
+        Row.DeleteAll();
+        Observer.Finish();
+    end;
+
     // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
     // first read of the refill (AtClose false) or of the host's close (AtClose true), on the effect host opened by Route (1: OpenEdit,
     // 2: TestPage.Trap with Page.Run(Id, Rec), 3: Page.RunModal(Id, Rec)). An error of the SetValue, and one of the route (the close),
@@ -6360,10 +6929,11 @@ codeunit 73874 "LT PnF Find List Moves"
 
     // The effects that raise an error: 3 (Error), 12 (TestField), 13 (Get), 14 (FieldError), 15 (the walker's SetErrorAt), and 16 to
     // 26 (a failed FindFirst, Modify, Delete, relation check, Rename, GetBySystemId, ChangeCompany, relation to the Field table,
-    // IsolatedStorage.Delete, CopyCompany and a relation whose where() names the whole key).
+    // IsolatedStorage.Delete, CopyCompany and a relation whose where() names the whole key), and from review round 7 27 (a statement
+    // IsolatedStorage.Get of a missing key).
     local procedure WD_IsErrorEffect(Effect: Integer): Boolean
     begin
-        exit(Effect in [3, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+        exit(Effect in [3, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]);
     end;
 
     local procedure WD_EffectAtRefill(): Boolean
@@ -6444,9 +7014,11 @@ codeunit 73874 "LT PnF Find List Moves"
         if WdEffectAtClose then begin
             if WdEffect <> 15 then
                 Walker.SetEffect(WdEffect);
-            // Review round 5b: an error in the part's own trigger at the close read.
-            if WdErrorTrigger <> '' then
+            // Review round 5b: an error in the part's own trigger at the close read; from review round 7 of kind WdErrorKind.
+            if WdErrorTrigger <> '' then begin
                 Walker.SetErrorAt(WdErrorTrigger, WdErrorNth);
+                Walker.SetErrorKind(WdErrorKind);
+            end;
         end;
     end;
 
@@ -7667,7 +8239,7 @@ codeunit 89316 "TP FL Wide Day Walker"
     end;
 
     // Review round 6 of al-runner PR 10521: the error of SetErrorAt is a TestField (12) or a FieldError (14) of the effects of page
-    // extension 89358 in place of the Error (0).
+    // extension 89358 in place of the Error (0); from review round 7 also a Get (13) of a row that does not exist.
     procedure SetErrorKind(NewErrorKind: Integer)
     begin
         ErrorKind := NewErrorKind;
@@ -7688,6 +8260,8 @@ codeunit 89316 "TP FL Wide Day Walker"
         case ErrorKind of
             12:
                 Row.TestField(Name);
+            13:
+                Row.Get(-7);
             14:
                 Row.FieldError(Name, 'is wrong');
         end;
@@ -9002,6 +9576,7 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
     trigger OnAfterGetRecord()
     var
         Row: Record "LT PnF FL Row";
+        StorageValue: Text;
         Kind: Integer;
     begin
         Walker.ErrorIfAt('X', Rec."Day No.");
@@ -9104,6 +9679,8 @@ pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Eff
                     end;
                 24:
                     IsolatedStorage.Delete('LT PnF missing key');
+                27:
+                    IsolatedStorage.Get('LT PnF missing key', StorageValue);
                 25:
                     Database.CopyCompany('LT PnF No Such Company', 'LT PnF Copy Target');
                 26:
