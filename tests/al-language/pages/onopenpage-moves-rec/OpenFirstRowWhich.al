@@ -126,6 +126,13 @@
 //   Not measured by these cells: another host or part, another open route than OpenView, more than one read of PartUpdate after
 //   the step, another order of the three rounds' calls, tables with other key or field types, and a failed SetValue (none of the
 //   SetValue cells of this file fails).
+//   The cells of the self-review (27.5, 28.5, 29.0 alike): every 'first', 'open' and 'again' reads the part twice from '=>' at
+//   R1 with P:Update first, each step's log is empty, and PartUpdate then reads U with an empty log. That holds after each write
+//   with RunTrigger true into 68772, the Insert into 68776, the RecordRef Insert, Delete and DeleteAll of 68772, the Insert(true)
+//   into 68777 (whose OnInsert leaves the stored row T: Yes), ModifyAll and DeleteAll of 68772 on three and fifty rows, and the
+//   Insert into 68778; the part stays on R1. SetValue of HostNo to '' and to 'ABCDEFGHIJ' succeeds with no error text or code,
+//   HostNo still reads H, and the part stays on R1. In the three rounds, Visible of HostNo is Yes, Caption of PartUpdate is Part
+//   Update, and the part's Next answers Yes, Yes, No, the part then on R3.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -5324,7 +5331,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5361,7 +5376,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5397,7 +5420,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5432,7 +5463,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5467,7 +5506,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5506,7 +5553,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5546,7 +5601,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5585,7 +5648,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5623,7 +5694,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5659,7 +5738,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('stored', 'Yes');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5697,7 +5785,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5735,7 +5831,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5773,7 +5877,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5811,7 +5923,15 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5842,7 +5962,18 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('set|text', '');
+        Observer.Expect('set|code', '');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5873,7 +6004,18 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('set|text', '');
+        Observer.Expect('set|code', '');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5907,7 +6049,23 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('visible 1', 'Yes');
+        Observer.Expect('next 1', 'Yes');
+        Observer.Expect('caption 1', 'Part Update');
+        Observer.Expect('visible 2', 'Yes');
+        Observer.Expect('next 2', 'Yes');
+        Observer.Expect('caption 2', 'Part Update');
+        Observer.Expect('visible 3', 'Yes');
+        Observer.Expect('next 3', 'No');
+        Observer.Expect('caption 3', 'Part Update');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R3');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5944,6 +6102,14 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 }
