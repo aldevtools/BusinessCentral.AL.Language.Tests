@@ -6,8 +6,8 @@
 // Probe (al-runner issue 10751, the edges of EditableExpressionReadOn.al): when a TestPage opens a list whose repeater has a
 //   control with Editable = IsOrderRow (a page variable OnAfterGetRecord sets), the client reads past its window of 20 rows: up
 //   to 20 rows after the window, then on when a move reaches the last row it holds. Here, each fact flipped on its own:
-//   - the expression: a compound expression of a page variable and a field of Rec, a field hidden by Visible = false, a field a page extension adds, a compound expression
-//     on a tree (53913, 53914, 53916, 53917);
+//   - the expression: a compound expression of a page variable and a field of Rec, a field hidden by Visible = false, a field
+//     a page extension adds, a compound expression on a tree (53913, 53914, 53916, 53917);
 //   - the code that runs with each row read: OnAfterGetRecord of a page extension, a subscriber of OnAfterGetRecordEvent (53919,
 //     53921);
 //   - how the page opens: a PageHandler of Page.Run, TestPage.Trap of Page.Run with a record on the first or a middle row, a
@@ -23,6 +23,29 @@
 //   extension's OnAfterGetRecord, S<line no> for the subscriber, in order. Take() writes a move R n;R n;C n as M n, and a run of
 //   one kind of entry (R or M) over rows that follow each other (Line No. + 10) as <kind><first>-<last>.
 //   A move's read is <return value>|<line no of the row it lands on>|<log of the triggers it ran>.
+// Result (27.5, 28.5 and 29.0 alike, run 48965770194; 27.5 read from the log of its job):
+//   - the compound expression and the field the extension adds read on as Editable = IsOrderRow does (open
+//     R10-200;R10;R200-300;M10); the field hidden by Visible = false reads the window only (R10-200;M10); the compound
+//     expression on the tree reads every row after the open (R10-200;M10;R200-300);
+//   - the extension's OnAfterGetRecord and the subscriber run after the page's own with every row the read on reads;
+//   - Page.Run read in a PageHandler opens as OpenEdit does; TestPage.Trap of Page.Run with the record of the first row reads on
+//     as OpenEdit does; with a middle row, and with a Page variable after SetRecord, the open reads from that row to the end of
+//     the view, then the rows above it back to the first (R150-300;R150;R140;...;R10;M150), as OnOpenPage that gets the row
+//     does, and Previous, First and Last move over the rows held;
+//   - TestPage.Filter.SetFilter reads the new view as the open does: a second filter, a cleared one, an OR filter and a filter
+//     after the test wrote a row alike;
+//   - Next onto the last row held reads that row again and up to 20 rows after it, from row 40 and from row 60 alike; Last
+//     reads from the last row held to the end of the view and moves onto the last row (R400-590;M600 from row 40); when the
+//     read before it stopped short of 21 rows, Last moves over the rows held; Last and First on the row the page stands on,
+//     the last or the first of the view, run no trigger;
+//   - GoToKey walks with Next block by block (M20-390;R400-600;M400-590;...); a key past the end walks to the end and moves
+//     back to the first row;
+//   - an action, with and without CurrPage.Update, reads the view again from the row the page stands on with the read on of
+//     the open (R10-200;R10;R200-400;M10); a row it inserted before or among the rows held is then held (GoToKey M5,
+//     M20-150;M155); on the tree the read on follows OnAfterGetCurrRecord (R10-200;M10;R200-300); OnAfterGetRecord runs again,
+//     so Editable reads the same before and after an action that flips IsOrderRow.
+// Not measured: Visible = true or a Visible expression on the control with the Editable expression; a StyleExpr on a field a page
+//   extension adds; an OnAfterGetRecord that moves Rec; Page.Run with a record on a tree; views of more than 99 rows.
 // BC versions: 27, 28, 29
 
 table 53910 "TP RO Row"
@@ -544,7 +567,8 @@ page 53922 "TP RO Flat OnOpenGet"
         IsOrderRow: Boolean;
 }
 
-// 53912 with actions: InsertRow inserts the row TriggerLog.PendingLine() names, InsertRowUpdate then calls CurrPage.Update(false), FlipEdit flips IsOrderRow.
+// 53912 with actions: InsertRow inserts the row TriggerLog.PendingLine() names, InsertRowUpdate then calls CurrPage.Update(false),
+// FlipEdit flips IsOrderRow.
 page 53923 "TP RO Flat Actions"
 {
     PageType = Worksheet;
@@ -851,7 +875,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlatCompound(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-300;M10;');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Expect('editable last', 'No/30');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53914 over 30 rows, then Last and First.
@@ -871,7 +899,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadHidden(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;M10;');
+        Observer.Expect('last', 'Yes|300|R200-290;M300;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53916 over 30 rows, then Last and First.
@@ -892,7 +923,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadExtBase(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-300;M10;');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Expect('editable last', 'No/30');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53917 over 30 rows, then Last and First.
@@ -913,7 +948,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadTreeCompound(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;M10;R200-300;');
+        Observer.Expect('last', 'Yes|280|M280;');
+        Observer.Expect('editable last', 'No/28');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of the page 53919 extends or subscribes to, over 30 rows, then Last.
@@ -932,7 +971,9 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadExtLog(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10;X10;R20;X20;R30;X30;R40;X40;R50;X50;R60;X60;R70;X70;R80;X80;R90;X90;R100;X100;R110;X110;R120;X120;R130;X130;R140;X140;R150;X150;R160;X160;R170;X170;R180;X180;R190;X190;R200;X200;R10;X10;R200;X200;R210;X210;R220;X220;R230;X230;R240;X240;R250;X250;R260;X260;R270;X270;R280;X280;R290;X290;R300;X300;R10;X10;R10;X10;C10;');
+        Observer.Expect('last', 'Yes|300|R300;X300;R300;X300;C300;');
+        Observer.Verify();
     end;
 
     // OpenEdit of the page 53921 extends or subscribes to, over 30 rows, then Last.
@@ -951,7 +992,9 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadSub(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10;S10;R20;S20;R30;S30;R40;S40;R50;S50;R60;S60;R70;S70;R80;S80;R90;S90;R100;S100;R110;S110;R120;S120;R130;S130;R140;S140;R150;S150;R160;S160;R170;S170;R180;S180;R190;S190;R200;S200;R10;S10;R200;S200;R210;S210;R220;S220;R230;S230;R240;S240;R250;S250;R260;S260;R270;S270;R280;S280;R290;S290;R300;S300;R10;S10;R10;S10;C10;');
+        Observer.Expect('last', 'Yes|300|R300;S300;R300;S300;C300;');
+        Observer.Verify();
     end;
 
     // Page.Run of 53912 over 30 rows, read in a PageHandler: open, Last and First.
@@ -968,7 +1011,10 @@ codeunit 53960 "TP RO Edge Tests"
         TriggerLog.Take();
         Page.Run(Page::"TP RO Flat");
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-300;M10;');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // PAGE.Run of 53912 with the record of Line No. 10, caught by TestPage.Trap: open, Previous, First, Last.
@@ -992,7 +1038,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-300;M10;');
+        Observer.Expect('previous', 'No|10|');
+        Observer.Expect('first', 'Yes|10|');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Verify();
     end;
 
     // PAGE.Run of 53912 with the record of Line No. 150, caught by TestPage.Trap: open, Previous, First, Last.
@@ -1016,7 +1066,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|150|R150-300;R150;R140;R130;R120;R110;R100;R90;R80;R70;R60;R50;R40;R30;R20;R10;M150;');
+        Observer.Expect('previous', 'Yes|140|M140;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Verify();
     end;
 
     // A Page variable of 53912 after SetRecord of Line No. 150, Run, caught by TestPage.Trap: open, Previous, First, Last.
@@ -1042,7 +1096,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|150|R150-300;R150;R140;R130;R120;R110;R100;R90;R80;R70;R60;R50;R40;R30;R20;R10;M150;');
+        Observer.Expect('previous', 'Yes|140|M140;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53922 over 30 rows (OnOpenPage gets Line No. 150): open, Previous, First, Last.
@@ -1063,7 +1121,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadOnOpenGet(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|150|R150-300;R150;R140;R130;R120;R110;R100;R90;R80;R70;R60;R50;R40;R30;R20;R10;M150;');
+        Observer.Expect('previous', 'Yes|140|M140;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|300|M300;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, Filter.SetFilter Line No. 310.., then 210.., then Last.
@@ -1086,7 +1148,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('filter 310..', '310|R310-500;R310;R500-600;M310;');
+        Observer.Expect('filter 210..', '210|R210-400;R210;R400-600;M210;');
+        Observer.Expect('last', 'Yes|600|R600;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, Filter.SetFilter Line No. 310.., then '', then Last.
@@ -1109,7 +1175,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('filter 310..', '310|R310-500;R310;R500-600;M310;');
+        Observer.Expect('filter cleared', '10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|600|R400-590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, Filter.SetFilter Line No. 110..300|410..600, then Last.
@@ -1130,7 +1200,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('filter or', '110|R110-300;R110;R300;R410-600;M110;');
+        Observer.Expect('last', 'Yes|600|R600;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, a read, the test inserts Line No. 605, Filter.SetFilter Line No. 310.., then Last.
@@ -1153,7 +1226,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('read', '10');
+        Observer.Expect('filter 310..', '310|R310-500;R310;R500-600;R605;M310;');
+        Observer.Expect('last', 'Yes|605|M605;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 40 rows, Next onto Line No. 400, then Last.
@@ -1175,7 +1252,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('next onto 400', 'Yes|400|R400;M400;');
+        Observer.Expect('last', 'Yes|400|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 40 rows, GoToKey of its last row, then Last.
@@ -1195,7 +1275,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey last', 'Yes|400|M20-390;R400;M400;');
+        Observer.Expect('last', 'Yes|400|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 40 rows, GoToKey of a key past its last row, then Last.
@@ -1215,7 +1298,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey miss', 'No|10|M20-390;R400;M400;M10;');
+        Observer.Expect('last', 'Yes|400|M400;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 40 rows, then Last and First.
@@ -1235,7 +1321,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|400|R400;M400;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 45 rows, Next onto Line No. 400, then Last.
@@ -1257,7 +1346,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('next onto 400', 'Yes|400|R400-450;M400;');
+        Observer.Expect('last', 'Yes|450|M450;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 45 rows, GoToKey of its last row, then Last.
@@ -1277,7 +1369,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey last', 'Yes|450|M20-390;R400-450;M400-450;');
+        Observer.Expect('last', 'Yes|450|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 45 rows, GoToKey of a key past its last row, then Last.
@@ -1297,7 +1392,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey miss', 'No|10|M20-390;R400-450;M400-450;M10;');
+        Observer.Expect('last', 'Yes|450|M450;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 45 rows, then Last and First.
@@ -1317,7 +1415,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|450|R400-440;M450;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, Next onto Line No. 400, then Last.
@@ -1339,7 +1440,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('next onto 400', 'Yes|400|R400-600;M400;');
+        Observer.Expect('last', 'Yes|600|R600;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, GoToKey of its last row, then Last.
@@ -1359,7 +1463,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey last', 'Yes|600|M20-390;R400-600;M400-590;R600;M600;');
+        Observer.Expect('last', 'Yes|600|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, GoToKey of a key past its last row, then Last.
@@ -1379,7 +1486,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey miss', 'No|10|M20-390;R400-600;M400-590;R600;M600;M10;');
+        Observer.Expect('last', 'Yes|600|M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 60 rows, then Last and First.
@@ -1399,7 +1509,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|600|R400-590;M600;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 70 rows, Next onto Line No. 400 and 600, then Last.
@@ -1424,7 +1537,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('next onto 400', 'Yes|400|R400-600;M400;');
+        Observer.Expect('next onto 600', 'Yes|600|R600-700;M600;');
+        Observer.Expect('last', 'Yes|700|M700;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 70 rows, GoToKey of its last row, then Last.
@@ -1444,7 +1561,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey last', 'Yes|700|M20-390;R400-600;M400-590;R600-700;M600-700;');
+        Observer.Expect('last', 'Yes|700|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 70 rows, GoToKey of a key past its last row, then Last.
@@ -1464,7 +1584,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey miss', 'No|10|M20-390;R400-600;M400-590;R600-700;M600-700;M10;');
+        Observer.Expect('last', 'Yes|700|M700;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 70 rows, then Last and First.
@@ -1484,7 +1607,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|700|R400-690;M700;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 80 rows, Next onto Line No. 400 and 600, then Last.
@@ -1509,7 +1635,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('next onto 400', 'Yes|400|R400-600;M400;');
+        Observer.Expect('next onto 600', 'Yes|600|R600-800;M600;');
+        Observer.Expect('last', 'Yes|800|R800;M800;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 80 rows, GoToKey of its last row, then Last.
@@ -1529,7 +1659,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey last', 'Yes|800|M20-390;R400-600;M400-590;R600-800;M600-790;R800;M800;');
+        Observer.Expect('last', 'Yes|800|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 80 rows, GoToKey of a key past its last row, then Last.
@@ -1549,7 +1682,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey miss', 'No|10|M20-390;R400-600;M400-590;R600-800;M600-790;R800;M800;M10;');
+        Observer.Expect('last', 'Yes|800|M800;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 80 rows, then Last and First.
@@ -1569,7 +1705,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|800|R400-790;M800;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 99 rows, Next onto Line No. 400 and 600, then Last.
@@ -1594,7 +1733,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('next onto 400', 'Yes|400|R400-600;M400;');
+        Observer.Expect('next onto 600', 'Yes|600|R600-800;M600;');
+        Observer.Expect('last', 'Yes|990|R800-980;M990;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 99 rows, GoToKey of its last row, then Last.
@@ -1614,7 +1757,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey last', 'Yes|990|M20-390;R400-600;M400-590;R600-800;M600-790;R800-990;M800-990;');
+        Observer.Expect('last', 'Yes|990|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 99 rows, GoToKey of a key past its last row, then Last.
@@ -1634,7 +1780,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey miss', 'No|10|M20-390;R400-600;M400-590;R600-800;M600-790;R800-990;M800-990;M10;');
+        Observer.Expect('last', 'Yes|990|M990;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53912 over 99 rows, then Last and First.
@@ -1654,7 +1803,10 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('last', 'Yes|990|R400-980;M990;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 60 rows, InsertRow of Line No. 5, then GoToKey of it, First and Last.
@@ -1678,7 +1830,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadActions(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('action', '10|R10;R10;R10-200;R10;R5;R10;R200-400;M10;');
+        Observer.Expect('gotokey inserted', 'Yes|5|M5;');
+        Observer.Expect('first', 'Yes|5|');
+        Observer.Expect('last', 'Yes|600|R400-590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 60 rows, InsertRowUpdate of Line No. 5, then GoToKey of it, First and Last.
@@ -1702,7 +1859,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadActions(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('action', '10|R10;R10;R10-200;R10;R5;R10;R200-400;M10;');
+        Observer.Expect('gotokey inserted', 'Yes|5|M5;');
+        Observer.Expect('first', 'Yes|5|');
+        Observer.Expect('last', 'Yes|600|R400-590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 60 rows, InsertRow of Line No. 155, then GoToKey of it, First and Last.
@@ -1726,7 +1888,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadActions(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('action', '10|R10;R10;R10-150;R155;R160-190;R10;R190-390;M10;');
+        Observer.Expect('gotokey inserted', 'Yes|155|M20-150;M155;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|600|R390-590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 60 rows, InsertRowUpdate of Line No. 155, then GoToKey of it, First and Last.
@@ -1750,7 +1917,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadActions(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('action', '10|R10;R10;R10-150;R155;R160-190;R10;R190-390;M10;');
+        Observer.Expect('gotokey inserted', 'Yes|155|M20-150;M155;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|600|R390-590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 60 rows, InsertRow of Line No. 505, then GoToKey of it, First and Last.
@@ -1774,7 +1946,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadActions(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('action', '10|R10;R10;R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey inserted', 'Yes|505|M20-390;R400-500;R505;R510-590;M400-500;M505;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|600|R590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 60 rows, InsertRowUpdate of Line No. 505, then GoToKey of it, First and Last.
@@ -1798,7 +1975,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('last', ReadActions(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-400;M10;');
+        Observer.Expect('action', '10|R10;R10;R10-200;R10;R200-400;M10;');
+        Observer.Expect('gotokey inserted', 'Yes|505|M20-390;R400-500;R505;R510-590;M400-500;M505;');
+        Observer.Expect('first', 'Yes|10|M10;');
+        Observer.Expect('last', 'Yes|600|R590;M600;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53923 over 30 rows, GoToKey Line No. 20, FlipEdit, Editable before and after.
@@ -1821,7 +2003,12 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('editable after', Format(P.QtyCtl.Editable()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;R10;R200-300;M10;');
+        Observer.Expect('gotokey 20', 'Yes|20|M20;');
+        Observer.Expect('editable', 'Yes/2');
+        Observer.Expect('action', '20|R20;R20;R20-210;R20;R10-20;R210-300;M20;');
+        Observer.Expect('editable after', 'Yes/2');
+        Observer.Verify();
     end;
 
     // OpenEdit of 53924 over 30 rows, GoToKey Line No. 20, FlipEdit, Editable before and after.
@@ -1844,6 +2031,11 @@ codeunit 53960 "TP RO Edge Tests"
         Observer.Observe('editable after', Format(P.QtyCtl.Editable()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|10|R10-200;M10;R200-300;');
+        Observer.Expect('gotokey 20', 'No|10|M40;M70;M100;M130;M160;M190;M220;M250;M280;M10;');
+        Observer.Expect('editable', 'No/1');
+        Observer.Expect('action', '10|R10;R10;R10-200;M10;R200-300;');
+        Observer.Expect('editable after', 'No/1');
+        Observer.Verify();
     end;
 }
