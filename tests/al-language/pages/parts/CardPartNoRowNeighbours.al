@@ -17,7 +17,20 @@
 //   each part in its own TryFunction (an error is observed as <part>-err): <Quantity Editable()><Quantity Enabled()>
 //   <"No." Editable()><NoteField Editable()><QtyTrue Editable()><QtyExpr Editable()><TestPart Editable()>. "No." says
 //   Editable = false itself. The row 'at' is the host's "No." and the part's "No." where it shows one.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run 49028197515; no read raised): a CardPart in the content area that
+//   shows no row reads Editable() No for every field bound to its record, a field with its own Editable = true and one
+//   with an Editable expression that is true among them; a page-variable field reads Yes, Enabled() Yes, and
+//   TestPart.Editable() Yes. The same with InsertAllowed = false, DelayedInsert = true, an OnNewRecord trigger, the fields in
+//   a group, a SubPageView that filters every row out, a temporary table with no rows, no link over an empty table, after
+//   OpenNew and Page.Run, and on a Document and a ListPlus. A CardPart that shows a row reads Yes, and a ListPart that
+//   shows no row reads Yes. Opened with OpenView, every part reads its record fields No, the page variable Yes and
+//   TestPart.Editable() No. A CardPart in the FactBoxes area reads every field's Editable() No, the page variable too, and
+//   TestPart.Editable() No, whether it shows a row or not; on the host opened with OpenNew or OpenView its page variable
+//   reads Yes.
+// Not measured: a CardPart's own Editable = false or ModifyAllowed = false; a part control with its own Editable or Enabled
+//   (corpus pages/parts/PartEditableFlips.al measures the CardPart on no row behind those); a host without a source table
+//   (corpus pages/parts/CardPartNoRowEditable.al NoSrc_Empty); reads after the host moves to another row (CardLnk_Moves
+//   there); Enabled() of a field other than Quantity; RunModal.
 // BC versions: 27, 28, 29
 
 table 80371 "LT PCX Line"
@@ -995,7 +1008,28 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H1');
+        Observer.Expect('Base-at', 'L1');
+        Observer.Expect('Base', 'YYNYYYY');
+        Observer.Expect('NoIns-at', 'L1');
+        Observer.Expect('NoIns', 'YYNYYYY');
+        Observer.Expect('Delay-at', 'L1');
+        Observer.Expect('Delay', 'YYNYYYY');
+        Observer.Expect('OnNew-at', 'L1');
+        Observer.Expect('OnNew', 'YYNYYYY');
+        Observer.Expect('Grp-at', 'L1');
+        Observer.Expect('Grp', 'YYNYYYY');
+        Observer.Expect('Filtered-at', '');
+        Observer.Expect('Filtered', 'NYNYNNY');
+        Observer.Expect('Unlinked-at', 'L1');
+        Observer.Expect('Unlinked', 'YYNYYYY');
+        Observer.Expect('Temp-at', '');
+        Observer.Expect('Temp', 'NYNYNNY');
+        Observer.Expect('FactBox-at', 'L1');
+        Observer.Expect('FactBox', 'NYNNNNN');
+        Observer.Expect('List-at', 'L1');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
     // The Card on a row without lines: every linked part on no row.
@@ -1009,7 +1043,28 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         TP.OpenEdit();
         TP.GoToKey('H2');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H2');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNY');
+        Observer.Expect('NoIns-at', '');
+        Observer.Expect('NoIns', 'NYNYNNY');
+        Observer.Expect('Delay-at', '');
+        Observer.Expect('Delay', 'NYNYNNY');
+        Observer.Expect('OnNew-at', '');
+        Observer.Expect('OnNew', 'NYNYNNY');
+        Observer.Expect('Grp-at', '');
+        Observer.Expect('Grp', 'NYNYNNY');
+        Observer.Expect('Filtered-at', '');
+        Observer.Expect('Filtered', 'NYNYNNY');
+        Observer.Expect('Unlinked-at', 'L1');
+        Observer.Expect('Unlinked', 'YYNYYYY');
+        Observer.Expect('Temp-at', '');
+        Observer.Expect('Temp', 'NYNYNNY');
+        Observer.Expect('FactBox-at', '');
+        Observer.Expect('FactBox', 'NYNNNNN');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
     // The Card on a row, no rows in the line table at all: the unlinked part on no row too.
@@ -1025,7 +1080,28 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H1');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNY');
+        Observer.Expect('NoIns-at', '');
+        Observer.Expect('NoIns', 'NYNYNNY');
+        Observer.Expect('Delay-at', '');
+        Observer.Expect('Delay', 'NYNYNNY');
+        Observer.Expect('OnNew-at', '');
+        Observer.Expect('OnNew', 'NYNYNNY');
+        Observer.Expect('Grp-at', '');
+        Observer.Expect('Grp', 'NYNYNNY');
+        Observer.Expect('Filtered-at', '');
+        Observer.Expect('Filtered', 'NYNYNNY');
+        Observer.Expect('Unlinked-at', '');
+        Observer.Expect('Unlinked', 'NYNYNNY');
+        Observer.Expect('Temp-at', '');
+        Observer.Expect('Temp', 'NYNYNNY');
+        Observer.Expect('FactBox-at', '');
+        Observer.Expect('FactBox', 'NYNNNNN');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
     // The Card opened with OpenNew.
@@ -1038,7 +1114,28 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         Initialize();
         TP.OpenNew();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', '');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNY');
+        Observer.Expect('NoIns-at', '');
+        Observer.Expect('NoIns', 'NYNYNNY');
+        Observer.Expect('Delay-at', '');
+        Observer.Expect('Delay', 'NYNYNNY');
+        Observer.Expect('OnNew-at', '');
+        Observer.Expect('OnNew', 'NYNYNNY');
+        Observer.Expect('Grp-at', '');
+        Observer.Expect('Grp', 'NYNYNNY');
+        Observer.Expect('Filtered-at', '');
+        Observer.Expect('Filtered', 'NYNYNNY');
+        Observer.Expect('Unlinked-at', 'L1');
+        Observer.Expect('Unlinked', 'YYNYYYY');
+        Observer.Expect('Temp-at', '');
+        Observer.Expect('Temp', 'NYNYNNY');
+        Observer.Expect('FactBox-at', '');
+        Observer.Expect('FactBox', 'NYNYNNN');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
     // The Card opened with OpenView on a row without lines (control).
@@ -1052,7 +1149,28 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         TP.OpenView();
         TP.GoToKey('H2');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H2');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNN');
+        Observer.Expect('NoIns-at', '');
+        Observer.Expect('NoIns', 'NYNYNNN');
+        Observer.Expect('Delay-at', '');
+        Observer.Expect('Delay', 'NYNYNNN');
+        Observer.Expect('OnNew-at', '');
+        Observer.Expect('OnNew', 'NYNYNNN');
+        Observer.Expect('Grp-at', '');
+        Observer.Expect('Grp', 'NYNYNNN');
+        Observer.Expect('Filtered-at', '');
+        Observer.Expect('Filtered', 'NYNYNNN');
+        Observer.Expect('Unlinked-at', 'L1');
+        Observer.Expect('Unlinked', 'NYNYNNN');
+        Observer.Expect('Temp-at', '');
+        Observer.Expect('Temp', 'NYNYNNN');
+        Observer.Expect('FactBox-at', '');
+        Observer.Expect('FactBox', 'NYNYNNN');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'NYNYNNN');
+        Observer.Verify();
     end;
 
     // The Card run by Page.Run on a row without lines.
@@ -1070,7 +1188,28 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         CardPage.SetRecord(Head);
         CardPage.Run();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H2');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNY');
+        Observer.Expect('NoIns-at', '');
+        Observer.Expect('NoIns', 'NYNYNNY');
+        Observer.Expect('Delay-at', '');
+        Observer.Expect('Delay', 'NYNYNNY');
+        Observer.Expect('OnNew-at', '');
+        Observer.Expect('OnNew', 'NYNYNNY');
+        Observer.Expect('Grp-at', '');
+        Observer.Expect('Grp', 'NYNYNNY');
+        Observer.Expect('Filtered-at', '');
+        Observer.Expect('Filtered', 'NYNYNNY');
+        Observer.Expect('Unlinked-at', 'L1');
+        Observer.Expect('Unlinked', 'YYNYYYY');
+        Observer.Expect('Temp-at', '');
+        Observer.Expect('Temp', 'NYNYNNY');
+        Observer.Expect('FactBox-at', '');
+        Observer.Expect('FactBox', 'NYNNNNN');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
     // The Document on a row without lines.
@@ -1084,7 +1223,12 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         TP.OpenEdit();
         TP.GoToKey('H2');
         ReadDoc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H2');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNY');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
     // The ListPlus on a row without lines.
@@ -1098,7 +1242,12 @@ codeunit 80381 "LT PCX CardPart No Row Tests"
         TP.OpenEdit();
         TP.GoToKey('H2');
         ReadListPlus(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'H2');
+        Observer.Expect('Base-at', '');
+        Observer.Expect('Base', 'NYNYNNY');
+        Observer.Expect('List-at', '');
+        Observer.Expect('List', 'YYNYYYY');
+        Observer.Verify();
     end;
 
 }
