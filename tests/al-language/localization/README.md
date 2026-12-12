@@ -5,12 +5,13 @@ Captions in other languages, translation files, language and region settings.
 ## Topics
 
 - `app-xliff/`: app translation files (5 AL files).
+- `session-culture/`: the measured cells of a de-DE session (`Evaluate`, `Format`, filters) (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 1 file
+- codeunit 69160 "Probe Observer": 13 files
 
 ## Other apps
 

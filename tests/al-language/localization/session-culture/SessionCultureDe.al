@@ -1,0 +1,509 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160)
+// Probe: written on 2026-12-09 against a local BC 27.5.54899 service tier whose session culture and profile locale were
+// de-DE; every literal asserted below is what that tier produced. The session culture comes from the container/service
+// tier the corpus CI starts for this case (a de-DE leg), not from AL code; AL GlobalLanguage alone does not change it.
+// Facts: the measured de-DE cells of Evaluate (Decimal, Date, Time, DateTime), Format (Decimal, Date, Time, DateTime,
+// Boolean, closing Date), a rejected Evaluate (the German Decimal text), StrSubstNo of a Decimal placeholder and a
+// Decimal filter text. Issue al-runner 10456.
+// BC versions: 27
+
+codeunit 71603 "LT Session Culture De"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    local procedure Ev(Target: Text; Text: Text): Text
+    var
+        D: Decimal;
+        Date: Date;
+        T: Time;
+        DT: DateTime;
+        Ok: Boolean;
+    begin
+        case Target of
+            'dec':
+                begin
+                    D := 0;
+                    Ok := Evaluate(D, Text);
+                    exit(Format(Ok) + '|' + Format(D));
+                end;
+            'date':
+                begin
+                    Ok := Evaluate(Date, Text);
+                    exit(Format(Ok) + '|' + Format(Date));
+                end;
+            'time':
+                begin
+                    Ok := Evaluate(T, Text);
+                    exit(Format(Ok) + '|' + Format(T));
+                end;
+            'dt':
+                begin
+                    Ok := Evaluate(DT, Text);
+                    exit(Format(Ok) + '|' + Format(DT));
+                end;
+        end;
+    end;
+
+    [Test]
+    procedure De_Evaluate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('dec -0,5', Ev('dec', '-0,5'));
+        Observer.Observe('dec 0,5', Ev('dec', '0,5'));
+        Observer.Observe('dec 12,5', Ev('dec', '12,5'));
+        Observer.Observe('dec 125', Ev('dec', '125'));
+        Observer.Observe('dec 1.234,5', Ev('dec', '1.234,5'));
+        Observer.Observe('dec 1,5e3', Ev('dec', '1,5e3'));
+        Observer.Observe('dec +0,5', Ev('dec', '+0,5'));
+        Observer.Observe('dec 0.5', Ev('dec', '0.5'));
+        Observer.Observe('dec -0.5', Ev('dec', '-0.5'));
+        Observer.Observe('date 31.12.2024', Ev('date', '31.12.2024'));
+        Observer.Observe('date 31-12-2024', Ev('date', '31-12-2024'));
+        Observer.Observe('date 2024-12-31', Ev('date', '2024-12-31'));
+        Observer.Observe('date 12/31/2024', Ev('date', '12/31/2024'));
+        Observer.Observe('date 31/12/2024', Ev('date', '31/12/2024'));
+        Observer.Observe('time 09:05:07', Ev('time', '09:05:07'));
+        Observer.Observe('time 9:5:7', Ev('time', '9:5:7'));
+        Observer.Observe('time 090507', Ev('time', '090507'));
+        Observer.Observe('dt 31.12.2024 09:05:07', Ev('dt', '31.12.2024 09:05:07'));
+        Observer.Observe('dt 12/31/2024 09:05:07', Ev('dt', '12/31/2024 09:05:07'));
+        Observer.Expect('dec -0,5', 'Ja|-0,5');
+        Observer.Expect('dec 0,5', 'Ja|0,5');
+        Observer.Expect('dec 12,5', 'Ja|12,5');
+        Observer.Expect('dec 125', 'Ja|125');
+        Observer.Expect('dec 1.234,5', 'Ja|1.234,5');
+        Observer.Expect('dec 1,5e3', 'Ja|1.500');
+        Observer.Expect('dec +0,5', 'Ja|0,5');
+        Observer.Expect('dec 0.5', 'Ja|5');
+        Observer.Expect('dec -0.5', 'Ja|-5');
+        Observer.Expect('date 31.12.2024', 'Ja|31.12.24');
+        Observer.Expect('date 31-12-2024', 'Ja|31.12.24');
+        Observer.Expect('date 2024-12-31', 'Ja|31.12.24');
+        Observer.Expect('date 12/31/2024', 'Ja|31.12.24');
+        Observer.Expect('date 31/12/2024', 'Ja|31.12.24');
+        Observer.Expect('time 09:05:07', 'Ja|09:05:07');
+        Observer.Expect('time 9:5:7', 'Ja|09:05:07');
+        Observer.Expect('time 090507', 'Ja|09:05:07');
+        Observer.Expect('dt 31.12.2024 09:05:07', 'Ja|31.12.24 09:05');
+        Observer.Expect('dt 12/31/2024 09:05:07', 'Ja|31.12.24 09:05');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure De_Format()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Time;
+        DT: DateTime;
+    begin
+        T := 090507T;
+        DT := CreateDateTime(20240305D, T);
+        Observer.Observe('dec f0', Format(1234.5));
+        Observer.Observe('dec f0 neg', Format(-0.5));
+        Observer.Observe('dec f0 places', Format(1234.5678));
+        Observer.Observe('dec f2', Format(1234.5678, 0, 2));
+        Observer.Observe('dec f9', Format(1234.5, 0, 9));
+        Observer.Observe('dec len8', Format(1.5, 8));
+        Observer.Observe('date f0', Format(20240305D));
+        Observer.Observe('date f1', Format(20240305D, 0, 1));
+        Observer.Observe('date f2', Format(20240305D, 0, 2));
+        Observer.Observe('date f3', Format(20240305D, 0, 3));
+        Observer.Observe('date f4', Format(20240305D, 0, 4));
+        Observer.Observe('date f6', Format(20240305D, 0, 6));
+        Observer.Observe('date f7', Format(20240305D, 0, 7));
+        Observer.Observe('date f9', Format(20240305D, 0, 9));
+        Observer.Observe('date len10', Format(20240305D, 10));
+        Observer.Observe('time f0', Format(T));
+        Observer.Observe('time f2', Format(T, 0, 2));
+        Observer.Observe('time f9', Format(T, 0, 9));
+        Observer.Observe('time len5', Format(T, 5));
+        Observer.Observe('dt f0', Format(DT));
+        Observer.Observe('dt f2', Format(DT, 0, 2));
+        Observer.Observe('dt f9', Format(DT, 0, 9));
+        Observer.Observe('bool true', Format(true));
+        Observer.Observe('bool false', Format(false));
+        Observer.Observe('closing', Format(ClosingDate(DMY2Date(5, 3, 2024))));
+        Observer.Expect('dec f0', '1.234,5');
+        Observer.Expect('dec f0 neg', '-0,5');
+        Observer.Expect('dec f0 places', '1.234,5678');
+        Observer.Expect('dec f2', '1234.5678');
+        Observer.Expect('dec f9', '1234.5');
+        Observer.Expect('dec len8', '     1,5');
+        Observer.Expect('date f0', '05.03.24');
+        Observer.Expect('date f1', '05.03.24');
+        Observer.Expect('date f2', '050324D');
+        Observer.Expect('date f3', '24.03.05');
+        Observer.Expect('date f4', '5. März 2024');
+        Observer.Expect('date f6', '240305');
+        Observer.Expect('date f7', ' 5. Mrz 2024');
+        Observer.Expect('date f9', '2024-03-05');
+        Observer.Expect('date len10', '  05.03.24');
+        Observer.Expect('time f0', '09:05:07');
+        Observer.Expect('time f2', '090507T');
+        Observer.Expect('time f9', '09:05:07');
+        Observer.Expect('time len5', '09:05');
+        Observer.Expect('dt f0', '05.03.24 09:05');
+        Observer.Expect('dt f2', '05.03.24 09:05');
+        Observer.Expect('dt f9', '2024-03-05T09:05:07Z');
+        Observer.Expect('bool true', 'Ja');
+        Observer.Expect('bool false', 'Nein');
+        Observer.Expect('closing', 'U05.03.24');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure De_Statement_Error_And_Substitution()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: Decimal;
+        Ok: Boolean;
+    begin
+        D := 0;
+        Ok := Evaluate(D, '1,5.5');
+        Observer.Observe('eval error used', Format(Ok) + '|' + Format(D));
+        Observer.Observe('subst', StrSubstNo('%1', 1.5));
+        Observer.Expect('eval error used', 'Nein|0');
+        Observer.Expect('subst', '1,5');
+        Observer.Verify();
+    end;
+
+    // The extra measured cells of 2026-12-09 (Core under --culture de-DE): the format-string overload of an undefined
+    // Date and of a Decimal, and the German Date/DateTime error texts.
+    [Test]
+    procedure De_Format_Strings_And_Errors()
+    var
+        Observer: Codeunit "Probe Observer";
+        Date: Date;
+        DateTime: DateTime;
+        D: Decimal;
+        Ok: Boolean;
+    begin
+        Observer.Observe('undef date len8 len', Format(StrLen(Format(0D, 8, '<day,2><month,2><year4>'))));
+        Observer.Observe('undef date len0 len', Format(StrLen(Format(0D, 0, '<day,2><month,2><year4>'))));
+        D := 13.5671;
+        Observer.Observe('decimal precision', Format(D, 0, '<Precision,1:1><Sign><Integer,5><Filler Character,0><Decimals>'));
+        Ok := Evaluate(Date, '00.00.0000');
+        Observer.Observe('date error text', GetLastErrorText());
+        Ok := Evaluate(DateTime, '00.00.0000 00:00:00');
+        Observer.Observe('datetime error text', GetLastErrorText());
+        Ok := Evaluate(Date, '00.00.0000 00:00:00');
+        Observer.Observe('date time error text', GetLastErrorText());
+        Observer.Observe('date codes day first', Format(01022001D, 0, '<Day,2><Month,2><Year><Closing>'));
+        Observer.Observe('date codes closing first', Format(01022001D, 0, '<Closing><Year><Month,2><Day,2>'));
+        Observer.Observe('bare integer', Format(2.5, 0, '<Precision,0:0><Sign><Integer><Decimals>'));
+        Observer.Observe('precision then standard', Format(1.9, 0, '<Precision,0:0><Standard Format,0>'));
+        Observer.Observe('unassigned date len0', Format(0D, 0, 0));
+        Observer.Observe('unassigned date len8 len', Format(StrLen(Format(0D, 8, 0)), 0, 0));
+        Observer.Observe('unassigned date len8 text', Format(0D, 8, 0));
+        Observer.Observe('unassigned date std9', Format(0D, 0, 9));
+        Observer.Observe('clock template', Format(000000T + 100, 0, '<Hours24,2><Filler Character,0>:<Minutes,2>:<Seconds,2>'));
+        Observer.Observe('clock template end', Format(000000T + 86399999, 0, '<Hours24,2><Filler Character,0>:<Minutes,2>:<Seconds,2>'));
+        Observer.Expect('undef date len8 len', '8');
+        Observer.Expect('undef date len0 len', '0');
+        Observer.Expect('decimal precision', '00013,6');
+        Observer.Expect('date error text', 'Das Format Date „00.00.0000“ stimmt nicht mit den Datumseinstellungen Ihres Geräts überein.\Stellen Sie sicher, dass Tag, Monat und Jahr die richtige Reihenfolge aufweisen und das richtige Trennzeichen verwendet wird (z. b. - oder /). Alternativ können Sie das Format „jjjj-mm-tt“ verwenden.');
+        Observer.Expect('datetime error text', 'Der Wert „00.00.0000 00:00:00“ kann nicht in Typ DateTime ausgewertet werden.');
+        Observer.Expect('date time error text', 'Das Format Date „00.00.0000 00:00:00“ stimmt nicht mit den Datumseinstellungen Ihres Geräts überein.\Stellen Sie sicher, dass Tag, Monat und Jahr die richtige Reihenfolge aufweisen und das richtige Trennzeichen verwendet wird (z. b. - oder /). Alternativ können Sie das Format „jjjj-mm-tt“ verwenden.');
+        Observer.Expect('date codes day first', '010201');
+        Observer.Expect('date codes closing first', '010201');
+        Observer.Expect('bare integer', '3');
+        Observer.Expect('precision then standard', '2');
+        Observer.Expect('unassigned date len0', '');
+        Observer.Expect('unassigned date len8 len', '8');
+        Observer.Expect('unassigned date len8 text', '        ');
+        Observer.Expect('unassigned date std9', '');
+        Observer.Expect('clock template', '00:00:00');
+        Observer.Expect('clock template end', '23:59:59');
+        Observer.Verify();
+    end;
+
+    // The culture-free filter cells of a Text and a Code field (2026-12-09): the stored text, no culture effect.
+    [Test]
+    procedure De_Text_Code_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT SC Probe Text";
+        C: Record "LT SC Probe Code";
+    begin
+        T.SetFilter("Text Field", 'ABC|DE');
+        Observer.Observe('text filter', T.GetFilter("Text Field"));
+        T.SetRange("Text Field", 'ABC');
+        Observer.Observe('text range', T.GetFilter("Text Field"));
+        C.SetFilter("Code Field", 'ABC|DE');
+        Observer.Observe('code filter', C.GetFilter("Code Field"));
+        C.SetRange("Code Field", 'ABC');
+        Observer.Observe('code range', C.GetFilter("Code Field"));
+        C.SetRange("Guid Field", 'C0A1BDFA-0000-0000-0000-545553545553');
+        Observer.Observe('guid range', C.GetFilter("Guid Field"));
+        C.SetFilter("Option Field", 'System');
+        Observer.Observe('option filter', C.GetFilter("Option Field"));
+        C.SetRange("Option Field", 0);
+        Observer.Observe('option range', C.GetFilter("Option Field"));
+        Observer.Expect('text filter', 'ABC|DE');
+        Observer.Expect('text range', 'ABC');
+        Observer.Expect('code filter', 'ABC|DE');
+        Observer.Expect('code range', 'ABC');
+        Observer.Expect('guid range', '{C0A1BDFA-0000-0000-0000-545553545553}');
+        Observer.Expect('option filter', 'System');
+        Observer.Expect('option range', 'System');
+        Observer.Verify();
+    end;
+
+    // The placeholder cells of 2026-12-09: Text placeholders and a Decimal placeholder.
+    [Test]
+    procedure De_Placeholders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('text placeholders', StrSubstNo('%1.%2', 'NS', 'Nop'));
+        Observer.Observe('decimal placeholder', StrSubstNo('%1', 13.5671));
+        Observer.Expect('text placeholders', 'NS.Nop');
+        Observer.Expect('decimal placeholder', '13,5671');
+        Observer.Verify();
+    end;
+
+    // The DateTime and Integer filter cells of 2026-12-09.
+    [Test]
+    procedure De_DateTime_And_Integer_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Dtm: Record "LT SC Probe DateTime";
+        I: Record "LT SC Probe Integer";
+    begin
+        Dtm.SetRange("DateTime Field", CreateDateTime(01042026D, 000000T));
+        Observer.Observe('dtm range', Dtm.GetFilter("DateTime Field"));
+        Dtm.SetFilter("DateTime Field", '01.04.2026');
+        Observer.Observe('dtm date alone', Dtm.GetFilter("DateTime Field"));
+        Dtm.SetFilter("DateTime Field", '01.04.2026 12:00:00');
+        Observer.Observe('dtm clock', Dtm.GetFilter("DateTime Field"));
+        Dtm.SetFilter("DateTime Field", '01.04.2026..02.04.2026');
+        Observer.Observe('dtm range days', Dtm.GetFilter("DateTime Field"));
+        I.SetRange("Integer Field", 123);
+        Observer.Observe('int range', I.GetFilter("Integer Field"));
+        I.SetFilter("Integer Field", '123');
+        Observer.Observe('int filter', I.GetFilter("Integer Field"));
+        I.SetFilter("Integer Field", '-5');
+        Observer.Observe('int negative', I.GetFilter("Integer Field"));
+        Observer.Expect('dtm range', '01.04.26 00:00');
+        Observer.Expect('dtm date alone', '01.04.26 00:00..01.04.26 23:59:59');
+        Observer.Expect('dtm clock', '01.04.26 12:00');
+        Observer.Expect('dtm range days', '01.04.26 00:00..02.04.26 23:59:59');
+        Observer.Expect('int range', '123');
+        Observer.Expect('int filter', '123');
+        Observer.Expect('int negative', '-5');
+        Observer.Verify();
+    end;
+
+    // The culture-free Format cells of 2026-12-09.
+    [Test]
+    procedure De_Format_Culture_Free()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('text', Format('abc'));
+        Observer.Observe('integer f0', Format(1234));
+        Observer.Observe('integer f9', Format(1234, 0, 9));
+        Observer.Observe('guid', Format('11223344-5566-7788-99aa-bbccddeeff00', 0, 0));
+        Observer.Expect('text', 'abc');
+        Observer.Expect('integer f0', '1234');
+        Observer.Expect('integer f9', '1234');
+        Observer.Expect('guid', '{11223344-5566-7788-99AA-BBCCDDEEFF00}');
+        Observer.Verify();
+    end;
+
+    // The culture-free Evaluate cells of 2026-12-09.
+    [Test]
+    procedure De_Evaluate_Culture_Free()
+    var
+        Observer: Codeunit "Probe Observer";
+        C: Char;
+        I: Integer;
+        B: BigInteger;
+        G: Guid;
+    begin
+        if Evaluate(C, 'A') then
+            Observer.Observe('char', Format(C));
+        if Evaluate(I, '123') then
+            Observer.Observe('integer', Format(I));
+        if Evaluate(B, '123') then
+            Observer.Observe('biginteger', Format(B));
+        if Evaluate(G, '11223344-5566-7788-99aa-bbccddeeff00') then
+            Observer.Observe('guid', Format(G));
+        Observer.Expect('char', 'A');
+        Observer.Expect('integer', '123');
+        Observer.Expect('biginteger', '123');
+        Observer.Expect('guid', '{11223344-5566-7788-99AA-BBCCDDEEFF00}');
+        Observer.Verify();
+    end;
+
+    // The Date and Enum filter cells and the <Standard Format,0> cell of 2026-12-09.
+    [Test]
+    procedure De_Date_Enum_Filters_And_StandardZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Dat: Record "LT SC Probe Date";
+        EnumRec: Record "LT SC Probe Enum";
+    begin
+        Dat.SetRange("Date Field", 01042026D);
+        Observer.Observe('date range', Dat.GetFilter("Date Field"));
+        Dat.SetFilter("Date Field", '01.04.2026');
+        Observer.Observe('date filter', Dat.GetFilter("Date Field"));
+        Dat.SetFilter("Date Field", '01.04.2026..02.04.2026');
+        Observer.Observe('date range days', Dat.GetFilter("Date Field"));
+        EnumRec.SetFilter("Enum Field", 'System');
+        Observer.Observe('enum filter', EnumRec.GetFilter("Enum Field"));
+        Observer.Observe('standard zero bool', Format(true, 0, '<Standard Format,0>'));
+        Observer.Observe('standard zero dec', Format(1234.5, 0, '<Standard Format,0>'));
+        Observer.Expect('date range', '01.04.26');
+        Observer.Expect('date filter', '01.04.26');
+        Observer.Expect('date range days', '01.04.26..02.04.26');
+        Observer.Expect('enum filter', 'System');
+        Observer.Expect('standard zero bool', 'Ja');
+        Observer.Expect('standard zero dec', '1.234,5');
+        Observer.Verify();
+    end;
+
+    // The DateFormula cells of 2026-12-10 (probe app 51100, tests P27-P31): Evaluate of the bracketed formula, Format
+    // standard 0 in language 1031.
+    [Test]
+    procedure De_Date_Formula_Format_Zero()
+    var
+        Observer: Codeunit "Probe Observer";
+        DF: DateFormula;
+    begin
+        Evaluate(DF, '<6W>');
+        Observer.Observe('df 6W', Format(DF));
+        Evaluate(DF, '<14D>');
+        Observer.Observe('df 14D', Format(DF));
+        Evaluate(DF, '<3M>');
+        Observer.Observe('df 3M', Format(DF));
+        Evaluate(DF, '<10WD>');
+        Observer.Observe('df 10WD', Format(DF));
+        Evaluate(DF, '<2Q>');
+        Observer.Observe('df 2Q', Format(DF));
+        Evaluate(DF, '<4Y>');
+        Observer.Observe('df 4Y', Format(DF));
+        Evaluate(DF, '<1W>');
+        Observer.Observe('df 1W', Format(DF));
+        Evaluate(DF, '<0W>');
+        Observer.Observe('df 0W', Format(DF));
+        Evaluate(DF, '<3M+2D>');
+        Observer.Observe('df 3M+2D', Format(DF));
+        Evaluate(DF, '<CW>');
+        Observer.Observe('df CW', Format(DF));
+        Evaluate(DF, '<Q3>');
+        Observer.Observe('df Q3', Format(DF));
+        Evaluate(DF, '<CM+1M>');
+        Observer.Observe('df CM+1M', Format(DF));
+        Evaluate(DF, '<M3-15D>');
+        Observer.Observe('df M3-15D', Format(DF));
+        Evaluate(DF, '<+1W>');
+        Observer.Observe('df +1W', Format(DF));
+        Observer.Expect('df 6W', '6W');
+        Observer.Expect('df 14D', '14T');
+        Observer.Expect('df 3M', '3M');
+        Observer.Expect('df 10WD', '10WT');
+        Observer.Expect('df 2Q', '2Q');
+        Observer.Expect('df 4Y', '4J');
+        Observer.Expect('df 1W', '1W');
+        Observer.Expect('df 0W', '0W');
+        Observer.Expect('df 3M+2D', '3M+2T');
+        Observer.Expect('df CW', 'LW');
+        Observer.Expect('df Q3', 'Q3');
+        Observer.Expect('df CM+1M', 'LM+1M');
+        Observer.Expect('df M3-15D', 'M3-15T');
+        Observer.Expect('df +1W', '+1W');
+        Observer.Verify();
+    end;
+}
+
+// local object: the probe's typed fields; no shared fixture row carries Text, Code, Guid, Option, DateTime, Integer,
+// Date and Enum fields together.
+table 71604 "LT SC Probe Text"
+{
+    Caption = 'SC Probe Text';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Text Field"; Text[50]) { }
+    }
+}
+
+// local object: the Code, Guid and Option filter cells.
+table 71605 "LT SC Probe Code"
+{
+    Caption = 'SC Probe Code';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code Field"; Code[20]) { }
+        field(2; "Guid Field"; Guid) { }
+        field(3; "Option Field"; Option)
+        {
+            OptionMembers = System,User;
+        }
+    }
+}
+
+// local object: the DateTime filter cells.
+table 71606 "LT SC Probe DateTime"
+{
+    Caption = 'SC Probe DateTime';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "DateTime Field"; DateTime) { }
+    }
+}
+
+// local object: the Integer filter cells.
+table 71607 "LT SC Probe Integer"
+{
+    Caption = 'SC Probe Integer';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Integer Field"; Integer) { }
+    }
+}
+
+// local object: the Date filter cells.
+table 71608 "LT SC Probe Date"
+{
+    Caption = 'SC Probe Date';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Date Field"; Date) { }
+    }
+}
+
+// local object: the enum whose member name the Enum filter cell reads.
+enum 71609 "LT SC Kind"
+{
+    Extensible = true;
+
+    value(0; System) { Caption = 'System'; }
+}
+
+// local object: the Enum filter cell.
+table 71614 "LT SC Probe Enum"
+{
+    Caption = 'SC Probe Enum';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Enum Field"; Enum "LT SC Kind") { }
+    }
+}
+
