@@ -12,6 +12,9 @@
 //     FillOne (one row with Hidden = false and Shown = false, FindFirst, CurrPage.Update(false)).
 //   Each case reads: the rows before the action, the rows after it, whether SetFilter raised (code and text), the filter read back,
 //   and the rows First()/Next() walk afterwards ('none' when First() is false).
+// The Handed_* tests (al-runner issue 10498): the filters of the record handed to the database list, read through
+//   TestPage.Filter.GetFilter, by field type, filter form, filter group, how the page opens and a TestPage SetFilter after the
+//   open; measured on a local BC 29 DE container.
 // Already pinned elsewhere, not repeated: a filter on a Text field without a control on a database list (TestTestFilter.al,
 //   TestFilter_SetFilter_AppliesToAFieldWithNoControlOnThePage), Record.SetFilter with Boolean words (TestFilterTextBooleanFindContracts.al,
 //   SetFilter_BooleanField_AcceptedWords; BooleanFilterByLanguage.al), a filter on a field WITH a control on a temporary list that an
@@ -169,6 +172,9 @@ codeunit 97433 "TP TmpFilter Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+
+    var
+        HandlerResult: Text;
 
     local procedure Initialize()
     var
@@ -547,6 +553,226 @@ codeunit 97433 "TP TmpFilter Tests"
         Observer.Expect('=false', 'open=1,2,3,4, filter= rows=1,2,3,4,');
         Observer.Expect('1', 'open=1,2,3,4, filter=Yes rows=3,4,');
         Observer.Expect('0', 'open=1,2,3,4, filter=No rows=1,2,');
+        Observer.Verify();
+    end;
+
+    // ---- the record handed to the page: what TestPage.Filter.GetFilter reads (al-runner: testfilter-boolean-record-filter-number) ----
+    // The record's filters on a database list, read through TestPage.Filter.GetFilter, crossed with the field type (Boolean with and
+    // without a control, Option, Integer, Text), the filter form (SetRange, SetFilter with a value, a word, a digit, two values, <>),
+    // the filter group, how the page opens (Page.Run, Page.RunModal, a page variable after SetTableView) and a TestPage SetFilter after
+    // the open.
+
+    local procedure HandedFilters(var P: TestPage "TP TmpFilter Phys List"): Text
+    begin
+        exit('hidden=' + P.Filter.GetFilter(Hidden) + ' shown=' + P.Filter.GetFilter(Shown) + ' kind=' + P.Filter.GetFilter(Kind)
+            + ' id=' + P.Filter.GetFilter(Id) + ' name=' + P.Filter.GetFilter(Name));
+    end;
+
+    local procedure RunHanded(var Row: Record "TP TmpFilter Row"): Text
+    var
+        P: TestPage "TP TmpFilter Phys List";
+        Result: Text;
+    begin
+        P.Trap();
+        Page.Run(Page::"TP TmpFilter Phys List", Row);
+        Result := HandedFilters(P) + ' rows=' + WalkPhys(P);
+        P.Close();
+        exit(Result);
+    end;
+
+    // The Boolean words are the session language's; the observations say <yes> and <no> for Format(true) and Format(false), as whole words only.
+    local procedure Note(var Observer: Codeunit "Probe Observer"; ObservedName: Text; Value: Text)
+    begin
+        Observer.Observe(ObservedName, ReplaceWord(ReplaceWord(Value, Format(true), '<yes>'), Format(false), '<no>'));
+    end;
+
+    local procedure ReplaceWord(Value: Text; Word: Text; Placeholder: Text): Text
+    var
+        Result: Text;
+        Start: Integer;
+        Pos: Integer;
+        AfterWord: Integer;
+    begin
+        Start := 1;
+        while Start <= StrLen(Value) do begin
+            Pos := Value.IndexOf(Word, Start);
+            if Pos = 0 then
+                exit(Result + CopyStr(Value, Start));
+            AfterWord := Pos + StrLen(Word);
+            Result += CopyStr(Value, Start, Pos - Start);
+            if NoLetterAt(Value, Pos - 1) and NoLetterAt(Value, AfterWord) then
+                Result += Placeholder
+            else
+                Result += Word;
+            Start := AfterWord;
+        end;
+        exit(Result);
+    end;
+
+    local procedure NoLetterAt(Value: Text; Index: Integer): Boolean
+    var
+        Character: Text;
+    begin
+        if (Index < 1) or (Index > StrLen(Value)) then
+            exit(true);
+        Character := CopyStr(Value, Index, 1);
+        exit(Character.ToUpper() = Character.ToLower());
+    end;
+
+    [Test]
+    procedure Handed_SetRangeBooleans()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.SetRange(Hidden, true);
+        Row.SetRange(Shown, false);
+        Observer.Observe('page', RunHanded(Row));
+        Note(Observer, 'record', Row.GetFilter(Hidden) + ' ' + Row.GetFilter(Shown));
+        Row.Reset();
+        Row.SetRange(Hidden, false);
+        Observer.Observe('false', RunHanded(Row));
+        Observer.Expect('page', 'hidden=1 shown=0 kind= id= name= rows=2,');
+        Observer.Expect('record', '<yes> <no>');
+        Observer.Expect('false', 'hidden=0 shown= kind= id= name= rows=1,3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Handed_SetFilterBooleanForms()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.SetFilter(Hidden, '%1', true);
+        Row.SetFilter(Shown, Format(true));
+        Observer.Observe('value and word', RunHanded(Row));
+        Row.Reset();
+        Row.SetFilter(Hidden, '1');
+        Observer.Observe('digit', RunHanded(Row));
+        Row.Reset();
+        Row.SetFilter(Hidden, Format(true) + '|' + Format(false));
+        Note(Observer, 'two values', RunHanded(Row));
+        Row.Reset();
+        Row.SetFilter(Hidden, '<>%1', true);
+        Observer.Observe('not equal', RunHanded(Row));
+        Observer.Expect('value and word', 'hidden=1 shown=1 kind= id= name= rows=4,');
+        Observer.Expect('digit', 'hidden=1 shown= kind= id= name= rows=2,4,');
+        Observer.Expect('two values', 'hidden=<yes>|<no> shown= kind= id= name= rows=1,2,3,4,');
+        Observer.Expect('not equal', 'hidden=<>1 shown= kind= id= name= rows=1,3,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Handed_OtherFieldTypes()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.SetRange(Kind, Row.Kind::"Order");
+        Row.SetRange(Id, 2, 4);
+        Row.SetFilter(Name, 'B|D');
+        Observer.Observe('page', RunHanded(Row));
+        Observer.Observe('record kind', Row.GetFilter(Kind));
+        Observer.Expect('page', 'hidden= shown= kind=1 id=2..4 name=B|D rows=2,4,');
+        Observer.Expect('record kind', 'Order');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Handed_FilterGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.FilterGroup(2);
+        Row.SetRange(Hidden, true);
+        Row.FilterGroup(0);
+        Observer.Observe('group 2', RunHanded(Row));
+        Row.SetRange(Shown, true);
+        Observer.Observe('group 2 and 0', RunHanded(Row));
+        Observer.Expect('group 2', 'hidden=1 shown= kind= id= name= rows=2,4,');
+        Observer.Expect('group 2 and 0', 'hidden=1 shown=1 kind= id= name= rows=4,');
+        Observer.Verify();
+    end;
+
+    // Same on two runs: Shown reads the Boolean word after the first SetFilter (a field without a filter) and 1 after the second, which replaces the handed field's filter.
+    [Test]
+    procedure Handed_ThenTestPageSetFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+        P: TestPage "TP TmpFilter Phys List";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.SetRange(Hidden, true);
+        P.Trap();
+        Page.Run(Page::"TP TmpFilter Phys List", Row);
+        Observer.Observe('open', HandedFilters(P) + ' rows=' + WalkPhys(P));
+        P.Filter.SetFilter(Shown, '1');
+        Note(Observer, 'other field set', HandedFilters(P) + ' rows=' + WalkPhys(P));
+        P.Filter.SetFilter(Hidden, '0');
+        Observer.Observe('same field set', HandedFilters(P) + ' rows=' + WalkPhys(P));
+        P.Filter.SetFilter(Hidden, '');
+        Observer.Observe('same field cleared', HandedFilters(P) + ' rows=' + WalkPhys(P));
+        P.Close();
+        Observer.Expect('open', 'hidden=1 shown= kind= id= name= rows=2,4,');
+        Observer.Expect('other field set', 'hidden=1 shown=<yes> kind= id= name= rows=4,');
+        Observer.Expect('same field set', 'hidden=0 shown=1 kind= id= name= rows=3,');
+        Observer.Expect('same field cleared', 'hidden= shown=1 kind= id= name= rows=3,4,');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure HandedModalHandler(var P: TestPage "TP TmpFilter Phys List")
+    begin
+        HandlerResult := HandedFilters(P) + ' rows=' + WalkPhys(P);
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandedModalHandler')]
+    procedure Handed_RunModal()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.SetRange(Hidden, true);
+        Row.SetRange(Kind, Row.Kind::"Order");
+        Page.RunModal(Page::"TP TmpFilter Phys List", Row);
+        Observer.Observe('modal', HandlerResult);
+        Observer.Expect('modal', 'hidden=1 shown= kind=1 id= name= rows=2,4,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Handed_PageVariableSetTableView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "TP TmpFilter Row";
+        ListPage: Page "TP TmpFilter Phys List";
+        P: TestPage "TP TmpFilter Phys List";
+    begin
+        Initialize();
+        SeedPhys();
+        Row.SetRange(Hidden, true);
+        ListPage.SetTableView(Row);
+        P.Trap();
+        ListPage.Run();
+        Observer.Observe('page variable', HandedFilters(P) + ' rows=' + WalkPhys(P));
+        P.Close();
+        Observer.Expect('page variable', 'hidden=1 shown= kind= id= name= rows=2,4,');
         Observer.Verify();
     end;
 }
