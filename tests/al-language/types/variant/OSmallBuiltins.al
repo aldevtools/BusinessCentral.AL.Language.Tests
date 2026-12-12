@@ -6,22 +6,7 @@
 // Database.CopyCompany (errors for a missing source and an existing destination; a successful copy cannot run inside the test runner).
 // BC versions: 27, 28, 29
 
-table 67220 "LT O Blob Row"
-{
-    DataClassification = SystemMetadata;
 
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-        field(3; Name; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 67221 "LT O Small Builtins"
 {
