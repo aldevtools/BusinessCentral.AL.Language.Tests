@@ -81,7 +81,7 @@ codeunit 69573 "REC Failed Insert Controls"
             Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
-        Assert.ExpectedError('The changes to the REC Unguarded Hook Row record cannot be saved because some information on the page is not up-to-date.');
+        Assert.AreEqual('The changes to the REC Unguarded Hook Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''20''', GetLastErrorText(), 'Complete stale target error.');
         Target.Get(20);
         Target.TestField(Qty, 20);
         Assert.AreEqual(0, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
@@ -197,7 +197,7 @@ codeunit 69573 "REC Failed Insert Controls"
             Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
-        Assert.ExpectedError('The changes to the REC Insert Hook Only Row record cannot be saved because some information on the page is not up-to-date.');
+        Assert.AreEqual('The changes to the REC Insert Hook Only Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''20''', GetLastErrorText(), 'Complete stale target error.');
         Target.Get(20);
         Target.TestField(Qty, 20);
         Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
@@ -223,7 +223,7 @@ codeunit 69573 "REC Failed Insert Controls"
             Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
-        Assert.ExpectedError('The changes to the REC Modify Hook Only Row record cannot be saved because some information on the page is not up-to-date.');
+        Assert.AreEqual('The changes to the REC Modify Hook Only Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''20''', GetLastErrorText(), 'Complete stale target error.');
         Target.Get(20);
         Target.TestField(Qty, 20);
         Assert.AreEqual(0, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
