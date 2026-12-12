@@ -7,8 +7,8 @@
 // Log.SetWrite(site) and Log.SetAction(name). Writers: one field of each type, several fields, the key field, xRec := Rec,
 // TransferFields, Copy, Init, Clear, Validate, SetRange/SetCurrentKey/Reset on xRec, xRec passed by var to a codeunit that
 // does the same, and table procedures that write their own xRec.
-// Fixtures used: own objects 50458-50464 (this file and XRecOwnWritesTests.al), Probe Observer (codeunit 69160).
-enum 50463 "LT XW Color"
+// Fixtures used: own objects 50730-50736 (this file and XRecOwnWritesTests.al), Probe Observer (codeunit 69160).
+enum 50735 "LT XW Color"
 {
     Extensible = true;
 
@@ -17,7 +17,7 @@ enum 50463 "LT XW Color"
     value(2; Red) { }
 }
 
-table 50458 "LT XW Row"
+table 50730 "LT XW Row"
 {
     DataClassification = CustomerContent;
 
@@ -390,7 +390,7 @@ table 50458 "LT XW Row"
     end;
 }
 
-tableextension 50459 "LT XW Row Ext" extends "LT XW Row"
+tableextension 50731 "LT XW Row Ext" extends "LT XW Row"
 {
     var
         Log: Codeunit "LT XW Log";
@@ -1271,7 +1271,7 @@ tableextension 50459 "LT XW Row Ext" extends "LT XW Row"
 
 }
 
-codeunit 50460 "LT XW Log"
+codeunit 50732 "LT XW Log"
 {
     SingleInstance = true;
 
@@ -1382,7 +1382,7 @@ codeunit 50460 "LT XW Log"
     end;
 }
 
-codeunit 50462 "LT XW Helper"
+codeunit 50734 "LT XW Helper"
 {
     var
         Tmp: Record "LT XW Row" temporary;
@@ -1438,7 +1438,7 @@ codeunit 50462 "LT XW Helper"
     end;
 }
 
-codeunit 50461 "LT XW Subs"
+codeunit 50733 "LT XW Subs"
 {
     EventSubscriberInstance = Manual;
 
