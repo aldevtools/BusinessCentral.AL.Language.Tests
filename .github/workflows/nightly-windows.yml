@@ -329,6 +329,10 @@ jobs:
           # Only this Windows run defines LT_WINDOWS_HOST: a few BC 27/28 values (fr-FR group separator, Primary CodePage of the Windows Language rows)
           # are asserted as the Windows containers give them, while the Linux CI legs assert what the bc-linux image gives (issues 250 and 254).
           $symbols += 'LT_WINDOWS_HOST'
+          # A sandbox tier asks the outbound HttpClient approval prompt; an onprem tier does not. The HTTP tests that send a real
+          # request bind an Allow Once StrMenuHandler under this symbol (bc-linux #268). ci.yml defines it too once its bc-linux pin
+          # is past the change that stopped the Linux image answering the prompt by itself.
+          if ($env:ARTIFACT_TYPE -eq 'sandbox') { $symbols += 'LT_HELD_BCLINUX_HTTP_PROMPT' }
           Write-Host ("preprocessor symbols: {0}" -f ($symbols -join ','))
 
           # Order matters: the fixture and the cross-app fixtures A, B and C (CONTRIBUTING.md, "Multi-app fixtures") are
@@ -339,7 +343,7 @@ jobs:
                     'tests/al-language-xapp-t', 'tests/al-language-xapp-e', 'tests/al-language-xapp-g',
                     'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k',
                     'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
-                    'tests/al-language-xapp-m', 'tests/al-language-xapp-f', 'tests/al-language',
+                    'tests/al-language-xapp-m', 'tests/al-language-xapp-f', 'tests/al-language-support', 'tests/al-language',
                     'tests/al-language-onprem')
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
