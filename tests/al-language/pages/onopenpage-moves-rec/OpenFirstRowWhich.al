@@ -137,18 +137,18 @@
 //   PartUpdate after a ModifyAll of Name and a DeleteAll of 68770 and 68774, and a DeleteAll of 68771 and 68775, on no row,
 //   one, two and ten rows, one of two through a filter and one of two marked; a ModifyAll and a DeleteAll of 68772 on one
 //   marked row of two; and a ModifyAll of 68772's key field on two rows that fails (asserterror, observing its error), alone
-//   and after an Insert into 68771. Each observes the rows left, the log of the step and of the read, and then opens the
-//   page once more.
-//   Not measured by these cells: a bulk write that fails otherwise (a trigger's error, a DeleteAll), more than ten rows on
-//   these tables, a filter on another field, and the other write kinds on a filtered or marked record.
-//   The cells of round 7 (27.5, 28.5, 29.0 alike): after each ModifyAll and DeleteAll above, on every row count, filter and
-//   mark, the step's log is empty, PartUpdate reads U with an empty log, the part stays on R1 and 'again' reads the part
-//   twice; the rows left are those the selection did not take (ModifyAll keeps every row, DeleteAll leaves none, or the one
-//   row the filter or mark left out). The ModifyAll of 68772's key field fails with 'The MODIFYALL function cannot be used
-//   on the No. field in the LT OFR Other Wide table because it is part of the primary key.' (DB:Ok); the asserterror takes
-//   back the test's writes since the test began (no row of 68772 left, the Insert into 68771 gone), and the read and the
-//   reopen are the same. The cells of 68774 on two rows or more are observed again: their loop now sets Entry No. to 0
-//   before each Insert.
+//   and after an Insert into 68771. Each observes the rows left (but the two that fail), the log of the step and of the
+//   read, and then opens the page once more.
+//   Not measured by these cells: a bulk write that fails otherwise (a trigger's error, a DeleteAll), a failed bulk write
+//   caught without a rollback, more than ten rows on these tables, a filter on another field, and the other write kinds on
+//   a filtered or marked record.
+//   The cells of round 7 (27.5, 28.5, 29.0 alike): after each ModifyAll and DeleteAll above, on every table, row count,
+//   filter and mark, the step's log is empty, PartUpdate reads U with an empty log, the part stays on R1 and 'again' reads
+//   the part twice; the rows left are those the selection did not take (ModifyAll keeps every row, DeleteAll leaves none, or
+//   the one row the filter or mark left out). The ModifyAll of 68772's key field fails with 'The MODIFYALL function cannot
+//   be used on the No. field in the LT OFR Other Wide table because it is part of the primary key.' (DB:Ok), with or without
+//   the Insert before it, and the read and the reopen are the same. Under the codeunit isolation the asserterror takes the
+//   database back to the codeunit's start, so the rows left there depend on the tests before it and are not observed.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -6861,7 +6861,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6903,7 +6912,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '10');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6946,7 +6964,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6993,7 +7020,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7130,7 +7166,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7172,7 +7217,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7215,7 +7269,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7262,7 +7325,16 @@ codeunit 68775 "LT OFR Tests"
         H.OpenView();
         Observer.Observe('again', Log.Dump());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7987,11 +8059,11 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Log.Clear();
         Observer.Observe('host', H.HostNo.Value());
+        // The rows left after the asserterror are not observed: under the codeunit isolation it takes the database back to
+        // the codeunit's start, so they depend on the tests before this one.
         asserterror Wide.ModifyAll("No.", 'Z');
         Observer.ObserveError('modifyall');
         Observer.Observe('step', Log.Dump());
-        Wide.Reset();
-        Observer.Observe('rows', Format(Wide.Count()));
         Log.Clear();
         Observer.Observe('value 1', H.PartUpdate.Value());
         Observer.Observe('read 1', Log.Dump());
@@ -8007,7 +8079,6 @@ codeunit 68775 "LT OFR Tests"
         Observer.Expect('modifyall|text', 'The MODIFYALL function cannot be used on the No. field in the LT OFR Other Wide table because it is part of the primary key.');
         Observer.Expect('modifyall|code', 'DB:Ok');
         Observer.Expect('step', '');
-        Observer.Expect('rows', '0');
         Observer.Expect('value 1', 'U');
         Observer.Expect('read 1', '');
         Observer.Expect('current 1', 'R1');
@@ -8044,12 +8115,11 @@ codeunit 68775 "LT OFR Tests"
         Other.Init();
         Other."No." := 'Y';
         Other.Insert();
+        // The rows left after the asserterror are not observed: under the codeunit isolation it takes the database back to
+        // the codeunit's start, so they depend on the tests before this one.
         asserterror Wide.ModifyAll("No.", 'Z');
         Observer.ObserveError('modifyall');
         Observer.Observe('step', Log.Dump());
-        Wide.Reset();
-        Observer.Observe('rows', Format(Wide.Count()));
-        Observer.Observe('other', Format(Other.Get('Y')));
         Log.Clear();
         Observer.Observe('value 1', H.PartUpdate.Value());
         Observer.Observe('read 1', Log.Dump());
@@ -8065,8 +8135,6 @@ codeunit 68775 "LT OFR Tests"
         Observer.Expect('modifyall|text', 'The MODIFYALL function cannot be used on the No. field in the LT OFR Other Wide table because it is part of the primary key.');
         Observer.Expect('modifyall|code', 'DB:Ok');
         Observer.Expect('step', '');
-        Observer.Expect('rows', '0');
-        Observer.Expect('other', 'No');
         Observer.Expect('value 1', 'U');
         Observer.Expect('read 1', '');
         Observer.Expect('current 1', 'R1');
