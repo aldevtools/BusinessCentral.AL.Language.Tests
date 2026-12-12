@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 56930 to 56932, codeunits 56930 (walker) and 56931 (tests), pages 56930 to 56941
+// Fixtures used: Probe Observer (69160); own tables 56930 to 56932, codeunits 97618 (walker) and 97619 (tests), pages 56930 to 56941
 // local object: what a moved-Rec part reads, and what its host's close reads, after a call that runs code on the host or on the
 //   part (an action, a field's OnValidate) and after the host's moves on a part linked over stored lines.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 8, HIGH 4): PartOpenOnMovedRecCalls.al measured a custom host
@@ -81,7 +81,7 @@ table 56932 "LT PE Line"
 }
 
 // The log (Add, Take) and the setup a test sets for its parts: Rows (N) and Target (K).
-codeunit 56930 "LT PE Walker"
+codeunit 97618 "LT PE Walker"
 {
     SingleInstance = true;
 
@@ -570,7 +570,7 @@ page 56941 "LT PE Host Linked"
     end;
 }
 
-codeunit 56931 "LT PE Call Tests"
+codeunit 97619 "LT PE Call Tests"
 {
     Subtype = Test;
 

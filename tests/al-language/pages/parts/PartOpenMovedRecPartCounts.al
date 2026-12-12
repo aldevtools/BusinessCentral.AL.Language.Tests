@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 56890 to 56892, codeunits 56890 (walker) and 56891 (tests), pages 56890 to 56921
+// Fixtures used: Probe Observer (69160); own tables 56890 to 56892, codeunits 97616 (walker) and 97617 (tests), pages 56890 to 56921
 // local object: what moved-Rec parts read, and what their host's close reads, after the host's Next, with one to four parts, on
 //   four host types, with a host that asks nothing and one that asks each part's Update, with ListParts, CardParts and stored
 //   linked ListParts.
@@ -76,7 +76,7 @@ table 56892 "LT PD Line"
 }
 
 // The log (Add, Take) and the setup a test sets for its parts: Rows (N) and Target (K).
-codeunit 56890 "LT PD Walker"
+codeunit 97616 "LT PD Walker"
 {
     SingleInstance = true;
 
@@ -1010,7 +1010,7 @@ page 56921 "LT PD Host 24"
     }
 }
 
-codeunit 56891 "LT PD Part Count Tests"
+codeunit 97617 "LT PD Part Count Tests"
 {
     Subtype = Test;
 

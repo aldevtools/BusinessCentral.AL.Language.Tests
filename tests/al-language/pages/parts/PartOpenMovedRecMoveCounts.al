@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 56860 and 56861, codeunits 56860 (walker) and 56861 (tests), pages 56860 to 56862
+// Fixtures used: Probe Observer (69160); own tables 56860 and 56861, codeunits 97614 (walker) and 97615 (tests), pages 56860 to 56862
 // local object: what a moved-Rec ListPart reads and what its host's close reads after the part's First and Last (alone and
 //   after a Next or Previous) and the host's Next, with 0 to 21 rows beyond the part's open window.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 8, HIGH 3): PartOpenOnMovedRecCalls.al measured the part's First
@@ -58,7 +58,7 @@ table 56861 "LT PC Host Row"
 }
 
 // The log (Add, Take) and the setup a test sets for its parts: Rows (N) and Target (K).
-codeunit 56860 "LT PC Walker"
+codeunit 97614 "LT PC Walker"
 {
     SingleInstance = true;
 
@@ -184,7 +184,7 @@ page 56862 "LT PC Ask Host"
     end;
 }
 
-codeunit 56861 "LT PC Move Count Tests"
+codeunit 97615 "LT PC Move Count Tests"
 {
     Subtype = Test;
 

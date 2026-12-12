@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 56830 to 56832, codeunits 56830 (walker) and 56831 (tests), pages 56830 to 56836
+// Fixtures used: Probe Observer (69160); own tables 56830 to 56832, codeunits 97612 (walker) and 97613 (tests), pages 56830 to 56836
 // local object: what a part with a link from a sibling part (Provider) reads, and what its host's close reads, after a value
 //   typed into an unlinked moved-Rec ListPart that supplies the linked field.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 8, HIGH 2): PartOpenOnMovedRecCalls.al measured a value typed
@@ -73,7 +73,7 @@ table 56832 "LT PB Dep Row"
 }
 
 // The log (Add, Take) and the setup a test sets for its parts: Rows (N) and Target (K).
-codeunit 56830 "LT PB Walker"
+codeunit 97612 "LT PB Walker"
 {
     SingleInstance = true;
 
@@ -288,7 +288,7 @@ page 56836 "LT PB Host DepNoteHiddenExpr"
         DepVisible: Boolean;
 }
 
-codeunit 56831 "LT PB Provider Tests"
+codeunit 97613 "LT PB Provider Tests"
 {
     Subtype = Test;
 

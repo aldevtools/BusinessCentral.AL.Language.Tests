@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 56800 and 56801, codeunits 56800 (walker) and 56801 (tests), pages 56800 to 56817
+// Fixtures used: Probe Observer (69160); own tables 56800 and 56801, codeunits 97610 (walker) and 97611 (tests), pages 56800 to 56817
 // local object: what a ListPart or CardPart opens on and what its host's close reads when its OnOpenPage gets a row other than the
 //   first, after the host's code set the part's order before the part opened and the part's OnOpenPage kept or restored the primary
 //   key ascending, with and without a SourceTableView.
@@ -59,7 +59,7 @@ table 56801 "LT PA Host Row"
 
 // The log (Add, Take) and the setup a test sets for its parts: Rows (N), Target (K) and HostOrder (0 none, 2 Seq descending, 4 the
 // primary key descending) that the host's code sets on the part before it opens.
-codeunit 56800 "LT PA Walker"
+codeunit 97610 "LT PA Walker"
 {
     SingleInstance = true;
 
@@ -700,7 +700,7 @@ page 56817 "LT PA Set Host CV1K"
     end;
 }
 
-codeunit 56801 "LT PA Order Tests"
+codeunit 97611 "LT PA Order Tests"
 {
     Subtype = Test;
 
