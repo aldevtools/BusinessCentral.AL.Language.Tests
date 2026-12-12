@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-captionclass-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 89860 to 89862, codeunits 89863 and 89864, pages 89865 to 89868, table extension 89871, page extension 89872, test codeunits 89869 and 89870
+// Fixtures used: Probe Observer (69160); own tables 89370 to 89372, codeunits 89373 and 89374, pages 89375 to 89378, table extension 89381, page extension 89382, test codeunits 89379 and 89380
 // Probe: from al-runner issue 8469 (a CaptionClass expression of the form '1,5,,' + <text read through UserId>, area 1, refused at a page open).
 // Facts: expressions that read the signed-in user (UserId, UpperCase(UserId), a codeunit that returns UserId, a table lookup by
 //   UpperCase(UserId) as the reporter's setup does) in a table CaptionClass resolve to the text after the third comma of the area 1 text
@@ -16,7 +16,7 @@
 // Neighbours: SxCaptionClassCount.al counts how often an expression runs on a page open; CaptionExpressionPlainText.al pins the plain text forms.
 // BC versions: 27, 28, 29
 
-table 89860 "LT UY Setup"
+table 89370 "LT UY Setup"
 {
     DataClassification = SystemMetadata;
 
@@ -29,7 +29,7 @@ table 89860 "LT UY Setup"
     keys { key(PK; "User ID") { Clustered = true; } }
 }
 
-table 89861 "LT UY Line"
+table 89371 "LT UY Line"
 {
     DataClassification = SystemMetadata;
 
@@ -65,7 +65,7 @@ table 89861 "LT UY Line"
 }
 
 // Same expression as Direct, with a log: the log counts the runs with an empty record and with a row, and the runs that saw another user.
-table 89862 "LT UY Counted"
+table 89372 "LT UY Counted"
 {
     DataClassification = SystemMetadata;
 
@@ -86,7 +86,7 @@ table 89862 "LT UY Counted"
     end;
 }
 
-codeunit 89863 "LT UY Log"
+codeunit 89373 "LT UY Log"
 {
     SingleInstance = true;
 
@@ -126,7 +126,7 @@ codeunit 89863 "LT UY Log"
     end;
 }
 
-codeunit 89864 "LT UY Helper"
+codeunit 89374 "LT UY Helper"
 {
     procedure WhoAmI(): Text
     begin
@@ -134,7 +134,7 @@ codeunit 89864 "LT UY Helper"
     end;
 }
 
-page 89865 "LT UY Card"
+page 89375 "LT UY Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -170,7 +170,7 @@ page 89865 "LT UY Card"
     end;
 }
 
-page 89866 "LT UY List"
+page 89376 "LT UY List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -206,7 +206,7 @@ page 89866 "LT UY List"
     end;
 }
 
-page 89867 "LT UY Counted Card"
+page 89377 "LT UY Counted Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -226,7 +226,7 @@ page 89867 "LT UY Counted Card"
     }
 }
 
-page 89868 "LT UY Counted List"
+page 89378 "LT UY Counted List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -246,15 +246,15 @@ page 89868 "LT UY Counted List"
     }
 }
 
-tableextension 89871 "LT UY Line Ext" extends "LT UY Line"
+tableextension 89381 "LT UY Line Ext" extends "LT UY Line"
 {
     fields
     {
-        field(89871; ExtDirect; Integer) { CaptionClass = '1,5,,U=' + UserId; }
+        field(89381; ExtDirect; Integer) { CaptionClass = '1,5,,U=' + UserId; }
     }
 }
 
-pageextension 89872 "LT UY Card Ext" extends "LT UY Card"
+pageextension 89382 "LT UY Card Ext" extends "LT UY Card"
 {
     layout
     {
@@ -265,7 +265,7 @@ pageextension 89872 "LT UY Card Ext" extends "LT UY Card"
     }
 }
 
-codeunit 89869 "LT UY CaptionClass UserId"
+codeunit 89379 "LT UY CaptionClass UserId"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -600,7 +600,7 @@ codeunit 89869 "LT UY CaptionClass UserId"
         SeedLine(1);
         Observer.Observe('fieldcaption', Shape(Line.FieldCaption(ExtDirect)));
         Ref.Open(Database::"LT UY Line");
-        Observer.Observe('fieldref', Shape(Ref.Field(89871).Caption()));
+        Observer.Observe('fieldref', Shape(Ref.Field(89381).Caption()));
         Card.OpenView();
         Observer.Observe('card', Shape(Card.ExtDirect.Caption()));
         Observer.Expect('fieldcaption', 'U=<UserId>');
@@ -855,7 +855,7 @@ codeunit 89869 "LT UY CaptionClass UserId"
     end;
 }
 
-codeunit 89870 "LT UY CaptionClass Counts"
+codeunit 89380 "LT UY CaptionClass Counts"
 {
     Subtype = Test;
     TestPermissions = Disabled;
