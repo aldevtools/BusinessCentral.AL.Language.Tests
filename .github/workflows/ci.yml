@@ -249,6 +249,8 @@ jobs:
       # boundaries in .github/ci-shards.json). [] for a leg: nothing in its app is affected (any subset run), the leg
       # reports success without starting BC. {} (the step failed): each leg runs its codeunit_range as one shard.
       shards: ${{ steps.shards.outputs.shards || '{}' }}
+      # The seed files of the slim al-language app of a pull request (base64 JSON), or '' for the full app (.github/scripts/slim-app.py).
+      slim_seeds: ${{ steps.slim.outputs.slim_seeds_b64 }}
     steps:
       # depth 2: a pull request's merge commit and its first parent, the base branch the diff is taken from
       - uses: actions/checkout@v4
@@ -365,7 +367,19 @@ jobs:
           echo "::error::the cancel was accepted, but the run was not cancelled within 10 minutes"
           exit 1
 
-      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in three or four containers.
+      # Slim app (CONTRIBUTING.md, "Slim app in pull requests"). Publishing al-language is most of a leg's time, so a pull request
+      # whose selection is a subset run builds the same app without the .al files its test codeunits cannot reach. A full run
+      # (master, schedule, dispatch, bump, label full-run), a change to a CI file, app.json, a shared fixture or a file with a
+      # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails.
+      - id: slim
+        name: Plan the slim app
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/slim-app.py plan --selection "$RUNNER_TEMP/selection.json" --base "$(git rev-parse HEAD^1)" --github
+
+      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in two shards plus two company
+      # shards, each a container of its own; the company shards hold the codeunits that copy, delete or lock a company (issue 1919).
       # The selection file is missing when select-tests.py failed: then a full run, as above.
       - id: shards
         name: Plan the shards of each leg
@@ -392,7 +406,11 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
+      slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
+      # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.
+      sql_memory_limit_mb:  4096
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Dependency apps of al-language, in publish order (an app after the apps it depends on). The cross-app fixtures

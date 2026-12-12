@@ -1,7 +1,43 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319 and 89325
-// Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336, 89338 to 89347, 89349, 89357 and 89359, page extensions 89328, 89335, 89337, 89348, 89354 and 89358, enum 89333, reports 89361 to 89363 (layout files testpage/PnF06WideDayRdlc.rdlc and testpage/PnF06WideDayWord.docx)
+// Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced, except the cells of
+//   writer WD for review round 2 of al-runner PR 10521 (WD_DayReadHost_Trap_Refill_FindForwardFindsNothing_Close, WD_DayReadHost_*_Refill_NoFindFinds_*,
+//   WD_DayEffectHost_*, WD_DayReadHost_*_Refill_ThenHostNext_FindForwardFindsNothing_* and _ThenHostNext_NoFindFinds_*): no local tier ran them; the
+//   corpus CI legs BC 27.5, 28.5 and 29.0 measured their literals (run 48655410328 on c5b96e9: each cell green on all three legs). The cells of
+//   review round 3 (WD_DayEffectHost_*Once_*: an effect of page extension 89358 once, at the refill or at the close) were not run on a local tier
+//   either: they were written from al-runner's values and measured by the corpus CI. On BC 29.0 (run 48774759509 on 6cabb86) 36 were green, and
+//   the six ErrorOnce cells showed that an error at the refill closes the host ("The TestPage is not open.") and that one at the close comes
+//   wrapped in the close's error; those cells now assert BC's values and read or close the host in a TryFunction after an error at the refill.
+//   On BC 28.5 (run 48780762608 on bdd0f9c) all 42 are green, and on BC 27.5, 28.5 and 29.0 (run 48787647552 on ee81b4c). Review round 4
+//   adds the cells of reports that render (WD_DayEffectHost_*_{Rdlc,Word}ReportOnce_*, reports 89362 and 89363) and what a second Close
+//   raises after the close's error (afterClose); written from al-runner's values, they are green on BC 27.5, 28.5 and 29.0 (run 48803762890
+//   on a20e2f8). Review round 5 adds the error effect at the close read by other ways of closing the host (WD_DayEffectHost_*_ErrorOnce_AtClose_By*),
+//   an error at later reads of the refill and in the part's own triggers (WD_DayEffectHost_*_ErrorAt*_AtRefill_*), a TestField, a Get and a
+//   FieldError that fail (WD_DayEffectHost_*_{TestField,FailedGet,FieldError}Once_*), and the error effect at the host's own Next
+//   (WD_DayEffectHost_*_ErrorOnce_AtHostNext_*); they were written from al-runner's values where it runs them and otherwise as the round-3
+//   error cells. Run 48820986249 on 1c600cb, alike on BC 27.5, 28.5 and 29.0: 47 green; the host's CurrPage.Close() action runs no
+//   OnAfterGetRecord of the host before the close read (R30;), Cancel in the modal handler is followed by the close read (R30;), and a
+//   failed Get at the refill leaves the host open. Those 7 cells now assert what BC showed and are otherwise as before; a summary line
+//   comes first in each WD_VerifyEffectOnce, so a cell that differs shows all its short values in one run. Run 48832654091 on 9d89996,
+//   alike on BC 27.5, 28.5 and 29.0, showed the rest of those cells: the CurrPage.Close() action raises the close read's error as it is,
+//   not wrapped, and leaves the host open (a second Close raises nothing), and the failed Get's text at the refill starts with ': ';
+//   those 6 cells now assert it, and every other cell of the file is green on every leg. Review round 5b adds an
+//   error in the part's own OnAfterGetRecord at the close read (WD_DayEffectHost_*_ErrorAtPartRead_AtClose_*), and the close read after
+//   Cancel in the modal handler with no effect, a message and each kind of AL error (WD_DayEffectHost_RunModal_*_AtClose_ByCancel)
+//   and after an error the handler raises itself (WD_DayEffectHost_RunModal_*_AtClose_ByHandlerError),
+//   written from the values BC showed in round 5; run 48832654091 on 9d89996 has those 11 cells green on BC 27.5, 28.5 and 29.0.
+//   Review round 6 adds a TestField and a FieldError at each position the round-5 Error cells measure (the walker's SetErrorKind:
+//   WD_DayEffectHost_*_{TestField,FieldError}At*_AtRefill_*, and *_{TestField,FieldError}Once_AtHostNext_*), a row not found by
+//   FindFirst, Modify, Delete, a relation check (table 73870's field 3), Rename, GetBySystemId, ChangeCompany, a relation to the Field table (field 4), IsolatedStorage.Delete, CopyCompany and a relation whose where() names the whole key (field 5) at the close read and after the modal handler's error
+//   (WD_DayEffectHost_*_Failed{FindFirst,Modify,Delete,Relation,Rename,GetBySystemId,ChangeCompany,FieldRelation,IsolatedStorageDelete,CopyCompany,KeyRelation}Once_AtClose_*), and each other effect of the extension at the close
+//   read after Cancel in the modal handler and after its own error (WD_DayEffectHost_RunModal_*_AtClose_By{Cancel,HandlerError}).
+//   They were written from al-runner's values where it runs them; the FindFirst and relation texts follow the corpus's texts of those
+//   errors. The GetBySystemId cells assert '{x}' where the Guid stands: that is the Probe Observer's mask, not BC's text (its Scrub
+//   replaces what stands between 'Identification fields and values: {' and '}' with x in each value it records), so the cells do not
+//   measure how BC writes the Guid. Run 48873042249 on 740fbe7 has all 98 round-6 cells green on BC 27.5, 28.5 and 29.0
+//   with these values, the same on each, so no cell needs a version gate.
+//   Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
 //   on an ascending view, on a descending view (Rec.Ascending(false) in OnOpenPage) and for a list without OnFindRecord, over 3 and over 25 rows
@@ -30,6 +66,12 @@ codeunit 73869 "LT PnF FL Log"
         Entries := '';
         exit(Result);
     end;
+
+    // The entries so far, left in the log.
+    procedure Peek(): Text
+    begin
+        exit(Entries);
+    end;
 }
 
 table 73870 "LT PnF FL Row"
@@ -40,6 +82,12 @@ table 73870 "LT PnF FL Row"
     {
         field(1; Id; Integer) { }
         field(2; Name; Text[30]) { }
+        // Review round 6 of al-runner PR 10521: the relation effect 19 of page extension 89358 validates against.
+        field(3; "Parent Id"; Integer) { TableRelation = "LT PnF FL Row".Id; }
+        // The relation to the Field table effect 23 validates against.
+        field(4; "Field No"; Integer) { TableRelation = Field."No." where(TableNo = const(73870)); }
+        // The relation whose where() names the whole primary key, effect 26 validates against.
+        field(5; "Named Row"; Text[30]) { TableRelation = "LT PnF FL Row".Name where(Id = const(-7)); }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
@@ -2884,8 +2932,3739 @@ codeunit 73874 "LT PnF Find List Moves"
         Host.OK().Invoke();
     end;
 
+    // ---- Writer WD, al-runner issue 10338: Previous on the top row held. Opened on day 30 of 60, the list holds days 10 to 49 and
+    // days 1 to 9 above them are unread; 20 Previous step to day 10, reading nothing. The next Previous answers No and the cursor
+    // stays on day 10, but the client steps up as First does from that row: OnNextRecord(-1) and the read of each row until it
+    // answers 0 (after a read-on, when the page last read another row, it reads day 10 first). It then holds days 1 to 49:
+    // Previous, Next and First over them read nothing, and Previous on day 1 answers No and reads nothing. Close then reads the row
+    // the cursor stands on (days 9, 10 and 11 here). With the cursor on day 1 after this step-up, after Previous down to day 1, or
+    // after First from the top row held, it reads nothing. (First from day 21, WD_DayList_OpensOnDayTwentyOne_First_NoRowAboveTheTopRowHeld,
+    // also leaves the cursor on day 1, and Close then reads `R1;`.) With 1 row above the top row held (opened on day 22) the step-up
+    // reads it; with none (day 21) it asks OnNextRecord(-1) once, and Close then reads nothing. After an open whose step back
+    // reached day 1 (day 15), Previous on day 1 answers No and reads nothing, and so does Close; after 19 Next (a read-on to day 54)
+    // and 33 Previous back to day 1, Previous there answers No and reads nothing, twice, but Close reads `R1;`. After the step-up
+    // over no row (day 21) First stays on day 1, answers Yes and reads nothing, also after one more Previous, and Close reads
+    // nothing. The list opened by OpenEdit, a descending view, the part of the host behind TestPage.Trap and by
+    // Page.RunModal, and a list of a table's rows (codeunit 78862) read the same. First on the top row held after a read-on reads
+    // day 10 first, as Previous does. A step of a walk is <move><answer>:<day>[<log>].
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPNP', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'P', WD_Answers(20) + '|10|', 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;');
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    begin
+        Initialize();
+        WD_PartWalk(60, WD_Repeat('P', 20) + 'P', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_ThenPreviousToDayOne()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPPPPPPPPPP', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],' + WD_Steps('PYes', 9, 1) + 'PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_NineteenNext_ThirtyNinePrevious_ThenFirstFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'F', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
+            'FYes:1[R10;' + WD_StepUpFromTopLog(10) + '],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousAndFirst()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|10|', 'PNo:10[' + WD_StepUpFromTopLog(10) + '],FYes:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyTwo_TwentyPrevious_ThenPrevious_OneRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 22);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|2|', 'PNo:2[' + WD_StepUpFromTopLog(2) + '],PYes:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyOne_TwentyPrevious_ThenPrevious_NoRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayFifteen_FourteenPrevious_ThenPrevious_StepBackReachedDayOne()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 15);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 14), 'PP', WD_Answers(14) + '|1|', 'PNo:1[],PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyOne_TwentyPrevious_ThenPreviousAndFirst_NoRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],FYes:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyOne_TwentyPrevious_ThenPreviousTwiceAndFirst_NoRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPF', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],FYes:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayFifteen_NineteenNext_ThirtyThreePrevious_ThenPreviousTwice()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 15);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 33), 'PP', WD_Answers(52) + '|1|' + WD_ReadOnLog(34, 60),
+            'PNo:1[],PNo:1[],', 'R1;');
+    end;
+
+    [Test]
+    procedure WD_DayList_NineteenNext_ThirtyNinePrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'PN', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
+            'PNo:10[R10;' + WD_StepUpFromTopLog(10) + '],NYes:11[],', 'R11;');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpenEdit_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenEdit();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PN', WD_Answers(20) + '|10|', 'PNo:10[' + WD_StepUpFromTopLog(10) + '],NYes:11[],', 'R11;');
+    end;
+
+    [Test]
+    procedure WD_DayListDesc_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List Desc";
+        Observer: Codeunit "Probe Observer";
+        Moves: Text;
+        Walk: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        Log.Take();
+        for I := 1 to 20 do
+            Moves += Format(List.Previous()) + ',';
+        Observer.Observe('moves', Moves + '|' + List."Day No.".Value() + '|' + Log.Take());
+        for I := 1 to 2 do begin
+            if I = 1 then
+                Moved := List.Previous()
+            else
+                Moved := List.Next();
+            Walk += Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Observer.Observe('walk', Walk);
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Walker.SetDays(0, 0);
+        Observer.Expect('moves', WD_Answers(20) + '|10|');
+        Observer.Expect('walk', 'No:10[' + WD_StepUpFromTopLog(10) + '],Yes:11[],');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    begin
+        Initialize();
+        WD_PartWalk(60, WD_Repeat('P', 20) + 'PPNP',
+            WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayHostPreviousHandler')]
+    procedure WD_DayHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('after', WD_RunDayHostModal());
+        Observer.Observe('walk', WdPartSeen);
+        Observer.Expect('after', 'R9;');
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],');
+        Observer.Verify();
+    end;
+
+    // Walks the part of the host 20 Previous, then Previous twice, Next and Previous: per step the answer, the day and the log.
+    [ModalPageHandler]
+    procedure WD_DayHostPreviousHandler(var Host: TestPage "TP FL Wide Day Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Steps: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Log.Take();
+        WdPartSeen := '';
+        Steps := WD_Repeat('P', 20) + 'PPNP';
+        for I := 1 to StrLen(Steps) do begin
+            if Steps[I] = 'N' then
+                Moved := Host.Lines.Next()
+            else
+                Moved := Host.Lines.Previous();
+            WdPartSeen += Format(Steps[I]) + Format(Moved) + ':' + Host.Lines."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Host.OK().Invoke();
+    end;
+
+    // On a list the test opened (after Walker.SetDays), makes the moves of Moves (N: Next, P: Previous) and observes their answers,
+    // the day and the log after them; then walks Steps (WD_Walk) and closes the list.
+    local procedure WD_MovesThenWalk(var List: TestPage "TP FL Wide Day List"; Moves: Text; Steps: Text; ExpectMoves: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Observer: Codeunit "Probe Observer";
+        Answers: Text;
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(Moves) do
+            if Moves[I] = 'N' then
+                Answers += Format(List.Next()) + ','
+            else
+                Answers += Format(List.Previous()) + ',';
+        Observer.Observe('moves', Answers + '|' + List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('walk', WD_Walk(List, Steps));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Walker.SetDays(0, 0);
+        Observer.Expect('moves', ExpectMoves);
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // Move Count times: the text Move repeated.
+    local procedure WD_Repeat(Move: Text; Count: Integer): Text
+    var
+        I: Integer;
+        Result: Text;
+    begin
+        for I := 1 to Count do
+            Result += Move;
+        exit(Result);
+    end;
+
+
+    // Writer WD, al-runner issue 10469: the pages of the tests above with code that runs when they close. Each close trigger
+    // adds a mark to the log: the list Q (OnQueryClosePage) and C (OnClosePage); the host HQ and HC; a page extension of a host
+    // XC; the part PQ and PC. The close log shows where the read of
+    // the cursor row falls among them, after 20 Previous and Previous on the top row held (day 10), also after Previous, Next and
+    // Previous over the rows then held (day 9), and with no move. The Refill cells first set a host control bound to an enum
+    // variable whose OnValidate refills the part (U(<code>), then DeleteAll and CurrPage.Update(false)), as a period type control
+    // refills a period part. The ReadHost cells add a page extension's OnAfterGetRecord to the part (XR after each read of a
+    // row) and a page extension's OnAfterValidate of the refill control and OnClosePage to the host. The Query and OnClose pages
+    // declare one close trigger only. The close list cells after them close from each state Previous on the top row held leaves,
+    // and close by OK on the list and by the end of a procedure that leaves the list open. Cancel in the modal handler of the
+    // host raises an error: the host run by Page.RunModal has no Cancel. The BothCloseHost cells close a host with its own
+    // OnQueryClosePage and OnClosePage over the part with its own: the part's triggers run first (`R10;PQ;HQ;PC;HC;`).
+    // Not measured: an OnQueryClosePage that answers false, a page extension's OnQueryClosePage, a subscriber of the close
+    // events, the list page 89326 run by Page.RunModal, and the close of a page left open at the end of a test method.
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListWalk(List, WD_Repeat('P', 21), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousNextPrevious_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListWalk(List, WD_Repeat('P', 20) + 'PPNP',
+            WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_NoMove_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListWalk(List, '', '', 'R30;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Host: TestPage "TP FL Wide Day Close Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        WD_CloseHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayCloseHostHandler')]
+    procedure WD_DayCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayCloseHostHandler')]
+    procedure WD_DayCloseHost_RunModal_PartTwentyPrevious_ThenPreviousNextPrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 20) + 'PPNP', '');
+        Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;HQ;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayCloseHostHandler')]
+    procedure WD_DayCloseHost_RunModal_PartNoMove_Ok()
+    begin
+        WD_SeedHostRows('', '');
+        Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        WD_VerifyClose('', '', 'R30;HQ;HC;');
+    end;
+
+    [Test]
+    procedure WD_DayExtHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Host: TestPage "TP FL Wide Day Ext Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_ExtHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_PartTwentyPrevious_ThenPreviousNextPrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 20) + 'PPNP', '');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_PartNoMove_Ok()
+    begin
+        WD_SeedHostRows('', '');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose('', '', 'R30;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayClosePartHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Host: TestPage "TP FL Wide Day Close Part Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Close Part Host", WD_HostRowA());
+        WD_ClosePartHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;PC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayClosePartHostHandler')]
+    procedure WD_DayClosePartHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Close Part Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;PC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_Refill_ThenTwentyOnePrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), 'R');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_Refill_ThenFivePrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 5), 'R');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), WD_Steps('PYes', 29, 25), 'R25;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayCloseHostHandler')]
+    procedure WD_DayCloseHost_RunModal_Refill_ThenTwentyOnePrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), 'R');
+        Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', ''), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_Refill_NoMove_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), '', 'R30;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_Refill_ThenNextAndPrevious_Ok()
+    begin
+        WD_SeedHostRows('NP', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), 'NYes:31[],PYes:30[],', 'R30;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayExtHost_Trap_Refill_ThenTwentyOnePrevious_Close()
+    var
+        Host: TestPage "TP FL Wide Day Ext Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), 'R');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_ExtHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_WithExtReads(WD_StepUpFromTopLog(10)) + '],', 'R10;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenTwentyOnePrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')),
+            WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_WithExtReads(WD_StepUpFromTopLog(10)) + '],', 'R10;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenFivePrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 5), 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_Steps('PYes', 29, 25), 'R25;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenTwentyOnePrevious_Close()
+    var
+        Host: TestPage "TP FL Wide Day Read Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), 'R');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_ReadHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')),
+            WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_WithExtReads(WD_StepUpFromTopLog(10)) + '],', 'R10;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayQueryList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        List: TestPage "TP FL Wide Day Query List";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        List.OpenView();
+        Log.Take();
+        Observer.Observe('walk', WD_QueryListWalk(List, WD_Repeat('P', 21)));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;Q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayOnCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        List: TestPage "TP FL Wide Day OnClose List";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        List.OpenView();
+        Log.Take();
+        Observer.Observe('walk', WD_OnCloseListWalk(List, WD_Repeat('P', 21)));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayQueryHostHandler')]
+    procedure WD_DayQueryHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Query Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayOnCloseHostHandler')]
+    procedure WD_DayOnCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day OnClose Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayQueryPartHostHandler')]
+    procedure WD_DayQueryPartHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Query Part Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayOnClosePartHostHandler')]
+    procedure WD_DayOnClosePartHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day OnClosePartHost", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PC;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousToDayOne_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('P', 20), 'PPPPPPPPPPP', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],' + WD_Steps('PYes', 9, 1) + 'PNo:1[],', 'Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_OpensOnDayTwentyOne_TwentyPrevious_ThenPrevious_NoRowAbove_Close()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],', 'Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousAndFirst_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],FYes:1[],', 'Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_OpensOnDayFifteen_NineteenNext_ThirtyThreePrevious_ThenPreviousTwice_Close()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 15);
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 33), 'PP', WD_Answers(52) + '|1|' + WD_ReadOnLog(34, 60),
+            'PNo:1[],PNo:1[],', 'R1;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_NineteenNext_ThirtyNinePrevious_ThenPreviousFromTheTopRowHeldAndNext_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'PN', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
+            'PNo:10[R10;' + WD_StepUpFromTopLog(10) + '],NYes:11[],', 'R11;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_OkInvoke()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        List.OpenView();
+        Log.Take();
+        Observer.Observe('walk', WD_CloseListSteps(List, WD_Repeat('P', 21)));
+        List.OK().Invoke();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;Q;C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_LeftOpen()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('walk', WD_CloseListLeftOpen(WD_Repeat('P', 21)));
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;Q;C;');
+        Observer.Verify();
+    end;
+
+    // The host run by Page.RunModal (not in lookup mode) has no Cancel: Cancel in the handler raises an error.
+    [Test]
+    [HandlerFunctions('WD_DayCloseHostHandler')]
+    procedure WD_DayCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_CancelNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        WdCancel := true;
+        asserterror Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'The built-in action = Cancel is not found on the page.');
+        Observer.Verify();
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
+    end;
+
+    // The close list opened on day 30 of 60 in a procedure of its own, walked by Steps and left open: the page closes when the
+    // procedure ends. Returns the walk; the close log stays in the log.
+    local procedure WD_CloseListLeftOpen(Steps: Text): Text
+    var
+        List: TestPage "TP FL Wide Day Close List";
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        List.OpenView();
+        Log.Take();
+        exit(WD_CloseListSteps(List, Steps));
+    end;
+
+    // Each step of Steps on the close list (N: Next, P: Previous, F: First): the move, its answer, the day and its log.
+    local procedure WD_CloseListSteps(var List: TestPage "TP FL Wide Day Close List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Moved: Boolean;
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do begin
+            case Steps[I] of
+                'N':
+                    Moved := List.Next();
+                'P':
+                    Moved := List.Previous();
+                'F':
+                    Moved := List.First();
+            end;
+            Walk += Format(Steps[I]) + Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+    end;
+
+    // Moves (N, P) on the close list, whose answers, day and log are one observation, then Steps one by one, then Close.
+    local procedure WD_CloseListMovesThenWalk(var List: TestPage "TP FL Wide Day Close List"; Moves: Text; Steps: Text; ExpectMoves: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+        Answers: Text;
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(Moves) do
+            if Moves[I] = 'N' then
+                Answers += Format(List.Next()) + ','
+            else
+                Answers += Format(List.Previous()) + ',';
+        Observer.Observe('moves', Answers + '|' + List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('walk', WD_CloseListSteps(List, Steps));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('moves', ExpectMoves);
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    local procedure WD_QueryListWalk(var List: TestPage "TP FL Wide Day Query List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do
+            Walk += 'P' + Format(List.Previous()) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+    end;
+
+    local procedure WD_OnCloseListWalk(var List: TestPage "TP FL Wide Day OnClose List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do
+            Walk += 'P' + Format(List.Previous()) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayClosePartHostHandler')]
+    procedure WD_DayClosePartHost_RunModal_PartTwentyPrevious_ThenPreviousNextPrevious_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 20) + 'PPNP', '');
+        Page.RunModal(Page::"TP FL Wide Day Close Part Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;PQ;PC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayClosePartHostHandler')]
+    procedure WD_DayClosePartHost_RunModal_PartNoMove_Ok()
+    begin
+        WD_SeedHostRows('', '');
+        Page.RunModal(Page::"TP FL Wide Day Close Part Host", WD_HostRowA());
+        WD_VerifyClose('', '', 'R30;PQ;PC;');
+    end;
+
+    [Test]
+    procedure WD_DayBothCloseHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Host: TestPage "TP FL Wide Day Both Close Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Both Close Host", WD_HostRowA());
+        WD_BothCloseHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;HQ;PC;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayBothCloseHostHandler')]
+    procedure WD_DayBothCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Both Close Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;HQ;PC;HC;');
+    end;
+
+    local procedure WD_BothCloseHostWalk(var Host: TestPage "TP FL Wide Day Both Close Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayBothCloseHostHandler(var Host: TestPage "TP FL Wide Day Both Close Host")
+    begin
+        WD_BothCloseHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Log with XR after each read of a row (an entry R<day>): what the part's page extension's OnAfterGetRecord adds.
+    local procedure WD_WithExtReads(Log: Text): Text
+    var
+        Entries: List of [Text];
+        Entry: Text;
+        Result: Text;
+    begin
+        Entries := Log.Split(';');
+        foreach Entry in Entries do
+            if Entry <> '' then begin
+                Result += Entry + ';';
+                if (StrLen(Entry) > 1) and (Entry[1] = 'R') and (Entry[2] >= '0') and (Entry[2] <= '9') then
+                    Result += 'XR;';
+            end;
+        exit(Result);
+    end;
+
+    // On the close list opened on day 30 of 60, walks Steps (N: Next, P: Previous), then closes it.
+    local procedure WD_CloseListWalk(var List: TestPage "TP FL Wide Day Close List"; Steps: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+        Walk: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(Steps) do begin
+            if Steps[I] = 'N' then
+                Moved := List.Next()
+            else
+                Moved := List.Previous();
+            Walk += Format(Steps[I]) + Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Observer.Observe('walk', Walk);
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // The first line of the host tests: rows A and B of the host table, days 1 to 60 opened on day 30, the steps of the walk
+    // (N: Next, P: Previous) and the refill code the walk sets first ('' sets none).
+    local procedure WD_SeedHostRows(Steps: Text; RefillCode: Code[10])
+    var
+        HostRow: Record "LT SF Day Host";
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        HostRow.Code := 'B';
+        HostRow.Insert();
+        WdPartSeen := '';
+        WdRefillSeen := '';
+        WdCloseSteps := Steps;
+        WdRefillCode := RefillCode;
+        WdCancel := false;
+        WdHostNext := false;
+        WdLastDayAtSet := 0;
+        WdNoRowsAtSet := false;
+        WdLastDayAtHostNext := 0;
+        WdNoRowsAtHostNext := false;
+        WdEffect := 0;
+        WdStoredSeen := '';
+    end;
+
+    // The day the part shows after the refill, then the log of the SetValue: the host control's OnValidate refills the part from
+    // the day its last read left (day 10), AfterValidate is the log of a page extension's OnAfterValidate of that control, then
+    // the part reads its row, finds from it (=>), reads on to day 49, reads day 30 again and steps back to day 10.
+    local procedure WD_RefillLog(RefillCode: Text; AfterValidate: Text): Text
+    var
+        Day: Integer;
+        Result: Text;
+    begin
+        Result := '30|U(' + RefillCode + '):10;' + AfterValidate + 'R30;F(=>)=Y:30;R30;';
+        for Day := 31 to 49 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'R30;';
+        for Day := 29 downto 10 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        exit(Result);
+    end;
+
+    local procedure WD_HostRowA() HostRow: Record "LT SF Day Host"
+    begin
+        HostRow.SetRange(Code, 'A');
+    end;
+
+    local procedure WD_ResetDays()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+    begin
+        Walker.SetDays(0, 0);
+    end;
+
+    // What the refill (WdRefillSeen: the day, then the log) and the walk of the part (WdPartSeen) saw, and the log of the close.
+    local procedure WD_VerifyClose(ExpectRefill: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        HostRow: Record "LT SF Day Host";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('refill', CopyStr(WdRefillSeen, 1, 400));
+        Observer.Observe('refill2', CopyStr(WdRefillSeen, 401, 400));
+        Observer.Observe('refill3', CopyStr(WdRefillSeen, 801));
+        Observer.Observe('walk', WdPartSeen);
+        Observer.Observe('close', Log.Take());
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        WD_ResetDays();
+        Observer.Expect('refill', CopyStr(ExpectRefill, 1, 400));
+        Observer.Expect('refill2', CopyStr(ExpectRefill, 401, 400));
+        Observer.Expect('refill3', CopyStr(ExpectRefill, 801));
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // One step of a part walk: the move, its answer, the day it stands on and the log of the step.
+    local procedure WD_PartStep(Move: Text; Moved: Boolean; DayNo: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        WdPartSeen += Move + Format(Moved) + ':' + DayNo + '[' + Log.Take() + '],';
+    end;
+
+    local procedure WD_CloseHostWalk(var Host: TestPage "TP FL Wide Day Close Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        if WdRefillCode <> '' then begin
+            Host.RefillCode.SetValue(WdRefillCode);
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        end;
+        for I := 1 to StrLen(WdCloseSteps) do
+            if WdCloseSteps[I] = 'N' then
+                WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
+            else
+                WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+    end;
+
+    local procedure WD_ExtHostWalk(var Host: TestPage "TP FL Wide Day Ext Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        if WdRefillCode <> '' then begin
+            Host.RefillCode.SetValue(WdRefillCode);
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        end;
+        for I := 1 to StrLen(WdCloseSteps) do
+            if WdCloseSteps[I] = 'N' then
+                WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
+            else
+                WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+    end;
+
+    // WdLastDayAtSet (when not 0): the last day the walker serves from the SetValue on. WdHostNext: after the part's steps, the
+    // host's own Next (H), whose OnAfterGetRecord asks the part's Update again; WdLastDayAtHostNext (when not 0) and
+    // WdNoRowsAtHostNext: the last day the walker serves, or no row at all, from that Next on.
+    local procedure WD_ReadHostWalk(var Host: TestPage "TP FL Wide Day Read Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        I: Integer;
+    begin
+        Log.Take();
+        if WdRefillCode <> '' then begin
+            if WdLastDayAtSet <> 0 then
+                Walker.SetDays(WdLastDayAtSet, 30);
+            if WdNoRowsAtSet then
+                Walker.SetNoRows(true);
+            Host.RefillCode.SetValue(WdRefillCode);
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        end;
+        for I := 1 to StrLen(WdCloseSteps) do
+            if WdCloseSteps[I] = 'N' then
+                WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
+            else
+                WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        if WdHostNext then begin
+            if WdLastDayAtHostNext <> 0 then
+                Walker.SetDays(WdLastDayAtHostNext, 30);
+            if WdNoRowsAtHostNext then
+                Walker.SetNoRows(true);
+            WD_PartStep('H', Host.Next(), Host.Lines."Day No.".Value());
+        end;
+    end;
+
+    local procedure WD_ClosePartHostWalk(var Host: TestPage "TP FL Wide Day Close Part Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            if WdCloseSteps[I] = 'N' then
+                WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
+            else
+                WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayCloseHostHandler(var Host: TestPage "TP FL Wide Day Close Host")
+    begin
+        WD_CloseHostWalk(Host);
+        if WdCancel then
+            Host.Cancel().Invoke()
+        else
+            Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayExtHostHandler(var Host: TestPage "TP FL Wide Day Ext Host")
+    begin
+        WD_ExtHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayClosePartHostHandler(var Host: TestPage "TP FL Wide Day Close Part Host")
+    begin
+        WD_ClosePartHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayReadHostHandler(var Host: TestPage "TP FL Wide Day Read Host")
+    begin
+        WD_ReadHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayQueryHostHandler(var Host: TestPage "TP FL Wide Day Query Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayOnCloseHostHandler(var Host: TestPage "TP FL Wide Day OnClose Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayQueryPartHostHandler(var Host: TestPage "TP FL Wide Day Query Part Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayOnClosePartHostHandler(var Host: TestPage "TP FL Wide Day OnClosePartHost")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    // Writer WD, al-runner issue 10515: the ReadHost Refill cells again, with the moves the cells above do not make after the
+    // refill: none, Next, Next and Previous, and Next after the Previous walk (a period walk steps back past its target, then
+    // forward to it), by Page.RunModal, TestPage.Trap with Page.Run and OpenEdit. XR after each read of the part.
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_NoMove_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenNext_Ok()
+    begin
+        WD_SeedHostRows('N', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), 'NYes:31[],', 'R31;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenNextAndPrevious_Ok()
+    begin
+        WD_SeedHostRows('NP', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), 'NYes:31[],PYes:30[],', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenFivePrevious_ThenNext_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 5) + 'N', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_Steps('PYes', 29, 25) + 'NYes:26[],', 'R26;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenTwentyOnePrevious_ThenThreeNext_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_NoMove_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenNext_Close()
+    begin
+        WD_SeedHostRows('N', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), 'NYes:31[],', 'R31;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenFivePrevious_ThenNext_Close()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 5) + 'N', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_Steps('PYes', 29, 25) + 'NYes:26[],', 'R26;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_ThenTwentyOnePrevious_ThenThreeNext_Close()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_NoMove_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenTwentyOnePrevious_ThenThreeNext_Close()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    // 20 Previous from day 30 to day 10, the top row held, Previous there (the step-up to day 1, XR after each read), then three
+    // Next over the rows held.
+    local procedure WD_ReadHostPreviousWalkThenNext(): Text
+    begin
+        exit(WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_WithExtReads(WD_StepUpFromTopLog(10)) + '],' + WD_Steps('NYes', 11, 13));
+    end;
+
+    local procedure WD_TrapReadHostWalk()
+    var
+        Host: TestPage "TP FL Wide Day Read Host";
+    begin
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_ReadHostWalk(Host);
+        Host.Close();
+    end;
+
+    local procedure WD_OpenEditReadHostWalk()
+    var
+        Host: TestPage "TP FL Wide Day Read Host";
+    begin
+        Host.OpenEdit();
+        WD_ReadHostWalk(Host);
+        Host.Close();
+    end;
+
+    // Writer WD, al-runner issue 10515: the FieldHost cells refill a copy of the part whose page extension also adds a field
+    // control (a Decimal page variable its OnAfterGetRecord fills from a codeunit), as a load page's lines part with an added
+    // column. The ReadsTheExtField cell reads that control after each move and before the close.
+
+    [Test]
+    [HandlerFunctions('WD_DayFieldHostHandler')]
+    procedure WD_DayFieldHost_RunModal_Refill_NoMove_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), '', 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayFieldHostHandler')]
+    procedure WD_DayFieldHost_RunModal_Refill_ThenTwentyOnePrevious_ThenThreeNext_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayFieldHostHandler')]
+    procedure WD_DayFieldHost_RunModal_Refill_ThenTwentyOnePrevious_ThenThreeNext_ReadsTheExtField_Ok()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        WdReadExtField := true;
+        Page.RunModal(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+        Observer.Observe('extfield', WdExtFieldSeen);
+        Observer.Expect('extfield', WD_ExtFieldWalk());
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayFieldHost_Trap_Refill_ThenTwentyOnePrevious_ThenThreeNext_Close()
+    var
+        Host: TestPage "TP FL Wide Day Field Host";
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21) + 'NNN', 'R');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Field Host", WD_HostRowA());
+        WD_FieldHostWalk(Host);
+        Host.Close();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_ReadHostPreviousWalkThenNext(), 'R13;XR;XC;');
+    end;
+
+    // The added control after the refill (day 30), after 20 Previous (days 29 to 10), Previous on the top row held (day 10)
+    // and three Next (days 11 to 13): the value OnAfterGetRecord of the extension gave the row the cursor stands on, as the
+    // control shows a Decimal (two decimals).
+    local procedure WD_ExtFieldWalk() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := '30.00,';
+        for Day := 29 downto 10 do
+            Result += Format(Day) + '.00,';
+        Result += '10.00,';
+        for Day := 11 to 13 do
+            Result += Format(Day) + '.00,';
+    end;
+
+    local procedure WD_FieldHostWalk(var Host: TestPage "TP FL Wide Day Field Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        WdExtFieldSeen := '';
+        if WdRefillCode <> '' then begin
+            Host.RefillCode.SetValue(WdRefillCode);
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+            if WdReadExtField then
+                WdExtFieldSeen += Host.Lines.ExtDay.Value() + ',';
+        end;
+        for I := 1 to StrLen(WdCloseSteps) do begin
+            if WdCloseSteps[I] = 'N' then
+                WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
+            else
+                WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+            if WdReadExtField then
+                WdExtFieldSeen += Host.Lines.ExtDay.Value() + ',';
+        end;
+        WdReadExtField := false;
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayFieldHostHandler(var Host: TestPage "TP FL Wide Day Field Host")
+    begin
+        WD_FieldHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Writer WD, al-runner issue 10515, review round 1 of al-runner PR 10521: after the refill of the part with page extension
+    // 89335, the host's own Next onto row B (its OnAfterGetRecord asks the part's Update(false) again), and a refill whose
+    // OnFindRecord('=>') finds nothing (the walker serves days 1 to 29 from the SetValue on, the part on day 30). The host
+    // shows rows A and B, opened on A.
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextLog(), 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextLog(), 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_FindForwardFindsNothing_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    // Row A of the host without a filter: the host shows rows A and B.
+    local procedure WD_HostRowAOfTwo() HostRow: Record "LT SF Day Host"
+    begin
+        HostRow.Get('A');
+    end;
+
+    // The host's Next onto row B: its OnAfterGetRecord refills the part from the day its last read left (day 10), and the part
+    // reads again as after the SetValue.
+    local procedure WD_HostNextLog(): Text
+    begin
+        exit('HYes:30[' + WD_WithExtReads(CopyStr(WD_RefillLog('B', ''), 4)) + '],');
+    end;
+
+    // The refill when OnFindRecord('=>') finds nothing: OnFindRecord('=><') finds day 29, the last day, OnNextRecord(1) finds
+    // no row after it, and the part reads back from it to day 9.
+    local procedure WD_FindBackRefillLog() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := '29|U(R):10;XV;R30;F(=>)=N:30;F(=><)=Y:29;R29;N(1)=0:29;';
+        for Day := 28 downto 9 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+    end;
+
+    // Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: the failed forward find on the Trap route; a refill
+    // whose OnFindRecord('=>') and OnFindRecord('=><') both find nothing (the walker finds no row from the SetValue on), by each
+    // route; the part of page extension 89358, whose OnAfterGetRecord changes the shared Rec's Day No. or inserts a stored row,
+    // then logs XE; and the host's own Next after the refill when '=>' finds nothing and when no find finds a row (the walker
+    // serves days 1 to 29, or no row, from that Next on). The values of these cells are measured by the corpus CI of the pull
+    // request, not on the local tier of the file's header.
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_NoFindFinds_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdNoRowsAtSet := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_NoRowRefillLog(), '', 'XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_NoFindFinds_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdNoRowsAtSet := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_NoRowRefillLog(), '', 'XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_Trap_Refill_NoFindFinds_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdNoRowsAtSet := true;
+        WD_TrapReadHostWalk();
+        WD_VerifyClose(WD_NoRowRefillLog(), '', 'XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayEffectHostHandler')]
+    procedure WD_DayEffectHost_RunModal_Refill_RecChange_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 1;
+        Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+        WD_VerifyEffect('1' + WD_WithEffectReads(WD_RefillLog('R', '')), '0', 'R30;XE;', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_Refill_RecChange_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 1;
+        WD_OpenEditEffectHostWalk();
+        WD_VerifyEffect('1' + WD_WithEffectReads(WD_RefillLog('R', '')), '0', 'R30;XE;', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayEffectHostHandler')]
+    procedure WD_DayEffectHost_RunModal_Refill_StoredWrite_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 2;
+        Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+        WD_VerifyEffect(WD_WithEffectReads(WD_RefillLog('R', '')), '42', 'R30;XE;', '43');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_Refill_StoredWrite_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdEffect := 2;
+        WD_OpenEditEffectHostWalk();
+        WD_VerifyEffect(WD_WithEffectReads(WD_RefillLog('R', '')), '42', 'R30;XE;', '43');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_FindForwardFindsNothing_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdLastDayAtHostNext := 29;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextFindBackLog(), 'R29;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdLastDayAtHostNext := 29;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextFindBackLog(), 'R29;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_NoFindFinds_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdNoRowsAtHostNext := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextNoRowLog(), 'XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_NoFindFinds_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WdNoRowsAtHostNext := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextNoRowLog(), 'XC;');
+    end;
+
+    // The refill when every find finds nothing: the part reads the row it stands on and shows no row.
+    local procedure WD_NoRowRefillLog(): Text
+    begin
+        exit('|U(R):10;XV;R30;XR;F(=>)=N:30;F(=><)=N:30;');
+    end;
+
+    // The host's Next onto row B when OnFindRecord('=>') finds nothing: the part reads from day 29 as after such a SetValue.
+    local procedure WD_HostNextFindBackLog(): Text
+    begin
+        exit('HYes:29[' + WD_WithExtReads(CopyStr(WD_FindBackRefillLog(), 4).Replace('U(R):10;XV;', 'U(B):10;')) + '],');
+    end;
+
+    // The host's Next onto row B when every find finds nothing: the part shows no row.
+    local procedure WD_HostNextNoRowLog(): Text
+    begin
+        exit('HYes:[U(B):10;R30;XR;F(=>)=N:30;F(=><)=N:30;],');
+    end;
+
+    // A log with the effect part's extension (XE) after each read of a row.
+    local procedure WD_WithEffectReads(Log: Text): Text
+    begin
+        exit(WD_WithExtReads(Log).Replace('XR;', 'XE;'));
+    end;
+
+    // On the effect host opened on row A: the effect from the SetValue on, then the SetValue; the day the part shows, the log
+    // and the number of stored rows after it.
+    local procedure WD_EffectHostWalk(var Host: TestPage "TP FL Wide Day Effect Host")
+    var
+        Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+    begin
+        Log.Take();
+        Walker.SetEffect(WdEffect);
+        Host.RefillCode.SetValue(WdRefillCode);
+        WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        WdStoredSeen := Format(Row.Count());
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayEffectHostHandler(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        WD_EffectHostWalk(Host);
+        Host.OK().Invoke();
+    end;
+
+    local procedure WD_OpenEditEffectHostWalk()
+    var
+        Host: TestPage "TP FL Wide Day Effect Host";
+    begin
+        Host.OpenEdit();
+        WD_EffectHostWalk(Host);
+        Host.Close();
+    end;
+
+    // The refill (day and log), the stored rows after the SetValue, the log of the close and the stored rows after it.
+    local procedure WD_VerifyEffect(ExpectRefill: Text; ExpectStored: Text; ExpectClose: Text; ExpectStoredAfterClose: Text)
+    var
+        Row: Record "LT PnF FL Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('stored', WdStoredSeen);
+        Observer.Observe('storedAfterClose', Format(Row.Count()));
+        Row.DeleteAll();
+        Observer.Expect('stored', ExpectStored);
+        Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
+        WD_VerifyClose(ExpectRefill, '', ExpectClose);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 3, false);
+        WD_VerifyEffectOnce(
+            'error=The TestPage is not open.|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 3, false);
+        WD_VerifyEffectOnce(
+            'error=The TestPage is not open.|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 3, false);
+        WD_VerifyEffectOnce(
+            'error=The TestPage is not open.|U(R):10;R30;',
+            'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 3, true);
+        WdExpectAfterClose := 'The TestPage is not open.';
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 3, true);
+        WdExpectAfterClose := 'The TestPage is not open.';
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 3, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;', 'One or more errors occurred while closing the page.\\WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CommitOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 4, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '1', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CommitOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 4, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '1', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 4, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '1', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CommitOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 4, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CommitOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 4, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 4, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '1');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_UpdateOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 5, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_UpdateOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 5, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 5, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_UpdateOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 5, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_UpdateOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 5, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 5, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CaughtErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 6, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XT;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CaughtErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 6, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XT;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 6, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XT;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_CaughtErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 6, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XT;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_CaughtErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 6, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XT;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 6, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XT;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_OpenEdit_MessageOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 7, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('M(WD effect message on day 30);'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_Trap_MessageOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 7, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('M(WD effect message on day 30);'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 7, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('M(WD effect message on day 30);'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_OpenEdit_MessageOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 7, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;M(WD effect message on day 30);XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_Trap_MessageOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 7, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;M(WD effect message on day 30);XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 7, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;M(WD effect message on day 30);XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 8, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XP;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 8, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XP;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 8, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XP;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 8, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XP;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 8, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XP;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 8, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XP;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_EditableReadOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 9, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XG0;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_EditableReadOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 9, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XG0;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 9, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XG0;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_EditableReadOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 9, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XG0;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_EditableReadOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 9, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XG0;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 9, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XG0;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_RdlcReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 10, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPR;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_RdlcReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 10, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPR;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 10, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPR;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_RdlcReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 10, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPR;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_RdlcReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 10, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPR;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 10, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPR;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_WordReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(1, 11, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPW;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_WordReportOnce_AtRefill_Close()
+    begin
+        WD_EffectOnce(2, 11, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPW;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnce(3, 11, false);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog('XPW;'),
+            '', '0', 'R30;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_WordReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(1, 11, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPW;XE;', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_WordReportOnce_AtClose_Close()
+    begin
+        WD_EffectOnce(2, 11, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPW;XE;', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtClose_Ok()
+    begin
+        WD_EffectOnce(3, 11, true);
+        WD_VerifyEffectOnce(
+            WD_EffectRefillLog(''),
+            '', '0', 'R30;XPW;XE;', '', '0');
+    end;
+
+    // Review round 5 of al-runner PR 10521, HIGH 1: the error effect (3) at the close read when the host is closed otherwise than by
+    // Close (OpenEdit, Trap) or OK (Page.RunModal): by OK, Cancel or the host's action that calls CurrPage.Close(), or, in the modal
+    // handler, by Close, Cancel or a return that leaves the host open. HIGH 2: an error at a later read of the refill (the walker's
+    // SetErrorAt: page extension 89358's OnAfterGetRecord on the row OnFindRecord('=>') found (read 2), on a middle (11) and the last (21)
+    // forward row, on the first (23) and the last (42) row read back, or the part's own OnFindRecord, OnNextRecord or OnAfterGetRecord
+    // at their first call). HIGH 3: a TestField (12), a Get (13) or a FieldError (14) that fails at the refill or at the close read,
+    // and the error effect at the host's own Next by OpenEdit and Page.RunModal.
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceBy(1, 3, true, false, 'OK', '', 0);
+        WD_VerifyErrorAtClose(1, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(1, 3, true, false, 'Cancel', '', 0);
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\WD effect error on day 30';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtClose_ByCloseAction()
+    begin
+        WD_EffectOnceBy(1, 3, true, false, 'CloseAction', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByOK()
+    begin
+        WD_EffectOnceBy(2, 3, true, false, 'OK', '', 0);
+        WD_VerifyErrorAtClose(2, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(2, 3, true, false, 'Cancel', '', 0);
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\WD effect error on day 30';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorOnce_AtClose_ByCloseAction()
+    begin
+        WD_EffectOnceBy(2, 3, true, false, 'CloseAction', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD effect error on day 30', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByClose()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'Close', '', 0);
+        WD_VerifyErrorAtClose(3, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByReturn()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'Return', '', 0);
+        WD_VerifyErrorAtClose(3, 'WD effect error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByCloseAction()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'CloseAction', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD effect error on day 30', '0');
+    end;
+
+    // Review round 5b: an error in the part's own OnAfterGetRecord at the close read.
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 15, true, false, '', 'R', 1);
+        WD_VerifyErrorAtCloseLog(1, '', 'WD R error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartRead_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 15, true, false, '', 'R', 1);
+        WD_VerifyErrorAtCloseLog(2, '', 'WD R error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, true, false, '', 'R', 1);
+        WD_VerifyErrorAtCloseLog(3, '', 'WD R error on day 30');
+    end;
+
+    // Review round 5b: Cancel in the modal handler raises its own error; the close read after it, with no effect, a message and each
+    // kind of AL error.
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_NoEffect_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 0, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler,WD_EffectMessageHandler')]
+    procedure WD_DayEffectHost_RunModal_MessageOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 7, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;M(WD effect message on day 30);XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 12, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 13, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 14, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 15, true, false, 'Cancel', 'R', 1);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', '', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    // Review round 5b: the modal handler raises an error of its own after the refill.
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_NoEffect_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 0, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 3, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 2);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'WD X error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 11);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'WD X error on day 39');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 21);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'WD X error on day 49');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 23);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'WD X error on day 29');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'X', 42);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 42), 'WD X error on day 10');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'F', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'WD F error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'N', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'WD N error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 15, false, false, '', 'R', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('R', 1), 'WD R error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 2);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'WD X error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 11);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'WD X error on day 39');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 21);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'WD X error on day 49');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 23);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'WD X error on day 29');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtLastBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'X', 42);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 42), 'WD X error on day 10');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'F', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'WD F error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'N', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'WD N error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_ErrorAtPartRead_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 15, false, false, '', 'R', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('R', 1), 'WD R error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtFoundRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 2);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'WD X error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtMiddleRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 11);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'WD X error on day 39');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtLastForwardRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 21);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'WD X error on day 49');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtFirstBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 23);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'WD X error on day 29');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtLastBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'X', 42);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 42), 'WD X error on day 10');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartFind_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'F', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'WD F error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartNext_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'N', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'WD N error on day 30');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorAtPartRead_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 15, false, false, '', 'R', 1);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('R', 1), 'WD R error on day 30');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 12, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 12, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 13, false, false, '', '', 0);
+        WD_VerifyEffectOnce('|U(R):10;R30;', ': The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 13, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(1, 14, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 14, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 12, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 12, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 13, false, false, '', '', 0);
+        WD_VerifyEffectOnce('|U(R):10;R30;', ': The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 13, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorOnce_AtRefill_Close()
+    begin
+        WD_EffectOnceBy(2, 14, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 14, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 12, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 12, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 13, false, false, '', '', 0);
+        WD_VerifyEffectOnce('|U(R):10;R30;', ': The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''', '0', '', '', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 13, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtRefill_Ok()
+    begin
+        WD_EffectOnceBy(3, 14, false, false, '', '', 0);
+        WD_VerifyErrorAtRefill('U(R):10;R30;', 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 14, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_ErrorOnce_AtHostNext_Close()
+    begin
+        WD_EffectOnceBy(1, 3, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ErrorOnce_AtHostNext_Ok()
+    begin
+        WD_EffectOnceBy(3, 3, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'WD effect error on day 30', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    // Review round 6 of al-runner PR 10521: a TestField and a FieldError at each position the Error cells of round 5 measure, a row
+    // not found by FindFirst, Modify, Delete and a relation check at the close read, and the effects of the extension at the close
+    // read after Cancel in the modal handler and after its own error.
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 2, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 11, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 21, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 23, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'F', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'N', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 2, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 11, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 21, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 23, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'F', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_TestFieldAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'N', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtFoundRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 2, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtMiddleRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 11, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtLastForwardRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 21, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtFirstBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 23, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartFind_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'F', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldAtPartNext_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'N', 1, 12);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_TestFieldOnce_AtHostNext_Close()
+    begin
+        WD_EffectOnceBy(1, 12, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_TestFieldOnce_AtHostNext_Ok()
+    begin
+        WD_EffectOnceBy(3, 12, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name must have a value in LT PnF FL Row: Id=7. It cannot be zero or empty.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 2, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 11, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 21, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'X', 23, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'F', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(1, 15, false, false, '', 'N', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtFoundRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 2, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtMiddleRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 11, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtLastForwardRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 21, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtFirstBackRow_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'X', 23, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtPartFind_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'F', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FieldErrorAtPartNext_AtRefill_Close()
+    begin
+        WD_EffectOnceByKind(2, 15, false, false, '', 'N', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtFoundRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 2, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 2), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtMiddleRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 11, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 11), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtLastForwardRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 21, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 21), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtFirstBackRow_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'X', 23, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('X', 23), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartFind_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'F', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('F', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorAtPartNext_AtRefill_Ok()
+    begin
+        WD_EffectOnceByKind(3, 15, false, false, '', 'N', 1, 14);
+        WD_VerifyErrorAtRefill(WD_RefillLogToError('N', 1), 'Name is wrong in LT PnF FL Row Id=''7''.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FieldErrorOnce_AtHostNext_Close()
+    begin
+        WD_EffectOnceBy(1, 14, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name is wrong in LT PnF FL Row Id=''7''.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FieldErrorOnce_AtHostNext_Ok()
+    begin
+        WD_EffectOnceBy(3, 14, false, true, '', '', 0);
+        WdExpectWalk := 'error=The TestPage is not open.|U(B):10;R30;';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), 'Name is wrong in LT PnF FL Row Id=''7''.', '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedFindFirstOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 16, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedFindFirstOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 16, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 16, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 16, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedModifyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 17, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedModifyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 17, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedModifyOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 17, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedModifyOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 17, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedDeleteOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 18, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedDeleteOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 18, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedDeleteOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 18, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedDeleteOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 18, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 19, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 19, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 19, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 19, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedRenameOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 20, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedRenameOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 20, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRenameOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 20, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: Id=''-7''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedRenameOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 20, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedGetBySystemIdOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 21, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The LT PnF FL Row does not exist. Identification fields and values: {x}');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedGetBySystemIdOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 21, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The LT PnF FL Row does not exist. Identification fields and values: {x}');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetBySystemIdOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 21, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The LT PnF FL Row does not exist. Identification fields and values: {x}');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedGetBySystemIdOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 21, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedChangeCompanyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 22, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The company "NoSuchCompany" does not exist.');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedChangeCompanyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 22, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The company "NoSuchCompany" does not exist.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedChangeCompanyOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 22, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The company "NoSuchCompany" does not exist.');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedChangeCompanyOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 22, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedFieldRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 23, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The field Field No of table LT PnF FL Row contains a value (99) that cannot be found in the related table (Field).');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedFieldRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 23, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The field Field No of table LT PnF FL Row contains a value (99) that cannot be found in the related table (Field).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFieldRelationOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 23, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The field Field No of table LT PnF FL Row contains a value (99) that cannot be found in the related table (Field).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedFieldRelationOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 23, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedIsolatedStorageDeleteOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 24, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The Isolated Storage does not exist. Identification fields and values: App Id=''{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}'',Scope=''Module'',Company Name='''',User Id=''{00000000-0000-0000-0000-000000000000}'',Key=''LT PnF missing key''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedIsolatedStorageDeleteOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 24, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The Isolated Storage does not exist. Identification fields and values: App Id=''{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}'',Scope=''Module'',Company Name='''',User Id=''{00000000-0000-0000-0000-000000000000}'',Key=''LT PnF missing key''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedIsolatedStorageDeleteOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 24, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The Isolated Storage does not exist. Identification fields and values: App Id=''{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}'',Scope=''Module'',Company Name='''',User Id=''{00000000-0000-0000-0000-000000000000}'',Key=''LT PnF missing key''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedIsolatedStorageDeleteOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 24, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedCopyCompanyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 25, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The Company does not exist. Identification fields and values: Name=''LT PnF No Such Company''');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedCopyCompanyOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 25, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The Company does not exist. Identification fields and values: Name=''LT PnF No Such Company''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedCopyCompanyOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 25, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The Company does not exist. Identification fields and values: Name=''LT PnF No Such Company''');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedCopyCompanyOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 25, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_OpenEdit_FailedKeyRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(1, 26, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(1, 'The field Named Row of table LT PnF FL Row contains a value (NOPE) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    procedure WD_DayEffectHost_Trap_FailedKeyRelationOnce_AtClose_Close()
+    begin
+        WD_EffectOnceBy(2, 26, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(2, 'The field Named Row of table LT PnF FL Row contains a value (NOPE) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedKeyRelationOnce_AtClose_Ok()
+    begin
+        WD_EffectOnceBy(3, 26, true, false, '', '', 0);
+        WD_VerifyErrorAtClose(3, 'The field Named Row of table LT PnF FL Row contains a value (NOPE) that cannot be found in the related table (LT PnF FL Row).');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_FailedKeyRelationOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 26, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 4, true, false, 'Cancel', '', 0);
+        WdCommitDelete := true;
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'The built-in action = Cancel is not found on the page.', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CommitOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 4, true, false, 'HandlerError', '', 0);
+        WdCommitDelete := true;
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'WD handler error', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 5, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_UpdateOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 5, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 6, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XT;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_CaughtErrorOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 6, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XT;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 8, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XP;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_ReportOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 8, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XP;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 9, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XG0;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_EditableReadOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 9, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XG0;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 10, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPR;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_RdlcReportOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 10, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPR;XE;', 'WD handler error', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtClose_ByCancel()
+    begin
+        WD_EffectOnceBy(3, 11, true, false, 'Cancel', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPW;XE;', 'The built-in action = Cancel is not found on the page.', '0');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_EffectOnceHostHandler')]
+    procedure WD_DayEffectHost_RunModal_WordReportOnce_AtClose_ByHandlerError()
+    begin
+        WD_EffectOnceBy(3, 11, true, false, 'HandlerError', '', 0);
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;XPW;XE;', 'WD handler error', '0');
+    end;
+
+    // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
+    // first read of the refill (AtClose false) or of the host's close (AtClose true), on the effect host opened by Route (1: OpenEdit,
+    // 2: TestPage.Trap with Page.Run(Id, Rec), 3: Page.RunModal(Id, Rec)). An error of the SetValue, and one of the route (the close),
+    // are caught with asserterror and observed.
+    local procedure WD_EffectOnce(Route: Integer; Effect: Integer; AtClose: Boolean)
+    begin
+        WD_EffectOnceBy(Route, Effect, AtClose, false, '', '', 0);
+    end;
+
+    // Review round 5 of al-runner PR 10521: as WD_EffectOnce, with the effect at the host's own Next after the SetValue (AtHostNext),
+    // the host closed by CloseKind ('': Close, or OK in the modal handler; OK, Cancel, Close, CloseAction: the host's action that calls
+    // CurrPage.Close(), Return: the modal handler returns with the host open), and for effect 15 the walker's SetErrorAt(ErrorTrigger,
+    // ErrorNth) error at the refill.
+    local procedure WD_EffectOnceBy(Route: Integer; Effect: Integer; AtClose: Boolean; AtHostNext: Boolean; CloseKind: Text; ErrorTrigger: Text; ErrorNth: Integer)
+    begin
+        WD_EffectOnceByKind(Route, Effect, AtClose, AtHostNext, CloseKind, ErrorTrigger, ErrorNth, 0);
+    end;
+
+    // Review round 6 of al-runner PR 10521: as WD_EffectOnceBy, the error of SetErrorAt of kind ErrorKind (the walker's SetErrorKind).
+    local procedure WD_EffectOnceByKind(Route: Integer; Effect: Integer; AtClose: Boolean; AtHostNext: Boolean; CloseKind: Text; ErrorTrigger: Text; ErrorNth: Integer; ErrorKind: Integer)
+    begin
+        WD_SeedHostRows('', 'R');
+        WdErrorKind := ErrorKind;
+        WdEffect := Effect;
+        WdEffectAtClose := AtClose;
+        WdAtHostNext := AtHostNext;
+        WdCloseKind := CloseKind;
+        WdErrorTrigger := ErrorTrigger;
+        WdErrorNth := ErrorNth;
+        WdSetError := '';
+        WdRouteError := '';
+        WdAfterCloseError := '';
+        // Review round 5b: Cancel in the modal handler, or its own Error, raises, so RunModal raises its error whatever the effect.
+        if ((WD_IsErrorEffect(Effect) and AtClose) or (CloseKind in ['Cancel', 'HandlerError'])) and (Route = 3) then begin
+            asserterror WD_EffectRoute(Route);
+            WdRouteError := GetLastErrorText();
+        end else
+            WD_EffectRoute(Route);
+    end;
+
+    // The effects that raise an error: 3 (Error), 12 (TestField), 13 (Get), 14 (FieldError), 15 (the walker's SetErrorAt), and 16 to
+    // 26 (a failed FindFirst, Modify, Delete, relation check, Rename, GetBySystemId, ChangeCompany, relation to the Field table,
+    // IsolatedStorage.Delete, CopyCompany and a relation whose where() names the whole key).
+    local procedure WD_IsErrorEffect(Effect: Integer): Boolean
+    begin
+        exit(Effect in [3, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+    end;
+
+    local procedure WD_EffectAtRefill(): Boolean
+    begin
+        exit(not WdEffectAtClose and not WdAtHostNext);
+    end;
+
+    local procedure WD_EffectRoute(Route: Integer)
+    var
+        Host: TestPage "TP FL Wide Day Effect Host";
+    begin
+        case Route of
+            1:
+                begin
+                    Host.OpenEdit();
+                    WD_EffectOnceWalk(Host);
+                    WD_EffectClose(Host, false);
+                end;
+            2:
+                begin
+                    Host.Trap();
+                    Page.Run(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+                    WD_EffectOnceWalk(Host);
+                    WD_EffectClose(Host, false);
+                end;
+            3:
+                if WdAtHostNext then
+                    Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowAOfTwo())
+                else
+                    Page.RunModal(Page::"TP FL Wide Day Effect Host", WD_HostRowA());
+        end;
+    end;
+
+    // The SetValue with the effect on for the refill only (or off, and on from then for the close); the day the part shows, the log
+    // and the number of stored rows after it.
+    local procedure WD_EffectOnceWalk(var Host: TestPage "TP FL Wide Day Effect Host")
+    var
+        Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+    begin
+        Log.Take();
+        if WD_EffectAtRefill() then begin
+            if WdEffect <> 15 then
+                Walker.SetEffect(WdEffect);
+            if WdErrorTrigger <> '' then begin
+                Walker.SetErrorAt(WdErrorTrigger, WdErrorNth);
+                Walker.SetErrorKind(WdErrorKind);
+            end;
+        end;
+        if WD_RefillErred() then begin
+            asserterror Host.RefillCode.SetValue(WdRefillCode);
+            WdSetError := GetLastErrorText();
+        end else
+            Host.RefillCode.SetValue(WdRefillCode);
+        Walker.SetEffect(0);
+        Walker.SetErrorAt('', 0);
+        if WD_RefillErred() then begin
+            if WD_TryReadDay(Host) then
+                WdRefillSeen := WdDaySeen + '|' + Log.Take()
+            else
+                WdRefillSeen := 'error=' + GetLastErrorText() + '|' + Log.Take();
+        end else
+            WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
+        WdStoredSeen := Format(Row.Count());
+        // Review round 5: the effect at the host's own Next onto row B, whose OnAfterGetRecord refills the part; the Next's error, then
+        // the day the part shows (or what reading it raises) and the log of the Next.
+        if WdAtHostNext then begin
+            Walker.SetEffect(WdEffect);
+            asserterror Host.Next();
+            WdSetError := GetLastErrorText();
+            Walker.SetEffect(0);
+            if WD_TryReadDay(Host) then
+                WdPartSeen := WdDaySeen + '|' + Log.Take()
+            else
+                WdPartSeen := 'error=' + GetLastErrorText() + '|' + Log.Take();
+        end;
+        if WdEffectAtClose then begin
+            if WdEffect <> 15 then
+                Walker.SetEffect(WdEffect);
+            // Review round 5b: an error in the part's own trigger at the close read.
+            if WdErrorTrigger <> '' then
+                Walker.SetErrorAt(WdErrorTrigger, WdErrorNth);
+        end;
+    end;
+
+    // An error effect at the refill: the host may be closed after it, so what reads or closes it runs in a TryFunction.
+    local procedure WD_RefillErred(): Boolean
+    begin
+        exit(WD_IsErrorEffect(WdEffect) and WD_EffectAtRefill());
+    end;
+
+    [TryFunction]
+    local procedure WD_TryReadDay(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        WdDaySeen := Host.Lines."Day No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure WD_TryCloseHost(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure WD_TryCloseBy(var Host: TestPage "TP FL Wide Day Effect Host"; Kind: Text)
+    begin
+        WD_CloseBy(Host, Kind);
+    end;
+
+    local procedure WD_CloseBy(var Host: TestPage "TP FL Wide Day Effect Host"; Kind: Text)
+    begin
+        case Kind of
+            'OK':
+                Host.OK().Invoke();
+            'Cancel':
+                Host.Cancel().Invoke();
+            'CloseAction':
+                Host.CloseHost.Invoke();
+            'Return':
+                ;
+            'HandlerError':
+                Error('WD handler error');
+            else
+                Host.Close();
+        end;
+    end;
+
+    // Closes the host as the route does (OK in the modal handler) or as WdCloseKind says; after an error effect at the refill or at the
+    // host's Next, its error is the close's.
+    local procedure WD_EffectClose(var Host: TestPage "TP FL Wide Day Effect Host"; Ok: Boolean)
+    var
+        Kind: Text;
+    begin
+        Kind := WdCloseKind;
+        if Kind = '' then
+            if Ok then
+                Kind := 'OK'
+            else
+                Kind := 'Close';
+        // An error effect at the close, by OpenEdit or Trap: the close's error, then what a second Close of the host raises.
+        if WD_IsErrorEffect(WdEffect) and WdEffectAtClose and not Ok then begin
+            if not WD_TryCloseBy(Host, Kind) then
+                WdRouteError := GetLastErrorText();
+            if not WD_TryCloseHost(Host) then
+                WdAfterCloseError := GetLastErrorText();
+            exit;
+        end;
+        if not WD_RefillErred() and not (WdAtHostNext and WD_IsErrorEffect(WdEffect)) then begin
+            WD_CloseBy(Host, Kind);
+            exit;
+        end;
+        if not WD_TryCloseBy(Host, Kind) then
+            WdRouteError := GetLastErrorText();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_EffectOnceHostHandler(var Host: TestPage "TP FL Wide Day Effect Host")
+    begin
+        WD_EffectOnceWalk(Host);
+        WD_EffectClose(Host, true);
+    end;
+
+    [MessageHandler]
+    procedure WD_EffectMessageHandler(Message: Text[1024])
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('M(' + Message + ')');
+    end;
+
+    // The refill (day and log), the SetValue's error, the stored rows after it, the log of the close, the close's error and the stored
+    // rows after it.
+    local procedure WD_VerifyEffectOnce(ExpectRefill: Text; ExpectSetError: Text; ExpectStored: Text; ExpectClose: Text; ExpectCloseError: Text; ExpectStoredAfterClose: Text)
+    var
+        Row: Record "LT PnF FL Row";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+        ExpectWalk: Text;
+    begin
+        // Review round 5: first one line of the short values, so a cell that differs shows them all in one run.
+        Observer.Observe('summary', WD_Summary(WdSetError, WdRouteError, WdAfterCloseError, WdRefillSeen, WdPartSeen, Log.Peek()));
+        Observer.Expect('summary', WD_Summary(ExpectSetError, ExpectCloseError, WdExpectAfterClose, ExpectRefill, WdExpectWalk, ExpectClose));
+        Observer.Observe('setError', WdSetError);
+        Observer.Observe('stored', WdStoredSeen);
+        Observer.Observe('closeError', WdRouteError);
+        Observer.Observe('afterClose', WdAfterCloseError);
+        Observer.Observe('storedAfterClose', Format(Row.Count()));
+        Row.DeleteAll();
+        // Review round 6: a Commit of the effect inside asserterror (the modal handler's Cancel or error) stays, so the cell commits
+        // its delete before the observer can raise, and the next cell starts with no stored row.
+        if WdCommitDelete then
+            Commit();
+        WdCommitDelete := false;
+        Observer.Expect('setError', ExpectSetError);
+        Observer.Expect('stored', ExpectStored);
+        Observer.Expect('closeError', ExpectCloseError);
+        Observer.Expect('afterClose', WdExpectAfterClose);
+        WdExpectAfterClose := '';
+        Observer.Expect('storedAfterClose', ExpectStoredAfterClose);
+        ExpectWalk := WdExpectWalk;
+        WdExpectWalk := '';
+        Observer.Verify();
+        WD_VerifyClose(ExpectRefill, ExpectWalk, ExpectClose);
+    end;
+
+    // The SetValue's (or the host Next's) error, the close's error, what a second Close raised, the start of the refill and of the walk,
+    // and the log of the close, on one line.
+    local procedure WD_Summary(SetError: Text; CloseError: Text; AfterClose: Text; Refill: Text; Walk: Text; Close: Text): Text
+    begin
+        exit('set=' + SetError + ' #close=' + CloseError + ' #after=' + AfterClose + ' #refill=' + CopyStr(Refill, 1, 24) + ' #walk=' +
+            CopyStr(Walk, 1, 40) + ' #log=' + Close);
+    end;
+
+    // Review round 5: the refill log of the effect host (WD_EffectRefillLog('') without the day) up to an error of the walker's
+    // SetErrorAt(Trigger, Nth): through the Nth read of a row for X, before the first F(, N( or read of a row for F, N and R.
+    local procedure WD_RefillLogToError(Which: Text; Nth: Integer): Text
+    var
+        Entries: List of [Text];
+        Entry: Text;
+        Result: Text;
+        Seen: Integer;
+    begin
+        Entries := CopyStr(WD_EffectRefillLog(''), 4).Split(';');
+        foreach Entry in Entries do
+            if Entry <> '' then begin
+                if WD_EntryOf(Entry, Which) then begin
+                    Seen += 1;
+                    if Seen = Nth then begin
+                        if Which = 'X' then
+                            Result += Entry + ';';
+                        exit(Result);
+                    end;
+                end;
+                Result += Entry + ';';
+            end;
+        exit(Result);
+    end;
+
+    // Whether a log entry is a call of Trigger: F( or N( for F and N, the read of a row (R<day>) for R and X.
+    local procedure WD_EntryOf(Entry: Text; Which: Text): Boolean
+    begin
+        if (Which = 'R') or (Which = 'X') then
+            exit((StrLen(Entry) > 1) and (Entry[1] = 'R') and (Entry[2] >= '0') and (Entry[2] <= '9'));
+        exit(Entry.StartsWith(Which + '('));
+    end;
+
+    // An error at the refill: the SetValue raises it, and the host is closed.
+    local procedure WD_VerifyErrorAtRefill(ExpectLog: Text; ExpectError: Text)
+    begin
+        WD_VerifyEffectOnce('error=The TestPage is not open.|' + ExpectLog, ExpectError, '0', '', 'The TestPage is not open.', '0');
+    end;
+
+    // An error at the close read: the close raises it wrapped; by OpenEdit and Trap, a second Close raises that the page is not open.
+    local procedure WD_VerifyErrorAtClose(Route: Integer; ExpectError: Text)
+    begin
+        WD_VerifyErrorAtCloseLog(Route, 'R30;', ExpectError);
+    end;
+
+    // The same, with the log of the close (ExpectClose).
+    local procedure WD_VerifyErrorAtCloseLog(Route: Integer; ExpectClose: Text; ExpectError: Text)
+    begin
+        if Route <> 3 then
+            WdExpectAfterClose := 'The TestPage is not open.';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', ExpectClose, 'One or more errors occurred while closing the page.\\' + ExpectError, '0');
+    end;
+
+    // The refill log of the effect host (WD_RefillLog with XE after each read), First logged at the first read, before its XE.
+    local procedure WD_EffectRefillLog(First: Text): Text
+    begin
+        exit(WD_WithEffectReads(WD_RefillLog('R', '')).Replace('U(R):10;R30;XE;', 'U(R):10;R30;' + First + 'XE;'));
+    end;
+
     var
         WdPartSeen: Text;
+        WdRefillSeen: Text;
+        WdCloseSteps: Text;
+        WdRefillCode: Code[10];
+        WdCancel: Boolean;
+        WdExtFieldSeen: Text;
+        WdReadExtField: Boolean;
+        WdHostNext: Boolean;
+        WdLastDayAtSet: Integer;
+        WdNoRowsAtSet: Boolean;
+        WdLastDayAtHostNext: Integer;
+        WdNoRowsAtHostNext: Boolean;
+        WdEffect: Integer;
+        WdStoredSeen: Text;
+        WdEffectAtClose: Boolean;
+        WdSetError: Text;
+        WdRouteError: Text;
+        WdDaySeen: Text;
+        WdAfterCloseError: Text;
+        WdExpectAfterClose: Text;
+        WdAtHostNext: Boolean;
+        WdCloseKind: Text;
+        WdErrorTrigger: Text;
+        WdErrorNth: Integer;
+        WdErrorKind: Integer;
+        WdCommitDelete: Boolean;
+        WdExpectWalk: Text;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -3859,11 +7638,82 @@ codeunit 89316 "TP FL Wide Day Walker"
         Log: Codeunit "LT PnF FL Log";
         LastDayNo: Integer;
         StartDayNo: Integer;
+        NoRows: Boolean;
+        EffectKind: Integer;
+        ErrorTrigger: Text;
+        ErrorNth: Integer;
+        ErrorCalls: Integer;
+        ErrorKind: Integer;
 
+    // Also ends SetNoRows, SetEffect and SetErrorAt.
     procedure SetDays(NewLastDayNo: Integer; NewStartDayNo: Integer)
     begin
         LastDayNo := NewLastDayNo;
         StartDayNo := NewStartDayNo;
+        NoRows := false;
+        EffectKind := 0;
+        ErrorTrigger := '';
+    end;
+
+    // Review round 5 of al-runner PR 10521: the Nth call from now of Trigger (F: the part's OnFindRecord, N: its OnNextRecord, R: its
+    // OnAfterGetRecord, X: page extension 89358's OnAfterGetRecord) raises 'WD <Trigger> error on day <day>' once ('' ends it).
+    // Also sets the kind of that error back to Error.
+    procedure SetErrorAt(NewErrorTrigger: Text; NewErrorNth: Integer)
+    begin
+        ErrorTrigger := NewErrorTrigger;
+        ErrorNth := NewErrorNth;
+        ErrorCalls := 0;
+        ErrorKind := 0;
+    end;
+
+    // Review round 6 of al-runner PR 10521: the error of SetErrorAt is a TestField (12) or a FieldError (14) of the effects of page
+    // extension 89358 in place of the Error (0).
+    procedure SetErrorKind(NewErrorKind: Integer)
+    begin
+        ErrorKind := NewErrorKind;
+    end;
+
+    procedure ErrorIfAt(Which: Text; Day: Integer)
+    var
+        Row: Record "LT PnF FL Row";
+    begin
+        if Which <> ErrorTrigger then
+            exit;
+        ErrorCalls += 1;
+        if ErrorCalls <> ErrorNth then
+            exit;
+        ErrorTrigger := '';
+        Row.Init();
+        Row.Id := 7;
+        case ErrorKind of
+            12:
+                Row.TestField(Name);
+            14:
+                Row.FieldError(Name, 'is wrong');
+        end;
+        Error('WD %1 error on day %2', Which, Day);
+    end;
+
+    // Every Find finds nothing until the next SetDays.
+    procedure SetNoRows(NewNoRows: Boolean)
+    begin
+        NoRows := NewNoRows;
+    end;
+
+    // What OnAfterGetRecord of page extension 89358 does (0: logs only, 1: changes Rec, 2: inserts a stored row), until the next
+    // SetDays; kinds 3 to 9 (an error, a stored row and a Commit, CurrPage.Update(false), an error a TryFunction catches, a Message, a
+    // report run, a read of CurrPage.Editable) run once, at the next read, which sets the kind back to 0, as do 10 to 19 (see the
+    // extension: report layouts, TestField, Get, FieldError, and from review round 6 a failed FindFirst, Modify, Delete, relation check,
+    // Rename, GetBySystemId, ChangeCompany, relation to the Field table, IsolatedStorage.Delete, CopyCompany and a relation whose
+    // where() names the whole key).
+    procedure SetEffect(NewEffectKind: Integer)
+    begin
+        EffectKind := NewEffectKind;
+    end;
+
+    procedure Effect(): Integer
+    begin
+        exit(EffectKind);
     end;
 
     procedure DayNo(Day: Date): Integer
@@ -3899,6 +7749,11 @@ codeunit 89316 "TP FL Wide Day Walker"
     begin
         if Pos = 0D then
             Pos := StartDay();
+        ErrorIfAt('F', DayNo(Pos));
+        if NoRows then begin
+            Log.Add('F(' + Which + ')=N:' + Format(DayNo(Pos)));
+            exit(false);
+        end;
         for i := 1 to StrLen(Which) do
             if not Found then
                 case Which[i] of
@@ -3938,6 +7793,7 @@ codeunit 89316 "TP FL Wide Day Walker"
     begin
         if Row.Day <> Pos then
             Pos := Row.Day;
+        ErrorIfAt('N', DayNo(Pos));
         Target := Pos + Steps;
         if Target < FirstDay() then
             Target := FirstDay();
@@ -3954,6 +7810,7 @@ codeunit 89316 "TP FL Wide Day Walker"
 
     procedure Read(var Row: Record "LT SF Day Row" temporary; var Pos: Date)
     begin
+        ErrorIfAt('R', DayNo(Row.Day));
         Pos := Row.Day;
         Log.Add('R' + Format(DayNo(Row.Day)));
     end;
@@ -4139,4 +7996,1283 @@ page 89319 "TP FL Wide Day Host"
     begin
         CurrPage.Lines.Page.Refill(Rec.Code);
     end;
+}
+
+// Writer WD, al-runner issue 10469: the day list with close triggers.
+// local object: its OnQueryClosePage and OnClosePage are what the tests check.
+page 89326 "TP FL Wide Day Close List"
+{
+    PageType = List;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('C');
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+}
+
+// Writer WD, al-runner issue 10469: the day host with close triggers and a control whose OnValidate refills the part.
+// local object: its OnQueryClosePage and OnClosePage are what the tests check.
+page 89327 "TP FL Wide Day Close Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('HQ');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('HC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+        RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10469: the day host with no close trigger of its own; page extension 89328 adds OnClosePage.
+// local object: page extension 89328 extends it, and its close is what the tests check.
+page 89329 "TP FL Wide Day Ext Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    protected var
+        RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10469: OnClosePage of a page extension logs XC; its OnAfterValidate of the refill control logs XV.
+// local object: its OnClosePage is what the tests check.
+pageextension 89328 "TP FL Wide Day Ext Host Close" extends "TP FL Wide Day Ext Host"
+{
+    layout
+    {
+        modify(RefillCode)
+        {
+            trigger OnAfterValidate()
+            begin
+                Log.Add('XV');
+            end;
+        }
+    }
+
+    trigger OnClosePage()
+    begin
+        Log.Add('XC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: the day part with close triggers.
+// local object: its OnQueryClosePage and OnClosePage are what the tests check.
+page 89331 "TP FL Wide Day Close Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('PQ');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('PC');
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: a host of the day part with close triggers; no close trigger of its own.
+// local object: the host of part 89331, whose close triggers the tests check.
+page 89332 "TP FL Wide Day Close Part Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Close Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: the value the refill control of the hosts sets; R refills the part.
+// local object: the enum page variable behind the refill control, as a period type control is.
+enum 89333 "TP FL Wide Day Refill Code"
+{
+    Extensible = false;
+
+    value(0; " ") { }
+    value(1; R) { }
+}
+
+// Writer WD, al-runner issue 10469: the day part again, for page extension 89335.
+// local object: page extension 89335 extends it.
+page 89334 "TP FL Wide Day Read Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: OnAfterGetRecord of a page extension of the part logs XR after each read of a row.
+// local object: its OnAfterGetRecord is what the tests check.
+pageextension 89335 "TP FL Wide Day Read Part Ext" extends "TP FL Wide Day Read Part"
+{
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('XR');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: a host of the part of page extension 89335 with a control whose OnValidate refills the
+// part; no close trigger of its own. Page extension 89337 adds OnAfterValidate of that control and OnClosePage.
+// local object: page extension 89337 extends it.
+page 89336 "TP FL Wide Day Read Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Read Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    var
+        RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10469: OnAfterValidate of the refill control logs XV; OnClosePage logs XC.
+// local object: its triggers are what the tests check.
+pageextension 89337 "TP FL Wide Day Read Host Ext" extends "TP FL Wide Day Read Host"
+{
+    layout
+    {
+        modify(RefillCode)
+        {
+            trigger OnAfterValidate()
+            begin
+                Log.Add('XV');
+            end;
+        }
+    }
+
+    trigger OnClosePage()
+    begin
+        Log.Add('XC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: the day list with OnQueryClosePage only.
+// local object: its OnQueryClosePage is what the tests check.
+page 89338 "TP FL Wide Day Query List"
+{
+    PageType = List;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q');
+        exit(true);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+}
+
+// Writer WD, al-runner issue 10469: the day list with OnClosePage only.
+// local object: its OnClosePage is what the tests check.
+page 89339 "TP FL Wide Day OnClose List"
+{
+    PageType = List;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('C');
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+}
+
+// Writer WD, al-runner issue 10469: a host of the day part with OnQueryClosePage only.
+// local object: its OnQueryClosePage is what the tests check.
+page 89340 "TP FL Wide Day Query Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('HQ');
+        exit(true);
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: a host of the day part with OnClosePage only.
+// local object: its OnClosePage is what the tests check.
+page 89341 "TP FL Wide Day OnClose Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('HC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: the day part with OnQueryClosePage only.
+// local object: its OnQueryClosePage is what the tests check.
+page 89342 "TP FL Wide Day Query Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('PQ');
+        exit(true);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: a host of part 89342; no close trigger of its own.
+// local object: the host of part 89342, whose close trigger the tests check.
+page 89343 "TP FL Wide Day Query Part Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Query Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: the day part with OnClosePage only.
+// local object: its OnClosePage is what the tests check.
+page 89344 "TP FL Wide Day OnClose Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('PC');
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: a host of part 89344; no close trigger of its own.
+// local object: the host of part 89344, whose close trigger the tests check.
+page 89345 "TP FL Wide Day OnClosePartHost"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day OnClose Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: a host with its own close triggers over the part with its own (page 89331).
+// local object: its OnQueryClosePage and OnClosePage, with those of its part, are what the tests check.
+page 89346 "TP FL Wide Day Both Close Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Close Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('HQ');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('HC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10515: the day part of page extension 89335 again, for page extension 89348.
+// local object: page extension 89348 extends it.
+page 89347 "TP FL Wide Day Field Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10515: OnAfterGetRecord of a page extension of the part fills a Decimal page variable shown in a
+// control the extension adds, from a codeunit, and logs XR after each read of a row.
+// local object: its control and OnAfterGetRecord are what the tests check.
+pageextension 89348 "TP FL Wide Day Field Part Ext" extends "TP FL Wide Day Field Part"
+{
+    layout
+    {
+        addlast(Rows)
+        {
+            field(ExtDay; ExtDay) { ApplicationArea = All; Caption = 'Ext Day'; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        ExtDay := Walker.DayNo(Rec.Day);
+        Log.Add('XR');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        ExtDay: Decimal;
+}
+
+// Writer WD, al-runner issue 10515: page 89336 again, over the part of page extension 89348. Page extension 89354 adds
+// OnAfterValidate of the refill control and OnClosePage, as page extension 89337 does.
+// local object: page extension 89354 extends it.
+page 89349 "TP FL Wide Day Field Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Field Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    var
+        RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10515: OnAfterValidate of the refill control logs XV; OnClosePage logs XC.
+// local object: its triggers are what the tests check.
+pageextension 89354 "TP FL Wide Day Field Host Ext" extends "TP FL Wide Day Field Host"
+{
+    layout
+    {
+        modify(RefillCode)
+        {
+            trigger OnAfterValidate()
+            begin
+                Log.Add('XV');
+            end;
+        }
+    }
+
+    trigger OnClosePage()
+    begin
+        Log.Add('XC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: the day part again, for page extension 89358.
+// local object: page extension 89358 extends it.
+page 89357 "TP FL Wide Day Effect Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: OnAfterGetRecord of a page extension of the part that,
+// as the walker says, only logs XE (0), also changes the shared Rec's Day No. (1), or also inserts a stored row (2). Review round 3:
+// once, at the next read, raises an error (3), inserts a stored row and commits (4), asks CurrPage.Update(false) (5), raises an
+// error a TryFunction catches and logs XT (6), shows a Message (7), runs report 89361 (8), or logs CurrPage.Editable as XG0/XG1 (9).
+// Review round 4: runs report 89362 (10) or 89363 (11). Review round 5: a TestField (12), a Get (13) or a FieldError (14) that fails,
+// and the walker's SetErrorAt('X', N) error at its Nth read.
+// local object: what its OnAfterGetRecord does is what the tests check.
+pageextension 89358 "TP FL Wide Day Effect Part Ext" extends "TP FL Wide Day Effect Part"
+{
+    trigger OnAfterGetRecord()
+    var
+        Row: Record "LT PnF FL Row";
+        Kind: Integer;
+    begin
+        Walker.ErrorIfAt('X', Rec."Day No.");
+        Kind := Walker.Effect();
+        case Kind of
+            1:
+                Rec."Day No." := Rec."Day No." + 100;
+            2:
+                begin
+                    Row.Init();
+                    Row.Id := Row.Count() + 1;
+                    Row.Name := Format(Rec."Day No.");
+                    Row.Insert();
+                end;
+        end;
+        if Kind >= 3 then begin
+            Walker.SetEffect(0);
+            case Kind of
+                3:
+                    Error('WD effect error on day %1', Rec."Day No.");
+                4:
+                    begin
+                        Row.Init();
+                        Row.Id := Row.Count() + 1;
+                        Row.Name := 'C';
+                        Row.Insert();
+                        Commit();
+                    end;
+                5:
+                    CurrPage.Update(false);
+                6:
+                    if not TryEffectError() then
+                        Log.Add('XT');
+                7:
+                    Message('WD effect message on day %1', Rec."Day No.");
+                8:
+                    Report.Run(Report::"TP FL Wide Day Effect Report", false);
+                9:
+                    if CurrPage.Editable() then
+                        Log.Add('XG1')
+                    else
+                        Log.Add('XG0');
+                10:
+                    Report.Run(Report::"TP FL Wide Day Rdlc Report", false);
+                11:
+                    Report.Run(Report::"TP FL Wide Day Word Report", false);
+                12:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.TestField(Name);
+                    end;
+                13:
+                    Row.Get(-7);
+                14:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.FieldError(Name, 'is wrong');
+                    end;
+                // Review round 6 of al-runner PR 10521: other ways a row is not found.
+                16:
+                    begin
+                        Row.SetRange(Id, -7);
+                        Row.FindFirst();
+                    end;
+                17:
+                    begin
+                        Row.Init();
+                        Row.Id := -7;
+                        Row.Modify();
+                    end;
+                18:
+                    begin
+                        Row.Init();
+                        Row.Id := -7;
+                        Row.Delete();
+                    end;
+                19:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.Validate("Parent Id", -7);
+                    end;
+                20:
+                    begin
+                        Row.Init();
+                        Row.Id := -7;
+                        Row.Rename(-8);
+                    end;
+                21:
+                    Row.GetBySystemId('{00000000-0000-0000-0000-000000000007}');
+                22:
+                    Row.ChangeCompany('NoSuchCompany');
+                23:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.Validate("Field No", 99);
+                    end;
+                24:
+                    IsolatedStorage.Delete('LT PnF missing key');
+                25:
+                    Database.CopyCompany('LT PnF No Such Company', 'LT PnF Copy Target');
+                26:
+                    begin
+                        Row.Init();
+                        Row.Id := 7;
+                        Row.Validate("Named Row", 'NOPE');
+                    end;
+            end;
+        end;
+        Log.Add('XE');
+    end;
+
+    [TryFunction]
+    local procedure TryEffectError()
+    begin
+        Error('WD caught effect error');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+}
+
+// Writer WD, al-runner issue 10515, review round 2 of al-runner PR 10521: a host of the part of page extension 89358, as
+// host 89336 without a page extension.
+// local object: it holds part 89357.
+page 89359 "TP FL Wide Day Effect Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(RefillCode; RefillCode)
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.Refill(Format(RefillCode));
+                    end;
+                }
+            }
+            part(Lines; "TP FL Wide Day Effect Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    // Review round 5 of al-runner PR 10521: the host closed by CurrPage.Close() from its own action.
+    actions
+    {
+        area(Processing)
+        {
+            action(CloseHost)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                begin
+                    CurrPage.Close();
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    var
+        RefillCode: Enum "TP FL Wide Day Refill Code";
+}
+
+// Writer WD, al-runner issue 10515, review round 3 of al-runner PR 10521: the report page extension 89358 runs once (effect 8), without
+// a request page; it logs XP.
+// local object: the log is what the tests check.
+report 89361 "TP FL Wide Day Effect Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('XP');
+    end;
+}
+
+// Writer WD, review round 4 of al-runner PR 10521: a report that renders, by an RDLC layout, run by page extension 89358 (kind 10).
+report 89362 "TP FL Wide Day Rdlc Report"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = WdRdlc;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 1));
+            column(AmNum; Number) { }
+            column(AmReq; ReqText) { }
+            column(AmMark; 'AMMARK') { }
+        }
+    }
+
+    rendering
+    {
+        layout(WdRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './testpage/PnF06WideDayRdlc.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('XPR');
+    end;
+
+    var
+        ReqText: Text[50];
+}
+
+// Writer WD, review round 4 of al-runner PR 10521: a report that renders, by a Word layout, run by page extension 89358 (kind 11).
+report 89363 "TP FL Wide Day Word Report"
+{
+    UseRequestPage = false;
+    DefaultRenderingLayout = WdWord;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 1));
+            column(AmNum; Number) { }
+            column(AmReq; ReqText) { }
+            column(AmMark; 'AMMARK') { }
+        }
+    }
+
+    rendering
+    {
+        layout(WdWord)
+        {
+            Type = Word;
+            LayoutFile = './testpage/PnF06WideDayWord.docx';
+        }
+    }
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        Log.Add('XPW');
+    end;
+
+    var
+        ReqText: Text[50];
 }
