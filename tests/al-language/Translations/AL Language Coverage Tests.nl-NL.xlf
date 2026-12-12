@@ -162,6 +162,66 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">cross-app: the unit id of Base Application's own Internal Movement Line table caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2812114043 - EnumValue 253238575 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Draft EN</source>
+          <target>Concept NL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT SameApp Enum A - EnumValue Draft - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2812114043 - EnumValue 2521603205 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ready EN</source>
+          <target>Gereed NL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT SameApp Enum A - EnumValue Ready - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1872723324 - EnumValue 1873146758 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 2812114043">
+          <source>Extra EN</source>
+          <target>Extra ExtNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum A Ext - EnumValue Extra - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2812114043 - EnumValue 3117591400 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 2812114043">
+          <source>Merged EN</source>
+          <target>Merged EnumNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum A Ext - EnumValue Merged - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1872723324 - EnumValue 1562294763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 2812114043">
+          <source>Both EN</source>
+          <target>Both ExtNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum A Ext - EnumValue Both - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2812114043 - EnumValue 1562294763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 2812114043">
+          <source>Both EN</source>
+          <target>Both EnumNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum A Ext - EnumValue Both - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2364779605 - EnumValue 1873146758 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 430236598">
+          <source>Extra EN</source>
+          <target>Extra ExtNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum B Ext - EnumValue Extra - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 4087507277 - EnumValue 3117591400 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 4087507277">
+          <source>Merged EN</source>
+          <target>Merged EnumNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum C Ext - EnumValue Merged - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3889201710 - EnumValue 1873146758 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 4087507277">
+          <source>Extra EN</source>
+          <target>Extra ExtNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum C Ext - EnumValue Extra - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 4085426495 - EnumValue 1873146758 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 899024192">
+          <source>Extra EN</source>
+          <target>Extra ExtNL</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension LT SameApp Enum D Ext - EnumValue Extra - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
