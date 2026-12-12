@@ -2,10 +2,12 @@
 """Self-test for select-tests.py: builds small git repos and checks which test codeunits it selects and when it falls
 back to a full run. Also checks that the real ci.yml wires every test job to the selection."""
 import contextlib
+import fnmatch
 import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -93,7 +95,7 @@ def git(repo, *a):
                           + list(a), check=True, capture_output=True, text=True).stdout.strip()
 
 
-def make(changes, base_files=None):
+def make(changes, base_files=None, ms_names=None):
     """A repo with BASE_FILES committed, then `changes` ({path: text or None to delete}) committed on top."""
     repo = tempfile.mkdtemp(prefix='repo-', dir=ROOT)
     git(repo, 'init', '-q', '-b', 'main')
@@ -113,7 +115,12 @@ def make(changes, base_files=None):
             f.write_bytes(t) if isinstance(t, bytes) else f.write_text(t)
     git(repo, 'add', '-A')
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'change')
-    return st.select(st.Git(repo), base, 'HEAD')
+    names = None
+    if ms_names is not None:  # text of the names file, or Ellipsis for a path with no file
+        names = os.path.join(repo + '-names.txt')
+        if ms_names is not Ellipsis:
+            Path(names).write_text(ms_names)
+    return st.select(st.Git(repo), base, 'HEAD', ms_names_file=names)
 
 
 def ids(result, app):
@@ -193,6 +200,34 @@ def subscribers():
     named['tests/main/.alpackages/Base Application.app'] = 'not a package'
     r = make({'tests/main/Subs.al': subscriber(50020, own)}, named)
     check('full run: symbol packages that cannot be read', r['mode'] == 'full'
+          and any('could not be read' in x for x in r['reasons']), r['reasons'])
+
+    # the names file (--ms-names): the prepare checkout has no symbol packages, the file stands in for them
+    sub = {'tests/main/Subs.al': subscriber(50020, own)}
+    r = make(sub, nopkg, '# header line\ntable\tsome microsoft table\ncodeunit\tsome microsoft codeunit\n')
+    check('names file without packages: a subscriber to a corpus table resolves to the tests that use it',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50010, 50011] and ids(r, 'tests/onprem') == [60010],
+          r.get('reasons') or r['apps'])
+    r = make({'tests/main/Subs.al': subscriber(50020, 'Table, Database::Customer')}, nopkg, 'table\tsome microsoft table\n')
+    check('names file without packages: a subscriber to an object that is no corpus object is still a full run',
+          r['mode'] == 'full' and any('not an object of the test apps' in x for x in r['reasons']), r['reasons'])
+    r = make(sub, nopkg, 'table\tprobe rec\n')
+    check('names file: a Microsoft object has the publisher\'s name too', r['mode'] == 'full'
+          and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
+    r = make(sub, BASE_FILES, 'table\tprobe rec\n')
+    check('names file and packages together: a name in the file is a full run', r['mode'] == 'full'
+          and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
+    pk = dict(BASE_FILES)
+    pk['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Rec'])
+    r = make(sub, pk, 'table\tunrelated\n')
+    check('names file and packages together: a name only in the packages is a full run', r['mode'] == 'full'
+          and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
+    for bad in ('not a names line\n', 'view\tprobe rec\n', 'table\tProbe Rec\n', ''):
+        r = make(sub, nopkg, bad)
+        check('names file that cannot be read (%r): a full run' % bad, r['mode'] == 'full'
+              and any('could not be read' in x for x in r['reasons']), r['reasons'])
+    r = make(sub, nopkg, Ellipsis)
+    check('names file that does not exist: a full run', r['mode'] == 'full'
           and any('could not be read' in x for x in r['reasons']), r['reasons'])
 
     # an existing subscriber that may run any time: whatever it uses counts as used by every test
@@ -351,6 +386,67 @@ def fixture_cases():
     return fx
 
 
+def check_only_cases():
+    """Scripts that only check or report (st.CHECK_ONLY_SCRIPTS) change no test: the BC legs run the sentinels only."""
+    for name in ('.github/scripts/check-id-ranges.py', '.github/scripts/test-facts.py', '.github/scripts/test-brand-new.py',
+                 '.github/scripts/compare-results.py'):
+        r = make({name: 'print(1)\n'})
+        check('check-only script %s: sentinels only, no full run' % name, r['mode'] == 'subset' and ids(r, 'tests/main') == []
+              and ids(r, 'tests/onprem') == [] and all(e['sentinel'] for e in r['apps'].values())
+              and r.get('check_only_files') == [name] and r['reasons'] == [], r.get('reasons') or r)
+    r = make({'.github/scripts/check-id-ranges.py': 'print(1)\n', 'docs/a.md': 'x', 'README.md': '# changed\n'})
+    check('check-only script with docs: sentinels only', r['mode'] == 'subset' and ids(r, 'tests/main') == [], r.get('reasons') or r)
+    r = make(dict(touch('tests/main/T1.al'), **{'.github/scripts/check-id-ranges.py': 'print(1)\n'}))
+    check('check-only script with a test change: the usual selection', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50010], r.get('reasons') or r)
+    for name, extra in (('a script a BC leg calls', {'.github/scripts/slim-app.py': 'x'}),
+                        ('select-tests.py itself', {'.github/scripts/select-tests.py': 'x'}),
+                        ('an unlisted file of .github', {'.github/new-thing.json': '{}'}),
+                        ('bc-leg.yml', {'.github/workflows/bc-leg.yml': 'x'}),
+                        ('an app manifest', {'tests/main/app.json': '{"x": 1}'}),
+                        ('a resource', {'tests/main/res/a.txt': 'changed'}),
+                        ('a must-not-compile file', {'tests/must-not-compile/c/x.al': 'x'}),
+                        ('a file outside the apps', {'tools/x.sh': 'echo'})):
+        r = make(dict(extra, **{'.github/scripts/check-id-ranges.py': 'print(1)\n'}))
+        check('check-only script with %s: still a full run' % name, r['mode'] == 'full', r.get('apps'))
+    r = make({'.github/scripts/check-id-ranges.py': None}, dict(BASE_FILES, **{'.github/scripts/check-id-ranges.py': 'print(1)\n'}))
+    check('a deleted check-only script is a check-only change too', r['mode'] == 'subset', r.get('reasons'))
+    # the allow-list stays honest: no listed script is read by a job that builds or runs tests, or loaded by a script that
+    # such a job calls
+    gh = HERE.parent
+    check('the allow-list is not empty and names real scripts', st.CHECK_ONLY_SCRIPTS and all(
+        any(fnmatch.fnmatch(p.name, pat) for p in HERE.iterdir()) for pat in st.CHECK_ONLY_SCRIPTS),
+          [pat for pat in st.CHECK_ONLY_SCRIPTS if not any(fnmatch.fnmatch(p.name, pat) for p in HERE.iterdir())])
+    for rel in ('select-tests.py', 'slim-app.py', 'ci-shards.py', 'provenance.py'):
+        check('%s is not in the allow-list' % rel, not st.check_only('.github/scripts/' + rel))
+    leg_text = (gh / 'workflows' / 'bc-leg.yml').read_text()
+    ci_text = (gh / 'workflows' / 'ci.yml').read_text()
+    scanned = {'bc-leg.yml': leg_text}
+    for key, body in job_blocks(ci_text).items():
+        if key == 'prepare' or key.startswith('test') or 'bc-leg.yml' in body or 'bc-test-from-source' in body:
+            scanned['ci.yml job ' + key] = body
+    check('the scan sees the test jobs of ci.yml', 'ci.yml job test' in scanned and 'ci.yml job prepare' in scanned, list(scanned))
+    for where, text in scanned.items():
+        code = '\n'.join(l for l in text.splitlines() if not l.lstrip().startswith('#'))
+        for ref in sorted(set(re.findall(r'\.github/scripts/([\w.*-]+)', code))):
+            check('%s does not read the check-only candidate %s' % (where, ref), not st.check_only('.github/scripts/' + ref))
+    # a script that is not listed and is read by a test job loads only what it names; none of them names a listed script
+    listed = [p.name for p in HERE.iterdir() if p.is_file() and st.check_only('.github/scripts/' + p.name)]
+    for p in sorted(HERE.iterdir()):
+        # select-tests.py holds the list itself
+        if p.is_file() and p.suffix in ('.py', '.sh') and p.name not in listed and p.name != 'select-tests.py':
+            code = '\n'.join(l for l in p.read_text().splitlines() if not l.lstrip().startswith('#'))
+            hit = [n for n in listed if re.search(r'[\'"/ ]%s[\'"]' % re.escape(n), code)]
+            check('unlisted script %s does not load a check-only script' % p.name, not hit, hit)
+
+
+def job_blocks(text):
+    """{job key: its text} of the jobs: section of a workflow file."""
+    body = text.split('\njobs:\n', 1)[1]
+    parts = re.split(r'^  ([A-Za-z0-9_-]+):[ \t]*$', body, flags=re.M)
+    return {parts[i]: parts[i + 1] for i in range(1, len(parts) - 1, 2)}
+
+
 def reason_kinds():
     for name, changes, kind in (('more than MAX_FILES', {'tests/main/gen/T%d.al' % i: 'codeunit %d "G%d"\n{\n}\n' % (50100 + i, i)
                                                          for i in range(st.MAX_FILES + 1)}, 'file-cap'),
@@ -501,6 +597,7 @@ def main():
     check('[EventSubscriber( in a comment is not a subscriber', r['mode'] == 'subset', r['reasons'])
 
     subscribers()
+    check_only_cases()
     given_cases()
     reason_kinds()
     reuse_cases(fixture_cases())

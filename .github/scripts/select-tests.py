@@ -54,6 +54,7 @@ Output: the step summary (--github: $GITHUB_STEP_SUMMARY), and the job output `s
 when its key is missing. --json FILE writes the whole result (mode, reasons, per app selection with the why).
 """
 import argparse
+import fnmatch
 import io
 import json
 import os
@@ -86,6 +87,21 @@ IGNORED_OUTSIDE_APPS = (
     re.compile(r'^tests/rename-map\.tsv$'), re.compile(r'^tests/facts-changes\.tsv$'),
     # The Windows nightly's own files: ci.yml and the scripts it runs never read them.
     re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/workflows/nightly-windows\.yml$'),
+)
+# Scripts under .github/scripts/ that only check or report: no BC leg, no job that builds or publishes an app and no
+# script such a job calls reads them (test-select-tests.py checks that against ci.yml and bc-leg.yml). Their checks and
+# self-tests run on every pull request in their own jobs, so a change to one needs no test run beyond the sentinels. The
+# ONE list of them: a script that is not on it stays a full run (CONTRIBUTING.md, "Test selection in CI"). Before adding
+# a name: is it read by a job that builds, publishes or runs tests, or loaded by a script such a job calls (select-tests,
+# slim-app, ci-shards, provenance, run-artifacts)? Then it does not belong here.
+CHECK_ONLY_SCRIPTS = (
+    'test-*.py',  # the self-tests, run by the script-self-tests job through a glob
+    'check-object-ids.py', 'check-id-ranges.py', 'check-cross-pr-object-ids.py', 'check-install-triggers.py',
+    'check-singleinstance-fixture-owners.py', 'check-must-not-compile.py',  # the object-ids job and local checks
+    'facts.py',  # the coverage-facts job
+    'support-app.py',  # `support-app.py check` in the object-ids job; a read-only analysis
+    'compare-results.py',  # the comparison of a full master run (job "Nightly comparison"), never a pull request's legs
+    'bc-test-results.py', 'isolation-probe-results.py', 'merge-nightly-results.py', 'codeunit-coverage.py',  # the Windows nightly only
 )
 # Files inside a CI app that the compile does not read.
 IGNORED_INSIDE_APP = re.compile(r'(\.md|\.py|/bc-full-results\.json|/\.dev/.*)$')
@@ -136,6 +152,12 @@ PREPROCESSOR_IF = re.compile(r'^\s*#if\b', re.I | re.M)
 
 KIND_WORD = re.compile(r'\b(?:%s)\b' % '|'.join(KINDS), re.I)
 HEADER_TAIL = re.compile(r'\s*(?:implements\b[^{]*)?', re.I)
+
+
+def check_only(f):
+    """True for a script of CHECK_ONLY_SCRIPTS (f: a path from the repository root)."""
+    folder, _, name = f.rpartition('/')
+    return folder == '.github/scripts' and any(fnmatch.fnmatchcase(name, p) for p in CHECK_ONLY_SCRIPTS)
 
 
 def declaration(head_text):
@@ -437,8 +459,8 @@ class Head:
     """What a selection needs of HEAD, read once and shared by every diff to it (--check-reuse): the test jobs of ci.yml,
     the files, and, on first use, the objects with their reference graph."""
 
-    def __init__(self, git, head, ci_text=None):
-        self.git, self.head = git, head
+    def __init__(self, git, head, ci_text=None, ms_names_file=None):
+        self.git, self.head, self.ms_names_file = git, head, ms_names_file
         self.ci = parse_ci(ci_text if ci_text is not None else git.read(head, [CI_YML]).get(CI_YML, ''))
         self.test_apps = {}
         for j in self.ci:
@@ -466,11 +488,11 @@ class Head:
             self.by_path.setdefault(o.path, []).append(n)
         self.runnable = runnable_fn(self.objs, self.test_apps)
         self.graph = Graph(self.objs, index, self.runnable,
-                           lambda: microsoft_names(self.git, self.head, self.all_files, self.ci_apps))
+                           lambda: microsoft_names(self.git, self.head, self.all_files, self.ci_apps, self.ms_names_file))
         return self
 
 
-def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, loaded=None):
+def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, loaded=None, ms_names_file=None):
     """The selection for the diff base..head (base...head with merge_base). max_files=None: no file cap (--check-reuse
     needs the selection of a long span). loaded: a Head of the same head, to share its graph between diffs."""
     head = git.rev(head)
@@ -478,7 +500,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     if merge_base:
         base = git.merge_base(base, head)
     result = {'base': base, 'head': head, 'mode': 'subset', 'reasons': [], 'reason_kinds': [], 'changed_files': [], 'apps': {}}
-    h = loaded if loaded is not None else Head(git, head, ci_text)
+    h = loaded if loaded is not None else Head(git, head, ci_text, ms_names_file)
     if h.head != head:
         raise ValueError('the loaded head is %s, not %s' % (h.head, head))
     ci, test_apps, ci_apps, all_files = h.ci, h.test_apps, h.ci_apps, h.all_files
@@ -497,12 +519,14 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     ci_texts = git.read(base, [CI_YML]), git.read(head, [CI_YML])
     range_edit = CI_YML in changed and ci_range_edit(ci_texts[0].get(CI_YML, ''), ci_texts[1].get(CI_YML, ''))
     app_resources = h.app_resources
-    relevant, ignored = [], []
+    relevant, ignored, check_only_files = [], [], []
     reasons = []
     for f in changed:
         app = app_of(f, ci_apps)
         if f == CI_YML and range_edit:
             result['ci_range_edit'] = [f]  # only codeunit_range values changed: select as usual
+        elif check_only(f):
+            check_only_files.append(f)
         elif f.startswith('.github/') and not any(p.search(f) for p in IGNORED_OUTSIDE_APPS):
             reasons.append(('ci-config', 'CI configuration changed: %s' % f))
         elif app is None:
@@ -520,7 +544,11 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
             ignored.append(f)
         else:
             relevant.append(f)
-    result['ignored_files'] = ignored
+    result['ignored_files'] = ignored + check_only_files
+    if check_only_files:
+        result['check_only_files'] = check_only_files
+    # Only check-only scripts and files that no leg reads (but nothing under tests/): every leg still runs its sentinel.
+    sentinels_only = bool(check_only_files) and not relevant and not any(f.startswith('tests/') for f in ignored)
     # shared fixtures (CONTRIBUTING.md, standing rule 3): a fixture file the base already has, changed, deleted or moved
     edited = [f for f in relevant if FIXTURE_FILE.match(f)]
     for f in sorted(git.read(base, edited)) if edited else ():
@@ -529,7 +557,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         reasons.append(('file-cap', '%d changed files in the test apps (more than %d)' % (len(relevant), max_files)))
     if reasons:
         return full(result, *reasons)
-    if not relevant:
+    if not relevant and not sentinels_only:
         return full(result, ('nothing-to-select', 'no changed file in the test apps, so nothing to select'))
 
 
@@ -617,7 +645,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
             app = runnable(n)
             if app and n not in why and not in_spans(base_ranges.get(app, []), int(objs[n].id)):
                 why[n] = 'brought into codeunit_range by the CI range edit in %s' % CI_YML
-    if not why:
+    if not why and not sentinels_only:
         return full(result, ('nothing-to-select', 'nothing selected'))
 
     for app, jobs in sorted(test_apps.items()):
@@ -836,10 +864,8 @@ SYMBOL_KINDS = {'Tables': 'table', 'Codeunits': 'codeunit', 'Pages': 'page', 'Re
                 'XmlPorts': 'xmlport'}
 
 
-def microsoft_names(git, rev, files, ci_apps):
-    """{(kind, lower-case name)} of the objects in the symbol packages (.alpackages/*.app) of the CI apps. A package
-    that cannot be read raises, and the caller makes that a full run. The packages are not committed (they are
-    Microsoft's), so a tree without any raises too: an empty set would narrow the selection without knowing."""
+def package_names(data):
+    """{(kind, lower-case name)} of the objects in one symbol package (.app bytes: the NAVX header, then a zip)."""
     names = set()
 
     def walk(d):
@@ -848,13 +874,47 @@ def microsoft_names(git, rev, files, ci_apps):
                 names.add((kind, o['Name'].lower()))
         for ns in d.get('Namespaces') or []:
             walk(ns)
-    apps = [f for f in files if f.endswith('.app') and '/.alpackages/' in f and app_of(f, ci_apps)]
-    if not apps:
+    z = zipfile.ZipFile(io.BytesIO(data[data.find(b'PK\x03\x04'):]))
+    if 'readytorunappmanifest.json' in z.namelist():  # a ready-to-run package: the symbols are in the nested .app
+        nested = json.loads(z.read('readytorunappmanifest.json').decode('utf-8-sig')).get('EmbeddedAppFileName', '')
+        z = zipfile.ZipFile(io.BytesIO(z.read(nested)))
+    walk(json.loads(z.read('SymbolReference.json').decode('utf-8-sig')))
+    return names
+
+
+def listed_names(text):
+    """{(kind, lower-case name)} of a names list (--ms-names): one "kind<TAB>name" per line, "#" lines are comments.
+    A line that is not of that form raises: a list that cannot be read must not narrow the selection."""
+    names = set()
+    for line in text.splitlines():
+        if not line.strip() or line.startswith('#'):
+            continue
+        kind, tab, name = line.partition('\t')
+        if not tab or kind not in SYMBOL_KINDS.values() or not name.strip() or name != name.lower():
+            raise ValueError('bad line in the Microsoft names file: %r' % line)
+        names.add((kind, name))
+    if not names:
+        raise ValueError('the Microsoft names file lists no object')
+    return names
+
+
+def microsoft_names(git, rev, files, ci_apps, names_file=None):
+    """{(kind, lower-case name)} of the Microsoft objects a corpus publisher name may also mean: the union of the names
+    file (--ms-names; the prepare job writes it with ms-object-names.py from the platform artifact of each BC version of
+    the matrix, cached by build) and the symbol packages in the tree (.alpackages/*.app of the CI apps, present in a
+    local checkout). Whatever is given and cannot be read raises, and the caller makes that a full run. Neither source
+    raises too: an empty set would narrow the selection without knowing."""
+    names, found = set(), False
+    if names_file:
+        with open(names_file, encoding='utf-8') as f:
+            names |= listed_names(f.read())
+        found = True
+    for f in files:
+        if f.endswith('.app') and '/.alpackages/' in f and app_of(f, ci_apps):
+            names |= package_names(git.run('cat-file', 'blob', '%s:%s' % (rev, f), binary=True))
+            found = True
+    if not found:
         raise RuntimeError('no Microsoft symbol packages in the tree')
-    for f in apps:
-        data = git.run('cat-file', 'blob', '%s:%s' % (rev, f), binary=True)
-        z = zipfile.ZipFile(io.BytesIO(data[data.find(b'PK\x03\x04'):]))
-        walk(json.loads(z.read('SymbolReference.json').decode('utf-8-sig')))
     return names
 
 
@@ -953,6 +1013,9 @@ def summary(result):
                 if e.get('dropped'):
                     out.append('- `%s`: listed but no runnable test codeunit of the job range: %s'
                                % (app, ', '.join(map(str, e['dropped']))))
+        if result.get('check_only_files'):
+            out.append('- only check or report scripts changed (%s), so no test is affected; every leg runs its sentinel '
+                       'and the script self-tests and checks run in their own jobs' % ', '.join('`%s`' % f for f in result['check_only_files']))
         if result.get('ci_range_edit'):
             out.append('- `%s`: only `codeunit_range` values changed (CI range edit), so no full run' % CI_YML)
         if result.get('unwired_jobs'):
@@ -1031,6 +1094,8 @@ def main(argv=None):
                                         'instead of a diff (ci.yml: the select_codeunits input)')
     ap.add_argument('--check-reuse', help='JSON {source commit: {test app dir: "ids"}}: exit 1 and print each reused '
                                           'result HEAD may have made stale (al-runtime-rs corpus bump)')
+    ap.add_argument('--ms-names', help='the names of the Microsoft objects (ms-object-names.py fetch): what the symbol '
+                                       'packages would say, in a checkout that has none (the prepare job)')
     ap.add_argument('--json')
     ap.add_argument('--github', action='store_true', help='write $GITHUB_STEP_SUMMARY and $GITHUB_OUTPUT')
     a = ap.parse_args(argv)
@@ -1055,7 +1120,7 @@ def main(argv=None):
             if a.codeunits is not None:
                 result = given(git, a.head, a.codeunits, ci_text)
             else:
-                result = select(git, a.base, a.head, True, ci_text)
+                result = select(git, a.base, a.head, True, ci_text, ms_names_file=a.ms_names)
         except Exception as e:  # never block CI on this script: run everything
             result = full({'base': None, 'head': None, 'mode': 'full', 'reasons': [], 'apps': {}},
                           ('script-failed', 'the selection script failed (%s: %s)' % (type(e).__name__, e)))
