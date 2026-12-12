@@ -21,7 +21,21 @@
 //   (an element of a page array). The host's own group has HostPlain (a page variable) and, on a host over a table, HostNo
 //   (a field of Rec). Each observation is Format(<control>.Editable()), or the row; every call that may raise (the open, a
 //   read, Next(), Close) goes through a TryFunction, so an error is recorded and the test goes on.
-// Result: observe round.
+// Fact: a host page that says Editable = false makes every control of its parts read Editable() No: the field of Rec, the
+//   page variable, the page variable whose control says Editable = true and the array element. It does so on each host
+//   (a Card with and without a source table, a Document, a ListPlus), by each route (OpenEdit, OpenView, OpenNew, Trap with
+//   Page.Run, RunModal), in each part (a ListPart, a CardPart, a ListPart that says Editable = true), under each part control
+//   (no property, Editable = true, in a group, in area(FactBoxes), linked), over an empty table and on the part's second row.
+//   The host's own page variable reads No as well, also on the Document and the ListPlus.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell) the Ro* tests read No for every control of every part and for the
+//   host's own controls. The control hosts (no property, Editable = true) read Yes for every part control by OpenEdit; by
+//   OpenView the part's page-variable controls stay Yes, and the part's field of Rec reads No on a host over a table and
+//   Yes on a Card host without one (the host's own field of Rec reads No by OpenView). A Card host whose OnOpenPage calls
+//   CurrPage.Editable(false) is not the same: by OpenEdit its own page variable and its parts' fields of Rec read No, and its
+//   parts' page-variable controls and array elements stay Yes; by OpenView everything reads Yes. An empty CardPart of the
+//   editable Card host reads its field of Rec No.
+//   Not measured: a part of a part, a page extension of the host or the part, a host made read-only by its own group, and
+//   Enabled() and SetValue of the part's controls.
 // BC versions: 27-29
 
 table 80777 "LT RHP Line"
@@ -447,7 +461,20 @@ codeunit 80792 "LT RHP Tests"
         ObserveHost(Host, Observer);
         Read := TryHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'Yes');
+        Observer.Expect('CardCells.Plain', 'Yes');
+        Observer.Expect('CardCells.PlainOwnOn', 'Yes');
+        Observer.Expect('CardCells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -464,7 +491,20 @@ codeunit 80792 "LT RHP Tests"
         ObserveHost(Host, Observer);
         Read := TryHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'Yes');
+        Observer.Expect('CardCells.Plain', 'Yes');
+        Observer.Expect('CardCells.PlainOwnOn', 'Yes');
+        Observer.Expect('CardCells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -481,7 +521,20 @@ codeunit 80792 "LT RHP Tests"
         ObserveHost(Host, Observer);
         Read := TryHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', '');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('CardCells.row', '');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'Yes');
+        Observer.Expect('CardCells.PlainOwnOn', 'Yes');
+        Observer.Expect('CardCells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -498,7 +551,40 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoHost(Host, Observer);
         Read := TryRoHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'No');
+        Observer.Expect('CardCells.PlainOwnOn', 'No');
+        Observer.Expect('CardCells.Cell1', 'No');
+        Observer.Expect('EdCells.row', 'C1');
+        Observer.Expect('EdCells.Qty', 'No');
+        Observer.Expect('EdCells.Plain', 'No');
+        Observer.Expect('EdCells.PlainOwnOn', 'No');
+        Observer.Expect('EdCells.Cell1', 'No');
+        Observer.Expect('CellsEdOn.row', 'C1');
+        Observer.Expect('CellsEdOn.Qty', 'No');
+        Observer.Expect('CellsEdOn.Plain', 'No');
+        Observer.Expect('CellsEdOn.PlainOwnOn', 'No');
+        Observer.Expect('CellsEdOn.Cell1', 'No');
+        Observer.Expect('GrpCells.row', 'C1');
+        Observer.Expect('GrpCells.Qty', 'No');
+        Observer.Expect('GrpCells.Plain', 'No');
+        Observer.Expect('GrpCells.PlainOwnOn', 'No');
+        Observer.Expect('GrpCells.Cell1', 'No');
+        Observer.Expect('FbCells.row', 'C1');
+        Observer.Expect('FbCells.Qty', 'No');
+        Observer.Expect('FbCells.Plain', 'No');
+        Observer.Expect('FbCells.PlainOwnOn', 'No');
+        Observer.Expect('FbCells.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -515,7 +601,40 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoHost(Host, Observer);
         Read := TryRoHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'No');
+        Observer.Expect('CardCells.PlainOwnOn', 'No');
+        Observer.Expect('CardCells.Cell1', 'No');
+        Observer.Expect('EdCells.row', 'C1');
+        Observer.Expect('EdCells.Qty', 'No');
+        Observer.Expect('EdCells.Plain', 'No');
+        Observer.Expect('EdCells.PlainOwnOn', 'No');
+        Observer.Expect('EdCells.Cell1', 'No');
+        Observer.Expect('CellsEdOn.row', 'C1');
+        Observer.Expect('CellsEdOn.Qty', 'No');
+        Observer.Expect('CellsEdOn.Plain', 'No');
+        Observer.Expect('CellsEdOn.PlainOwnOn', 'No');
+        Observer.Expect('CellsEdOn.Cell1', 'No');
+        Observer.Expect('GrpCells.row', 'C1');
+        Observer.Expect('GrpCells.Qty', 'No');
+        Observer.Expect('GrpCells.Plain', 'No');
+        Observer.Expect('GrpCells.PlainOwnOn', 'No');
+        Observer.Expect('GrpCells.Cell1', 'No');
+        Observer.Expect('FbCells.row', 'C1');
+        Observer.Expect('FbCells.Qty', 'No');
+        Observer.Expect('FbCells.Plain', 'No');
+        Observer.Expect('FbCells.PlainOwnOn', 'No');
+        Observer.Expect('FbCells.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -532,7 +651,40 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoHost(Host, Observer);
         Read := TryRoHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', '');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('CardCells.row', '');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'No');
+        Observer.Expect('CardCells.PlainOwnOn', 'No');
+        Observer.Expect('CardCells.Cell1', 'No');
+        Observer.Expect('EdCells.row', '');
+        Observer.Expect('EdCells.Qty', 'No');
+        Observer.Expect('EdCells.Plain', 'No');
+        Observer.Expect('EdCells.PlainOwnOn', 'No');
+        Observer.Expect('EdCells.Cell1', 'No');
+        Observer.Expect('CellsEdOn.row', '');
+        Observer.Expect('CellsEdOn.Qty', 'No');
+        Observer.Expect('CellsEdOn.Plain', 'No');
+        Observer.Expect('CellsEdOn.PlainOwnOn', 'No');
+        Observer.Expect('CellsEdOn.Cell1', 'No');
+        Observer.Expect('GrpCells.row', '');
+        Observer.Expect('GrpCells.Qty', 'No');
+        Observer.Expect('GrpCells.Plain', 'No');
+        Observer.Expect('GrpCells.PlainOwnOn', 'No');
+        Observer.Expect('GrpCells.Cell1', 'No');
+        Observer.Expect('FbCells.row', '');
+        Observer.Expect('FbCells.Qty', 'No');
+        Observer.Expect('FbCells.Plain', 'No');
+        Observer.Expect('FbCells.PlainOwnOn', 'No');
+        Observer.Expect('FbCells.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -549,7 +701,40 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoHost(Host, Observer);
         Read := TryRoHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', '');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('CardCells.row', '');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'No');
+        Observer.Expect('CardCells.PlainOwnOn', 'No');
+        Observer.Expect('CardCells.Cell1', 'No');
+        Observer.Expect('EdCells.row', '');
+        Observer.Expect('EdCells.Qty', 'No');
+        Observer.Expect('EdCells.Plain', 'No');
+        Observer.Expect('EdCells.PlainOwnOn', 'No');
+        Observer.Expect('EdCells.Cell1', 'No');
+        Observer.Expect('CellsEdOn.row', '');
+        Observer.Expect('CellsEdOn.Qty', 'No');
+        Observer.Expect('CellsEdOn.Plain', 'No');
+        Observer.Expect('CellsEdOn.PlainOwnOn', 'No');
+        Observer.Expect('CellsEdOn.Cell1', 'No');
+        Observer.Expect('GrpCells.row', '');
+        Observer.Expect('GrpCells.Qty', 'No');
+        Observer.Expect('GrpCells.Plain', 'No');
+        Observer.Expect('GrpCells.PlainOwnOn', 'No');
+        Observer.Expect('GrpCells.Cell1', 'No');
+        Observer.Expect('FbCells.row', '');
+        Observer.Expect('FbCells.Qty', 'No');
+        Observer.Expect('FbCells.Plain', 'No');
+        Observer.Expect('FbCells.PlainOwnOn', 'No');
+        Observer.Expect('FbCells.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -568,7 +753,41 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoHost(Host, Observer);
         Read := TryRoHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Cells.next', 'Yes');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C2');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'No');
+        Observer.Expect('CardCells.PlainOwnOn', 'No');
+        Observer.Expect('CardCells.Cell1', 'No');
+        Observer.Expect('EdCells.row', 'C1');
+        Observer.Expect('EdCells.Qty', 'No');
+        Observer.Expect('EdCells.Plain', 'No');
+        Observer.Expect('EdCells.PlainOwnOn', 'No');
+        Observer.Expect('EdCells.Cell1', 'No');
+        Observer.Expect('CellsEdOn.row', 'C1');
+        Observer.Expect('CellsEdOn.Qty', 'No');
+        Observer.Expect('CellsEdOn.Plain', 'No');
+        Observer.Expect('CellsEdOn.PlainOwnOn', 'No');
+        Observer.Expect('CellsEdOn.Cell1', 'No');
+        Observer.Expect('GrpCells.row', 'C1');
+        Observer.Expect('GrpCells.Qty', 'No');
+        Observer.Expect('GrpCells.Plain', 'No');
+        Observer.Expect('GrpCells.PlainOwnOn', 'No');
+        Observer.Expect('GrpCells.Cell1', 'No');
+        Observer.Expect('FbCells.row', 'C1');
+        Observer.Expect('FbCells.Qty', 'No');
+        Observer.Expect('FbCells.Plain', 'No');
+        Observer.Expect('FbCells.PlainOwnOn', 'No');
+        Observer.Expect('FbCells.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -585,7 +804,39 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoHost(Host, Observer);
         Read := TryRoHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'No');
+        Observer.Expect('CardCells.PlainOwnOn', 'No');
+        Observer.Expect('CardCells.Cell1', 'No');
+        Observer.Expect('EdCells.row', 'C1');
+        Observer.Expect('EdCells.Qty', 'No');
+        Observer.Expect('EdCells.Plain', 'No');
+        Observer.Expect('EdCells.PlainOwnOn', 'No');
+        Observer.Expect('EdCells.Cell1', 'No');
+        Observer.Expect('CellsEdOn.row', 'C1');
+        Observer.Expect('CellsEdOn.Qty', 'No');
+        Observer.Expect('CellsEdOn.Plain', 'No');
+        Observer.Expect('CellsEdOn.PlainOwnOn', 'No');
+        Observer.Expect('CellsEdOn.Cell1', 'No');
+        Observer.Expect('GrpCells.row', 'C1');
+        Observer.Expect('GrpCells.Qty', 'No');
+        Observer.Expect('GrpCells.Plain', 'No');
+        Observer.Expect('GrpCells.PlainOwnOn', 'No');
+        Observer.Expect('GrpCells.Cell1', 'No');
+        Observer.Expect('FbCells.row', 'C1');
+        Observer.Expect('FbCells.Qty', 'No');
+        Observer.Expect('FbCells.Plain', 'No');
+        Observer.Expect('FbCells.PlainOwnOn', 'No');
+        Observer.Expect('FbCells.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -595,7 +846,38 @@ codeunit 80792 "LT RHP Tests"
         Initialize(1);
         Clear(HandlerObserver);
         Page.RunModal(Page::"LT RHP RO Host");
-        HandlerObserver.Finish();
+        HandlerObserver.Expect('HostPlain', 'No');
+        HandlerObserver.Expect('Cells.row', 'C1');
+        HandlerObserver.Expect('Cells.Qty', 'No');
+        HandlerObserver.Expect('Cells.Plain', 'No');
+        HandlerObserver.Expect('Cells.PlainOwnOn', 'No');
+        HandlerObserver.Expect('Cells.Cell1', 'No');
+        HandlerObserver.Expect('CardCells.row', 'C1');
+        HandlerObserver.Expect('CardCells.Qty', 'No');
+        HandlerObserver.Expect('CardCells.Plain', 'No');
+        HandlerObserver.Expect('CardCells.PlainOwnOn', 'No');
+        HandlerObserver.Expect('CardCells.Cell1', 'No');
+        HandlerObserver.Expect('EdCells.row', 'C1');
+        HandlerObserver.Expect('EdCells.Qty', 'No');
+        HandlerObserver.Expect('EdCells.Plain', 'No');
+        HandlerObserver.Expect('EdCells.PlainOwnOn', 'No');
+        HandlerObserver.Expect('EdCells.Cell1', 'No');
+        HandlerObserver.Expect('CellsEdOn.row', 'C1');
+        HandlerObserver.Expect('CellsEdOn.Qty', 'No');
+        HandlerObserver.Expect('CellsEdOn.Plain', 'No');
+        HandlerObserver.Expect('CellsEdOn.PlainOwnOn', 'No');
+        HandlerObserver.Expect('CellsEdOn.Cell1', 'No');
+        HandlerObserver.Expect('GrpCells.row', 'C1');
+        HandlerObserver.Expect('GrpCells.Qty', 'No');
+        HandlerObserver.Expect('GrpCells.Plain', 'No');
+        HandlerObserver.Expect('GrpCells.PlainOwnOn', 'No');
+        HandlerObserver.Expect('GrpCells.Cell1', 'No');
+        HandlerObserver.Expect('FbCells.row', 'C1');
+        HandlerObserver.Expect('FbCells.Qty', 'No');
+        HandlerObserver.Expect('FbCells.Plain', 'No');
+        HandlerObserver.Expect('FbCells.PlainOwnOn', 'No');
+        HandlerObserver.Expect('FbCells.Cell1', 'No');
+        HandlerObserver.Verify();
     end;
 
     [Test]
@@ -612,7 +894,20 @@ codeunit 80792 "LT RHP Tests"
         ObserveLockedHost(Host, Observer);
         Read := TryLockedHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'No');
+        Observer.Expect('CardCells.Plain', 'Yes');
+        Observer.Expect('CardCells.PlainOwnOn', 'Yes');
+        Observer.Expect('CardCells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -629,7 +924,20 @@ codeunit 80792 "LT RHP Tests"
         ObserveLockedHost(Host, Observer);
         Read := TryLockedHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('CardCells.row', 'C1');
+        Observer.Expect('CardCells.Qty', 'Yes');
+        Observer.Expect('CardCells.Plain', 'Yes');
+        Observer.Expect('CardCells.PlainOwnOn', 'Yes');
+        Observer.Expect('CardCells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -646,7 +954,21 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoSrcHost(Host, Observer);
         Read := TryRoSrcHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -663,7 +985,21 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoSrcHost(Host, Observer);
         Read := TryRoSrcHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -680,7 +1016,21 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoSrcHost(Host, Observer);
         Read := TryRoSrcHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'No');
+        Observer.Expect('Cells.PlainOwnOn', 'No');
+        Observer.Expect('Cells.Cell1', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -697,7 +1047,21 @@ codeunit 80792 "LT RHP Tests"
         ObserveSrcHost(Host, Observer);
         Read := TrySrcHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'Yes');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'Yes');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -714,7 +1078,21 @@ codeunit 80792 "LT RHP Tests"
         ObserveSrcHost(Host, Observer);
         Read := TrySrcHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'No');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -731,7 +1109,21 @@ codeunit 80792 "LT RHP Tests"
         ObserveSrcHost(Host, Observer);
         Read := TrySrcHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'Yes');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('Linked.row', '');
+        Observer.Expect('Linked.Qty', 'Yes');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -748,7 +1140,16 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoDocHost(Host, Observer);
         Read := TryRoDocHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -765,7 +1166,16 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoDocHost(Host, Observer);
         Read := TryRoDocHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -782,7 +1192,16 @@ codeunit 80792 "LT RHP Tests"
         ObserveDocHost(Host, Observer);
         Read := TryDocHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'Yes');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'Yes');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -799,7 +1218,16 @@ codeunit 80792 "LT RHP Tests"
         ObserveDocHost(Host, Observer);
         Read := TryDocHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -816,7 +1244,16 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoPlusHost(Host, Observer);
         Read := TryRoPlusHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -833,7 +1270,16 @@ codeunit 80792 "LT RHP Tests"
         ObserveRoPlusHost(Host, Observer);
         Read := TryRoPlusHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'No');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'No');
+        Observer.Expect('Linked.PlainOwnOn', 'No');
+        Observer.Expect('Linked.Cell1', 'No');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -850,7 +1296,16 @@ codeunit 80792 "LT RHP Tests"
         ObservePlusHost(Host, Observer);
         Read := TryPlusHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'Yes');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'Yes');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -867,7 +1322,16 @@ codeunit 80792 "LT RHP Tests"
         ObservePlusHost(Host, Observer);
         Read := TryPlusHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'No');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Linked.row', 'C1');
+        Observer.Expect('Linked.Qty', 'No');
+        Observer.Expect('Linked.Plain', 'Yes');
+        Observer.Expect('Linked.PlainOwnOn', 'Yes');
+        Observer.Expect('Linked.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -884,7 +1348,15 @@ codeunit 80792 "LT RHP Tests"
         ObserveTrueHost(Host, Observer);
         Read := TryTrueHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -901,7 +1373,15 @@ codeunit 80792 "LT RHP Tests"
         ObserveTrueHost(Host, Observer);
         Read := TryTrueHost(Host, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostPlain', 'Yes');
+        Observer.Expect('Cells.row', 'C1');
+        Observer.Expect('Cells.Qty', 'Yes');
+        Observer.Expect('Cells.Plain', 'Yes');
+        Observer.Expect('Cells.PlainOwnOn', 'Yes');
+        Observer.Expect('Cells.Cell1', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
