@@ -8,6 +8,9 @@
 // - "LT XPC List" (54232): list with the fields Code, Name and the action DeleteTrue (Rec.Delete(true)).
 // - "LT XPC Card Trig" (54233): card whose OnInsertRecord logs Rec and xRec, sets Name to TRIG and lets the page insert.
 // - "LT XPC Card Self" (54234): card whose OnInsertRecord logs Rec and xRec, sets Name to SELF, calls Rec.Insert(true) and exits false.
+// - "LT XPC Card Delayed" (54237): card with DelayedInsert = true and the action Noop (does nothing).
+// - "LT XPC Card OnNew Key" (54238): card whose OnNewRecord sets Code to XPC1 (the key is set by the page, not typed), action Noop.
+// - "LT XPC Card Del OnNew Key" (54239): as 54238 with DelayedInsert = true.
 // - "LT XPC Card Act" (54235): card with the action InsertWithCode (inits Rec, sets Code to XPB and Name to ACT and calls Rec.Insert(true)).
 
 page 54230 "LT XPC Card"
@@ -191,4 +194,112 @@ page 54235 "LT XPC Card Act"
             }
         }
     }
+}
+
+page 54237 "LT XPC Card Delayed"
+{
+    PageType = Card;
+    SourceTable = Location;
+    ApplicationArea = All;
+    UsageCategory = None;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Noop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+}
+
+page 54238 "LT XPC Card OnNew Key"
+{
+    PageType = Card;
+    SourceTable = Location;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Noop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Rec.Code := 'XPC1';
+    end;
+}
+
+page 54239 "LT XPC Card Del OnNew Key"
+{
+    PageType = Card;
+    SourceTable = Location;
+    ApplicationArea = All;
+    UsageCategory = None;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Noop)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Rec.Code := 'XPC1';
+    end;
 }

@@ -540,4 +540,217 @@ codeunit 54236 "LT XPC Tests"
         Observer.Expect('stored', 'none');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure CardDel_OpenNew_Key_Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Delayed";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Code.SetValue('XPC1');
+        Observer.Observe('n_after_key', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardDel_OpenNew_KeyName_Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Delayed";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Code.SetValue('XPC1');
+        Card.Name.SetValue('PAGE');
+        Observer.Observe('n_after_name', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardDel_OpenNew_Key_Action()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Delayed";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Code.SetValue('XPC1');
+        Observer.Observe('n_after_key', Format(Log.Count()));
+        Card.Noop.Invoke();
+        Observer.Observe('n_after_action', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardDel_OpenNew_Key_New()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Delayed";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Code.SetValue('XPC1');
+        Observer.Observe('n_after_key', Format(Log.Count()));
+        Card.New();
+        Observer.Observe('n_after_new', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNew_Key_New()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Code.SetValue('XPC1');
+        Observer.Observe('n_after_key', Format(Log.Count()));
+        Card.New();
+        Observer.Observe('n_after_new', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardOnNewKey_OpenNew_Name()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card OnNew Key";
+    begin
+        Start();
+        Card.OpenNew();
+        Observer.Observe('n_after_open', Format(Log.Count()));
+        Card.Name.SetValue('PAGE');
+        Observer.Observe('n_after_name', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardOnNewKey_OpenNew_Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card OnNew Key";
+    begin
+        Start();
+        Card.OpenNew();
+        Observer.Observe('n_after_open', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardOnNewKey_OpenNew_Action()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card OnNew Key";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Noop.Invoke();
+        Observer.Observe('n_after_action', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardDelOnNewKey_OpenNew_Name_Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Del OnNew Key";
+    begin
+        Start();
+        Card.OpenNew();
+        Observer.Observe('n_after_open', Format(Log.Count()));
+        Card.Name.SetValue('PAGE');
+        Observer.Observe('n_after_name', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardDelOnNewKey_OpenNew_Close()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Del OnNew Key";
+    begin
+        Start();
+        Card.OpenNew();
+        Observer.Observe('n_after_open', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardDelOnNewKey_OpenNew_Action()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XPC Card Del OnNew Key";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Noop.Invoke();
+        Observer.Observe('n_after_action', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StdLocationCard_OpenNew_Key_New()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "Location Card";
+    begin
+        Start();
+        Card.OpenNew();
+        Card.Code.SetValue('XPC1');
+        Observer.Observe('n_after_key', Format(Log.Count()));
+        Card.New();
+        Observer.Observe('n_after_new', Format(Log.Count()));
+        Card.Close();
+        Observer.Observe('n_after_close', Format(Log.Count()));
+        ObserveLog(Observer);
+        ObserveStored(Observer, 'XPC1');
+        Observer.Finish();
+    end;
 }
