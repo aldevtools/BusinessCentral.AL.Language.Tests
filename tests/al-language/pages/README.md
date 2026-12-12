@@ -8,7 +8,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `actions/`: actions and promoted actions (10 AL files).
 - `activate-field-blank-host-rows/`: activating fields of a host page that has blank rows (1 AL file).
 - `application-area/`: ApplicationArea (13 AL files).
-- `array-element-fields/`: page fields that are array elements (1 AL file).
+- `array-element-fields/`: page fields that are array elements (2 AL files).
 - `assistedit-refresh/`: AssistEdit and the refresh of the page afterwards (1 AL file).
 - `background-tasks/`: page background tasks (3 AL files).
 - `bare-page-methods/`: page methods called without CurrPage (2 AL files).
@@ -17,6 +17,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `controls/`: page controls and their properties (28 AL files).
 - `cue-visible/`: visibility of cues (1 AL file).
 - `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
+- `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
 - `deleted-rows-navigation/`: moving through a page after its rows are deleted (1 AL file).
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
@@ -36,7 +37,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).
-- `onopenpage-moves-rec/`: OnOpenPage moving the record (10 AL files).
+- `onopenpage-moves-rec/`: OnOpenPage moving the record (16 AL files).
 - `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (7 AL files).
 - `or-filter-groups-on-page-rec/`: OR filter groups on the record of a page (1 AL file).
 - `page-customization/`: page customizations (1 AL file).
