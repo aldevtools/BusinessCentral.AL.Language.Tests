@@ -6,14 +6,22 @@
 //   21 Globally Enabled, 22 Form Enabled, 23 Report Enabled, 24 Dataport Enabled, 25 XMLport Enabled, 30 Primary CodePage,
 //   31 STX File Exist, 32 ETX File Exist, 33 Help File Exist, 34 Localization Exist, 35 Language Tag), primary key Language ID.
 //   Each expected row below is "<field values in that order>" joined by '|'.
-// Facts: Windows BC 27.5 and 28.5 containers and a BC 29 SaaS sandbox give the same 248 rows. Primary CodePage of the 44 rows with no
-//   OEM code page (Armenian, Georgian, Hindi and others) is '1' (Utf8CodePage()): measured 2026-11-26 on Windows 27.5, 28.5 and 29.0 on
-//   the .NET 10 builds Microsoft republished for BC 27/28 (corpus PR 1607, aldevtools/MsDyn365Bc.On.Linux issue 238). The older
-//   .NET 8 builds of BC 27/28 gave '65001' (measured 2026-10-31); those builds are no longer published.
+// Facts: Windows BC 27.5 and 28.5 containers and a BC 29 SaaS sandbox give the same 248 rows (measured 2026-10-31). Primary CodePage of the 44 rows
+//   with no OEM code page (Armenian, Georgian, Hindi and others) is '65001' on BC 27 and 28 and '1' on BC 29 (Utf8CodePage()).
+//   BC 27/28 '65001': the Windows nightlies of BC 28.4 and 28.5 give 65001 for these rows on every run that reports them (run 45814479171, BC 28.4.54974.58980, passed the walk
+//   test with '65001' before PR 1607; runs 46423336675 (BC 28.4.54974.59161) and 46594055914 (BC 28.5.54976.59207, OS 10.0.26100.33822) found '65001' where '1' was
+//   asserted, first at row 1067). These are the .NET 10 builds of BC 28. The '1' that corpus PR 1607 put here for BC 27/28 was measured in its own CI run 45809591946, which
+//   runs the bc-linux image, not a Windows container; the image chose the value by .NET version (aldevtools/MsDyn365Bc.On.Linux issue 254). On 2026-12-01 the
+//   remote Windows BC 28.5 container also gave 65001 for all 44 rows.
+//   BC 29 '1': measured on a BC 29 SaaS sandbox (2026-10-31). No Windows nightly ran this test on BC 29. The remote Windows BC 29.0
+//   container (build 29.0.54011.56609) gave 65001 on 2026-12-01 for the same rows, so '1' is NOT confirmed by a Windows container; it stays on the SaaS measurement.
+//   BC 27: no Windows nightly ran this test on BC 27.x; '65001' there follows BC 28 and the 2026-10-31 measurement on a Windows BC 27.5 container.
+//   Nightlies on OS 10.0.26100.33674 and later also give 247 rows with other names (`Maori (New Zealand)` and others, no prs-AF); that list is not
+//   asserted here yet (the walk test stops at its first difference, row 1067).
 // Linux suspect: the Linux CI containers build the table from ICU culture data, not Windows NLS data, and differ from Windows and SaaS
 //   (aldevtools/MsDyn365Bc.On.Linux issue 198 covers the Chinese ids): other culture names (1027 'Catalan (Spain)' for 'Catalan (Catalan)',
 //   2107 'Northern Sami (Sweden)' for 'Sami, Northern (Sweden)'), rows that do not exist there (9225 en-029, 3076 zh-HK, 4100 zh-SG, 5124 zh-MO and
-//   more; 1028 zh-TW on BC 27/28), an extra row 31748 zh-Hant, and (before the .NET 10 builds) Primary CodePage '1' on BC 27/28. The [Test] procedures check the rows on which Linux agrees;
+//   more; 1028 zh-TW on BC 27/28), an extra row 31748 zh-Hant, and Primary CodePage '1' on BC 27/28 (the Linux image gave '1' on the .NET 10 builds of BC 27/28). The [Test] procedures check the rows on which Linux agrees;
 //   the Suspect_ procedures (no [Test]) hold the Windows/SaaS values of the other rows, the row count and the full walk.
 // Linux CI (rows, rows equal to Windows/SaaS, extra rows): 27.5 (208, 150, 1), 28.5 (208, 150, 1), 29.0 (212, 182, 1).
 // BC versions: 27, 28, 29
@@ -29,7 +37,11 @@ codeunit 92700 "LT Y39 WinLang Table"
 
     local procedure Utf8CodePage(): Text
     begin
+#if BC29PLUS
         exit('1');
+#else
+        exit('65001');
+#endif
     end;
 
     local procedure RowText(var WindowsLanguage: Record "Windows Language"): Text
