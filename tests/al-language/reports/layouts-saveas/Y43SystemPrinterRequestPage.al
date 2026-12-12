@@ -31,22 +31,6 @@ codeunit 92853 "LT Y43 SP Log"
     end;
 }
 
-table 92854 "LT Y43 SP Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Amount; Decimal) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 report 92855 "LT Y43 SP Proc"
 {
     ProcessingOnly = true;

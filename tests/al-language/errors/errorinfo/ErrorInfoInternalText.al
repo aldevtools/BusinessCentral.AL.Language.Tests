@@ -19,22 +19,7 @@
 //   - Client neighbours: GetLastErrorText() is the Message ('' without one); a DetailedMessage does not appear; code Dialog.
 // BC versions: 27.5, 28.5, 29.0 (identical)
 
-codeunit 77401 "LT EIT Raiser"
-{
-    // Raises the ErrorInfo given to SetInfo when it runs (Codeunit.Run form of the probe).
-    var
-        Info: ErrorInfo;
 
-    trigger OnRun()
-    begin
-        Error(Info);
-    end;
-
-    procedure SetInfo(NewInfo: ErrorInfo)
-    begin
-        Info := NewInfo;
-    end;
-}
 
 codeunit 77400 "LT EIT Internal Text"
 {
