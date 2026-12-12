@@ -1,0 +1,707 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own tables 56950 and 56951, codeunits 97190 (walker) and 97191 (tests), pages 56950 to 56954
+// local object: what a moved-Rec ListPart reads and logs after its First and Last with 22 to 100 unread rows past the open's
+//   window, and after a host action that calls CurrPage.Update.
+// Probe (al-runner issue 10534, review of runner PR 10543, round 8c): the cells of round 8 measured the part's First and Last with 0
+//   to 21 unread rows past the open's window and a custom host action that only logs. This file measures, with a ListPart over a
+//   temporary source without a link (rows 1 to N, Seq = No.) on a ListPlus host opened by OpenEdit whose OnOpenPage-left Rec is
+//   row R (host rows A, B, C):
+//   - F1 the part's Last, R = 2, N = 22 + U (U = 22, 40, 100);
+//   - F2 the part's First, R = 21 + U, N = R + 5 (U = 22, 40, 100);
+//   - G1 a host action that logs A and calls CurrPage.Update(false), then Close (rows 1 to 30, R = 2);
+//   - G2 the same with CurrPage.Update(true);
+//   - G3 the same with CurrPage.Update() (no argument);
+//   - G4 and G5 (controls) the Update(false) and Update(true) actions on a host whose part's OnOpenPage does not move Rec (it
+//     stays on row 1);
+//   - G6 the Update(false) action on a host whose OnAfterGetRecord asks the part's Update(false) through a procedure of the part.
+//   Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of the part, A for the host's action, U(<who>)
+//   when a procedure of the part asks its Update. Each test opens the host once and closes it (a warm open), then observes the
+//   part's row and the log of the second open, the result, the row and the log of the call, and the log of Close ("<part row>|<log>"
+//   for the actions). The value of each step is recorded, not asserted (observe round).
+// Result: not asserted yet (observe round).
+// Not measured: a CardPart, a part with a link or a stored source, a sort order other than the primary key ascending, other host
+//   types, OpenView, other row counts or targets, the part's own Update, a host action that calls CurrPage.Lines.Page procedures,
+//   a page or table extension.
+// BC versions: 27-29
+
+// Rows numbered by No. with a second key on Seq (Seq = No.).
+table 56950 "LT PL Seq Row"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Seq; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+        key(BySeq; Seq) { }
+    }
+}
+
+// The host's rows.
+table 56951 "LT PL Host Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+// The log (Add, Take) and the setup a test sets for its parts: Rows (N) and Target (R).
+codeunit 97190 "LT PL Walker"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        RowCount: Integer;
+        TargetNo: Integer;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+
+    procedure Setup(NewRows: Integer; NewTarget: Integer)
+    begin
+        RowCount := NewRows;
+        TargetNo := NewTarget;
+    end;
+
+    // Fills rows 1 to Rows and gets row Target; logs Prefix and the row.
+    procedure Fill(var Row: Record "LT PL Seq Row"; Prefix: Text)
+    var
+        No: Integer;
+    begin
+        for No := 1 to RowCount do begin
+            Row.Init();
+            Row."No." := No;
+            Row.Seq := No;
+            Row.Insert();
+        end;
+        Row.Get(TargetNo);
+        Add(Prefix + Format(Row."No."));
+    end;
+
+    // Fills rows 1 to Rows and finds the first row (Rec stays on row 1); logs Prefix and the row.
+    procedure FillStay(var Row: Record "LT PL Seq Row"; Prefix: Text)
+    var
+        No: Integer;
+    begin
+        for No := 1 to RowCount do begin
+            Row.Init();
+            Row."No." := No;
+            Row.Seq := No;
+            Row.Insert();
+        end;
+        Row.FindFirst();
+        Add(Prefix + Format(Row."No."));
+    end;
+}
+
+// A ListPart whose OnOpenPage fills rows 1 to Rows and gets row Target.
+page 56950 "LT PL Moving Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT PL Seq Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; Editable = false; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Walker.Fill(Rec, 'O');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Add('P' + Format(Rec."No."));
+    end;
+
+    var
+        Walker: Codeunit "LT PL Walker";
+
+    procedure Ask(Who: Text; Save: Boolean)
+    begin
+        Walker.Add('U(' + Who + ')');
+        CurrPage.Update(Save);
+    end;
+}
+
+// A ListPart whose OnOpenPage fills rows 1 to Rows and finds row 1 (Rec does not move).
+page 56951 "LT PL Staying Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT PL Seq Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; Editable = false; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Walker.FillStay(Rec, 'O');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Add('P' + Format(Rec."No."));
+    end;
+
+    var
+        Walker: Codeunit "LT PL Walker";
+}
+
+// A ListPlus host of the moving part with the actions UpdFalse, UpdTrue and UpdNone, each logs A and calls CurrPage.Update.
+page 56952 "LT PL Moving Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT PL Host Row";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "LT PL Moving Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(UpdFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walker: Codeunit "LT PL Walker";
+                begin
+                    Walker.Add('A');
+                    CurrPage.Update(false);
+                end;
+            }
+            action(UpdTrue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walker: Codeunit "LT PL Walker";
+                begin
+                    Walker.Add('A');
+                    CurrPage.Update(true);
+                end;
+            }
+            action(UpdNone)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walker: Codeunit "LT PL Walker";
+                begin
+                    Walker.Add('A');
+                    CurrPage.Update();
+                end;
+            }
+        }
+    }
+}
+
+// A ListPlus host of the staying part with the actions UpdFalse and UpdTrue.
+page 56953 "LT PL Staying Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT PL Host Row";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "LT PL Staying Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(UpdFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walker: Codeunit "LT PL Walker";
+                begin
+                    Walker.Add('A');
+                    CurrPage.Update(false);
+                end;
+            }
+            action(UpdTrue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walker: Codeunit "LT PL Walker";
+                begin
+                    Walker.Add('A');
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+}
+
+// A ListPlus host of the moving part whose OnAfterGetRecord asks the part's Update(false); the action UpdFalse logs A and calls
+// CurrPage.Update(false).
+page 56954 "LT PL Ask Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT PL Host Row";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "LT PL Moving Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(UpdFalse)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Walker: Codeunit "LT PL Walker";
+                begin
+                    Walker.Add('A');
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Ask('G', false);
+    end;
+}
+
+codeunit 97191 "LT PL Walk Update Tests"
+{
+    Subtype = Test;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Walker: Codeunit "LT PL Walker";
+
+    // Host rows A, B and C; rows 1 to Rows, the part's OnOpenPage gets row Target; an empty log.
+    local procedure Initialize(Rows: Integer; Target: Integer)
+    var
+        HostRow: Record "LT PL Host Row";
+    begin
+        Cleanup();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        HostRow.Code := 'B';
+        HostRow.Insert();
+        HostRow.Code := 'C';
+        HostRow.Insert();
+        Walker.Setup(Rows, Target);
+        Walker.Take();
+    end;
+
+    // No host row stays for other files.
+    local procedure Cleanup()
+    var
+        HostRow: Record "LT PL Host Row";
+    begin
+        HostRow.DeleteAll();
+    end;
+
+    // One move of the part (1 First, 2 Last); false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryMove(var Host: TestPage "LT PL Moving Host"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Lines.First()) + '|' + Host.Lines."No.".Value();
+            2:
+                Result := Format(Host.Lines.Last()) + '|' + Host.Lines."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove(var Host: TestPage "LT PL Moving Host"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // One action of the moving host (1 UpdFalse, 2 UpdTrue, 3 UpdNone).
+    [TryFunction]
+    local procedure TryAction(var Host: TestPage "LT PL Moving Host"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Host.UpdFalse.Invoke();
+            2:
+                Host.UpdTrue.Invoke();
+            3:
+                Host.UpdNone.Invoke();
+        end;
+        Result := Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveAction(var Host: TestPage "LT PL Moving Host"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryAction(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // One action of the staying host (1 UpdFalse, 2 UpdTrue).
+    [TryFunction]
+    local procedure TryStayAction(var Host: TestPage "LT PL Staying Host"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Host.UpdFalse.Invoke();
+            2:
+                Host.UpdTrue.Invoke();
+        end;
+        Result := Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveStayAction(var Host: TestPage "LT PL Staying Host"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryStayAction(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // The UpdFalse action of the asking host.
+    [TryFunction]
+    local procedure TryAskAction(var Host: TestPage "LT PL Ask Host"; var Result: Text)
+    begin
+        Host.UpdFalse.Invoke();
+        Result := Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveAskAction(var Host: TestPage "LT PL Ask Host"; Name: Text)
+    var
+        Result: Text;
+    begin
+        if TryAskAction(Host, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Cell F1: the part's Last with 22 unread rows below the open's window (Rec on row 2 of 44); then Close.
+    [Test]
+    procedure OpenEdit_ListPart_Last_Unread22Below()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(44, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveMove(Host, 'last', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell F1: the part's Last with 40 unread rows below the open's window (Rec on row 2 of 62); then Close.
+    [Test]
+    procedure OpenEdit_ListPart_Last_Unread40Below()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(62, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveMove(Host, 'last', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell F1: the part's Last with 100 unread rows below the open's window (Rec on row 2 of 122); then Close.
+    [Test]
+    procedure OpenEdit_ListPart_Last_Unread100Below()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(122, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveMove(Host, 'last', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell F2: the part's First with 22 unread rows above the open's window (Rec on row 43 of 48); then Close.
+    [Test]
+    procedure OpenEdit_ListPart_First_Unread22Above()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(48, 43);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveMove(Host, 'first', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell F2: the part's First with 40 unread rows above the open's window (Rec on row 61 of 66); then Close.
+    [Test]
+    procedure OpenEdit_ListPart_First_Unread40Above()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(66, 61);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveMove(Host, 'first', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell F2: the part's First with 100 unread rows above the open's window (Rec on row 121 of 126); then Close.
+    [Test]
+    procedure OpenEdit_ListPart_First_Unread100Above()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(126, 121);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveMove(Host, 'first', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell G1_HostAction_UpdateFalse: the host action that logs A and calls CurrPage.Update(false) (rows 1 to 30, Rec on row 2); then Close.
+    [Test]
+    procedure OpenEdit_G1_HostAction_UpdateFalse()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveAction(Host, 'action', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell G2_HostAction_UpdateTrue: the host action that logs A and calls CurrPage.Update(true) (rows 1 to 30, Rec on row 2); then Close.
+    [Test]
+    procedure OpenEdit_G2_HostAction_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell G3_HostAction_UpdateNoArgument: the host action that logs A and calls CurrPage.Update() (rows 1 to 30, Rec on row 2); then Close.
+    [Test]
+    procedure OpenEdit_G3_HostAction_UpdateNoArgument()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell G4_StayingPart_UpdateFalse: control, the Update(false) action on a host whose part stays on row 1 (rows 1 to 30, Rec on row 1); then Close.
+    [Test]
+    procedure OpenEdit_G4_StayingPart_UpdateFalse()
+    var
+        Host: TestPage "LT PL Staying Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveStayAction(Host, 'action', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell G5_StayingPart_UpdateTrue: control, the Update(true) action on a host whose part stays on row 1 (rows 1 to 30, Rec on row 1); then Close.
+    [Test]
+    procedure OpenEdit_G5_StayingPart_UpdateTrue()
+    var
+        Host: TestPage "LT PL Staying Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveStayAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell G6_AskingHost_UpdateFalse: the Update(false) action on a host whose OnAfterGetRecord asks the part's Update(false) (rows 1 to 30, Rec on row 2); then Close.
+    [Test]
+    procedure OpenEdit_G6_AskingHost_UpdateFalse()
+    var
+        Host: TestPage "LT PL Ask Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveAskAction(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+}
