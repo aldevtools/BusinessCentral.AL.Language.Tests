@@ -2,13 +2,25 @@
 // Scope: in-scope (Cloud). TestPage.
 // Fixtures used: Probe Observer (69160); own table 80800, pages 80801 to 80806, test codeunit 80807
 // local object: the pages under test (their page types and properties are what the cells measure) and the table they show.
-// Probe (observe round): TestPage.OpenNew() of a page over a database table that says Editable = false. Probe
+// Probe: TestPage.OpenNew() of a page over a database table that says Editable = false. Probe
 //   pages/parts/ReadOnlyHostPartCells.al (OpenNew_RoSrcHost) saw such a Card show a stored row's linked lines, where the same
 //   Card without Editable = false shows none. This file measures the page itself, one fact at a time: Editable = false,
 //   InsertAllowed = false, ModifyAllowed = false, no property (the control); a Card, a Document, a List; two stored rows
 //   (R2 inserted before R1) and an empty table; OpenEdit of the read-only Card as a second control. Each test opens the page,
 //   reads "No." and Name, Editable() of "No.", Next() and "No." after it, closes the page and counts the table's rows; every
 //   call that may raise goes through a TryFunction, so an error is recorded and the test goes on.
+// Fact: OpenNew of a page that says Editable = false opens on the first stored row by key, as OpenEdit does, on a Card, a
+//   Document and a List; over an empty table its fields read blank. A Card that says InsertAllowed = false refuses OpenNew. A
+//   Card that says ModifyAllowed = false opens on a new record whose field reads Editable() No.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell) the read-only Card, Document and List show R1 (Name First), "No."
+//   reads Editable() No, Next() moves to R2; the read-only Card over an empty table shows blank values, Next() is false. The
+//   Card without a property opens on a new record (blank values, Editable() Yes) and Next() moves to R1. OpenNew of the
+//   InsertAllowed = false Card fails with "Sorry, the current permissions prevented the action. (Page 80803 LT ONR Ins Off
+//   Card Insert: AL Language Coverage Tests)" (DB:ClientInsertDenied) and leaves the TestPage closed. The ModifyAllowed =
+//   false Card opens on a new record whose "No." reads Editable() No; Next() moves to R1. No cell inserts a row.
+//   Not measured: a page that says Editable = false and InsertAllowed = true, a page made read-only by CurrPage.Editable or
+//   by its code, a filter or a SourceTableView on the page, a temporary source table, parts on the page, OpenNew through a
+//   RunPageMode action or Page.RunModal, and SetValue or New() after the open.
 // BC versions: 27-29
 
 table 80800 "LT ONR Row"
@@ -182,7 +194,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryRoCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,7 +230,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryRoCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +266,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -266,7 +302,22 @@ codeunit 80807 "LT ONR Tests"
         Read := TryInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 80803 LT ONR Ins Off Card Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +345,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryModOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -322,7 +381,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryRoDoc(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +417,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryRoList(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -378,7 +453,15 @@ codeunit 80807 "LT ONR Tests"
         Read := TryRoCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     local procedure Initialize(RowCount: Integer)
