@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Objects of XRecPageCallerTests.al (al-runner issue 6924, page as caller): pages on Location, the table that the Location extensions of
+// Objects of the page-caller tests in XRecMsTablesTests.al (al-runner issue 6924, page as caller): pages on Location, the table that the Location extensions of
 // XApp B, XApp C, XApp D and the main app ("LT XSM Location Ext", XRecMsTablesObjects.al) extend. Their insert and delete triggers log Rec and
 // xRec into "XA XSM Log" of XApp A (see XRecMsTablesTests.al for the line format).
 // - "LT XPC Card" (54230): card with the fields Code, Name and the action DeleteTrue (Rec.Delete(true)).
