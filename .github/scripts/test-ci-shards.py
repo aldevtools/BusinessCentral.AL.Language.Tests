@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-test for ci-shards.py: the shard boundaries it measures, the shards it plans per leg (full run, subset run,
-pull request skip, sentinel), and the JUnit merge of a leg's shards. Also checks that the real ci.yml and
+pull request skip, sentinel, company shards), the company codeunits it finds in the source, and the JUnit merge of a leg's shards. Also checks that the real ci.yml and
 ci-shards.json fit together."""
 import importlib.util
 import json
@@ -151,6 +151,55 @@ def main():
     check('plan subset: no sentinel known, the shard runs only its ids',
           out['27.5']['tests/main'] == [{'n': '1 of 1', 'range': '50060'}], out)
 
+    # ---- company codeunits (issue 1919) ----
+    with tempfile.TemporaryDirectory() as d:
+        app, fix = os.path.join(d, 'tests', 'main'), os.path.join(d, 'tests', 'fixture')
+        os.makedirs(app)
+        os.makedirs(fix)
+        files = {
+            os.path.join(app, 'a.al'): '''
+codeunit 50010 "T Copy" { Subtype = Test; [Test] procedure T() begin CopyCompany('A', 'B'); end; }
+codeunit 50011 "T Lock" { Subtype = Test; [Test] procedure T() var C: Record Company; begin C.LockTable(); end; }
+codeunit 50012 "T Read" { Subtype = Test; [Test] procedure T() var C: Record Company; begin C.FindFirst(); end; }
+codeunit 50013 "T Temp" { Subtype = Test; [Test] procedure T() var C: Record Company temporary; begin C.Insert(); end; }
+codeunit 50014 "T Via Helper" { Subtype = Test; [Test] procedure T() var H: Codeunit "Fx Helper"; begin H.Run(); end; }
+codeunit 50015 "T Via Report" { Subtype = Test; [Test] procedure T() begin Report.Run(Report::"Copy Company"); end; }
+codeunit 50016 "T Comment" { Subtype = Test; [Test] procedure T() begin // CopyCompany('A', 'B');
+end; }
+codeunit 50017 "T Delete" { Subtype = Test; [Test] procedure T() var "My Co": Record "Company"; begin "My Co".Delete(true); end; }
+''',
+            os.path.join(fix, 'h.al'): '''
+codeunit 50900 "Fx Helper" { trigger OnRun() var I: Codeunit "Fx Inner"; begin I.Run(); end; }
+codeunit 50901 "Fx Inner" { trigger OnRun() var C: Record Company; begin C.Rename('X'); end; }
+codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin CopyCompany('A', 'B'); end; }
+'''}
+        for path, text in files.items():
+            Path(path).write_text(text)
+        got = sorted(cs.company_codeunits([app], os.path.join(d, 'tests')))
+        check('company: CopyCompany, a Company write or lock, the Copy Company report, and helpers of tests/ at any depth',
+              got == [50010, 50011, 50014, 50015, 50017], got)
+        check('company: only test codeunits of the apps given', 50902 not in got, got)
+    check('company: subtract ids from spans', cs.subtract(cs.spans('50000..50099|50200..50299'), [50000, 50050, 50299, 60000])
+          == [(50001, 50049), (50051, 50099), (50200, 50298)])
+    comp = {'tests/main': {50010, 50060, 50240}}
+    cshards = dict(SHARDS, company={'tests/main': {'27': [0, 50100]}})
+    out = cs.plan({'mode': 'full', 'apps': {}}, jobs, VERSIONS, cshards, 'push', company=comp)
+    m27 = out['27.5']['tests/main']
+    check('plan full + company: company codeunits leave the normal shards and run in their own',
+          m27 == [{'n': '1 of 3', 'range': '50000..50009|50011..50049'}, {'n': '2 of 3', 'range': '50050..50059|50061..50099|50200..50209'},
+                  {'n': '3 of 3', 'range': '50210..50239|50241..50299'},
+                  {'n': 'company 1 of 2', 'range': '50010,50060'}, {'n': 'company 2 of 2', 'range': '50240'}], m27)
+    out = cs.plan({'mode': 'full', 'apps': {}}, jobs, VERSIONS, SHARDS, 'push', company=comp)
+    check('plan full + company: an app without company boundaries runs them in one company shard',
+          out['29.0']['tests/main'][-1] == {'n': 'company 1 of 1', 'range': '50010,50060,50240'}, out['29.0'])
+    out = cs.plan(sel_subset([50010, 50020], [60011]), jobs, VERSIONS, cshards, 'pull_request', company=comp)
+    check('plan subset + company: a selected company codeunit runs in its company shard, the rest as before',
+          out['27.5']['tests/main'] == [{'n': '1 of 1', 'range': '50001,50020'}, {'n': 'company 1 of 2', 'range': '50010'}],
+          out['27.5'])
+    out = cs.plan(sel_subset([50240], [60011]), jobs, VERSIONS, cshards, 'pull_request', company=comp)
+    check('plan subset + company: only company codeunits selected: the sentinel joins the company shard',
+          out['27.5']['tests/main'] == [{'n': 'company 2 of 2', 'range': '50001,50240'}], out['27.5'])
+
     # ---- merge ----
     with tempfile.TemporaryDirectory() as d:
         a, b, rerun, o = (os.path.join(d, x) for x in ('a.xml', 'b.xml', 'r.xml', 'o.xml'))
@@ -174,8 +223,18 @@ def main():
     keys = {j['key'] for j in real}
     check('real ci.yml: every test job reads the subset', all(j['key'] for j in real), real)
     check('real ci-shards.json: every sharded app is a test job of ci.yml', set(conf['apps']) <= keys, (conf['apps'].keys(), keys))
+    check('real ci-shards.json: every app with company shards is a test job of ci.yml', set(conf.get('company', {})) <= keys,
+          conf.get('company'))
+    root = HERE.parent.parent
+    company = {j['key']: set(cs.company_codeunits([str(root / a) for a in j['test_app_dirs']], str(root / 'tests'))) for j in real}
+    known = {68392, 68394, 80287, 80288, 80289, 80290, 80291, 92173, 92177, 92179, 92180}  # failed at random in CI (issue 1919)
+    check('real: the company codeunits that failed at random are found', known <= company.get('tests/al-language', set()),
+          sorted(known - company.get('tests/al-language', set())))
     out = cs.plan({'mode': 'full', 'apps': {}}, real, {'include': [{'bc_version': '27.5'}, {'bc_version': '28.5'},
-                                                                    {'bc_version': '29.0'}]}, conf, 'push')
+                                                                    {'bc_version': '29.0'}]}, conf, 'push', company=company)
+    check('real: a full run puts each company codeunit in a company shard only',
+          all((s['n'].startswith('company ')) == bool(set(i for lo, hi in cs.spans(s['range']) for i in company[j['key']] if lo <= i <= hi))
+              for v in out for j in real for s in out[v][j['key']]), out)
     check('real: a full run covers each job range exactly',
           all(cs.norm(cs.spans('|'.join(s['range'] for s in out[v][j['key']]))) == cs.norm(cs.spans(j['range']))
               for v in out for j in real), out)
@@ -184,6 +243,43 @@ def main():
           ci_text.count('uses: ./.github/workflows/bc-leg.yml') == len(real)
           and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]") == len(real),
           'uses/shards lines')
+
+    # ---- ranges (the nightly Windows corpus shards) ----
+    rconf = {'apps': {'tests/al-language': {'27': [50000, 60000, 70000, 80000], '28': [50000, 69519, 84650]}}}
+    r28 = [{'n': '%d of 3' % (i + 1), 'range': x} for i, x in enumerate(['0..69518', '69519..84649', '84650..2147483647'])]
+    check('ranges: major 28 gives its three shards', [dict(n=s['n'], range=cs.fmt([sp])) for s, sp in zip(r28, cs.app_spans(rconf, 'tests/al-language', '28'))] == r28)
+    check('ranges: an unlisted major takes the newest major', len(cs.app_spans(rconf, 'tests/al-language', '29')) == 3)
+    check('ranges: an app without entry is one span', cs.app_spans(rconf, 'tests/other', '28') == [(0, cs.TOP)])
+    real_sp = cs.app_spans(json.loads((HERE.parent / 'ci-shards.json').read_text()), 'tests/al-language', '28')
+    check('real: the shards of the nightly cover every id once',
+          real_sp[0][0] == 0 and real_sp[-1][1] == cs.TOP and all(real_sp[i][1] + 1 == real_sp[i + 1][0] for i in range(len(real_sp) - 1)), real_sp)
+
+    # ---- merge-nightly-results.py ----
+    mspec = importlib.util.spec_from_file_location('merge_nightly', HERE / 'merge-nightly-results.py')
+    mn = importlib.util.module_from_spec(mspec)
+    mspec.loader.exec_module(mn)
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        def put(rel, text):
+            f = d / 'parts' / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text)
+        put('nightly-windows-part-corpus-shard2-bc28.4-1/xunit-al-language-shard2.xml', '<assemblies><assembly name="60000 B"/></assemblies>')
+        put('nightly-windows-part-corpus-shard1-bc28.4-1/xunit-al-language-shard1.xml', '<assemblies><assembly name="50000 A"/></assemblies>')
+        put('nightly-windows-part-corpus-shard1-bc28.4-1/xunit-al-language-onprem-shard1.xml', '<assemblies><assembly name="61200 O"/></assemblies>')
+        put('nightly-windows-part-corpus-shard1-bc28.4-1/environment.json', '{"shard": 1}')
+        put('nightly-windows-part-corpus-shard2-bc28.4-1/environment.json', '{"shard": 2}')
+        put('nightly-windows-part-isolation-bc28.4-1/xunit-isolation-function.xml', '<assemblies/>')
+        put('nightly-windows-part-isolation-bc28.4-1/test-results/isolation-probe.md', 'rows')
+        rc = mn.main(['--parts', str(d / 'parts'), '--out', str(d / 'out')])
+        names = lambda f: [a.get('name') for a in ET.parse(d / 'out' / f).getroot().iter('assembly')]
+        check('merge-nightly: exits 0', rc == 0, rc)
+        check('merge-nightly: shards merged in shard order under the old name', names('xunit-al-language.xml') == ['50000 A', '60000 B'], names('xunit-al-language.xml'))
+        check('merge-nightly: onprem file keeps its name', names('xunit-al-language-onprem.xml') == ['61200 O'])
+        check('merge-nightly: isolation files and test-results keep their paths',
+              (d / 'out' / 'xunit-isolation-function.xml').exists() and (d / 'out' / 'test-results' / 'isolation-probe.md').exists())
+        check('merge-nightly: environment.json is the first shard\'s, no shard file is left over',
+              (d / 'out' / 'environment.json').read_text() == '{"shard": 1}' and not list((d / 'out').glob('*-shard*')))
 
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))
