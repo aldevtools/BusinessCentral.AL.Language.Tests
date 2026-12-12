@@ -15,6 +15,7 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
 ---
@@ -215,7 +216,7 @@ Some behavior only shows when code is spread over several apps: an extension of 
 |---|---|---|---|---|---|---|
 | `tests/al-language-xapp-a` | `cd6a4292-f27b-4af9-89bc-15a5956f5c71` | AL Language XApp A | AL Language | 61100-61109, 61130-61139, 61170-61179 | System Application, Base Application (for the upgrade tag probe) | the base app: an event other apps subscribe to, tables other apps extend, a local event, a Company Triggers counter, the install codeunit and subscribers of the upgrade tag and company initialization probe (in A, not in the main app, so the main app keeps its install rows and its dependency count) |
 | `tests/al-language-xapp-b` | `c87ced6d-11a6-4ad2-87c7-ac10083d0a2f` | AL Language XApp B | Zulu Probe Publisher | 61110-61119, 61140-61149 | fixture, A | table extensions of A's tables, a page with a protected variable whose type is a fixture table |
-| `tests/al-language-xapp-c` | `0df0fadc-d339-4b0f-a1d5-51dc51f10900` | AL Language XApp C | Bravo Probe Publisher | 61120-61129, 61150-61159 | B, A (in this order on purpose), D (not the fixture) | a page extension of B's page |
+| `tests/al-language-xapp-c` | `0df0fadc-d339-4b0f-a1d5-51dc51f10900` | AL Language XApp C | Bravo Probe Publisher | 61120-61129, 61150-61159 | B, A (in this order on purpose), D (not the fixture) | a page extension of B's page; a translated Label with MaxLength and its da-DK, de-DE and nl-NL translation files (`LOC LabelGen Lang`, read by `LabelMaxLengthGeneralDa.al`), so the main test app ships no de-DE file |
 | `tests/al-language-xapp-d` | `e92be076-de11-44ed-895e-17031341df29` | AL Language XApp D | Mike Probe Publisher | 61160-61169 | A | a subscriber of an event of A, in an app that only C depends on and that depends on none of B, C and the main test app (subscriber order of apps that do not depend on each other) |
 | `tests/al-language-xapp-n` | `01a5e2c7-4f3b-4d1e-9b6a-2c8d7e1f0a53` | AL Language XApp N | Yankee Probe Publisher | 97810-97814 | nothing | a subscriber app with no dependencies and the lowest app id of all, that only T depends on (two-top subscriber order probe, `TtSubscriberOrderTests.al`) |
 | `tests/al-language-xapp-t` | `f7c3b9d2-6a41-4e85-8d0f-b3a97c5e1d26` | AL Language XApp T | Aaa Probe Publisher | 97815-97819 | N | a second top-level app (no app depends on it, next to the main test app) with the highest app id of all and a publisher that sorts first (two-top subscriber order probe) |
@@ -433,6 +434,21 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 ```
 
 ---
+
+## Slim app in pull requests
+
+Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, or a shard ran no test (job `slim_check`), the same leg runs the full app and its result decides. The merged JUnit of a slim success is stamped `app=partial`. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
+
+`.github/scripts/slim-app.py` (self-test `test-slim-app.py`, config `.github/slim-app.json`) picks the files:
+
+- **Seeds:** the `.al` files the pull request changed and the files of the test codeunits the selection picked.
+- **Forward:** every file that declares an object a kept file names (by name or id), until nothing new is found.
+- **Reverse:** an extension object of something a kept file names, and an automatic event subscriber of a kept publisher.
+- **Always kept (global effect):** Install, Upgrade and TestRunner codeunits; permission sets, entitlements and profiles; an automatic event subscriber of a publisher outside the app (platform, System, Base Application) or one the scan cannot read; an extension object of a Base Application or platform object (Base Application code can reach it in any test, also by number); a file with an object the scan cannot read; everything under `_fixtures/`. The script prints the reason per file, and its self-test checks the classification on the real tree.
+
+The unit is a file, not a folder: 20 of 29 top folders hold a file with a global effect, so a folder cut would keep nearly everything. Moving files between folders changes nothing here.
+
+**Full app instead** (the same as master): any non-pull-request run, a full-run selection, a change to a CI file, `app.json`, a shared fixture, any non-`.al` file of the app, or a file with a global effect (head or base version), a file the seeds reach that lists something of the whole app: object metadata (`full_tokens` in the config), a system table such as Event Subscription, Field, Key or Table Relations Metadata (`full_tables`), or a platform system table number (2000000000 to 2000000999), more than 400 seed files, a slim app of more than 60% of the files, and any error in the script. The other test apps (OnPrem, TestLibraries, ...) keep publishing the full app.
 
 ## Shards in CI
 
