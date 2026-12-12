@@ -34,7 +34,9 @@ table 92182 "LT CCE Shared"
 
 // singleinstance-shared-on-purpose: every test codeunit of CopyCompanyEventTests.al (92187-92197) arms it first, which empties it
 // In-memory log of the Company subscribers of codeunit 92184. It records only while a test of CopyCompanyEventTests.al has armed it, so
-// Company writes of other tests leave it untouched. Arm also stores the number of companies, so a subscriber reports the change only.
+// Company writes of other tests leave it untouched. Delta counts only the companies of the name it is asked about, never all
+// companies of the database: another runner session that creates or drops a company at the same time changed a global count (the
+// 28.5 CI run of 2026-12-04 read co=+0 where the other legs read +1).
 codeunit 92183 "LT CCE Log"
 {
     SingleInstance = true;
@@ -42,16 +44,15 @@ codeunit 92183 "LT CCE Log"
     var
         Entries: List of [Text];
         Armed: Boolean;
+        BaseKnown: Boolean;
         BaseCount: Integer;
         SetDisplay: Boolean;
         FailIn: Text;
 
     procedure Arm(NewSetDisplay: Boolean; NewFailIn: Text)
-    var
-        Company: Record Company;
     begin
         Clear(Entries);
-        BaseCount := Company.Count();
+        BaseKnown := false;
         SetDisplay := NewSetDisplay;
         FailIn := NewFailIn;
         Armed := true;
@@ -84,11 +85,17 @@ codeunit 92183 "LT CCE Log"
         Entries.Add(Value);
     end;
 
-    procedure Delta(): Text
+    // Companies of that name now, minus those at the first call after Arm.
+    procedure Delta(Name: Text): Text
     var
         Company: Record Company;
         D: Integer;
     begin
+        Company.SetRange(Name, CopyStr(Name, 1, MaxStrLen(Company.Name)));
+        if not BaseKnown then begin
+            BaseCount := Company.Count();
+            BaseKnown := true;
+        end;
         D := Company.Count() - BaseCount;
         if D >= 0 then
             exit('+' + Format(D));
@@ -110,7 +117,7 @@ codeunit 92183 "LT CCE Log"
 
 // Static subscribers to the Company record events and to the insert events of "LT CCE Row". Each one returns at once unless the log is armed.
 // While armed, an entry is: event:Name|disp=Display Name|eval=Evaluation Company|bp=Business Profile Id|idnull=IsNullGuid(Id)|rt=RunTrigger|
-// tmp=IsTemporary|co=companies added since Arm|exists=Company.Get(Name)|rows="LT CCE Row" rows of that company (- when it does not exist).
+// tmp=IsTemporary|co=companies of that name added since the first call after Arm|exists=Company.Get(Name)|rows="LT CCE Row" rows of that company (- when it does not exist).
 codeunit 92184 "LT CCE Subs"
 {
     var
@@ -128,7 +135,7 @@ codeunit 92184 "LT CCE Subs"
             Rows := Format(Row.Count());
         end else
             Rows := '-';
-        exit('co=' + Log.Delta() + '|exists=' + Format(Company.Get(Name)) + '|rows=' + Rows);
+        exit('co=' + Log.Delta(Name) + '|exists=' + Format(Company.Get(Name)) + '|rows=' + Rows);
     end;
 
     local procedure Describe(Ev: Text; var Rec: Record Company; RunTrigger: Boolean): Text
