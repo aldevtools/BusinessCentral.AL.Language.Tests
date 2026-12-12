@@ -4,17 +4,7 @@
 // true for a table id in 1..99999 when a company is open (BackupStorage.GetDatabaseTableTriggerSetup), so a subscriber that runs after it sees Yes.
 // The OnAfterOnDatabaseInsert subscriber logs 'Final' when the flags the platform kept had OnDatabaseInsert true: it shows whether 130011 took part.
 
-table 90828 "LT Y3 M Order Row"
-{
-    DataClassification = SystemMetadata;
 
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 codeunit 90829 "LT Y3 M Setup Subs"
 {

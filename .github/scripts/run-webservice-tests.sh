@@ -18,7 +18,12 @@
 #   BC_RUNNER_IMAGE, BC_SQL_IMAGE, COMPOSE_PROJECT_NAME, the port variables of bc-linux's docker-compose.yml
 #   (BC_ODATA_PORT, BC_DEV_PORT, ...), AL_HOME (HOME for the compiler install), WS_KEEP_UP=1 (leave the stack running).
 # The account is bc-linux's default for its throwaway container (BC_SERVER_USERNAME / BC_SERVER_PASSWORD override it).
-# Exit: 0 when every test passed, 1 when a test failed or did not report, 2 and up when a step failed (it says which).
+# A test whose method name ends in _FailsOnPurpose holds a cell that BC fails and that no AL statement can catch (for example
+#   a TestPage open, WsSessionTestPages.al): its failure is BC's answer. The JUnit keeps it as a failure; the exit code does not
+#   count it. A reader test after it in the same codeunit asserts what the test runner recorded for it, so a cell that stops
+#   failing turns the reader red.
+# Exit: 0 when every test passed (or failed on purpose), 1 when a test failed or did not report, 2 and up when a step failed
+#   (it says which).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="${WORK:-$PWD/ws-work}"
@@ -127,7 +132,7 @@ step runtests 0
 # 7. JUnit (classname "Codeunit <id>", as bc-linux writes it) and the result
 python3 - "$WORK/runtests.list" "$JUNIT_OUT" <<'PYEOF'
 import json, sys, xml.etree.ElementTree as ET
-root = ET.Element('testsuites'); failed = 0; total = 0; broken = []
+root = ET.Element('testsuites'); failed = 0; on_purpose = 0; total = 0; broken = []
 for line in open(sys.argv[1]):
     app, path = line.split()
     try:
@@ -145,18 +150,22 @@ for line in open(sys.argv[1]):
         c = ET.SubElement(s, 'testcase', classname=cu, name=t['method'])
         total += 1
         if t['result'] != 'Success':
-            failed += 1
             f = ET.SubElement(c, 'failure', message=t['error'][:2000])
             f.set('type', t['result']); f.text = t['error']
-            print('FAIL %s %s %s: %s' % (cu, t['method'], t['result'], t['error'][:300]))
+            if t['method'].endswith('_FailsOnPurpose'):
+                on_purpose += 1
+                print('FAILS ON PURPOSE %s %s: %s' % (cu, t['method'], t['error'][:300]))
+            else:
+                failed += 1
+                print('FAIL %s %s %s: %s' % (cu, t['method'], t['result'], t['error'][:300]))
     for s in suites.values():
         cases = s.findall('testcase')
         s.set('tests', str(len(cases))); s.set('failures', str(sum(1 for c in cases if c.find('failure') is not None)))
-root.set('tests', str(total)); root.set('failures', str(failed))
+root.set('tests', str(total)); root.set('failures', str(failed + on_purpose))
 ET.ElementTree(root).write(sys.argv[2], encoding='utf-8', xml_declaration=True)
 for app in broken:
     print('NO RESULT for %s (see the RunTests answer in the work folder)' % app)
-print('web-service tests: %d, failed %d, apps without a result %d' % (total, failed, len(broken)))
+print('web-service tests: %d, failed %d, failed on purpose %d, apps without a result %d' % (total, failed, on_purpose, len(broken)))
 sys.exit(1 if failed or broken else 0)
 PYEOF
 rc=$?
