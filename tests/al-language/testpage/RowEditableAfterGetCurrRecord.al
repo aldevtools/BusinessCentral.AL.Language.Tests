@@ -25,7 +25,7 @@
 //   inserted by the test, no OnOpenPage) with no OnAfterGetCurrRecord either: 69878; then InsertAllowed left on (69879); no
 //   Editable expression (69887); a List with neither, opened with OpenView (69888, the shape of corpus:"PNL Last On Long List").
 //   69869: a temporary tree (ExpandAll) of 60 rows filled in OnOpenPage.
-// Result (27.5, 28.5 and 29.0 alike: the Editable values in run 48758795937, every test in run 48869283845): on every page
+// Result (27.5, 28.5 and 29.0 alike, every test asserted and passing in run 48878669346): on every page
 //   Editable() and Enabled() answer the value of the row the TestPage landed on,
 //   after every move, Expand, and the walk past row 20 and back with First: IsOrderRow as OnAfterGetRecord and then
 //   OnAfterGetCurrRecord left it for that row (69893 answers the opposite of the row's kind on every row, the others the row's kind).
