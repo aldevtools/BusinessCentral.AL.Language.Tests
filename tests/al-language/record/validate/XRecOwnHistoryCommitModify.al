@@ -5,7 +5,7 @@
 //   XRC Own Subs Single, XRC Own Help, XRC Own Tests)
 // local object: the cells commit, and the table extension fields, their subscribers and the table procedure that read xRec are under
 //   test. The shape is the one of XRecOwnHistoryStates.al (corpus PR 2170) with the two writes that file did not measure.
-// Probe (observe only, al-runner issue 6924, runner PR 10433 and issue 10733): the xRec an OnAfterValidateEvent subscriber and the table
+// Probe (al-runner issue 6924, runner PR 10433 and issue 10733): the xRec an OnAfterValidateEvent subscriber and the table
 //   procedure it calls read after Validate(Field, Value), for the three field kinds of XRecRouteMatrix (a table extension field without
 //   OnValidate trigger, one with its own OnValidate trigger, a base field without trigger), on a record whose own history is
 //   - a Commit between the Insert and the Validate (plain; followed by a Get; with another variable changing the stored row after the
@@ -15,6 +15,13 @@
 //   The control is the Insert into an empty table. Every cell assigns Name := 'mid' after the state and then validates one field, so the
 //   buffer at the call (Name mid) differs from the stored row (Name n0, m1, n8 or n9). Each cell observes, per reader ('A' the
 //   subscriber, 'X' the table procedure it calls), xRec and Rec as Val/Name/Plain/"Ext Plain"/"Ext Trig" (Code fields read upper case).
+// Result (BC 27.5, 28.5 and 29.0 identical, all 36 cells): in every state the subscriber and the table procedure read xRec = the
+//   variable's own buffer at the call (Name mid, the validated field still at its old value), and Rec = the same buffer with the new
+//   value. Neither a Commit nor a Modify of the record itself changes it: after Insert and Commit (also followed by a Get, and with
+//   another variable changing the stored row to Val v8, Name n8, so the variable is stale) xRec is V0/mid, not the stored row; after
+//   Modify or Modify(true) (also with a Commit before or after it, and temporary) xRec is mid, not the modified row (Name m1); after
+//   a Get of a row another variable stored (committed, or followed by Name m1 and a Modify) xRec is that row as read (V9)
+//   with Name mid.
 // BC versions: 27.5, 28.5, 29.0
 table 81930 "XRC Own Row"
 {
@@ -201,7 +208,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -217,7 +228,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -233,7 +248,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Commit: Insert, Commit, then Validate.
@@ -252,7 +271,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -269,7 +292,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -286,7 +313,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Commit: Insert, Commit, Get of the same row by the variable, then Validate.
@@ -306,7 +337,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -324,7 +359,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -342,7 +381,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Commit: Insert, Commit, another variable changes the stored row (Val v8, Name n8), then Validate on the stale variable.
@@ -366,7 +409,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -388,7 +435,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -410,7 +461,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Commit: another variable inserted row A with other values (v9/n9/p9/e9/t9) and committed, the variable reads it with Get, then Validate.
@@ -431,7 +486,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('A Rec', 'V9/mid/P9/E1/T9');
+        Observer.Expect('X xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('X Rec', 'V9/mid/P9/E1/T9');
+        Observer.Verify();
     end;
 
     [Test]
@@ -450,7 +509,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('A Rec', 'V9/mid/P9/E9/T1');
+        Observer.Expect('X xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('X Rec', 'V9/mid/P9/E9/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -469,7 +532,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('A Rec', 'V9/mid/P1/E9/T9');
+        Observer.Expect('X xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('X Rec', 'V9/mid/P1/E9/T9');
+        Observer.Verify();
     end;
 
     // Modify: Insert, Name m1, Modify of the record itself, then Validate.
@@ -489,7 +556,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -507,7 +578,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -525,7 +600,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Modify: Insert, Name m1, Modify(true) of the record itself, then Validate.
@@ -545,7 +624,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -563,7 +646,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -581,7 +668,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Modify and Commit: Insert, Name m1, Modify, Commit, then Validate.
@@ -602,7 +693,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -621,7 +716,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -640,7 +739,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Commit and Modify: Insert, Commit, Name m1, Modify, then Validate.
@@ -661,7 +764,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -680,7 +787,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -699,7 +810,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Modify: another variable inserted row A with other values (v9/n9/p9/e9/t9), the variable reads it with Get, Name m1, Modify, then Validate.
@@ -721,7 +836,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('A Rec', 'V9/mid/P9/E1/T9');
+        Observer.Expect('X xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('X Rec', 'V9/mid/P9/E1/T9');
+        Observer.Verify();
     end;
 
     [Test]
@@ -741,7 +860,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('A Rec', 'V9/mid/P9/E9/T1');
+        Observer.Expect('X xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('X Rec', 'V9/mid/P9/E9/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -761,7 +884,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(R, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('A Rec', 'V9/mid/P1/E9/T9');
+        Observer.Expect('X xRec', 'V9/mid/P9/E9/T9');
+        Observer.Expect('X Rec', 'V9/mid/P1/E9/T9');
+        Observer.Verify();
     end;
 
     // Modify, temporary: Insert, Name m1, Modify, then Validate.
@@ -780,7 +907,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(T, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -797,7 +928,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(T, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -814,7 +949,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(T, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 
     // Commit, temporary: Insert, Commit, then Validate.
@@ -833,7 +972,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(T, 1);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E1/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E1/T0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -850,7 +993,11 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(T, 2);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P0/E0/T1');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P0/E0/T1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -867,6 +1014,10 @@ codeunit 81936 "XRC Own Tests"
         Log.Reset();
         ValidateTwoArguments(T, 3);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('A xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('A Rec', 'V0/mid/P1/E0/T0');
+        Observer.Expect('X xRec', 'V0/mid/P0/E0/T0');
+        Observer.Expect('X Rec', 'V0/mid/P1/E0/T0');
+        Observer.Verify();
     end;
 }
