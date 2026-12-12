@@ -16,7 +16,9 @@
 // @expect AL0192 | The return value must be used for the method 'Visible'
 // A TestField method that returns a value, called as a plain statement on a field control of a local TestPage, does not compile.
 // Activate, AssertEquals, AssistEdit, Drilldown, Invoke, Lookup, SetValue and Value() as statements compile.
-// The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
+// CI does not compile must-not-compile cases: the @expect lines come from a local compile with the AL compiler 30.0.43
+// (the build the corpus CI installs), which gives these diagnostics and no other on the System symbols of BC 27.5, 28.5
+// and 29.0; check-must-not-compile.py passes on the BC 29 symbols.
 table 58260 "MNC 5400 Row"
 {
     fields

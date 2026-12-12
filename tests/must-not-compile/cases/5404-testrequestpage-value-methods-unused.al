@@ -11,7 +11,9 @@
 // A TestRequestPage method that returns a value, called as a plain statement in a RequestPageHandler, does not compile.
 // Expand, FindFirstField, FindNextField, FindPreviousField, First, GoToKey, GoToRecord, Last, New, Next, Previous, SaveAsExcel,
 // SaveAsPdf, SaveAsWord and SaveAsXml as statements compile.
-// The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
+// CI does not compile must-not-compile cases: the @expect lines come from a local compile with the AL compiler 30.0.43
+// (the build the corpus CI installs), which gives these diagnostics and no other on the System symbols of BC 27.5, 28.5
+// and 29.0; check-must-not-compile.py passes on the BC 29 symbols.
 table 58300 "MNC 5404 Row"
 {
     fields { field(1; "No."; Code[20]) { } }

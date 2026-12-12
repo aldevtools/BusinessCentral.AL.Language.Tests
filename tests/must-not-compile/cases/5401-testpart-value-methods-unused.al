@@ -7,7 +7,9 @@
 // @expect AL0192 | The return value must be used for the method 'Visible'
 // A TestPart method that returns a value, called as a plain statement on a part of a local TestPage, does not compile.
 // Expand, FindFirstField, FindNextField, FindPreviousField, First, GoToKey, GoToRecord, Last, New, Next and Previous as statements compile.
-// The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
+// CI does not compile must-not-compile cases: the @expect lines come from a local compile with the AL compiler 30.0.43
+// (the build the corpus CI installs), which gives these diagnostics and no other on the System symbols of BC 27.5, 28.5
+// and 29.0; check-must-not-compile.py passes on the BC 29 symbols.
 table 58270 "MNC 5401 Row"
 {
     fields
