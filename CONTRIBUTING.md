@@ -9,12 +9,14 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Naming conventions](#naming-conventions)
 - [Fixture library](#fixture-library)
 - [Multi-app fixtures](#multi-app-fixtures)
+- [Support app](#support-app)
 - [Coverage gaps](#coverage-gaps)
 - [Version-gated tests (preprocessor directives)](#version-gated-tests-preprocessor-directives)
 - [Out-of-scope features](#out-of-scope-features)
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
 ---
@@ -254,6 +256,21 @@ Each reversed order differs from all of these too. Each app has two object id bl
 
 ---
 
+## Support app
+
+`tests/al-language-support` ("AL Language Coverage Tests Support", app id `3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38`) holds fixtures that more than one test app uses: tables, codeunits, pages, reports and layout files that tests only call. It has no test codeunit, no install or upgrade codeunit, no permission set and no event subscriber. It depends on System Application, Base Application, XApp A and XApp C. `tests/al-language` depends on it, and so does every other test app that names one of its objects (AL needs a direct dependency; the compiler reports AL0185 otherwise).
+
+- **Ids, names and file paths below the folder are unchanged** by the move. A mixed file was split by object.
+- **Its publisher is "AL Language Support", not "AL Language".** Tests count the installed apps of the publisher "AL Language" (R7169 reads `NAV App Installed App`); a second app with that publisher would change the counts. `support-app.py check` fails when the two publishers are equal.
+- **It compiles alone.** CI runs `python3 .github/scripts/support-app.py check --repo .`: no object of the support app may name an object of `tests/al-language`. When it does, move that object too, or keep both in `tests/al-language`.
+- **What stays in `tests/al-language`** (`python3 .github/scripts/support-app.py members --repo .` prints every object with the reason): test codeunits, install, upgrade and test runner codeunits, permission sets and entitlements, extension objects, and any object a test could see differently once it lives in another app (a test that asserts the app name, a call stack frame or its line number, the install or subscriber order, or the app's own dependency list), and any object a translation file has a unit for (BC resolves the translation through the app that owns the object).
+- **Which apps depend on it.** Try Writes depends on the support app instead of `al-language`, so its CI job no longer publishes `al-language`. OnPrem, OnPrem DotNet, Test Libraries, Install Session and Login Session still depend on `al-language` and also list the support app, because AL needs a direct dependency for every app whose objects a test names. Implied Application names no moved object: it keeps its own copy of the observer (`IA Observer`, codeunit 62821) because it asserts its own dependency list, so it cannot declare one more dependency. OnPrem DotNet cannot drop `al-language`: a test there asserts the declaring app id of ALT Universal.
+- **The main app lists the support app as a dependency.** The test of the main app's own module info asserts its dependency list (10 entries since the support app).
+- **CI order:** the support app is published after XApp F and right before `tests/al-language` in every job that compiles `al-language`, and in `$apps` of `nightly-windows.yml`.
+- **Test selection:** a change to an object of the support app selects the test codeunits that name it (`SUPPORT_APPS` in `select-tests.py`); a change to `app.json` of the support app is a full run. Every other dependency app stays a full run.
+
+---
+
 ## Version-gated tests (preprocessor directives)
 
 Tests that rely on APIs only available from a specific BC version must be wrapped in a preprocessor guard:
@@ -433,6 +450,21 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 ```
 
 ---
+
+## Slim app in pull requests
+
+Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, or a shard ran no test (job `slim_check`), the same leg runs the full app and its result decides. The merged JUnit of a slim success is stamped `app=partial`. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
+
+`.github/scripts/slim-app.py` (self-test `test-slim-app.py`, config `.github/slim-app.json`) picks the files:
+
+- **Seeds:** the `.al` files the pull request changed and the files of the test codeunits the selection picked.
+- **Forward:** every file that declares an object a kept file names (by name or id), until nothing new is found.
+- **Reverse:** an extension object of something a kept file names, and an automatic event subscriber of a kept publisher.
+- **Always kept (global effect):** Install, Upgrade and TestRunner codeunits; permission sets, entitlements and profiles; an automatic event subscriber of a publisher outside the app (platform, System, Base Application) or one the scan cannot read; an extension object of a Base Application or platform object (Base Application code can reach it in any test, also by number); a file with an object the scan cannot read; everything under `_fixtures/`. The script prints the reason per file, and its self-test checks the classification on the real tree.
+
+The unit is a file, not a folder: 20 of 29 top folders hold a file with a global effect, so a folder cut would keep nearly everything. Moving files between folders changes nothing here.
+
+**Full app instead** (the same as master): any non-pull-request run, a full-run selection, a change to a CI file, `app.json`, a shared fixture, any non-`.al` file of the app, or a file with a global effect (head or base version), a file the seeds reach that lists something of the whole app: object metadata (`full_tokens` in the config), a system table such as Event Subscription, Field, Key or Table Relations Metadata (`full_tables`), or a platform system table number (2000000000 to 2000000999), more than 400 seed files, a slim app of more than 60% of the files, and any error in the script. The other test apps (OnPrem, TestLibraries, ...) keep publishing the full app.
 
 ## Shards in CI
 
