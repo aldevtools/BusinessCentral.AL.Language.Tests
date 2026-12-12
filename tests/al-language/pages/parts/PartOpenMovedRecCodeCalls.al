@@ -21,7 +21,14 @@
 //   Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of the part, U(<who>) when a procedure of the
 //   part asks its Update, A for the host's action, B for the part's action. Each test opens the host once and closes it (a warm
 //   open), then observes the part's row and the log of the second open, the result and log of the call, and the log of Close.
-// Result: observe round.
+// Result (the same on 27.5, 28.5 and 29.0): a host action reads the part's row, then A, then the part's window again
+//   (P2;A;P2;...;P21;P2;P1;); the part's action reads P2;P2;B; and then the window; on an asking host U(G) comes before A,
+//   after A and before the window; a host action that asks the part reads the window after U(Z). A value typed into a host
+//   field (with or without an empty OnValidate) reads nothing. In a part field: with an empty OnValidate the part reads its row
+//   (P2;) and the close nothing; without an OnValidate nothing, and the close P2;; with an OnValidate that calls
+//   CurrPage.Update(false) the window again, and the close P2;. A stored linked part of an asking host: the host's Last to C
+//   (no lines) reads nothing and the close nothing; its Next to B reads lines 21 to 25 and 21; its Previous or First back to A
+//   reads 15 down to 11, and the close P15;.
 // Not measured: other row counts or targets, a CardPart, the part's custom action on a linked part, a field of the host or part with
 //   a table trigger, a page or table extension, OpenView, a host with two parts, a Cancel action.
 // BC versions: 27-29
@@ -585,7 +592,6 @@ codeunit 97619 "LT PE Call Tests"
         Line: Record "LT PE Line";
         No: Integer;
     begin
-        Observer.Discard();
         Cleanup();
         HostRow.Code := 'A';
         HostRow.Insert();
@@ -847,7 +853,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'Ping|2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E2: the part's custom action that logs B; then Close.
@@ -866,7 +875,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('partaction', 'PartPing|2|P2;P2;B;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E3: the host's custom action on a host whose OnAfterGetRecord asks the part's Update(false); then Close.
@@ -885,7 +897,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'Ping|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E4: a host action that asks the part's Update(false) through a procedure of the part; then Close.
@@ -904,7 +919,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'Ping|2|P2;A;U(Z);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E5: a value typed into a host field whose OnValidate is declared with no statements; then Close.
@@ -924,7 +942,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E5 (control): a value typed into a host field with no OnValidate; then Close.
@@ -944,7 +965,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E6: a value typed into a part field whose OnValidate is declared with no statements; then Close.
@@ -964,7 +988,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell E6 (control, measured in PartOpenOnMovedRecCalls.al): a value typed into a part field with no OnValidate; then Close.
@@ -984,7 +1011,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E7: a value typed into a part field whose OnValidate calls CurrPage.Update(false); then Close.
@@ -1004,7 +1034,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell E8: the stored linked part (Rec on line 12 of A) on a host that asks its Update(false): the host's Last; then Close.
@@ -1023,7 +1056,10 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);' + Reads('P', 12, 15) + 'P12;P11;P12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('hostlast', 'Yes|C||U(G);');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell E8: as above: the host's Next, then its Previous; then Close.
@@ -1043,7 +1079,11 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);' + Reads('P', 12, 15) + 'P12;P11;P12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('hostnext', 'Yes|B|21|U(G);' + Reads('P', 21, 25) + 'P21;');
+        Observer.Expect('hostprevious', 'Yes|A|15|U(G);' + Reads('P', 15, 11));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
     end;
 
     // Cell E8: as above: the host's Next, then its First; then Close.
@@ -1063,6 +1103,22 @@ codeunit 97619 "LT PE Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);' + Reads('P', 12, 15) + 'P12;P11;P12;' + Reads('P', 12, 15) + 'P12;P11;');
+        Observer.Expect('hostnext', 'Yes|B|21|U(G);' + Reads('P', 21, 25) + 'P21;');
+        Observer.Expect('hostfirst', 'Yes|A|15|U(G);' + Reads('P', 15, 11));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
+    end;
+
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }

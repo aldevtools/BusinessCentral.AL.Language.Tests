@@ -15,7 +15,9 @@
 //   Log: O<n> where Lines' OnOpenPage left Rec, P<n> for each OnAfterGetRecord of Lines, DO for the OnOpenPage of Dep and D<n> for
 //   each OnAfterGetRecord of Dep. Each test opens the host once and closes it (a warm open), then observes Lines' row and the log
 //   of the second open, the row, its Note and the log of SetValue, and the log of Close.
-// Result: observe round.
+// Result (the same on 27.5, 28.5 and 29.0): SetValue reads nothing more of Lines. Dep linked on the typed field through
+//   Provider reads again (D3;D4;D3;); Dep linked on another field reads nothing. Dep with Visible = false never opens; Dep
+//   whose Visible expression is false opens and reads as a visible one. The close reads Lines' row (P2;) in every cell.
 // Not measured: a Dep over a temporary source, a Dep that is not linked to the host's row, two providers, a Note with an OnValidate,
 //   other row counts or targets, other host types, OpenView, calls other than SetValue and Close.
 // BC versions: 27-29
@@ -303,7 +305,6 @@ codeunit 97613 "LT PB Provider Tests"
         DepRow: Record "LT PB Dep Row";
         No: Integer;
     begin
-        Observer.Discard();
         Cleanup();
         HostRow.Code := 'A';
         HostRow.Insert();
@@ -346,7 +347,10 @@ codeunit 97613 "LT PB Provider Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', '2|X|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell B2: a value typed into Lines' Note on a host that has Dep linked on Note through Provider = Lines; then Close.
@@ -366,7 +370,10 @@ codeunit 97613 "LT PB Provider Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;DO;' + Reads('P', 2, 21) + 'P2;P1;D1;D2;D1;');
+        Observer.Expect('setvalue', '2|X|D3;D4;D3;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell B3: a value typed into Lines' Note on a host that has Dep linked on "No." through Provider = Lines; then Close.
@@ -386,7 +393,10 @@ codeunit 97613 "LT PB Provider Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;DO;' + Reads('P', 2, 21) + 'P2;P1;D2;');
+        Observer.Expect('setvalue', '2|X|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell B4a: a value typed into Lines' Note on a host that has Dep linked on Note through Provider = Lines with Visible = false; then Close.
@@ -406,7 +416,10 @@ codeunit 97613 "LT PB Provider Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', '2|X|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell B4b: a value typed into Lines' Note on a host that has Dep linked on Note through Provider = Lines with a Visible expression that is false; then Close.
@@ -426,6 +439,21 @@ codeunit 97613 "LT PB Provider Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;DO;' + Reads('P', 2, 21) + 'P2;P1;D1;D2;D1;');
+        Observer.Expect('setvalue', '2|X|D3;D4;D3;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }

@@ -19,7 +19,11 @@
 //   third T<n> and S<n>; the fourth W<n> and V<n>; U(G<j>) when a procedure of part j asks its Update. Each test opens the host
 //   once and closes it (a warm open), then observes the parts' rows (joined by /) and the log of the second open, the host's Next
 //   (result, host Code, the parts' rows) with its log, and the log of Close.
-// Result: observe round.
+// Result (the same on 27.5, 28.5 and 29.0): on the host's Next, parts of a host that asks nothing read nothing; when the host
+//   asks, each part reads its row and its window again, in part order. The close reads the row of each ListPart over a
+//   temporary source, the last part first (Q2;P2; ... V2;S2;Q2;P2;), on ListPlus, Card, Document and Worksheet hosts; a
+//   CardPart and a stored linked part read nothing there. A stored linked part follows the host's row (lines 21 to 25 of B,
+//   then 21). A Worksheet host that asks asks four times at the open, not at its Next, and twice at the close.
 // Not measured: other row counts or targets, a stored part linked on another field, a part with an OnAfterGetCurrRecord, the host's
 //   other moves, OpenView, parts of other kinds mixed with a Document or Worksheet host.
 // BC versions: 27-29
@@ -1025,7 +1029,6 @@ codeunit 97617 "LT PD Part Count Tests"
         Line: Record "LT PD Line";
         No: Integer;
     begin
-        Observer.Discard();
         Cleanup();
         HostRow.Code := 'A';
         HostRow.Insert();
@@ -1599,7 +1602,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('hostnext', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell D1: a ListPlus host with 1 moved-Rec ListPart, its OnAfterGetRecord asks every part's Update(false); the host's Next (A to B), then Close.
@@ -1618,7 +1624,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('hostnext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell D1: a ListPlus host with 2 moved-Rec ListParts, asking nothing; the host's Next (A to B), then Close.
@@ -1637,7 +1646,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D1: a ListPlus host with 2 moved-Rec ListParts, its OnAfterGetRecord asks every part's Update(false); the host's Next (A to B), then Close.
@@ -1656,7 +1668,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;'
+            + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D1: a ListPlus host with 3 moved-Rec ListParts, asking nothing; the host's Next (A to B), then Close.
@@ -1675,7 +1691,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;'
+            + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D1: a ListPlus host with 3 moved-Rec ListParts, its OnAfterGetRecord asks every part's Update(false); the host's Next (A to B), then Close.
@@ -1694,15 +1714,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21)
+            + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;'
+            + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21)
+            + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
     // The rest of the observation of the test above (it is cut at 1800 characters).
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_More1()
-    begin
-        Observer.More();
-    end;
 
     // Cell D1: a ListPlus host with 4 moved-Rec ListParts, asking nothing; the host's Next (A to B), then Close.
     [Test]
@@ -1720,7 +1741,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2/2|O2;R2;T2;W2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;'
+            + Reads('S', 2, 21) + 'S2;S1;' + Reads('V', 2, 21) + 'V2;V1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2/2/2|');
+        Observer.Expect('close', 'V2;S2;Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D1: a ListPlus host with 4 moved-Rec ListParts, its OnAfterGetRecord asks every part's Update(false); the host's Next (A to B), then Close.
@@ -1739,15 +1764,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2/2|O2;R2;T2;W2;U(G1);U(G2);U(G3);U(G4);' + Reads('P', 2, 21) + 'P2;P1;'
+            + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;' + Reads('V', 2, 21) + 'V2;V1;P2;' + Reads('P', 2, 21)
+            + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;V2;' + Reads('V', 2, 21) + 'V2;V1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2/2/2|U(G1);U(G2);U(G3);U(G4);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;'
+            + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;V2;' + Reads('V', 2, 21) + 'V2;V1;');
+        Observer.Expect('close', 'V2;S2;Q2;P2;');
+        Observer.Verify();
     end;
 
     // The rest of the observation of the test above (it is cut at 1800 characters).
-    [Test]
-    procedure OpenEdit_ListPlus_4ListParts_AskUpdateFalse_HostNext_More1()
-    begin
-        Observer.More();
-    end;
 
     // Cell D2: a Card host with 2 moved-Rec ListParts, asking nothing; the host's Next (A to B), then Close.
     [Test]
@@ -1765,7 +1791,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D2: a Card host with 2 moved-Rec ListParts, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1784,7 +1813,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;'
+            + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D2: a Document host with 2 moved-Rec ListParts, asking nothing; the host's Next (A to B), then Close.
@@ -1803,7 +1836,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D2: a Document host with 2 moved-Rec ListParts, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1822,7 +1858,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;'
+            + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D2: a Worksheet host with 2 moved-Rec ListParts, asking nothing; the host's Next (A to B), then Close.
@@ -1841,7 +1881,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D2: a Worksheet host with 2 moved-Rec ListParts, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1860,7 +1903,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);U(G1);U(G2);U(G1);U(G2);U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;'
+            + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;U(G1);U(G2);');
+        Observer.Verify();
     end;
 
     // Cell D3: a ListPlus host with one ListPart and one CardPart, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1879,7 +1926,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;Q2;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell D3: a ListPlus host with two CardParts, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1898,7 +1948,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);P2;Q2;P2;Q2;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;Q2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell D3: a ListPlus host with one stored linked ListPart (lines linked to the host Code, OnOpenPage gets line 12 of A) and one temporary ListPart, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1917,7 +1970,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12/2|O12;R2;U(G1);U(G2);' + Reads('P', 12, 15) + 'P12;P11;' + Reads('Q', 2, 21) + 'Q2;Q1;P12;'
+            + Reads('P', 12, 15) + 'P12;P11;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|21/2|U(G1);U(G2);' + Reads('P', 21, 25) + 'P21;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
     // Cell D3: a ListPlus host with two stored linked ListParts, its OnAfterGetRecord asks both parts' Update(false); the host's Next (A to B), then Close.
@@ -1936,7 +1993,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12/12|O12;R12;U(G1);U(G2);' + Reads('P', 12, 15) + 'P12;P11;' + Reads('Q', 12, 15)
+            + 'Q12;Q11;P12;' + Reads('P', 12, 15) + 'P12;P11;Q12;' + Reads('Q', 12, 15) + 'Q12;Q11;');
+        Observer.Expect('hostnext', 'Yes|B|21/21|U(G1);U(G2);' + Reads('P', 21, 25) + 'P21;' + Reads('Q', 21, 25) + 'Q21;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell D3: a ListPlus host with 2 moved-Rec ListParts, its OnAfterGetRecord asks both parts' Update(true); the host's Next (A to B), then Close.
@@ -1955,7 +2016,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;'
+            + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D3: a ListPlus host with 2 moved-Rec ListParts, its OnAfterGetRecord asks the first part's Update(false) and the second part's Update(true); the host's Next (A to B), then Close.
@@ -1974,7 +2039,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;'
+            + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
     // Cell D4: a ListPlus host with one ListPart and one CardPart, asking nothing; the host's Next (A to B), then Close.
@@ -1993,7 +2062,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;Q2;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell D4: a ListPlus host with two CardParts, asking nothing; the host's Next (A to B), then Close.
@@ -2012,7 +2084,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;P2;Q2;');
+        Observer.Expect('hostnext', 'Yes|B|2/2|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell D4: a ListPlus host with one stored linked ListPart (lines linked to the host Code, OnOpenPage gets line 12 of A) and one temporary ListPart, asking nothing; the host's Next (A to B), then Close.
@@ -2031,7 +2106,10 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12/2|O12;R2;' + Reads('P', 12, 15) + 'P12;P11;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('hostnext', 'Yes|B|21/2|P21;' + Reads('P', 22, 25) + 'P21;');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
     // Cell D4: a ListPlus host with two stored linked ListParts, asking nothing; the host's Next (A to B), then Close.
@@ -2050,6 +2128,21 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12/12|O12;R12;' + Reads('P', 12, 15) + 'P12;P11;' + Reads('Q', 12, 15) + 'Q12;Q11;');
+        Observer.Expect('hostnext', 'Yes|B|21/21|P21;' + Reads('P', 22, 25) + 'P21;' + Reads('Q', 21, 25) + 'Q21;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }

@@ -18,7 +18,11 @@
 //   Rec, E(<key>,<ascending>) the order of Rec after the Get, K when the host's code sets the part's order, P<n> for each
 //   OnAfterGetRecord of the part. Each test opens the host once and closes it (a warm open), then observes the part's row and the
 //   log of the second open, and the log of Close.
-// Result: observe round.
+// Result (the same on 27.5, 28.5 and 29.0): the order the host's code gives the part before the part opens does not reach the
+//   part's OnOpenPage: Rec starts it in the order of the part's SourceTableView, or the primary key ascending without one
+//   (S(No.,Yes) after K with either host order). The ListPart then reads in the order Rec has after its OnOpenPage:
+//   P5;P6;P7;P5;P4;P3;P2;P1; with the primary key ascending, P5;P5;P4;P3;P2;P1;P5;P6;P7; with Seq descending kept from the
+//   view. A CardPart reads its row once. The close reads the ListPart's row (P5;) and nothing for the CardPart.
 // Not measured: a part with a link, a stored source, other row counts or targets, other host types, OpenView, the part's own moves
 //   after the open, the order set by a host procedure call after the part opened, MarkedOnly and an ad hoc sort.
 // BC versions: 27-29
@@ -713,7 +717,6 @@ codeunit 97611 "LT PA Order Tests"
     var
         HostRow: Record "LT PA Host Row";
     begin
-        Observer.Discard();
         HostRow.DeleteAll();
         HostRow.Code := 'A';
         HostRow.Insert();
@@ -744,7 +747,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A2: host sets Seq descending, the part restores the primary key ascending, no SourceTableView; then Close.
@@ -762,7 +767,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A3: host sets the primary key descending, the part restores the primary key ascending, no SourceTableView; then Close.
@@ -780,7 +787,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A4: host sets Seq descending, the part keeps the order of Rec, no SourceTableView (control, as the code part of PartOpenOnMovedRecOrderMoves.al); then Close.
@@ -798,7 +807,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A4b: host sets the primary key descending, the part keeps the order of Rec, no SourceTableView; then Close.
@@ -816,7 +827,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A5: host sets Seq descending, the part keeps the order of Rec, SourceTableView sorting("No.") order(ascending); then Close.
@@ -834,7 +847,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A6: host sets Seq descending, the part restores the primary key ascending, SourceTableView sorting("No.") order(ascending); then Close.
@@ -852,7 +867,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A7: host sets no order, the part keeps the order of Rec, SourceTableView sorting("No.") order(ascending) (control); then Close.
@@ -870,7 +887,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|S(No.,Yes);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A8: cell A2 as a CardPart; then Close.
@@ -888,7 +907,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell A9: cell A5 as a CardPart; then Close.
@@ -906,7 +927,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(No.,Yes);O5;E(No.,Yes);P5;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell A10: host sets no order, the part restores the primary key ascending, SourceTableView sorting(Seq) order(descending); then Close.
@@ -924,7 +947,9 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|S(Seq,No);O5;E(No.,Yes);P5;P6;P7;' + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
     // Cell A11: host sets Seq descending, the part keeps the order of Rec, SourceTableView sorting(Seq) order(descending); then Close.
@@ -942,6 +967,20 @@ codeunit 97611 "LT PA Order Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|K;S(Seq,No);O5;E(Seq,No);P5;' + Reads('P', 5, 1) + 'P5;P6;P7;');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
+    end;
+
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }
