@@ -160,6 +160,9 @@ jobs:
       # when an object is added there (CONTRIBUTING.md, standing rule 10).
       - run: python3 .github/scripts/check-id-ranges.py .
 
+      # The support app compiles alone: none of its objects names an object of tests/al-language (CONTRIBUTING.md, "Support app").
+      - run: python3 .github/scripts/support-app.py check --repo .
+
       # An install/upgrade trigger that raises breaks the publish of the corpus app on every BC version.
       - run: python3 .github/scripts/test-install-triggers.py
       - run: python3 .github/scripts/check-install-triggers.py .
@@ -416,8 +419,9 @@ jobs:
       # Dependency apps of al-language, in publish order (an app after the apps it depends on). The cross-app fixtures
       # (CONTRIBUTING.md, "Multi-app fixtures") hold no tests: al-language depends on A, B and C, and their app ids, names and publishers are
       # chosen for the cross-app subscriber order probe. D depends on A only and nothing depends on D; it is published right after A,
-      # before B, on purpose (subscriber order of apps that do not depend on each other). Every job that compiles al-language lists
-      # them, in this order.
+      # before B, on purpose (subscriber order of apps that do not depend on each other). tests/al-language-support (the shared
+      # fixtures, CONTRIBUTING.md "Support app") depends on A and C and comes right before al-language. Every job that compiles
+      # al-language lists them, in this order.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -432,6 +436,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
       test_app_dirs:        "tests/al-language"
       # The quoted range after || is this job's full range. Every job's full range is 50000..99999, every id a test app
       # can use, so a new id block never needs an edit here (the runner reads the Subtype = Test codeunits of the test
@@ -544,6 +549,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-onprem'] || '50000..99999' }}
@@ -595,6 +601,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem-dotnet"
       assembly_probing_paths: |
@@ -677,6 +684,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-testlibraries"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-testlibraries'] || '81550..81649' }}
@@ -720,7 +728,7 @@ jobs:
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer, LT CU Row).
+      # The test app depends on the support app (Probe Observer, LT CU Row), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -735,7 +743,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-trywrite-allowed"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-trywrite-allowed'] || '81700..81749' }}
       server_settings:      "DisableWriteInsideTryFunctions=false"
@@ -867,6 +875,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-install-session"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75434' }}
@@ -917,6 +926,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
         tests/al-language
         tests/al-language-login-a
         tests/al-language-login-b
@@ -975,6 +985,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
+        tests/al-language-support
         tests/al-language
         tests/al-language-implied-a
         tests/al-language-implied-b
