@@ -28,7 +28,8 @@
 //   own (1/1); after an Insert that is still buffered, the read also sends the Insert (2/1).
 // - Across tests: in the same codeunit on routes W and H the cache survives (Get 0/0, Count 0/0), with or without a Commit. With
 //   Function isolation (route F) on BC 28.5 and 29.0 the rows of the earlier test are rolled back: Get(1) finds nothing and gives
-//   3/1, Count 1/1. On BC 27.5 route F behaves like routes W and H (rows kept, Get 0/0, Count 0/0): guarded with BC28PLUS.
+//   usually 3/1, Count 1/1. The costs of these two reads are not asserted: CI also measured Get 1/0 with Count 1/1 (BC 28.5) and
+//   Get 3/1 with Count 3/2 (BC 29.0), with the same test order; the rows (Get finds nothing, Count 0) are asserted. On BC 27.5 route F behaves like routes W and H (rows kept, Get 0/0, Count 0/0): guarded with BC28PLUS.
 //   In the next codeunit ("LT SCR Y W2") the rows are rolled back too: Get(1) finds nothing and gives 1/0, Count 1/1.
 // - A Get of a missing row on its own gives 1/0 (cell N1); the same Get again gives 0/0 (cell N2).
 // BC versions: 27+
@@ -1682,10 +1683,15 @@ codeunit 78049 "LT SCR X F"
         S2 := SessionInformation.SqlStatementsExecuted();
         R2 := SessionInformation.SqlRowsRead();
         Res := 'found=' + Format(Found) + ' count=' + Format(N) + ' get=' + Cells.D(S0, R0, S1, R1) + ' count=' + Cells.D(S1, R1, S2, R2);
-        Observer.Observe('XF', Res);
 #if BC28PLUS
-        Observer.Expect('XF', 'found=No count=0 get=3/1 count=1/1');
+        // The rows are the measurement; the two costs are observed but not asserted: the rollback of the earlier test is paid by
+        // whichever read comes first and CI measured three different splits (see the header).
+        Observer.Observe('XF', 'found=' + Format(Found) + ' count=' + Format(N));
+        Observer.Observe('XF cost', Res);
+        Observer.Ignore('XF cost');
+        Observer.Expect('XF', 'found=No count=0');
 #else
+        Observer.Observe('XF', Res);
         Observer.Expect('XF', 'found=Yes count=3 get=0/0 count=0/0');
 #endif
         Observer.Verify();
@@ -1740,10 +1746,15 @@ codeunit 78050 "LT SCR X FC"
         S2 := SessionInformation.SqlStatementsExecuted();
         R2 := SessionInformation.SqlRowsRead();
         Res := 'found=' + Format(Found) + ' count=' + Format(N) + ' get=' + Cells.D(S0, R0, S1, R1) + ' count=' + Cells.D(S1, R1, S2, R2);
-        Observer.Observe('XFC', Res);
 #if BC28PLUS
-        Observer.Expect('XFC', 'found=No count=0 get=3/1 count=1/1');
+        // The rows are the measurement; the two costs are observed but not asserted: the rollback of the earlier test is paid by
+        // whichever read comes first and CI measured three different splits (see the header).
+        Observer.Observe('XFC', 'found=' + Format(Found) + ' count=' + Format(N));
+        Observer.Observe('XFC cost', Res);
+        Observer.Ignore('XFC cost');
+        Observer.Expect('XFC', 'found=No count=0');
 #else
+        Observer.Observe('XFC', Res);
         Observer.Expect('XFC', 'found=Yes count=3 get=0/0 count=0/0');
 #endif
         Observer.Verify();
