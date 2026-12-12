@@ -10,7 +10,9 @@
 //   Editable(false) before Run and without it (the control), and the Card with a source table through a PageHandler (the
 //   control of the route). Each read writes <TestPage Editable()><"No." Editable()><NoteField Editable()>; NoSrc_* has no
 //   "No.". NoteField is bound to a page variable.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same): through TestPage.Trap, Editable(false) on the Page variable before Run opens the
+//   page read-only: the page and both fields read Editable() No, with a source table (NNN) and without (NN), as through a
+//   PageHandler (NNN). Without Editable(false) all read Yes (YYY).
 // BC versions: 27, 28, 29
 
 table 80321 "LT PTR Head"
@@ -126,7 +128,8 @@ codeunit 80323 "LT PTR Tests"
         CardPage.Editable(false);
         CardPage.Run();
         Observer.Observe('src', L(TP.Editable()) + L(TP."No.".Editable()) + L(TP.NoteField.Editable()));
-        Observer.Finish();
+        Observer.Expect('src', 'NNN');
+        Observer.Verify();
     end;
 
     // The Card without a source table run through TestPage.Trap after Editable(false) on the Page variable.
@@ -142,8 +145,10 @@ codeunit 80323 "LT PTR Tests"
         CardPage.Editable(false);
         CardPage.Run();
         Observer.Observe('nosrc', L(TP.Editable()) + L(TP.NoteField.Editable()));
-        Observer.Finish();
+        Observer.Expect('nosrc', 'NN');
+        Observer.Verify();
     end;
+
     // The Card with a source table run through TestPage.Trap without Editable(false) (control).
     [Test]
     procedure Src_Trap_NoEditableCall()
@@ -159,7 +164,8 @@ codeunit 80323 "LT PTR Tests"
         CardPage.SetRecord(Head);
         CardPage.Run();
         Observer.Observe('src', L(TP.Editable()) + L(TP."No.".Editable()) + L(TP.NoteField.Editable()));
-        Observer.Finish();
+        Observer.Expect('src', 'YYY');
+        Observer.Verify();
     end;
 
     // The Card with a source table run with Editable(false) and read in a PageHandler (control of the route).
@@ -177,7 +183,8 @@ codeunit 80323 "LT PTR Tests"
         CardPage.Editable(false);
         CardPage.Run();
         Observer.Observe('src', Row);
-        Observer.Finish();
+        Observer.Expect('src', 'NNN');
+        Observer.Verify();
     end;
 
     [PageHandler]
