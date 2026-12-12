@@ -1619,4 +1619,583 @@ codeunit 78862 "LT AI List Paging Order"
             Result += 'N:-1=-1;R:R' + Format(No, 0, 9) + ';';
         exit(Result + 'N:-1=0');
     end;
+
+    // Writer QV (pages in QvUpdateEmptyValidate.al): the QP move (a list on an empty view, the filter changed so rows exist,
+    // CurrPage.Update) driven by SetValue on a header field whose OnValidate changes the filter, on OpenView and on the new line of
+    // OpenEdit, per trigger set, filter group and view size. Expected values measured on BC 27.5, 28.5 and 29.0 (see the file header).
+
+    [Test]
+    procedure QV_View_G0_Curr_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Curr";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;C:R1004');
+        Observer.Expect('current', 'R1004');
+        Observer.Expect('next', 'Yes|R1005|C:R1005');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G0_Curr_Two()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Curr";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(2);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;C:R1002');
+        Observer.Expect('current', 'R1002');
+        Observer.Expect('next', 'Yes|R1003|C:R1003');
+        Observer.Expect('first', 'Yes|R1002');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G0_Curr_One()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Curr";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(1);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;C:R1001');
+        Observer.Expect('current', 'R1001');
+        Observer.Expect('next', 'No|R1001|');
+        Observer.Expect('first', 'Yes|R1001');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G0_Curr_Save_Two()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Curr";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilterSave.SetValue(2);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;C:R1002');
+        Observer.Expect('current', 'R1002');
+        Observer.Expect('next', 'Yes|R1003|C:R1003');
+        Observer.Expect('first', 'Yes|R1002');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G2_Curr_Two()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Curr";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(2);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;C:R1002');
+        Observer.Expect('current', 'R1002');
+        Observer.Expect('next', 'Yes|R1003|C:R1003');
+        Observer.Expect('first', 'Yes|R1002');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G0_Rec_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Rec";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004');
+        Observer.Expect('current', 'R1004');
+        Observer.Expect('next', 'Yes|R1005|');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G0_Both_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Both";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004;C:R1004');
+        Observer.Expect('current', 'R1004');
+        Observer.Expect('next', 'Yes|R1005|R:R1005;R:R1005;C:R1005');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_View_G0_Both_UpdateTrue_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Both";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilterTrue.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004;C:R1004');
+        Observer.Expect('current', 'R1004');
+        Observer.Expect('next', 'Yes|R1005|R:R1005;R:R1005;C:R1005');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_Curr_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Curr";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;C:;C:');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;C:R1004;C:');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_Rec_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Rec";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_RecNew_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty RecNew";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;W:0');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;W:4');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_RecNew_Two()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty RecNew";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(2);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;W:0');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1002;R:R1003;R:R1002;W:2');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1002');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_RecNew_One()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty RecNew";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(1);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;W:0');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1001;W:1');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1001');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_RecNew_Save_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty RecNew";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilterSave.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;W:0');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004');
+        Observer.Expect('current', 'R1004');
+        Observer.Expect('next', 'Yes|R1005|');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_RecNew_UpdateTrue_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty RecNew";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilterTrue.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;W:0');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004');
+        Observer.Expect('current', 'R1004');
+        Observer.Expect('next', 'Yes|R1005|');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G0_RecNew_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty RecNew";
+    begin
+        Initialize();
+        QvSeed();
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;W:0');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;W:4');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure QV_Edit_G2_Both_Four()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        P: TestPage "LT QV Empty Both";
+    begin
+        Initialize();
+        QvSeed();
+        Log.SetStartKey('GROUP2');
+        Log.Clear();
+        P.OpenEdit();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('open_current', P.NoCtl.Value());
+        Log.Clear();
+        P.QtyFilter.SetValue(4);
+        Observer.Observe('update', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        Observer.Observe('next', Format(P.Next()) + '|' + P.NoCtl.Value() + '|' + Log.Dump());
+        Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
+        P.Close();
+        Observer.Observe('stored', Format(Row.Count()));
+        Observer.Expect('open', 'O;W:0;C:;W:0;C:');
+        Observer.Expect('open_current', '');
+        Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004;C:R1004;W:4;C:');
+        Observer.Expect('current', '');
+        Observer.Expect('next', 'No||');
+        Observer.Expect('first', 'Yes|R1004');
+        Observer.Expect('stored', '7');
+        Observer.Verify();
+    end;
+
+    // Writer QV: rows for the QV_* cells (QvUpdateEmptyValidate.al): Qty 1 -> R1001; Qty 2 -> R1002, R1003; Qty 4 -> R1004 .. R1007.
+    local procedure QvSeed()
+    begin
+        QvAdd('R1001', 1);
+        QvAdd('R1002', 2);
+        QvAdd('R1003', 2);
+        QvAdd('R1004', 4);
+        QvAdd('R1005', 4);
+        QvAdd('R1006', 4);
+        QvAdd('R1007', 4);
+    end;
+
+    local procedure QvAdd(No: Code[20]; Qty: Integer)
+    var
+        Row: Record "ALT Shape 26";
+    begin
+        Row.Init();
+        Row."No." := No;
+        Row.Qty := Qty;
+        Row.Insert();
+    end;
 }
