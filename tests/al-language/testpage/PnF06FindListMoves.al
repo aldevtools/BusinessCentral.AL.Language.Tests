@@ -52,11 +52,13 @@
 //     (..._FailedIsolatedStorageGetOnce_AtClose_*).
 //   An observe round (run 48960570342 on 45b8421) recorded these values on BC 27.5, 28.5 and 29.0, the same on each, and the cells
 //   assert them. The IsolatedStorage.Get text names the App Id of this test app, as BC writes it (the Probe Observer does not mask it).
-//   Review round 8 (observe round, 32 cells) measures the sources and close kinds of the database errors at the close read:
+//   Review round 8 (32 cells) measures the sources and close kinds of the database errors at the close read:
 //   - a FindLast, a FindSet, a Find('-') and a Find('+') on a filter that holds no row (effects 28 to 31), at the close read by each
 //     route and after each exit of the modal handler (..._Failed{FindLast,FindSet,FindMinus,FindPlus}Once_AtClose_*);
 //   - a FindFirst that finds nothing and a plain relation check by OK and Cancel of OpenEdit and Trap, the modal handler's Close and
 //     its return (..._Failed{FindFirst,Relation}Once_AtClose_By{OK,Cancel,Close,Return}).
+//   An observe round (run 48989031192 on 460082c6) recorded these values on BC 27.5, 28.5 and 29.0, the same on each, and the cells
+//   assert them.
 //   Not measured: the failed calls other than Get, FindFirst and the plain relation by OK, Cancel, Close and the return (the round-6
 //   and round-7 cells measure them at Close, OK and after each exit of the modal handler), and other receivers of the same calls
 //   (RecordRef).
@@ -6878,23 +6880,23 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
     end;
 
-    // Review round 8 of al-runner PR 10521 (observe round): the sources and close kinds of the database errors at the close read.
+    // Review round 8 of al-runner PR 10521: the sources and close kinds of the database errors at the close read.
     // A FindLast, a FindSet, a Find('-') and a Find('+') on a filter that holds no row (28 to 31), once at the close read by each
     // route and after each exit of the modal handler; and a FindFirst that finds nothing
     // (16) and a plain relation check (19) by OK and Cancel of OpenEdit and Trap, the modal handler's Close and its return.
-    // Each cell records what BC does (WD_ObserveEffectOnce).
+    // Each cell asserts the values BC showed in the observe run 48989031192, the same on BC 27.5, 28.5 and 29.0.
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindLastOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(1, 28, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedFindLastOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(2, 28, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -6902,7 +6904,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindLastOnce_AtClose_Ok()
     begin
         WD_EffectOnceByKind(3, 28, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -6910,7 +6912,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindLastOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(3, 28, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -6918,21 +6920,21 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindLastOnce_AtClose_ByHandlerError()
     begin
         WD_EffectOnceByKind(3, 28, true, false, 'HandlerError', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindSetOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(1, 29, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedFindSetOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(2, 29, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -6940,7 +6942,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindSetOnce_AtClose_Ok()
     begin
         WD_EffectOnceByKind(3, 29, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -6948,7 +6950,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindSetOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(3, 29, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -6956,21 +6958,21 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindSetOnce_AtClose_ByHandlerError()
     begin
         WD_EffectOnceByKind(3, 29, true, false, 'HandlerError', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindMinusOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(1, 30, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedFindMinusOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(2, 30, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -6978,7 +6980,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindMinusOnce_AtClose_Ok()
     begin
         WD_EffectOnceByKind(3, 30, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -6986,7 +6988,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindMinusOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(3, 30, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -6994,21 +6996,21 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindMinusOnce_AtClose_ByHandlerError()
     begin
         WD_EffectOnceByKind(3, 30, true, false, 'HandlerError', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindPlusOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(1, 31, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedFindPlusOnce_AtClose_Close()
     begin
         WD_EffectOnceByKind(2, 31, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -7016,7 +7018,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindPlusOnce_AtClose_Ok()
     begin
         WD_EffectOnceByKind(3, 31, true, false, '', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -7024,7 +7026,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindPlusOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(3, 31, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -7032,35 +7034,37 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindPlusOnce_AtClose_ByHandlerError()
     begin
         WD_EffectOnceByKind(3, 31, true, false, 'HandlerError', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'WD handler error', '0');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindFirstOnce_AtClose_ByOK()
     begin
         WD_EffectOnceByKind(1, 16, true, false, 'OK', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindFirstOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(1, 16, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\There is no LT PnF FL Row within the filter.\\Filters: Id: -7';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedFindFirstOnce_AtClose_ByOK()
     begin
         WD_EffectOnceByKind(2, 16, true, false, 'OK', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedFindFirstOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(2, 16, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\There is no LT PnF FL Row within the filter.\\Filters: Id: -7';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -7068,7 +7072,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_ByClose()
     begin
         WD_EffectOnceByKind(3, 16, true, false, 'Close', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
@@ -7076,35 +7080,37 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedFindFirstOnce_AtClose_ByReturn()
     begin
         WD_EffectOnceByKind(3, 16, true, false, 'Return', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'There is no LT PnF FL Row within the filter.\\Filters: Id: -7');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedRelationOnce_AtClose_ByOK()
     begin
         WD_EffectOnceByKind(1, 19, true, false, 'OK', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(1, 'R30;', 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
     end;
 
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedRelationOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(1, 19, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedRelationOnce_AtClose_ByOK()
     begin
         WD_EffectOnceByKind(2, 19, true, false, 'OK', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(2, 'R30;', 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
     end;
 
     [Test]
     procedure WD_DayEffectHost_Trap_FailedRelationOnce_AtClose_ByCancel()
     begin
         WD_EffectOnceByKind(2, 19, true, false, 'Cancel', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WdExpectAfterClose := 'One or more errors occurred while closing the page.\\The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).';
+        WD_VerifyEffectOnce(WD_EffectRefillLog(''), '', '0', 'R30;', 'The built-in action = Cancel is not found on the page.', '0');
     end;
 
     [Test]
@@ -7112,7 +7118,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_ByClose()
     begin
         WD_EffectOnceByKind(3, 19, true, false, 'Close', '', 0, 0);
-        WD_ObserveEffectOnce();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
     end;
 
     [Test]
@@ -7120,29 +7126,7 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayEffectHost_RunModal_FailedRelationOnce_AtClose_ByReturn()
     begin
         WD_EffectOnceByKind(3, 19, true, false, 'Return', '', 0, 0);
-        WD_ObserveEffectOnce();
-    end;
-
-    // Review round 8: records the values WD_VerifyEffectOnce asserts (the summary, the SetValue's error, the stored rows, the close's
-    // error, a second Close's error, the stored rows after the close, the log of the close and the refill) and raises them.
-    local procedure WD_ObserveEffectOnce()
-    var
-        Row: Record "LT PnF FL Row";
-        Log: Codeunit "LT PnF FL Log";
-        Observer: Codeunit "Probe Observer";
-        CloseLog: Text;
-    begin
-        CloseLog := Log.Take();
-        Observer.Observe('summary', WD_Summary(WdSetError, WdRouteError, WdAfterCloseError, WdRefillSeen, WdPartSeen, CloseLog));
-        Observer.Observe('setError', WdSetError);
-        Observer.Observe('stored', WdStoredSeen);
-        Observer.Observe('closeError', WdRouteError);
-        Observer.Observe('afterClose', WdAfterCloseError);
-        Observer.Observe('storedAfterClose', Format(Row.Count()));
-        Observer.Observe('closeLog', CloseLog);
-        Observer.Observe('refill', WdRefillSeen);
-        Row.DeleteAll();
-        Observer.Finish();
+        WD_VerifyErrorAtCloseLog(3, 'R30;', 'The field Parent Id of table LT PnF FL Row contains a value (-7) that cannot be found in the related table (LT PnF FL Row).');
     end;
 
     // Writer WD, review round 3 of al-runner PR 10521: effect Effect of page extension 89358 (3 to 9, see the walker) runs once, at the
