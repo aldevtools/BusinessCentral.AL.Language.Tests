@@ -8,6 +8,7 @@ Permission sets, entitlements, access control, inherent permissions and TestPerm
 - `access-control/`: access control (5 AL files).
 - `bulk-writes/`: the Permissions Mock calls of the bulk-write probe (ModifyAll, DeleteAll and Modify under a lowered session, by matched rows and the place of the write). The probe itself is in `tests/al-language-testlibraries/permissions/bulk-writes/`: its result needs the database trigger flags that Tests-TestLibraries sets.
 - `permission-sets/`: permission sets and entitlements (40 AL files).
+- `tenant-set-relations/`: writes to the platform table Tenant Permission Set Rel. that relate a set to SUPER or SECURITY (Insert, Modify, Rename; 1 AL file).
 - `testpermissions/`: TestPermissions and the runner permission sets (13 AL files).
 - `wildcard-scope/`: wildcard object scope in permission sets (3 AL files).
 
@@ -15,7 +16,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 57 files
+- codeunit 69160 "Probe Observer": 58 files
 - table 60000 "ALT Universal": 6 files
 - table 60006 "ALT Keyed": 3 files
 - table 60001 "ALT Composite": 1 file
