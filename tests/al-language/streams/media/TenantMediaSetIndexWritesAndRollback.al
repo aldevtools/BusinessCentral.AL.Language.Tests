@@ -1,16 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope (Tenant Media and Tenant Media Set are Scope = Cloud)
 // Fixtures used: Probe Observer (69160); table "LT TM2 Row" (75849) of TenantMediaInsertAndSetReads.al; own objects 75856, 75857, 75859
-// Probe: runner issue 10540, round 2 (review findings H3, H4, H5, H6). TenantMediaInsertAndSetReads.al measures the reads of one imported
+// Probe: runner issue 10540, Media Index, writes into a held set, rollback and deleted Tenant Media rows. TenantMediaInsertAndSetReads.al measures the reads of one imported
 //        set, Insert and DeleteAll of a row with a fresh set id. This file measures:
-//        (H3) the Media Index column of the rows of a set of two and of three imported items (by item, sorted, in the order of the
+//        (Media Index) the Media Index column of the rows of a set of two and of three imported items (by item, sorted, in the order of the
 //        Media Index key), SetRange on one value and on a range, Get by the primary key (ID, Media ID), the index after
 //        MediaSet.Remove of the first item, and two sets in one session;
-//        (H4) a row inserted into a set the owner holds (with the id of an item and with a new id), Delete of one stored row, Modify of
+//        (Writes) a row inserted into a set the owner holds (with the id of an item and with a new id), Delete of one stored row, Modify of
 //        a stored row, SetRange and SetFilter on the Media ID column of the Record directly;
-//        (H5) the rows of a set whose import was rolled back (an error after ImportStream: in a Codeunit.Run, in an asserterror, stored
+//        (Rollback) the rows of a set whose import was rolled back (an error after ImportStream: in a Codeunit.Run, in an asserterror, stored
 //        and temporary record) and the unfiltered count before and after (relations only: Tenant Media Set can hold rows of other tests);
-//        (H6) what a set shows and does after the Tenant Media row of one of its items was deleted: Count, Item, set rows, Remove of the
+//        (Deleted item row) what a set shows and does after the Tenant Media row of one of its items was deleted: Count, Item, set rows, Remove of the
 //        deleted and of the other item, ImportStream, Insert, FindOrphans, Delete of the owner row, Clear and Modify of the field.
 //        Every case runs in its own Codeunit.Run, so the error BC raises (if any) is observed and the test goes on.
 //        Media ids are GUIDs and are never printed: relations only (which item, item numbers).
@@ -309,7 +309,7 @@ codeunit 75856 "LT TMX Step"
     begin
         Prepare();
         case Op of
-            // ---- H3
+            // ---- Media Index
             'index by item':
                 Result := 'item1=' + IndexOf(Item[1]) + ' item2=' + IndexOf(Item[2]) + ' item3=' + IndexOf(Item[3]) + ' ascending in import order=' + ImportOrderAscending();
             'index sorted':
@@ -368,7 +368,7 @@ codeunit 75856 "LT TMX Step"
                     Result += ' / set2 item2=' + Format(TMS.Get(Set2Guid, Set2Item[2]));
                     Result += ' index=' + IdxText(TMS."Media Index");
                 end;
-            // ---- H4
+            // ---- Writes
             'ins dup false', 'ins dup true':
                 begin
                     TMS.Init();
@@ -459,7 +459,7 @@ codeunit 75856 "LT TMX Step"
                     TMS.SetFilter("Media ID", '%1', TMS2."Media ID");
                     Result := 'count=' + Format(TMS.Count());
                 end;
-            // ---- H5: the import is followed by an error
+            // ---- Rollback: the import is followed by an error
             'import then error':
                 begin
                     Row.DeleteAll();
@@ -490,7 +490,7 @@ codeunit 75856 "LT TMX Step"
                     Import(Row, 2, SetGuid, Item);
                     Result := 'rows=' + Format(SetRows(SetGuid));
                 end;
-            // ---- H6: after the Delete of a Tenant Media row of an item (Prep delete1, delete2 or deleteboth)
+            // ---- Deleted item row: after the Delete of a Tenant Media row of an item (Prep delete1, delete2 or deleteboth)
             'after snapshot':
                 Result := Snapshot() + ' item1=' + ItemText(1) + ' item2=' + ItemText(2);
             'after remove deleted':

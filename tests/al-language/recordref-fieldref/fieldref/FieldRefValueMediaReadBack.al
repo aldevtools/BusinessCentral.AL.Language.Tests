@@ -1,16 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); self-contained objects 75853 - 75855
-// Probe: runner issue 10540, round 2 (review findings H1, H7, H8, M1). FieldRefValueMediaZeroGuid.al measures what is assigned to a Media or
+// Probe: runner issue 10540, reads, Variant, Text forms and unheld ids. FieldRefValueMediaZeroGuid.al measures what is assigned to a Media or
 //        MediaSet field through FieldRef.Value. This file measures the other direction and the neighbours:
-//        (H1) what FieldRef.Value of a Media and of a MediaSet field gives when it is read into a Text, a Code[50] and a Guid variable,
+//        (Reads) what FieldRef.Value of a Media and of a MediaSet field gives when it is read into a Text, a Code[50] and a Guid variable,
 //        compared with a Guid and with a Text (both orders, = and <>), formatted, copied into a Text, a Code and a Guid field and into
 //        another Media / MediaSet field (FieldRef.Value := and FieldRef.Validate), for a held media (imported), an empty field and an
 //        id nobody holds;
-//        (M1) a Media value kept in a Variant (Variant := Rec.Pic and Variant := FieldRef.Value) assigned to a Guid variable;
-//        (H7) which Text forms a Media / MediaSet field accepts through FieldRef.Value := and Validate: blanks around the GUID, blanks
+//        (Variant) a Media value kept in a Variant (Variant := Rec.Pic and Variant := FieldRef.Value) assigned to a Guid variable;
+//        (Text forms) which Text forms a Media / MediaSet field accepts through FieldRef.Value := and Validate: blanks around the GUID, blanks
 //        only, parentheses, one brace, lower case, 32 digits without hyphens, a Code[50] value;
-//        (H8) what a Media field that holds an id nobody holds (a random GUID assigned through a FieldRef) shows: HasValue, ExportStream
+//        (Unheld id) what a Media field that holds an id nobody holds (a random GUID assigned through a FieldRef) shows: HasValue, ExportStream
 //        (answer and length), Tenant Media row, FindOrphans, after Modify and Get.
 //        Every case runs in its own Codeunit.Run, so the error BC raises (if any) is observed and the test goes on.
 //        Media ids are GUIDs and are never printed: relations only (equal to the field's own id, equal to the assigned id).
@@ -183,7 +183,7 @@ codeunit 75854 "LT MR Step"
         FR := RecRef.Field(TargetNo());
         Other := CreateGuid();
         case Op of
-            // ---- H1: reads
+            // ---- Reads
             'rd text':
                 begin
                     T := FR.Value;
@@ -232,7 +232,7 @@ codeunit 75854 "LT MR Step"
                     FRG.Value := Expected;
                     Result := Format(FR.Value = FRG.Value) + '|' + Format(FR.Value <> FRG.Value);
                 end;
-            // ---- M1 and the Variant answers
+            // ---- Variant answers
             'var fr facts':
                 begin
                     V := FR.Value;
@@ -261,7 +261,7 @@ codeunit 75854 "LT MR Step"
                     G := V;
                     Result := 'null=' + Format(IsNullGuid(G)) + ' eq own=' + Format(G = Expected);
                 end;
-            // ---- H1: copies into fields
+            // ---- Reads: copies into fields
             'fld text':
                 begin
                     FRT := RecRef.Field(Row.FieldNo(TextF));
@@ -362,7 +362,7 @@ codeunit 75854 "LT MR Step"
                     else
                         Result := 'hv=' + Format(Row.Pic2.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic2.MediaId())) + ' eq own=' + Format(Row.Pic2.MediaId() = Expected);
                 end;
-            // ---- H7: text forms. Input comes from SetInput, Assigned is the GUID inside it (or null).
+            // ---- Text forms. Input comes from SetInput, Assigned is the GUID inside it (or null).
             'form assign text':
                 begin
                     FR.Value := Input;
@@ -389,7 +389,7 @@ codeunit 75854 "LT MR Step"
                     RecRef.SetTable(Row);
                     Result := Describe(Row);
                 end;
-            // ---- H8: an id nobody holds (state 'unheld')
+            // ---- Unheld id: an id nobody holds (state 'unheld')
             'unheld describe':
                 Result := 'hv=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) + ' eq assigned=' + Format(Row.Pic.MediaId() = Assigned) + ' / ' + TmRow();
             'unheld export':
@@ -1083,7 +1083,7 @@ codeunit 75855 "LT FieldRef Media Read Back"
         Observer.Verify();
     end;
 
-    // ---- H8: an id nobody holds
+    // ---- Unheld id: an id nobody holds
     [Test]
     procedure Media_Unheld_Exports()
     begin
