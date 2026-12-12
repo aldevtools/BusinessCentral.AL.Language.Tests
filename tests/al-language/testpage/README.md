@@ -32,7 +32,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 ## Other apps
 
 - Same area in other apps (only what cannot compile in the Cloud app): none.
-- Must-not-compile cases (11, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0561-testpage-prev`, `0562-testpart-prev`, `1120-testrequestpage-dataitem-setrange`, `1211-modalpagehandler-testpage-with-response`, `1212-testpage-delete-action`, `1601-testpage-ok-cancel-unused`, `1602-testpage-delete`, `1632-testpage-pageext-procedure`, `1864-testpage-cannot-reach-pending-special-controls`, `2570-testpage-getrecord`, `2571-testpart-getrecord`.
+- Must-not-compile cases (17, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0561-testpage-prev`, `0562-testpart-prev`, `1120-testrequestpage-dataitem-setrange`, `1211-modalpagehandler-testpage-with-response`, `1212-testpage-delete-action`, `1601-testpage-ok-cancel-unused`, `1602-testpage-delete`, `1632-testpage-pageext-procedure`, `1864-testpage-cannot-reach-pending-special-controls`, `2570-testpage-getrecord`, `2571-testpart-getrecord`, `5400-testfield-value-methods-unused`, `5401-testpart-value-methods-unused`, `5402-testpage-value-methods-unused`, `5403-testaction-testfilter-value-methods-unused`, `5404-testrequestpage-value-methods-unused`, `5405-testfield-getoption-unused-shapes`.
 
 ## Adding a test
 

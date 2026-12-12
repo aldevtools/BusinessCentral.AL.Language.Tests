@@ -1772,3 +1772,10 @@ stem	area
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
 4022-codeunit-method-and-global-same-name	language
+5400-testfield-value-methods-unused	testpage
+5401-testpart-value-methods-unused	testpage
+5402-testpage-value-methods-unused	testpage
+5403-testaction-testfilter-value-methods-unused	testpage
+5404-testrequestpage-value-methods-unused	testpage
+5405-testfield-getoption-unused-shapes	testpage
+5406-keyref-fieldcount-unused-shapes	recordref-fieldref
