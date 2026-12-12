@@ -3,6 +3,7 @@
 // Scope: in-scope
 // Fixtures used: BgCache Row (50215), BgCache Worker (50217)
 //
+// singleinstance-shared-on-purpose: "BgCache Params" only hands the key and mode of one cell from BgCache Cell to the page that enqueues the task; every cell starts with Params.Start, which sets all three fields, so no state is carried from one test codeunit to the next.
 // Pages and holder of the round-2 cells of corpus PR 2017: other page types than the Card of BgCacheFixtures.al for the same
 // worker. RunList and RunNoType run the task with TestPage.RunPageBackgroundTask; EqCard, EqList and EqPart (a CardPart that a
 // host Card shows as a FactBox) enqueue it with CurrPage.EnqueueBackgroundTask in OnAfterGetCurrRecord.
