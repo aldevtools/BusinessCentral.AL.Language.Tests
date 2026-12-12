@@ -29,12 +29,17 @@
 //   (5) After a served open of the Card host and after the first open of its copy: the host's and the part's Caption, Editable,
 //   ValidationErrorCount and GetValidationError; HostNo's and the part's NoCtl's Caption, Editable, Enabled, Visible, HideValue,
 //   ShowMandatory, OptionCount, ValidationErrorCount and GetValidationError; the host's and the part's Filter.GetFilter("No.")
-//   and Filter.CurrentKey(); the part's Enabled and Visible. After a served open of the Card host: HostNo's and NoCtl's
-//   GetOption(1) under asserterror (a GetOption the TryFunction ran stopped the test).
+//   and Filter.CurrentKey(); the part's Enabled and Visible.
 //   A cell observes 'pre' (the log of the earlier opens and closes), 'open' (the log of the observed open), 'current' (the part's No.
 //   after it); for a call, its answer ('ok' for a call with none, or the error), <call>_log (its log) and <call>_cur (the part's No.
 //   after it). Each read of the part and each call runs in a TryFunction: an error is observed (ObserveError) and the cell goes on.
-// Result (27.5, 28.5, 29.0 alike), except the properties and GetOption cells, which still observe:
+// Not measured (kept fixed by every cell): a host that shows a row; a linked part (SubPageLink); part types other than ListPart and
+//   hosts other than Card, Document and ListPlus; the observed open by a route other than OpenView (OpenEdit, OpenNew, Page.Run
+//   behind TestPage.Trap, RunModal); rows other than R1, R2, R3 (R1 alone only in the OneRow cell); a key other than the primary
+//   key; host triggers other than the empty OnOpenPage, and part triggers other than the four above (OnAfterGetCurrRecord, ...);
+//   page extensions and event subscribers; TestField.GetOption on these Code controls (BC stops the test with a CLR
+//   ArgumentOutOfRangeException that neither a TryFunction nor asserterror catches, so no cell can hold it).
+// Result (27.5, 28.5, 29.0 alike):
 //   Opens: every open on every host reads as a served open (self-filled part F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;,
 //   stored part the same from '=><'), R1 shown: a single open, each open of OpenView, Close, OpenView (the kept log holds the read
 //   twice), a third open, an open after an earlier one that read the part, called it or was an OpenEdit switched to view. In the
@@ -53,6 +58,10 @@
 //   F:-=Yes;R:R2;N:1=1;R:R3;N:1=0; (R2); First Yes with no read (R2).
 //   The stored part after a write to its table reads nothing: after R4 is inserted it shows R1 and Last gives R3; after R0 is
 //   inserted it shows R1 and First gives R1; after R1's Name is changed NameCtl still shows alpha, also after First.
+//   Properties after a served open and after a first open alike: the host's and the part's Caption is the page name, Editable No,
+//   ValidationErrorCount 0, GetValidationError ''; the part Enabled and Visible Yes; HostNo and NoCtl: Caption 'No.', Editable No,
+//   Enabled and Visible Yes, HideValue and ShowMandatory No, OptionCount 0, ValidationErrorCount 0, GetValidationError ''; the host's
+//   and the part's Filter.GetFilter("No.") '' and Filter.CurrentKey() 'No.'. None of them reads.
 // BC versions: 27, 28, 29
 
 table 67227 "LT NRC Row"
@@ -752,7 +761,6 @@ codeunit 67248 "LT NRC Tests"
             PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
             NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
             HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet;
-        OptionText: Text;
 
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
@@ -3313,45 +3321,43 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67231('PartCurrentKeyGet', H, Prop::PartCurrentKeyGet);
         Observer.Observe('props_log', Log.Take());
         H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoRow_ThenHostNoGetOption()
-    var
-        H: TestPage "LT NRC Card No Row";
-    begin
-        Initialize();
-        H.OpenView();
-        H.Close();
-        Observer.Observe('pre', Log.Take());
-        H.OpenView();
-        Observer.Observe('open', Log.Take());
-        Read67231('current', H, Act::Current);
-        asserterror OptionText := H.HostNo.GetOption(1);
-        Observer.Observe('error', GetLastErrorText());
-        Observer.Observe('error_code', GetLastErrorCode());
-        H.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure CardNoRow_ThenNoCtlGetOption()
-    var
-        H: TestPage "LT NRC Card No Row";
-    begin
-        Initialize();
-        H.OpenView();
-        H.Close();
-        Observer.Observe('pre', Log.Take());
-        H.OpenView();
-        Observer.Observe('open', Log.Take());
-        Read67231('current', H, Act::Current);
-        asserterror OptionText := H.Lines.NoCtl.GetOption(1);
-        Observer.Observe('error', GetLastErrorText());
-        Observer.Observe('error_code', GetLastErrorCode());
-        H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('HostCaption', 'LT NRC Card No Row');
+        Observer.Expect('HostEditable', 'No');
+        Observer.Expect('HostErrCount', '0');
+        Observer.Expect('HostErr', '');
+        Observer.Expect('HostNoCaption', 'No.');
+        Observer.Expect('HostNoEditable', 'No');
+        Observer.Expect('HostNoEnabled', 'Yes');
+        Observer.Expect('HostNoVisible', 'Yes');
+        Observer.Expect('HostNoHideValue', 'No');
+        Observer.Expect('HostNoShowMandatory', 'No');
+        Observer.Expect('HostNoOptionCount', '0');
+        Observer.Expect('HostNoErrCount', '0');
+        Observer.Expect('HostNoErr', '');
+        Observer.Expect('PartCaption', 'LT NRC Part');
+        Observer.Expect('PartEditable', 'No');
+        Observer.Expect('PartEnabled', 'Yes');
+        Observer.Expect('PartVisible', 'Yes');
+        Observer.Expect('PartErrCount', '0');
+        Observer.Expect('PartErr', '');
+        Observer.Expect('NoCaption', 'No.');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('NoEnabled', 'Yes');
+        Observer.Expect('NoVisible', 'Yes');
+        Observer.Expect('NoHideValue', 'No');
+        Observer.Expect('NoShowMandatory', 'No');
+        Observer.Expect('NoOptionCount', '0');
+        Observer.Expect('NoErrCount', '0');
+        Observer.Expect('NoErr', '');
+        Observer.Expect('HostGetFilter', '');
+        Observer.Expect('HostCurrentKeyGet', 'No.');
+        Observer.Expect('PartGetFilter', '');
+        Observer.Expect('PartCurrentKeyGet', 'No.');
+        Observer.Expect('props_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3613,6 +3619,41 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67247('PartCurrentKeyGet', H, Prop::PartCurrentKeyGet);
         Observer.Observe('props_log', Log.Take());
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('HostCaption', 'LT NRC CH CardNoRowProps');
+        Observer.Expect('HostEditable', 'No');
+        Observer.Expect('HostErrCount', '0');
+        Observer.Expect('HostErr', '');
+        Observer.Expect('HostNoCaption', 'No.');
+        Observer.Expect('HostNoEditable', 'No');
+        Observer.Expect('HostNoEnabled', 'Yes');
+        Observer.Expect('HostNoVisible', 'Yes');
+        Observer.Expect('HostNoHideValue', 'No');
+        Observer.Expect('HostNoShowMandatory', 'No');
+        Observer.Expect('HostNoOptionCount', '0');
+        Observer.Expect('HostNoErrCount', '0');
+        Observer.Expect('HostNoErr', '');
+        Observer.Expect('PartCaption', 'LT NRC CP CardNoRowProps');
+        Observer.Expect('PartEditable', 'No');
+        Observer.Expect('PartEnabled', 'Yes');
+        Observer.Expect('PartVisible', 'Yes');
+        Observer.Expect('PartErrCount', '0');
+        Observer.Expect('PartErr', '');
+        Observer.Expect('NoCaption', 'No.');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('NoEnabled', 'Yes');
+        Observer.Expect('NoVisible', 'Yes');
+        Observer.Expect('NoHideValue', 'No');
+        Observer.Expect('NoShowMandatory', 'No');
+        Observer.Expect('NoOptionCount', '0');
+        Observer.Expect('NoErrCount', '0');
+        Observer.Expect('NoErr', '');
+        Observer.Expect('HostGetFilter', '');
+        Observer.Expect('HostCurrentKeyGet', 'No.');
+        Observer.Expect('PartGetFilter', '');
+        Observer.Expect('PartCurrentKeyGet', 'No.');
+        Observer.Expect('props_log', '');
+        Observer.Verify();
     end;
 }

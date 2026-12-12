@@ -14,6 +14,8 @@
 //   marks the log. Test codeunit 67274, later in the same run, opens the host once with OpenView: its first open of the page.
 //   Each cell observes 'open' (the log of the open) and 'current' (the part's No. after it); 67274 also observes 'a_ran' (whether
 //   67273's open ran before it, from the log's mark), so a run that orders the codeunits the other way shows it.
+// Not measured (kept fixed): the codeunits in the other order; an open in 67273 that made calls or was not OpenView; the stored part;
+//   hosts other than a Card with no row.
 // Result (27.5, 28.5, 29.0 alike): 67273's open reads F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and shows R1. 67274
 //   runs after it (a_ran Yes), and its first open of the page reads the same and shows R1.
 // BC versions: 27, 28, 29
@@ -170,6 +172,15 @@ codeunit 67273 "LT NRA Tests A"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT NRA Log";
 
+    local procedure Initialize()
+    var
+        Row: Record "LT NRA Row";
+    begin
+        Row.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
     [TryFunction]
     local procedure TryCurrent(var H: TestPage "LT NRA Host"; var Value: Text)
     begin
@@ -182,8 +193,7 @@ codeunit 67273 "LT NRA Tests A"
         H: TestPage "LT NRA Host";
         Value: Text;
     begin
-        Clear(Observer);
-        Log.Take();
+        Initialize();
         H.OpenView();
         Observer.Observe('open', Log.Take());
         ClearLastError();
@@ -210,6 +220,15 @@ codeunit 67274 "LT NRA Tests B"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT NRA Log";
 
+    local procedure Initialize()
+    var
+        Row: Record "LT NRA Row";
+    begin
+        Row.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
     [TryFunction]
     local procedure TryCurrent(var H: TestPage "LT NRA Host"; var Value: Text)
     begin
@@ -222,9 +241,8 @@ codeunit 67274 "LT NRA Tests B"
         H: TestPage "LT NRA Host";
         Value: Text;
     begin
-        Clear(Observer);
+        Initialize();
         Observer.Observe('a_ran', Format(Log.DidARun()));
-        Log.Take();
         H.OpenView();
         Observer.Observe('open', Log.Take());
         ClearLastError();
