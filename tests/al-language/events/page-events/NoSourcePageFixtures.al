@@ -1778,3 +1778,157 @@ codeunit 97650 "LT PNS Subs Manual"
     var
         Log: Codeunit "LT PNS Log";
 }
+
+page 97622 "LT PNS ConfirmDialog"
+{
+    PageType = ConfirmationDialog;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(TxtF; Txt)
+            {
+                ApplicationArea = All;
+                trigger OnValidate()
+                begin
+                    Log.Add('ConfirmDialog.field.OnValidate');
+                end;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(UpdateTrue) { ApplicationArea = All; trigger OnAction() begin Log.Add('ConfirmDialog.action.UpdateTrue'); CurrPage.Update(true); Log.Add('ConfirmDialog.action.UpdateTrue done'); end; }
+            action(UpdateFalse) { ApplicationArea = All; trigger OnAction() begin Log.Add('ConfirmDialog.action.UpdateFalse'); CurrPage.Update(false); Log.Add('ConfirmDialog.action.UpdateFalse done'); end; }
+            action(CloseSelf) { ApplicationArea = All; trigger OnAction() begin Log.Add('ConfirmDialog.action.CloseSelf'); CurrPage.Close(); Log.Add('ConfirmDialog.action.CloseSelf done'); end; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('ConfirmDialog.page.OnOpenPage');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('ConfirmDialog.page.OnClosePage');
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('ConfirmDialog.page.OnQueryClosePage');
+        exit(true);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('ConfirmDialog.page.OnAfterGetCurrRecord');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('ConfirmDialog.page.OnAfterGetRecord');
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('ConfirmDialog.page.OnNewRecord');
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.Add('ConfirmDialog.page.OnInsertRecord');
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.Add('ConfirmDialog.page.OnModifyRecord');
+        exit(true);
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        Log.Add('ConfirmDialog.page.OnDeleteRecord');
+        exit(true);
+    end;
+
+    var
+        Txt: Text;
+        Log: Codeunit "LT PNS Log";
+}
+
+codeunit 97639 "LT PNS Subs ConfirmDialog"
+{
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnOpenPageEvent', '', false, false)]
+    local procedure OnOpenPageEvent()
+    begin
+        Log.Add('ConfirmDialog.OnOpenPageEvent');
+        Log.MaybeFail('ConfirmDialog.OnOpenPageEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnClosePageEvent', '', false, false)]
+    local procedure OnClosePageEvent()
+    begin
+        Log.Add('ConfirmDialog.OnClosePageEvent');
+        Log.MaybeFail('ConfirmDialog.OnClosePageEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnQueryClosePageEvent', '', false, false)]
+    local procedure OnQueryClosePageEvent()
+    begin
+        Log.Add('ConfirmDialog.OnQueryClosePageEvent');
+        Log.MaybeFail('ConfirmDialog.OnQueryClosePageEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnAfterGetRecordEvent', '', false, false)]
+    local procedure OnAfterGetRecordEvent()
+    begin
+        Log.Add('ConfirmDialog.OnAfterGetRecordEvent');
+        Log.MaybeFail('ConfirmDialog.OnAfterGetRecordEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    local procedure OnAfterGetCurrRecordEvent()
+    begin
+        Log.Add('ConfirmDialog.OnAfterGetCurrRecordEvent');
+        Log.MaybeFail('ConfirmDialog.OnAfterGetCurrRecordEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnNewRecordEvent', '', false, false)]
+    local procedure OnNewRecordEvent()
+    begin
+        Log.Add('ConfirmDialog.OnNewRecordEvent');
+        Log.MaybeFail('ConfirmDialog.OnNewRecordEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnInsertRecordEvent', '', false, false)]
+    local procedure OnInsertRecordEvent()
+    begin
+        Log.Add('ConfirmDialog.OnInsertRecordEvent');
+        Log.MaybeFail('ConfirmDialog.OnInsertRecordEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnModifyRecordEvent', '', false, false)]
+    local procedure OnModifyRecordEvent()
+    begin
+        Log.Add('ConfirmDialog.OnModifyRecordEvent');
+        Log.MaybeFail('ConfirmDialog.OnModifyRecordEvent');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"LT PNS ConfirmDialog", 'OnDeleteRecordEvent', '', false, false)]
+    local procedure OnDeleteRecordEvent()
+    begin
+        Log.Add('ConfirmDialog.OnDeleteRecordEvent');
+        Log.MaybeFail('ConfirmDialog.OnDeleteRecordEvent');
+    end;
+
+    var
+        Log: Codeunit "LT PNS Log";
+}
