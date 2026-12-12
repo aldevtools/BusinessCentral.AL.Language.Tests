@@ -160,6 +160,10 @@ jobs:
       # when an object is added there (CONTRIBUTING.md, standing rule 10).
       - run: python3 .github/scripts/check-id-ranges.py .
 
+      # Every `// version change: <id>` guard comment in tests/ has its page docs/content/changes/<id>.md
+      # (CONTRIBUTING.md, "Version changes site"). Its self-test runs in the job .github/scripts self-tests.
+      - run: python3 .github/scripts/check-version-change-docs.py .
+
       # An install/upgrade trigger that raises breaks the publish of the corpus app on every BC version.
       - run: python3 .github/scripts/test-install-triggers.py
       - run: python3 .github/scripts/check-install-triggers.py .
