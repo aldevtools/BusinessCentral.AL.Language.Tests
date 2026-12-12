@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 80778, pages 80779 to 80791, test codeunit 80792
+// Fixtures used: Probe Observer (69160); own tables 80777 and 80778, pages 80779 to 80791 and 80793 to 80798, test
+//   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
 // Probe (al-runner issue 10726): Editable() of a part's controls when the page that shows the part is read-only. Probe
@@ -16,6 +17,15 @@
 //   - the part: a ListPart, a CardPart, a ListPart that says Editable = true; the part control: no property, Editable = true,
 //     inside a group of the host, in area(FactBoxes), linked by SubPageLink;
 //   - the rows: one row, an empty table, the part's second row after Next().
+//   Round 2 (OpenEdit and OpenView of a Card without a source table that says Editable = false, "LT RHP RO Prop Host",
+//   next to the same parts on one that does not, "LT RHP Prop Host"), one fact at a time:
+//   - the part control: ApplicationArea, Caption, UpdatePropagation = Both, Visible, Enabled and Editable from a host
+//     variable that is true, Enabled = false, Editable = false;
+//   - the part page: one that says Editable = false, one whose OnOpenPage calls CurrPage.Editable(true);
+//   - the part's field controls ("LT RHP Prop Cells", a field of Rec and a page variable): Enabled = false; Editable,
+//     Enabled and Visible from a page variable that is true; ToolTip, Caption, ApplicationArea;
+//   - the host's code: a Card that says Editable = false whose OnOpenPage calls CurrPage.Editable(true)
+//     ("LT RHP RO Code Host").
 //   Each part has five controls: "No." (a field of Rec that says Editable = false; its value is the row), Qty (a field of
 //   Rec), Plain (a Decimal page variable), PlainOwnOn (a Decimal page variable whose control says Editable = true) and Cell1
 //   (an element of a page array). The host's own group has HostPlain (a page variable) and, on a host over a table, HostNo
@@ -94,6 +104,7 @@ page 80779 "LT RHP Cells"
         }
     }
 
+
     trigger OnAfterGetRecord()
     begin
         PlainCell := Rec.Qty;
@@ -130,6 +141,7 @@ page 80780 "LT RHP Card Cells"
             }
         }
     }
+
 
     trigger OnAfterGetRecord()
     begin
@@ -168,6 +180,135 @@ page 80781 "LT RHP Ed Cells"
             }
         }
     }
+
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 80793 "LT RHP Prop Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(QtyEnOff; Rec.Qty) { Enabled = false; }
+                field(QtyEdVar; Rec.Qty) { Editable = IsTrue; }
+                field(QtyVisVar; Rec.Qty) { Visible = IsTrue; }
+                field(Plain; PlainCell) { }
+                field(PlainEnOff; PlainCell) { Enabled = false; }
+                field(PlainEdVar; PlainCell) { Editable = IsTrue; }
+                field(PlainEnVar; PlainCell) { Enabled = IsTrue; }
+                field(PlainVisVar; PlainCell) { Visible = IsTrue; }
+                field(PlainTip; PlainCell) { ToolTip = 'A page variable.'; }
+                field(PlainCap; PlainCell) { Caption = 'Plain Caption'; }
+                field(PlainAa; PlainCell) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        IsTrue := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        IsTrue: Boolean;
+}
+
+page 80794 "LT RHP Code Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PlainCell := Rec.Qty;
+        PlainOnCell := Rec.Qty;
+        CellData[1] := Rec.Qty;
+    end;
+
+    var
+        PlainCell: Decimal;
+        PlainOnCell: Decimal;
+        CellData: array[12] of Decimal;
+}
+
+page 80795 "LT RHP RO Cells"
+{
+    PageType = ListPart;
+    SourceTable = "LT RHP Line";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { Editable = false; }
+                field(Qty; Rec.Qty) { }
+                field(Plain; PlainCell) { }
+                field(PlainOwnOn; PlainOnCell) { Editable = true; }
+                field(Cell1; CellData[1]) { }
+            }
+        }
+    }
+
 
     trigger OnAfterGetRecord()
     begin
@@ -434,6 +575,114 @@ page 80791 "LT RHP True Host"
             part(Cells; "LT RHP Cells") { }
         }
     }
+
+    var
+        HostPlainCell: Decimal;
+}
+
+page 80796 "LT RHP RO Prop Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Cells; "LT RHP Cells") { }
+            part(Props; "LT RHP Prop Cells") { }
+            part(CodeCells; "LT RHP Code Cells") { }
+            part(RoCells; "LT RHP RO Cells") { }
+            part(AaCells; "LT RHP Cells") { ApplicationArea = All; }
+            part(CapCells; "LT RHP Cells") { Caption = 'Lines'; }
+            part(UpdCells; "LT RHP Cells") { UpdatePropagation = Both; }
+            part(VisCells; "LT RHP Cells") { Visible = HostTrue; }
+            part(EnOffCells; "LT RHP Cells") { Enabled = false; }
+            part(EnVarCells; "LT RHP Cells") { Enabled = HostTrue; }
+            part(EdVarCells; "LT RHP Cells") { Editable = HostTrue; }
+            part(EdOffCells; "LT RHP Cells") { Editable = false; }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        HostTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        HostTrue: Boolean;
+}
+
+page 80797 "LT RHP Prop Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Cells; "LT RHP Cells") { }
+            part(Props; "LT RHP Prop Cells") { }
+            part(CodeCells; "LT RHP Code Cells") { }
+            part(RoCells; "LT RHP RO Cells") { }
+            part(AaCells; "LT RHP Cells") { ApplicationArea = All; }
+            part(CapCells; "LT RHP Cells") { Caption = 'Lines'; }
+            part(UpdCells; "LT RHP Cells") { UpdatePropagation = Both; }
+            part(VisCells; "LT RHP Cells") { Visible = HostTrue; }
+            part(EnOffCells; "LT RHP Cells") { Enabled = false; }
+            part(EnVarCells; "LT RHP Cells") { Enabled = HostTrue; }
+            part(EdVarCells; "LT RHP Cells") { Editable = HostTrue; }
+            part(EdOffCells; "LT RHP Cells") { Editable = false; }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        HostTrue := true;
+    end;
+
+    var
+        HostPlainCell: Decimal;
+        HostTrue: Boolean;
+}
+
+page 80798 "LT RHP RO Code Host"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostPlain; HostPlainCell) { }
+            }
+            part(Cells; "LT RHP Cells") { }
+            part(CardCells; "LT RHP Card Cells") { }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        CurrPage.Editable(true);
+    end;
 
     var
         HostPlainCell: Decimal;
@@ -1384,6 +1633,108 @@ codeunit 80792 "LT RHP Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure OpenEdit_RoPropHost()
+    var
+        Host: TestPage "LT RHP RO Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(1);
+        Read := TryRoPropHost(Host, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        ObserveRoPropHost(Host, Observer);
+        Read := TryRoPropHost(Host, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoPropHost()
+    var
+        Host: TestPage "LT RHP RO Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(1);
+        Read := TryRoPropHost(Host, 'open:OpenView', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        ObserveRoPropHost(Host, Observer);
+        Read := TryRoPropHost(Host, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_PropHost()
+    var
+        Host: TestPage "LT RHP Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(1);
+        Read := TryPropHost(Host, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        ObservePropHost(Host, Observer);
+        Read := TryPropHost(Host, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_PropHost()
+    var
+        Host: TestPage "LT RHP Prop Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(1);
+        Read := TryPropHost(Host, 'open:OpenView', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        ObservePropHost(Host, Observer);
+        Read := TryPropHost(Host, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_RoCodeHost()
+    var
+        Host: TestPage "LT RHP RO Code Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(1);
+        Read := TryRoCodeHost(Host, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        ObserveRoCodeHost(Host, Observer);
+        Read := TryRoCodeHost(Host, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenView_RoCodeHost()
+    var
+        Host: TestPage "LT RHP RO Code Host";
+        Observer: Codeunit "Probe Observer";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(1);
+        Read := TryRoCodeHost(Host, 'open:OpenView', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        ObserveRoCodeHost(Host, Observer);
+        Read := TryRoCodeHost(Host, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Finish();
+    end;
+
     [ModalPageHandler]
     procedure RoHostModalHandler(var Host: TestPage "LT RHP RO Host")
     begin
@@ -2066,6 +2417,592 @@ codeunit 80792 "LT RHP Tests"
                 Result := Format(Host.Cells.Cell1.Editable());
             'Cells.next':
                 Result := Format(Host.Cells.Next());
+            'open:OpenEdit':
+                Host.OpenEdit();
+            'open:OpenView':
+                Host.OpenView();
+            'open:OpenNew':
+                Host.OpenNew();
+            'close':
+                Host.Close();
+        end;
+    end;
+
+    local procedure ObserveRoPropHost(var Host: TestPage "LT RHP RO Prop Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Keys: List of [Text];
+        Name: Text;
+        Result: Text;
+        Read: Boolean;
+    begin
+        Keys.Add('HostPlain');
+        Keys.Add('Cells.row');
+        Keys.Add('Cells.Qty');
+        Keys.Add('Cells.Plain');
+        Keys.Add('Cells.PlainOwnOn');
+        Keys.Add('Cells.Cell1');
+        Keys.Add('Props.row');
+        Keys.Add('Props.Qty');
+        Keys.Add('Props.QtyEnOff');
+        Keys.Add('Props.QtyEdVar');
+        Keys.Add('Props.QtyVisVar');
+        Keys.Add('Props.Plain');
+        Keys.Add('Props.PlainEnOff');
+        Keys.Add('Props.PlainEdVar');
+        Keys.Add('Props.PlainEnVar');
+        Keys.Add('Props.PlainVisVar');
+        Keys.Add('Props.PlainTip');
+        Keys.Add('Props.PlainCap');
+        Keys.Add('Props.PlainAa');
+        Keys.Add('CodeCells.row');
+        Keys.Add('CodeCells.Qty');
+        Keys.Add('CodeCells.Plain');
+        Keys.Add('CodeCells.PlainOwnOn');
+        Keys.Add('CodeCells.Cell1');
+        Keys.Add('RoCells.row');
+        Keys.Add('RoCells.Qty');
+        Keys.Add('RoCells.Plain');
+        Keys.Add('RoCells.PlainOwnOn');
+        Keys.Add('RoCells.Cell1');
+        Keys.Add('AaCells.row');
+        Keys.Add('AaCells.Qty');
+        Keys.Add('AaCells.Plain');
+        Keys.Add('AaCells.PlainOwnOn');
+        Keys.Add('AaCells.Cell1');
+        Keys.Add('CapCells.row');
+        Keys.Add('CapCells.Qty');
+        Keys.Add('CapCells.Plain');
+        Keys.Add('CapCells.PlainOwnOn');
+        Keys.Add('CapCells.Cell1');
+        Keys.Add('UpdCells.row');
+        Keys.Add('UpdCells.Qty');
+        Keys.Add('UpdCells.Plain');
+        Keys.Add('UpdCells.PlainOwnOn');
+        Keys.Add('UpdCells.Cell1');
+        Keys.Add('VisCells.row');
+        Keys.Add('VisCells.Qty');
+        Keys.Add('VisCells.Plain');
+        Keys.Add('VisCells.PlainOwnOn');
+        Keys.Add('VisCells.Cell1');
+        Keys.Add('EnOffCells.row');
+        Keys.Add('EnOffCells.Qty');
+        Keys.Add('EnOffCells.Plain');
+        Keys.Add('EnOffCells.PlainOwnOn');
+        Keys.Add('EnOffCells.Cell1');
+        Keys.Add('EnVarCells.row');
+        Keys.Add('EnVarCells.Qty');
+        Keys.Add('EnVarCells.Plain');
+        Keys.Add('EnVarCells.PlainOwnOn');
+        Keys.Add('EnVarCells.Cell1');
+        Keys.Add('EdVarCells.row');
+        Keys.Add('EdVarCells.Qty');
+        Keys.Add('EdVarCells.Plain');
+        Keys.Add('EdVarCells.PlainOwnOn');
+        Keys.Add('EdVarCells.Cell1');
+        Keys.Add('EdOffCells.row');
+        Keys.Add('EdOffCells.Qty');
+        Keys.Add('EdOffCells.Plain');
+        Keys.Add('EdOffCells.PlainOwnOn');
+        Keys.Add('EdOffCells.Cell1');
+        foreach Name in Keys do begin
+            Read := TryRoPropHost(Host, Name, Result);
+            ObserveRead(Observer, Name, Read, Result);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryRoPropHost(var Host: TestPage "LT RHP RO Prop Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'HostPlain':
+                Result := Format(Host.HostPlain.Editable());
+            'Cells.row':
+                Result := Host.Cells."No.".Value();
+            'Cells.Qty':
+                Result := Format(Host.Cells.Qty.Editable());
+            'Cells.Plain':
+                Result := Format(Host.Cells.Plain.Editable());
+            'Cells.PlainOwnOn':
+                Result := Format(Host.Cells.PlainOwnOn.Editable());
+            'Cells.Cell1':
+                Result := Format(Host.Cells.Cell1.Editable());
+            'Props.row':
+                Result := Host.Props."No.".Value();
+            'Props.Qty':
+                Result := Format(Host.Props.Qty.Editable());
+            'Props.QtyEnOff':
+                Result := Format(Host.Props.QtyEnOff.Editable());
+            'Props.QtyEdVar':
+                Result := Format(Host.Props.QtyEdVar.Editable());
+            'Props.QtyVisVar':
+                Result := Format(Host.Props.QtyVisVar.Editable());
+            'Props.Plain':
+                Result := Format(Host.Props.Plain.Editable());
+            'Props.PlainEnOff':
+                Result := Format(Host.Props.PlainEnOff.Editable());
+            'Props.PlainEdVar':
+                Result := Format(Host.Props.PlainEdVar.Editable());
+            'Props.PlainEnVar':
+                Result := Format(Host.Props.PlainEnVar.Editable());
+            'Props.PlainVisVar':
+                Result := Format(Host.Props.PlainVisVar.Editable());
+            'Props.PlainTip':
+                Result := Format(Host.Props.PlainTip.Editable());
+            'Props.PlainCap':
+                Result := Format(Host.Props.PlainCap.Editable());
+            'Props.PlainAa':
+                Result := Format(Host.Props.PlainAa.Editable());
+            'CodeCells.row':
+                Result := Host.CodeCells."No.".Value();
+            'CodeCells.Qty':
+                Result := Format(Host.CodeCells.Qty.Editable());
+            'CodeCells.Plain':
+                Result := Format(Host.CodeCells.Plain.Editable());
+            'CodeCells.PlainOwnOn':
+                Result := Format(Host.CodeCells.PlainOwnOn.Editable());
+            'CodeCells.Cell1':
+                Result := Format(Host.CodeCells.Cell1.Editable());
+            'RoCells.row':
+                Result := Host.RoCells."No.".Value();
+            'RoCells.Qty':
+                Result := Format(Host.RoCells.Qty.Editable());
+            'RoCells.Plain':
+                Result := Format(Host.RoCells.Plain.Editable());
+            'RoCells.PlainOwnOn':
+                Result := Format(Host.RoCells.PlainOwnOn.Editable());
+            'RoCells.Cell1':
+                Result := Format(Host.RoCells.Cell1.Editable());
+            'AaCells.row':
+                Result := Host.AaCells."No.".Value();
+            'AaCells.Qty':
+                Result := Format(Host.AaCells.Qty.Editable());
+            'AaCells.Plain':
+                Result := Format(Host.AaCells.Plain.Editable());
+            'AaCells.PlainOwnOn':
+                Result := Format(Host.AaCells.PlainOwnOn.Editable());
+            'AaCells.Cell1':
+                Result := Format(Host.AaCells.Cell1.Editable());
+            'CapCells.row':
+                Result := Host.CapCells."No.".Value();
+            'CapCells.Qty':
+                Result := Format(Host.CapCells.Qty.Editable());
+            'CapCells.Plain':
+                Result := Format(Host.CapCells.Plain.Editable());
+            'CapCells.PlainOwnOn':
+                Result := Format(Host.CapCells.PlainOwnOn.Editable());
+            'CapCells.Cell1':
+                Result := Format(Host.CapCells.Cell1.Editable());
+            'UpdCells.row':
+                Result := Host.UpdCells."No.".Value();
+            'UpdCells.Qty':
+                Result := Format(Host.UpdCells.Qty.Editable());
+            'UpdCells.Plain':
+                Result := Format(Host.UpdCells.Plain.Editable());
+            'UpdCells.PlainOwnOn':
+                Result := Format(Host.UpdCells.PlainOwnOn.Editable());
+            'UpdCells.Cell1':
+                Result := Format(Host.UpdCells.Cell1.Editable());
+            'VisCells.row':
+                Result := Host.VisCells."No.".Value();
+            'VisCells.Qty':
+                Result := Format(Host.VisCells.Qty.Editable());
+            'VisCells.Plain':
+                Result := Format(Host.VisCells.Plain.Editable());
+            'VisCells.PlainOwnOn':
+                Result := Format(Host.VisCells.PlainOwnOn.Editable());
+            'VisCells.Cell1':
+                Result := Format(Host.VisCells.Cell1.Editable());
+            'EnOffCells.row':
+                Result := Host.EnOffCells."No.".Value();
+            'EnOffCells.Qty':
+                Result := Format(Host.EnOffCells.Qty.Editable());
+            'EnOffCells.Plain':
+                Result := Format(Host.EnOffCells.Plain.Editable());
+            'EnOffCells.PlainOwnOn':
+                Result := Format(Host.EnOffCells.PlainOwnOn.Editable());
+            'EnOffCells.Cell1':
+                Result := Format(Host.EnOffCells.Cell1.Editable());
+            'EnVarCells.row':
+                Result := Host.EnVarCells."No.".Value();
+            'EnVarCells.Qty':
+                Result := Format(Host.EnVarCells.Qty.Editable());
+            'EnVarCells.Plain':
+                Result := Format(Host.EnVarCells.Plain.Editable());
+            'EnVarCells.PlainOwnOn':
+                Result := Format(Host.EnVarCells.PlainOwnOn.Editable());
+            'EnVarCells.Cell1':
+                Result := Format(Host.EnVarCells.Cell1.Editable());
+            'EdVarCells.row':
+                Result := Host.EdVarCells."No.".Value();
+            'EdVarCells.Qty':
+                Result := Format(Host.EdVarCells.Qty.Editable());
+            'EdVarCells.Plain':
+                Result := Format(Host.EdVarCells.Plain.Editable());
+            'EdVarCells.PlainOwnOn':
+                Result := Format(Host.EdVarCells.PlainOwnOn.Editable());
+            'EdVarCells.Cell1':
+                Result := Format(Host.EdVarCells.Cell1.Editable());
+            'EdOffCells.row':
+                Result := Host.EdOffCells."No.".Value();
+            'EdOffCells.Qty':
+                Result := Format(Host.EdOffCells.Qty.Editable());
+            'EdOffCells.Plain':
+                Result := Format(Host.EdOffCells.Plain.Editable());
+            'EdOffCells.PlainOwnOn':
+                Result := Format(Host.EdOffCells.PlainOwnOn.Editable());
+            'EdOffCells.Cell1':
+                Result := Format(Host.EdOffCells.Cell1.Editable());
+            'Cells.next':
+                Result := Format(Host.Cells.Next());
+            'Props.next':
+                Result := Format(Host.Props.Next());
+            'CodeCells.next':
+                Result := Format(Host.CodeCells.Next());
+            'RoCells.next':
+                Result := Format(Host.RoCells.Next());
+            'AaCells.next':
+                Result := Format(Host.AaCells.Next());
+            'CapCells.next':
+                Result := Format(Host.CapCells.Next());
+            'UpdCells.next':
+                Result := Format(Host.UpdCells.Next());
+            'VisCells.next':
+                Result := Format(Host.VisCells.Next());
+            'EnOffCells.next':
+                Result := Format(Host.EnOffCells.Next());
+            'EnVarCells.next':
+                Result := Format(Host.EnVarCells.Next());
+            'EdVarCells.next':
+                Result := Format(Host.EdVarCells.Next());
+            'EdOffCells.next':
+                Result := Format(Host.EdOffCells.Next());
+            'open:OpenEdit':
+                Host.OpenEdit();
+            'open:OpenView':
+                Host.OpenView();
+            'open:OpenNew':
+                Host.OpenNew();
+            'close':
+                Host.Close();
+        end;
+    end;
+
+    local procedure ObservePropHost(var Host: TestPage "LT RHP Prop Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Keys: List of [Text];
+        Name: Text;
+        Result: Text;
+        Read: Boolean;
+    begin
+        Keys.Add('HostPlain');
+        Keys.Add('Cells.row');
+        Keys.Add('Cells.Qty');
+        Keys.Add('Cells.Plain');
+        Keys.Add('Cells.PlainOwnOn');
+        Keys.Add('Cells.Cell1');
+        Keys.Add('Props.row');
+        Keys.Add('Props.Qty');
+        Keys.Add('Props.QtyEnOff');
+        Keys.Add('Props.QtyEdVar');
+        Keys.Add('Props.QtyVisVar');
+        Keys.Add('Props.Plain');
+        Keys.Add('Props.PlainEnOff');
+        Keys.Add('Props.PlainEdVar');
+        Keys.Add('Props.PlainEnVar');
+        Keys.Add('Props.PlainVisVar');
+        Keys.Add('Props.PlainTip');
+        Keys.Add('Props.PlainCap');
+        Keys.Add('Props.PlainAa');
+        Keys.Add('CodeCells.row');
+        Keys.Add('CodeCells.Qty');
+        Keys.Add('CodeCells.Plain');
+        Keys.Add('CodeCells.PlainOwnOn');
+        Keys.Add('CodeCells.Cell1');
+        Keys.Add('RoCells.row');
+        Keys.Add('RoCells.Qty');
+        Keys.Add('RoCells.Plain');
+        Keys.Add('RoCells.PlainOwnOn');
+        Keys.Add('RoCells.Cell1');
+        Keys.Add('AaCells.row');
+        Keys.Add('AaCells.Qty');
+        Keys.Add('AaCells.Plain');
+        Keys.Add('AaCells.PlainOwnOn');
+        Keys.Add('AaCells.Cell1');
+        Keys.Add('CapCells.row');
+        Keys.Add('CapCells.Qty');
+        Keys.Add('CapCells.Plain');
+        Keys.Add('CapCells.PlainOwnOn');
+        Keys.Add('CapCells.Cell1');
+        Keys.Add('UpdCells.row');
+        Keys.Add('UpdCells.Qty');
+        Keys.Add('UpdCells.Plain');
+        Keys.Add('UpdCells.PlainOwnOn');
+        Keys.Add('UpdCells.Cell1');
+        Keys.Add('VisCells.row');
+        Keys.Add('VisCells.Qty');
+        Keys.Add('VisCells.Plain');
+        Keys.Add('VisCells.PlainOwnOn');
+        Keys.Add('VisCells.Cell1');
+        Keys.Add('EnOffCells.row');
+        Keys.Add('EnOffCells.Qty');
+        Keys.Add('EnOffCells.Plain');
+        Keys.Add('EnOffCells.PlainOwnOn');
+        Keys.Add('EnOffCells.Cell1');
+        Keys.Add('EnVarCells.row');
+        Keys.Add('EnVarCells.Qty');
+        Keys.Add('EnVarCells.Plain');
+        Keys.Add('EnVarCells.PlainOwnOn');
+        Keys.Add('EnVarCells.Cell1');
+        Keys.Add('EdVarCells.row');
+        Keys.Add('EdVarCells.Qty');
+        Keys.Add('EdVarCells.Plain');
+        Keys.Add('EdVarCells.PlainOwnOn');
+        Keys.Add('EdVarCells.Cell1');
+        Keys.Add('EdOffCells.row');
+        Keys.Add('EdOffCells.Qty');
+        Keys.Add('EdOffCells.Plain');
+        Keys.Add('EdOffCells.PlainOwnOn');
+        Keys.Add('EdOffCells.Cell1');
+        foreach Name in Keys do begin
+            Read := TryPropHost(Host, Name, Result);
+            ObserveRead(Observer, Name, Read, Result);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryPropHost(var Host: TestPage "LT RHP Prop Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'HostPlain':
+                Result := Format(Host.HostPlain.Editable());
+            'Cells.row':
+                Result := Host.Cells."No.".Value();
+            'Cells.Qty':
+                Result := Format(Host.Cells.Qty.Editable());
+            'Cells.Plain':
+                Result := Format(Host.Cells.Plain.Editable());
+            'Cells.PlainOwnOn':
+                Result := Format(Host.Cells.PlainOwnOn.Editable());
+            'Cells.Cell1':
+                Result := Format(Host.Cells.Cell1.Editable());
+            'Props.row':
+                Result := Host.Props."No.".Value();
+            'Props.Qty':
+                Result := Format(Host.Props.Qty.Editable());
+            'Props.QtyEnOff':
+                Result := Format(Host.Props.QtyEnOff.Editable());
+            'Props.QtyEdVar':
+                Result := Format(Host.Props.QtyEdVar.Editable());
+            'Props.QtyVisVar':
+                Result := Format(Host.Props.QtyVisVar.Editable());
+            'Props.Plain':
+                Result := Format(Host.Props.Plain.Editable());
+            'Props.PlainEnOff':
+                Result := Format(Host.Props.PlainEnOff.Editable());
+            'Props.PlainEdVar':
+                Result := Format(Host.Props.PlainEdVar.Editable());
+            'Props.PlainEnVar':
+                Result := Format(Host.Props.PlainEnVar.Editable());
+            'Props.PlainVisVar':
+                Result := Format(Host.Props.PlainVisVar.Editable());
+            'Props.PlainTip':
+                Result := Format(Host.Props.PlainTip.Editable());
+            'Props.PlainCap':
+                Result := Format(Host.Props.PlainCap.Editable());
+            'Props.PlainAa':
+                Result := Format(Host.Props.PlainAa.Editable());
+            'CodeCells.row':
+                Result := Host.CodeCells."No.".Value();
+            'CodeCells.Qty':
+                Result := Format(Host.CodeCells.Qty.Editable());
+            'CodeCells.Plain':
+                Result := Format(Host.CodeCells.Plain.Editable());
+            'CodeCells.PlainOwnOn':
+                Result := Format(Host.CodeCells.PlainOwnOn.Editable());
+            'CodeCells.Cell1':
+                Result := Format(Host.CodeCells.Cell1.Editable());
+            'RoCells.row':
+                Result := Host.RoCells."No.".Value();
+            'RoCells.Qty':
+                Result := Format(Host.RoCells.Qty.Editable());
+            'RoCells.Plain':
+                Result := Format(Host.RoCells.Plain.Editable());
+            'RoCells.PlainOwnOn':
+                Result := Format(Host.RoCells.PlainOwnOn.Editable());
+            'RoCells.Cell1':
+                Result := Format(Host.RoCells.Cell1.Editable());
+            'AaCells.row':
+                Result := Host.AaCells."No.".Value();
+            'AaCells.Qty':
+                Result := Format(Host.AaCells.Qty.Editable());
+            'AaCells.Plain':
+                Result := Format(Host.AaCells.Plain.Editable());
+            'AaCells.PlainOwnOn':
+                Result := Format(Host.AaCells.PlainOwnOn.Editable());
+            'AaCells.Cell1':
+                Result := Format(Host.AaCells.Cell1.Editable());
+            'CapCells.row':
+                Result := Host.CapCells."No.".Value();
+            'CapCells.Qty':
+                Result := Format(Host.CapCells.Qty.Editable());
+            'CapCells.Plain':
+                Result := Format(Host.CapCells.Plain.Editable());
+            'CapCells.PlainOwnOn':
+                Result := Format(Host.CapCells.PlainOwnOn.Editable());
+            'CapCells.Cell1':
+                Result := Format(Host.CapCells.Cell1.Editable());
+            'UpdCells.row':
+                Result := Host.UpdCells."No.".Value();
+            'UpdCells.Qty':
+                Result := Format(Host.UpdCells.Qty.Editable());
+            'UpdCells.Plain':
+                Result := Format(Host.UpdCells.Plain.Editable());
+            'UpdCells.PlainOwnOn':
+                Result := Format(Host.UpdCells.PlainOwnOn.Editable());
+            'UpdCells.Cell1':
+                Result := Format(Host.UpdCells.Cell1.Editable());
+            'VisCells.row':
+                Result := Host.VisCells."No.".Value();
+            'VisCells.Qty':
+                Result := Format(Host.VisCells.Qty.Editable());
+            'VisCells.Plain':
+                Result := Format(Host.VisCells.Plain.Editable());
+            'VisCells.PlainOwnOn':
+                Result := Format(Host.VisCells.PlainOwnOn.Editable());
+            'VisCells.Cell1':
+                Result := Format(Host.VisCells.Cell1.Editable());
+            'EnOffCells.row':
+                Result := Host.EnOffCells."No.".Value();
+            'EnOffCells.Qty':
+                Result := Format(Host.EnOffCells.Qty.Editable());
+            'EnOffCells.Plain':
+                Result := Format(Host.EnOffCells.Plain.Editable());
+            'EnOffCells.PlainOwnOn':
+                Result := Format(Host.EnOffCells.PlainOwnOn.Editable());
+            'EnOffCells.Cell1':
+                Result := Format(Host.EnOffCells.Cell1.Editable());
+            'EnVarCells.row':
+                Result := Host.EnVarCells."No.".Value();
+            'EnVarCells.Qty':
+                Result := Format(Host.EnVarCells.Qty.Editable());
+            'EnVarCells.Plain':
+                Result := Format(Host.EnVarCells.Plain.Editable());
+            'EnVarCells.PlainOwnOn':
+                Result := Format(Host.EnVarCells.PlainOwnOn.Editable());
+            'EnVarCells.Cell1':
+                Result := Format(Host.EnVarCells.Cell1.Editable());
+            'EdVarCells.row':
+                Result := Host.EdVarCells."No.".Value();
+            'EdVarCells.Qty':
+                Result := Format(Host.EdVarCells.Qty.Editable());
+            'EdVarCells.Plain':
+                Result := Format(Host.EdVarCells.Plain.Editable());
+            'EdVarCells.PlainOwnOn':
+                Result := Format(Host.EdVarCells.PlainOwnOn.Editable());
+            'EdVarCells.Cell1':
+                Result := Format(Host.EdVarCells.Cell1.Editable());
+            'EdOffCells.row':
+                Result := Host.EdOffCells."No.".Value();
+            'EdOffCells.Qty':
+                Result := Format(Host.EdOffCells.Qty.Editable());
+            'EdOffCells.Plain':
+                Result := Format(Host.EdOffCells.Plain.Editable());
+            'EdOffCells.PlainOwnOn':
+                Result := Format(Host.EdOffCells.PlainOwnOn.Editable());
+            'EdOffCells.Cell1':
+                Result := Format(Host.EdOffCells.Cell1.Editable());
+            'Cells.next':
+                Result := Format(Host.Cells.Next());
+            'Props.next':
+                Result := Format(Host.Props.Next());
+            'CodeCells.next':
+                Result := Format(Host.CodeCells.Next());
+            'RoCells.next':
+                Result := Format(Host.RoCells.Next());
+            'AaCells.next':
+                Result := Format(Host.AaCells.Next());
+            'CapCells.next':
+                Result := Format(Host.CapCells.Next());
+            'UpdCells.next':
+                Result := Format(Host.UpdCells.Next());
+            'VisCells.next':
+                Result := Format(Host.VisCells.Next());
+            'EnOffCells.next':
+                Result := Format(Host.EnOffCells.Next());
+            'EnVarCells.next':
+                Result := Format(Host.EnVarCells.Next());
+            'EdVarCells.next':
+                Result := Format(Host.EdVarCells.Next());
+            'EdOffCells.next':
+                Result := Format(Host.EdOffCells.Next());
+            'open:OpenEdit':
+                Host.OpenEdit();
+            'open:OpenView':
+                Host.OpenView();
+            'open:OpenNew':
+                Host.OpenNew();
+            'close':
+                Host.Close();
+        end;
+    end;
+
+    local procedure ObserveRoCodeHost(var Host: TestPage "LT RHP RO Code Host"; var Observer: Codeunit "Probe Observer")
+    var
+        Keys: List of [Text];
+        Name: Text;
+        Result: Text;
+        Read: Boolean;
+    begin
+        Keys.Add('HostPlain');
+        Keys.Add('Cells.row');
+        Keys.Add('Cells.Qty');
+        Keys.Add('Cells.Plain');
+        Keys.Add('Cells.PlainOwnOn');
+        Keys.Add('Cells.Cell1');
+        Keys.Add('CardCells.row');
+        Keys.Add('CardCells.Qty');
+        Keys.Add('CardCells.Plain');
+        Keys.Add('CardCells.PlainOwnOn');
+        Keys.Add('CardCells.Cell1');
+        foreach Name in Keys do begin
+            Read := TryRoCodeHost(Host, Name, Result);
+            ObserveRead(Observer, Name, Read, Result);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryRoCodeHost(var Host: TestPage "LT RHP RO Code Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'HostPlain':
+                Result := Format(Host.HostPlain.Editable());
+            'Cells.row':
+                Result := Host.Cells."No.".Value();
+            'Cells.Qty':
+                Result := Format(Host.Cells.Qty.Editable());
+            'Cells.Plain':
+                Result := Format(Host.Cells.Plain.Editable());
+            'Cells.PlainOwnOn':
+                Result := Format(Host.Cells.PlainOwnOn.Editable());
+            'Cells.Cell1':
+                Result := Format(Host.Cells.Cell1.Editable());
+            'CardCells.row':
+                Result := Host.CardCells."No.".Value();
+            'CardCells.Qty':
+                Result := Format(Host.CardCells.Qty.Editable());
+            'CardCells.Plain':
+                Result := Format(Host.CardCells.Plain.Editable());
+            'CardCells.PlainOwnOn':
+                Result := Format(Host.CardCells.PlainOwnOn.Editable());
+            'CardCells.Cell1':
+                Result := Format(Host.CardCells.Cell1.Editable());
+            'Cells.next':
+                Result := Format(Host.Cells.Next());
+            'CardCells.next':
+                Result := Format(Host.CardCells.Next());
             'open:OpenEdit':
                 Host.OpenEdit();
             'open:OpenView':
