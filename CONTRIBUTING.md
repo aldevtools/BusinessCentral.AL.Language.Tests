@@ -150,6 +150,16 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
     every id in it, or when it lies outside every app's `idRanges`. `.github/scripts/check-id-ranges.py` checks this in the
     `Object IDs must be unique and in range` job. It does not check yet: filters on app package ids, and ranges set through
     `RecordRef.Field(n).SetRange`.
+11. **A restructure keeps every result.** A pull request that moves, renames, renumbers, splits or merges existing tests
+    (a restructure pull request) changes no outcome. For every BC version, each test key of the touched codeunits in
+    master's newest full run has a key in the pull request's run with the same outcome: the same key, or the keys
+    `tests/rename-map.tsv` maps it to. A removed key needs its rename-map line and a green facts check, as rule 6 says.
+    CI compares every touched key; put `restructure` in the title so reviewers know what to expect.
+    A restructure pull request adds no new test and changes no asserted value: do those in their own pull request.
+    The required `Restructure keeps every result` check (`.github/scripts/restructure-check.py`) runs on every pull request.
+    It compares only on a structural change: a test file deleted, moved or renamed, or a codeunit id, codeunit name or
+    `[Test]` procedure name changed in an existing one. A content edit of an existing test does not trigger it. It prints the
+    comparison in the job summary.
 
 ---
 
@@ -547,6 +557,7 @@ Before opening a PR, verify:
 - [ ] No test asserts over an object id range that other files can add to (standing rule 10)
 - [ ] New tests are at the end of the topic's existing codeunit
 - [ ] A renamed, renumbered, removed or merged test or must-not-compile case, and a renamed codeunit, has a line in `tests/rename-map.tsv`
+- [ ] A restructure pull request: every touched key keeps its outcome on every BC version (standing rule 11)
 - [ ] Test name uniquely identifies the claim without opening the body
 - [ ] Doc-link comment block is present at the top of the file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only
