@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope (Cloud)
 // local object: the page shapes (an Editable expression in a repeater, the number of rows, OnAfterGetCurrRecord) and their triggers are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 69856, trigger log codeunit 69857, pages 69854 and 69858 to 69868, test codeunit 69853
+// Fixtures used: Probe Observer (codeunit 69160); own table 69856, trigger log codeunit 69857, pages 69854, 69858 to 69868 and 67142 to
+//   67144, test codeunit 69853
 // Probe (al-runner issue 10751, neighbours of RowEditableAfterGetCurrRecord.al): what a TestPage reads, and which page triggers run,
 //   when it opens a list whose repeater has a control with Editable = IsOrderRow (a page variable set in OnAfterGetRecord), and
 //   what the moves and writes after that open read. RowEditableAfterGetCurrRecord.al measured the open of 30, 60 and 102 rows,
@@ -18,10 +19,26 @@
 //   Editable = Rec.Kind = Rec.Kind::Order (a field of Rec, no page variable); 69865 Enabled = IsOrderRow only (no Editable
 //   expression); 69866 a temporary flat Worksheet filled in OnOpenPage; 69867 Editable = AllowEdit, a page variable OnOpenPage
 //   sets and OnAfterGetRecord does not touch; 69868 the Editable expression on a field outside the repeater only; 69854 the view
-//   set in OnOpenPage (a range of Line No., Ascending(false), or the key Rank).
+//   set in OnOpenPage (a range of Line No., Ascending(false), or the key Rank); 67142 StyleExpr, 67143 Visible = a page variable,
+//   67144 Editable = false, each on Quantity with no Editable or Enabled expression.
 //   The trigger log (codeunit 69857): R<code> for OnAfterGetRecord, C<code> for OnAfterGetCurrRecord, in order. A move's read is
 //   <return value>|<code of the row it lands on>|<log of the triggers it ran>; a walk joins its steps with /.
-// Result: observe round.
+// Result (27.5, 28.5 and 29.0 alike, run 48941062100):
+//   What decides the read past the window is a repeater control with an Editable or Enabled property that is an expression: of a
+//   page variable OnAfterGetRecord sets (69858), of a field of Rec (69864), Enabled only (69865), of a page variable only
+//   OnOpenPage sets (69867). The same expression on a field outside the repeater only (69868) reads the window and the row it
+//   opens on only. The view does not change it: a range of Line No. (69854, the open lands on its first row), descending, another
+//   key (where each landing reads its row once more), nor a page that TestPage.Trap caught.
+//   Around one window: 19 and 20 rows read the window and the row it opens on only (the open then knows the end of the view, and
+//   Last reads its last row as a move over the rows held); 21 rows read on to the end; 40 and 41 rows read one block of 20 after
+//   the last row of the window and stop. Last then reads the last row held again and the rest of the view; when that finds no
+//   new row (40), it reads the last row as a move over the rows held (twice), else once more, then OnAfterGetCurrRecord.
+//   After the open of 60 rows (rows 1 to 40 held): a move onto a held row reads it twice and runs OnAfterGetCurrRecord; Next onto
+//   the last row held reads it again and up to 20 rows after it first; GoToKey and GoToRecord are First and then Next until the
+//   row; SetValue and the reads of properties run no trigger; Filter.SetFilter reads the new view as the open does; New runs
+//   OnAfterGetCurrRecord on the new line only, and Previous goes back to the row it was on. Without OnAfterGetCurrRecord a move
+//   runs no trigger, and Last reads the row it stands on first. With InsertAllowed, Last runs OnAfterGetCurrRecord on the new
+//   line between the read on and the move to the last row.
 // BC versions: 27, 28, 29
 
 table 69856 "TP RN Row"
@@ -701,6 +718,137 @@ page 69854 "TP RN Flat Viewed"
         IsOrderRow: Boolean;
 }
 
+// 69858 with no Editable or Enabled expression: StyleExpr = RowStyle on Quantity, set in OnAfterGetRecord.
+page 67142 "TP RN Style Expr"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RN Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = RowStyle;
+                }
+                field(DescCtl; Rec.Description) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        if Rec.Kind = Rec.Kind::Order then
+            RowStyle := 'Strong'
+        else
+            RowStyle := 'Standard';
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RN Log";
+        RowStyle: Text;
+}
+
+// 69858 with no Editable or Enabled expression: Visible = ShowQty on Quantity, set in OnOpenPage.
+page 67143 "TP RN Visible Expr"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RN Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Visible = ShowQty;
+                }
+                field(DescCtl; Rec.Description) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        ShowQty := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RN Log";
+        ShowQty: Boolean;
+}
+
+// 69858 with no Editable or Enabled expression: Editable = false on Quantity.
+page 67144 "TP RN Editable Literal"
+{
+    PageType = Worksheet;
+    SourceTable = "TP RN Row";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(CodeCtl; Rec."Code") { ApplicationArea = All; }
+                field(QtyCtl; Rec.Quantity)
+                {
+                    ApplicationArea = All;
+                    Editable = false;
+                }
+                field(DescCtl; Rec.Description) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        TriggerLog.Add('R' + Rec."Code");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        TriggerLog.Add('C' + Rec."Code");
+    end;
+
+    var
+        TriggerLog: Codeunit "TP RN Log";
+}
+
 codeunit 69853 "TP RN Tests"
 {
     Subtype = Test;
@@ -905,6 +1053,51 @@ codeunit 69853 "TP RN Tests"
             Walked += ReadViewed(P.Next(), P) + '/';
     end;
 
+    // <return value>|<code of the row page TP RN Style Expr lands on>|<the triggers it ran>.
+    local procedure ReadStyleExpr(Moved: Boolean; var P: TestPage "TP RN Style Expr"): Text
+    begin
+        exit(Format(Moved) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+    end;
+
+    // Next Steps times, each step read as ReadStyleExpr, joined by /.
+    local procedure WalkStyleExpr(var P: TestPage "TP RN Style Expr"; Steps: Integer) Walked: Text
+    var
+        i: Integer;
+    begin
+        for i := 1 to Steps do
+            Walked += ReadStyleExpr(P.Next(), P) + '/';
+    end;
+
+    // <return value>|<code of the row page TP RN Visible Expr lands on>|<the triggers it ran>.
+    local procedure ReadVisibleExpr(Moved: Boolean; var P: TestPage "TP RN Visible Expr"): Text
+    begin
+        exit(Format(Moved) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+    end;
+
+    // Next Steps times, each step read as ReadVisibleExpr, joined by /.
+    local procedure WalkVisibleExpr(var P: TestPage "TP RN Visible Expr"; Steps: Integer) Walked: Text
+    var
+        i: Integer;
+    begin
+        for i := 1 to Steps do
+            Walked += ReadVisibleExpr(P.Next(), P) + '/';
+    end;
+
+    // <return value>|<code of the row page TP RN Editable Literal lands on>|<the triggers it ran>.
+    local procedure ReadEditableLiteral(Moved: Boolean; var P: TestPage "TP RN Editable Literal"): Text
+    begin
+        exit(Format(Moved) + '|' + P.CodeCtl.Value() + '|' + TriggerLog.Take());
+    end;
+
+    // Next Steps times, each step read as ReadEditableLiteral, joined by /.
+    local procedure WalkEditableLiteral(var P: TestPage "TP RN Editable Literal"; Steps: Integer) Walked: Text
+    var
+        i: Integer;
+    begin
+        for i := 1 to Steps do
+            Walked += ReadEditableLiteral(P.Next(), P) + '/';
+    end;
+
     // OpenEdit of 69858 over 19 rows, then Last and First.
     [Test]
     procedure Flat19_OpenLastFirst()
@@ -923,7 +1116,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable first', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|H7|RH7;RH7;CH7;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('editable first', 'No/No/1');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 20 rows, then Last and First.
@@ -944,7 +1141,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable first', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|O7|RO7;RO7;CO7;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('editable first', 'No/No/1');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 21 rows, then Last and First.
@@ -965,7 +1166,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable first', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C7|RC7;RC7;CC7;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('editable first', 'No/No/1');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 40 rows, then Last and First.
@@ -986,7 +1191,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable first', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|H14|RH14;RH14;RH14;CH14;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('editable first', 'No/No/1');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 41 rows, then Last and First.
@@ -1007,7 +1216,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable first', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|O14|RH14;RO14;RO14;CO14;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('editable first', 'No/No/1');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69859 over 20 rows, then Last and First.
@@ -1027,7 +1240,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlatNoAgcr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;');
+        Observer.Expect('last', 'Yes|O7|');
+        Observer.Expect('first', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69861 over 20 rows, then Last and First.
@@ -1046,7 +1262,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadTree(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|H7|RH7;RH7;CH7;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69859 over 21 rows, then Last and First.
@@ -1066,7 +1285,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlatNoAgcr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;');
+        Observer.Expect('last', 'Yes|C7|');
+        Observer.Expect('first', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69861 over 21 rows, then Last and First.
@@ -1085,7 +1307,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadTree(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;');
+        Observer.Expect('last', 'Yes|H7|RH7;RH7;CH7;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then Next to row 23.
@@ -1105,7 +1330,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable C8', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('walk', 'Yes|O1|RO1;RO1;CO1;/Yes|C1|RC1;RC1;CC1;/Yes|H2|RH2;RH2;CH2;/Yes|O2|RO2;RO2;CO2;/Yes|C2|RC2;RC2;CC2;/Yes|H3|RH3;RH3;CH3;/Yes|O3|RO3;RO3;CO3;/Yes|C3|RC3;RC3;CC3;/Yes|H4|RH4;RH4;CH4;/Yes|O4|RO4;RO4;CO4;/Yes|C4|RC4;RC4;CC4;/Yes|H5|RH5;RH5;CH5;/Yes|O5|RO5;RO5;CO5;/Yes|C5|RC5;RC5;CC5;/Yes|H6|RH6;RH6;CH6;/Yes|O6|RO6;RO6;CO6;/Yes|C6|RC6;RC6;CC6;/Yes|H7|RH7;RH7;CH7;/Yes|O7|RO7;RO7;CO7;/Yes|C7|RC7;RC7;CC7;/Yes|H8|RH8;RH8;CH8;/Yes|O8|RO8;RO8;CO8;/');
+        Observer.Expect('editable C8', 'Yes/Yes/23');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, GoToKey row 36, then Next to row 45.
@@ -1127,7 +1355,12 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('previous', ReadFlat(P.Previous(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('gotokey36', 'Yes|C12|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;RC12;RC12;CC12;');
+        Observer.Expect('walk', 'Yes|H13|RH13;RH13;CH13;/Yes|O13|RO13;RO13;CO13;/Yes|C13|RC13;RC13;CC13;/Yes|H14|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH14;RH14;CH14;/Yes|O14|RO14;RO14;CO14;/Yes|C14|RC14;RC14;CC14;/Yes|H15|RH15;RH15;CH15;/Yes|O15|RO15;RO15;CO15;/Yes|C15|RC15;RC15;CC15;/');
+        Observer.Expect('editable C15', 'No/No/45');
+        Observer.Expect('previous', 'Yes|O15|RO15;RO15;CO15;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then Previous, Next and Previous.
@@ -1148,7 +1381,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('previous', ReadFlat(P.Previous(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('previous at open', 'No|H1|');
+        Observer.Expect('next', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('previous', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then First, Last, Previous, Next and First.
@@ -1172,10 +1409,17 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first again', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('first', 'Yes|H1|');
+        Observer.Expect('last', 'Yes|C20|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RC20;CC20;');
+        Observer.Expect('previous', 'Yes|O20|RO20;RO20;CO20;');
+        Observer.Expect('next', 'Yes|C20|RC20;RC20;CC20;');
+        Observer.Expect('next at end', 'No|C20|');
+        Observer.Expect('first again', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
-    // OpenEdit of 69858 over 60 rows, then GoToKey rows 30, 50, 35, then Last.
+    // OpenEdit of 69858 over 60 rows, then GoToKey rows 30 and 50.
     [Test]
     procedure Flat60_GoToKey()
     var
@@ -1192,9 +1436,96 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('editable C10', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
         Observer.Observe('gotokey50', ReadFlat(P.GoToKey(50), P));
         Observer.Observe('editable O17', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
+        P.Close();
+        Initialize();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('gotokey30', 'Yes|C10|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;');
+        Observer.Expect('editable C10', 'No/No/30');
+        Observer.Expect('gotokey50', 'Yes|O17|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;RC12;RC12;CC12;RH13;RH13;CH13;RO13;RO13;CO13;RC13;RC13;CC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH14;RH14;CH14;RO14;RO14;CO14;RC14;RC14;CC14;RH15;RH15;CH15;RO15;RO15;CO15;RC15;RC15;CC15;RH16;RH16;CH16;RO16;RO16;CO16;RC16;RC16;CC16;RH17;RH17;CH17;RO17;RO17;CO17;');
+        Observer.Expect('editable O17', 'Yes/Yes/50');
+        Observer.Verify();
+    end;
+
+    // OpenEdit of 69858 over 60 rows, GoToKey row 50, then GoToKey rows 35 and 61, then Last.
+    [Test]
+    procedure Flat60_GoToKeyBack()
+    var
+        P: TestPage "TP RN Flat";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(60);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadFlat(true, P));
+        Observer.Observe('gotokey50', Format(P.GoToKey(50)) + '|' + P.CodeCtl.Value());
+        TriggerLog.Take();
         Observer.Observe('gotokey35', ReadFlat(P.GoToKey(35), P));
         Observer.Observe('gotokey61', ReadFlat(P.GoToKey(61), P));
         Observer.Observe('last', ReadFlat(P.Last(), P));
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of 69858 over 60 rows, then FindFirstField of O15 (row 44) and Previous.
+    [Test]
+    procedure Flat60_FindFirstField()
+    var
+        P: TestPage "TP RN Flat";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(60);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadFlat(true, P));
+        Observer.Observe('findfirst O15', ReadFlat(P.FindFirstField(P.CodeCtl, 'O15'), P));
+        Observer.Observe('editable O15', Format(P.QtyCtl.Editable()) + '/' + Format(P.DescCtl.Enabled()) + '/' + P.QtyCtl.Value());
+        Observer.Observe('previous', ReadFlat(P.Previous(), P));
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of 69858 over 60 rows, then FindNextField of O3 and FindPreviousField of H1.
+    [Test]
+    procedure Flat60_FindNextPrevious()
+    var
+        P: TestPage "TP RN Flat";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(60);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadFlat(true, P));
+        Observer.Observe('findnext O3', ReadFlat(P.FindNextField(P.CodeCtl, 'O3'), P));
+        Observer.Observe('findprevious H1', ReadFlat(P.FindPreviousField(P.CodeCtl, 'H1'), P));
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of 69859 over 60 rows, GoToKey row 36, then Next to row 45 and Last.
+    [Test]
+    procedure FlatNoAgcr60_NextFrom36To45()
+    var
+        P: TestPage "TP RN Flat NoAgcr";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(60);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadFlatNoAgcr(true, P));
+        Observer.Observe('gotokey36', ReadFlatNoAgcr(P.GoToKey(36), P));
+        Observer.Observe('walk', WalkFlatNoAgcr(P, 9));
+        Observer.Observe('last', ReadFlatNoAgcr(P.Last(), P));
         P.Close();
         Initialize();
         Observer.Finish();
@@ -1219,7 +1550,12 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('gotorecord10', 'Yes|H4|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;');
+        Observer.Expect('gotorecord55', 'Yes|H19|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;RC12;RC12;CC12;RH13;RH13;CH13;RO13;RO13;CO13;RC13;RC13;CC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH14;RH14;CH14;RO14;RO14;CO14;RC14;RC14;CC14;RH15;RH15;CH15;RO15;RO15;CO15;RC15;RC15;CC15;RH16;RH16;CH16;RO16;RO16;CO16;RC16;RC16;CC16;RH17;RH17;CH17;RO17;RO17;CO17;RC17;RC17;CC17;RH18;RH18;CH18;RO18;RO18;CO18;RC18;RC18;CC18;RH19;RH19;CH19;');
+        Observer.Expect('editable O19', 'No/No/55');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, SetValue on row 2, Next, Previous, Close.
@@ -1246,7 +1582,15 @@ codeunit 69853 "TP RN Tests"
         Row.Get(2);
         Observer.Observe('stored', Format(Row.Quantity));
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('next', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('setvalue', '');
+        Observer.Expect('next after setvalue', 'Yes|C1|RC1;RC1;CC1;');
+        Observer.Expect('previous', 'Yes|O1|RO1;RO1;CO1;');
+        Observer.Expect('value', '777');
+        Observer.Expect('close', '');
+        Observer.Expect('stored', '777');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, GoToKey row 50, SetValue, Next, Close.
@@ -1271,7 +1615,13 @@ codeunit 69853 "TP RN Tests"
         Row.Get(50);
         Observer.Observe('stored', Format(Row.Quantity));
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('gotokey50', 'Yes|O17|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;RC12;RC12;CC12;RH13;RH13;CH13;RO13;RO13;CO13;RC13;RC13;CC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH14;RH14;CH14;RO14;RO14;CO14;RC14;RC14;CC14;RH15;RH15;CH15;RO15;RO15;CO15;RC15;RC15;CC15;RH16;RH16;CH16;RO16;RO16;CO16;RC16;RC16;CC16;RH17;RH17;CH17;RO17;RO17;CO17;');
+        Observer.Expect('setvalue', '');
+        Observer.Expect('next after setvalue', 'Yes|C17|RC17;RC17;CC17;');
+        Observer.Expect('close', '');
+        Observer.Expect('stored', '888');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then Filter.SetFilter Line No. 31.., First and Last.
@@ -1293,7 +1643,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('filter', 'H11|RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RH11;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH11;RH11;CH11;');
+        Observer.Expect('first', 'Yes|H11|');
+        Observer.Expect('last', 'Yes|C20|RC20;RC20;CC20;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then reads of the page and control properties.
@@ -1313,7 +1667,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('reads', 'Yes/Yes/Quantity/');
+        Observer.Expect('last', 'Yes|C20|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RC20;CC20;');
+        Observer.Verify();
     end;
 
     // OpenView of 69858 over 60 rows, then Next to row 23 and Last.
@@ -1333,7 +1690,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('walk', 'Yes|O1|RO1;RO1;CO1;/Yes|C1|RC1;RC1;CC1;/Yes|H2|RH2;RH2;CH2;/Yes|O2|RO2;RO2;CO2;/Yes|C2|RC2;RC2;CC2;/Yes|H3|RH3;RH3;CH3;/Yes|O3|RO3;RO3;CO3;/Yes|C3|RC3;RC3;CC3;/Yes|H4|RH4;RH4;CH4;/Yes|O4|RO4;RO4;CO4;/Yes|C4|RC4;RC4;CC4;/Yes|H5|RH5;RH5;CH5;/Yes|O5|RO5;RO5;CO5;/Yes|C5|RC5;RC5;CC5;/Yes|H6|RH6;RH6;CH6;/Yes|O6|RO6;RO6;CO6;/Yes|C6|RC6;RC6;CC6;/Yes|H7|RH7;RH7;CH7;/Yes|O7|RO7;RO7;CO7;/Yes|C7|RC7;RC7;CC7;/Yes|H8|RH8;RH8;CH8;/Yes|O8|RO8;RO8;CO8;/');
+        Observer.Expect('last', 'Yes|C20|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RC20;CC20;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69860 over 60 rows (InsertAllowed), then Last and First.
@@ -1353,7 +1713,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlatInsert(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C20|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;C;RC20;RC20;CC20;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69860 over 60 rows (InsertAllowed), then New and Previous.
@@ -1374,7 +1737,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('previous', ReadFlatInsert(P.Previous(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('new', '|C;');
+        Observer.Expect('previous', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69859 over 60 rows, then Last and First.
@@ -1394,7 +1760,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlatNoAgcr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;');
+        Observer.Expect('last', 'Yes|C20|RH1;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;');
+        Observer.Expect('first', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69859 over 60 rows, then Next to row 23.
@@ -1413,7 +1782,9 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('walk', WalkFlatNoAgcr(P, 22));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;');
+        Observer.Expect('walk', 'Yes|O1|/Yes|C1|/Yes|H2|/Yes|O2|/Yes|C2|/Yes|H3|/Yes|O3|/Yes|C3|/Yes|H4|/Yes|O4|/Yes|C4|/Yes|H5|/Yes|O5|/Yes|C5|/Yes|H6|/Yes|O6|/Yes|C6|/Yes|H7|/Yes|O7|/Yes|C7|/Yes|H8|/Yes|O8|/');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69863 over 60 rows, then Last and First.
@@ -1433,7 +1804,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadList(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C20|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RC20;CC20;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69863 over 60 rows, then Next to row 23.
@@ -1452,7 +1826,9 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('walk', WalkList(P, 22));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('walk', 'Yes|O1|RO1;RO1;CO1;/Yes|C1|RC1;RC1;CC1;/Yes|H2|RH2;RH2;CH2;/Yes|O2|RO2;RO2;CO2;/Yes|C2|RC2;RC2;CC2;/Yes|H3|RH3;RH3;CH3;/Yes|O3|RO3;RO3;CO3;/Yes|C3|RC3;RC3;CC3;/Yes|H4|RH4;RH4;CH4;/Yes|O4|RO4;RO4;CO4;/Yes|C4|RC4;RC4;CC4;/Yes|H5|RH5;RH5;CH5;/Yes|O5|RO5;RO5;CO5;/Yes|C5|RC5;RC5;CC5;/Yes|H6|RH6;RH6;CH6;/Yes|O6|RO6;RO6;CO6;/Yes|C6|RC6;RC6;CC6;/Yes|H7|RH7;RH7;CH7;/Yes|O7|RO7;RO7;CO7;/Yes|C7|RC7;RC7;CC7;/Yes|H8|RH8;RH8;CH8;/Yes|O8|RO8;RO8;CO8;/');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69866 over 60 rows, then Last and First.
@@ -1471,7 +1847,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlatTemp(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C20|RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RC20;CC20;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69866 over 60 rows, then Next to row 23.
@@ -1489,7 +1868,9 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('walk', WalkFlatTemp(P, 22));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('walk', 'Yes|O1|RO1;RO1;CO1;/Yes|C1|RC1;RC1;CC1;/Yes|H2|RH2;RH2;CH2;/Yes|O2|RO2;RO2;CO2;/Yes|C2|RC2;RC2;CC2;/Yes|H3|RH3;RH3;CH3;/Yes|O3|RO3;RO3;CO3;/Yes|C3|RC3;RC3;CC3;/Yes|H4|RH4;RH4;CH4;/Yes|O4|RO4;RO4;CO4;/Yes|C4|RC4;RC4;CC4;/Yes|H5|RH5;RH5;CH5;/Yes|O5|RO5;RO5;CO5;/Yes|C5|RC5;RC5;CC5;/Yes|H6|RH6;RH6;CH6;/Yes|O6|RO6;RO6;CO6;/Yes|C6|RC6;RC6;CC6;/Yes|H7|RH7;RH7;CH7;/Yes|O7|RO7;RO7;CO7;/Yes|C7|RC7;RC7;CC7;/Yes|H8|RH8;RH8;CH8;/Yes|O8|RO8;RO8;CO8;/');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69862 over 60 rows, then Last and First.
@@ -1508,7 +1889,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadTreeNoAgcr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;');
+        Observer.Expect('last', 'Yes|H20|');
+        Observer.Expect('first', 'Yes|H1|');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 30 rows, GoToKey row 26, SetValue, Next, Previous, Close.
@@ -1535,7 +1919,15 @@ codeunit 69853 "TP RN Tests"
         Row.Get(26);
         Observer.Observe('stored', Format(Row.Quantity));
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('gotokey26', 'Yes|O9|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;');
+        Observer.Expect('setvalue', '');
+        Observer.Expect('next after setvalue', 'Yes|C9|RC9;RC9;CC9;');
+        Observer.Expect('previous', 'Yes|O9|RO9;RO9;CO9;');
+        Observer.Expect('value', '999');
+        Observer.Expect('close', '');
+        Observer.Expect('stored', '999');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 30 rows, then Filter.SetFilter Line No. 11.., First and Last.
@@ -1557,7 +1949,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('filter', 'O4|RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RO4;RO4;CO4;');
+        Observer.Expect('first', 'Yes|O4|');
+        Observer.Expect('last', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69860 over 30 rows (InsertAllowed), then New and Previous.
@@ -1578,7 +1974,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('previous', ReadFlatInsert(P.Previous(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('new', '|C;');
+        Observer.Expect('previous', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69861 over 30 rows, GoToKey row 26, SetValue, Next, Previous.
@@ -1601,7 +2000,13 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('value', P.QtyCtl.Value());
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;');
+        Observer.Expect('gotokey26', 'No|H1|RH2;RH2;CH2;RH3;RH3;CH3;RH4;RH4;CH4;RH5;RH5;CH5;RH6;RH6;CH6;RH7;RH7;CH7;RH8;RH8;CH8;RH9;RH9;CH9;RH10;RH10;CH10;RH1;RH1;CH1;');
+        Observer.Expect('setvalue', '');
+        Observer.Expect('next after setvalue', 'Yes|H2|RH2;RH2;CH2;');
+        Observer.Expect('previous', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('value', '999');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69864 over 30 rows, then Last and First.
@@ -1621,7 +2026,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadRecExpr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69865 over 30 rows, then Last and First.
@@ -1641,7 +2049,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadEnabledOnly(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69867 over 30 rows, then Last and First.
@@ -1661,7 +2072,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadVarNotRow(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69868 over 30 rows, then Last and First.
@@ -1679,6 +2093,69 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('open', ReadOutside(true, P));
         Observer.Observe('last', ReadOutside(P.Last(), P));
         Observer.Observe('first', ReadOutside(P.First(), P));
+        P.Close();
+        Initialize();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
+    end;
+
+    // OpenEdit of 67142 over 30 rows, then Last and First.
+    [Test]
+    procedure StyleExpr30_OpenLastFirst()
+    var
+        P: TestPage "TP RN Style Expr";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(30);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadStyleExpr(true, P));
+        Observer.Observe('last', ReadStyleExpr(P.Last(), P));
+        Observer.Observe('first', ReadStyleExpr(P.First(), P));
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of 67143 over 30 rows, then Last and First.
+    [Test]
+    procedure VisibleExpr30_OpenLastFirst()
+    var
+        P: TestPage "TP RN Visible Expr";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(30);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadVisibleExpr(true, P));
+        Observer.Observe('last', ReadVisibleExpr(P.Last(), P));
+        Observer.Observe('first', ReadVisibleExpr(P.First(), P));
+        P.Close();
+        Initialize();
+        Observer.Finish();
+    end;
+
+    // OpenEdit of 67144 over 30 rows, then Last and First.
+    [Test]
+    procedure EditableLiteral30_OpenLastFirst()
+    var
+        P: TestPage "TP RN Editable Literal";
+        Row: Record "TP RN Row";
+    begin
+        Clear(Observer);
+        Initialize();
+        Row.FillRows(30);
+        TriggerLog.Take();
+        P.OpenEdit();
+        Observer.Observe('open', ReadEditableLiteral(true, P));
+        Observer.Observe('last', ReadEditableLiteral(P.Last(), P));
+        Observer.Observe('first', ReadEditableLiteral(P.First(), P));
         P.Close();
         Initialize();
         Observer.Finish();
@@ -1702,7 +2179,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadViewed(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|O4|RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RO4;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RO4;RO4;CO4;');
+        Observer.Expect('last', 'Yes|H14|RH14;RH14;CH14;');
+        Observer.Expect('first', 'Yes|O4|RO4;RO4;CO4;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69854 over 30 rows with view 2, then Last and First.
@@ -1723,7 +2203,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadViewed(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|C10|RC10;RO10;RH10;RC9;RO9;RH9;RC8;RO8;RH8;RC7;RO7;RH7;RC6;RO6;RH6;RC5;RO5;RH5;RC4;RO4;RC10;RO4;RH4;RC3;RO3;RH3;RC2;RO2;RH2;RC1;RO1;RH1;RC10;RC10;CC10;');
+        Observer.Expect('last', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Expect('first', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69854 over 30 rows with view 3, then Last and First.
@@ -1744,7 +2227,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadViewed(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|C10|RC10;RO10;RH10;RC9;RO9;RH9;RC8;RO8;RH8;RC7;RO7;RH7;RC6;RO6;RH6;RC5;RO5;RH5;RC4;RO4;RC10;RO4;RH4;RC3;RO3;RH3;RC2;RO2;RH2;RC1;RO1;RH1;RC10;RC10;RC10;CC10;');
+        Observer.Expect('last', 'Yes|H1|RH1;RH1;RH1;CH1;');
+        Observer.Expect('first', 'Yes|C10|RC10;RC10;RC10;CC10;');
+        Observer.Verify();
     end;
 
     // PAGE.Run of 69858 over 30 rows, caught by TestPage.Trap, then Last and First.
@@ -1765,6 +2251,9 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadFlat(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 }
