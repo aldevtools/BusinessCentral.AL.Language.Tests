@@ -12,7 +12,7 @@
 // Close, Expand, FindFirstField, FindNextField, FindPreviousField, First, GoToKey, GoToRecord, Last, New, Next, OpenEdit, OpenNew,
 // OpenView, Previous and Trap as statements compile.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-table 56720 "MNC 5402 Row"
+table 58280 "MNC 5402 Row"
 {
     fields
     {
@@ -21,13 +21,13 @@ table 56720 "MNC 5402 Row"
     }
     keys { key(PK; "No.") { } }
 }
-page 56721 "MNC 5402 Lines"
+page 58281 "MNC 5402 Lines"
 {
     PageType = ListPart;
     SourceTable = "MNC 5402 Row";
     layout { area(Content) { repeater(R) { field(KindCtl; Rec.Kind) { } } } }
 }
-page 56722 "MNC 5402 Card"
+page 58282 "MNC 5402 Card"
 {
     PageType = Card;
     SourceTable = "MNC 5402 Row";
@@ -41,7 +41,7 @@ page 56722 "MNC 5402 Card"
     }
     actions { area(Processing) { action(Act) { trigger OnAction() begin end; } } }
 }
-codeunit 56723 "MNC 5402 TestPage"
+codeunit 58283 "MNC 5402 TestPage"
 {
     procedure Probe()
     var
