@@ -25,12 +25,19 @@ codeunit 73485 "LT FVR Date AsErr Tests"
     Subtype = Test;
     TestPermissions = Disabled;
 
+    // Every test's first line: the table starts empty.
+    local procedure Initialize()
+    var
+        Row: Record "LT FVR Row";
+    begin
+        Row.DeleteAll();
+    end;
+
     // FR.Value(X) on the Date field, X a typed Integer of 0, 1 and 31.
     [Test]
     procedure TypedInteger_Value()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT FVR Row";
         RR0: RecordRef;
         RR1: RecordRef;
         RR31: RecordRef;
@@ -39,7 +46,7 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         FR31: FieldRef;
         X: Integer;
     begin
-        Row.DeleteAll();
+        Initialize();
 
         X := 0;
         ClearLastError();
@@ -97,7 +104,6 @@ codeunit 73485 "LT FVR Date AsErr Tests"
     procedure TypedInteger_Assign()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT FVR Row";
         RR0: RecordRef;
         RR1: RecordRef;
         RR31: RecordRef;
@@ -106,7 +112,7 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         FR31: FieldRef;
         X: Integer;
     begin
-        Row.DeleteAll();
+        Initialize();
 
         X := 0;
         ClearLastError();
@@ -164,7 +170,6 @@ codeunit 73485 "LT FVR Date AsErr Tests"
     procedure VariantInteger_Value()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT FVR Row";
         RR0: RecordRef;
         RR1: RecordRef;
         RR31: RecordRef;
@@ -173,7 +178,7 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         FR31: FieldRef;
         X: Variant;
     begin
-        Row.DeleteAll();
+        Initialize();
 
         X := 0;
         ClearLastError();
@@ -231,7 +236,6 @@ codeunit 73485 "LT FVR Date AsErr Tests"
     procedure VariantInteger_Assign()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT FVR Row";
         RR0: RecordRef;
         RR1: RecordRef;
         RR31: RecordRef;
@@ -240,7 +244,7 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         FR31: FieldRef;
         X: Variant;
     begin
-        Row.DeleteAll();
+        Initialize();
 
         X := 0;
         ClearLastError();
