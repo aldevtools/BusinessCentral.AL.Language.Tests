@@ -21,7 +21,22 @@
 //   error is observed as <part>-err): <Quantity Editable()><Quantity Enabled()><"No." Editable()><NoteField Editable()>
 //   <QtyTrue Editable()><QtyEnTrue Enabled()><Mark Enabled()><TestPart Editable()><TestPart Enabled()>. "No." says
 //   Editable = false itself; Mark is an action of the part page without properties.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run 49028200335; no read raised): a group of the host with
+//   Editable = false makes Editable() of every field of a part control inside it read No: a field of the part's record, a
+//   page variable, a field with its own Editable = true; through a group with Editable = true inside it or around it, behind
+//   a part control with its own Editable = true, on a ListPart and a CardPart, after OpenEdit, OpenView, OpenNew and
+//   Page.Run, with the host or the parts on no row, on a Card with and without a source table and on a ListPlus, and for a
+//   part a page extension adds into that group or inside a group with Editable = false of its own. A group with
+//   Enabled = false makes Enabled() of a field of the part read No the same way (a field with its own Enabled = true too,
+//   and behind a part control with its own Enabled = true), and TestPart.Enabled(); it leaves Editable() as it was. Neither group
+//   changes Enabled() of the part's action (Mark reads Yes everywhere), and TestPart.Editable() does not follow the group
+//   (Yes after OpenEdit, OpenNew and Page.Run, No after OpenView). Outside a group with Editable = false the fields read as elsewhere: after
+//   OpenView on the Card with a source table its record fields and the field with its own Editable = true read No and the
+//   page variable Yes; on the Card without a source table they read Yes; a CardPart that shows no row reads its record
+//   fields and the field with its own Editable = true No.
+// Not measured: a group with an Editable or Enabled expression (corpus pages/parts/PartUnderGroupState.al measures it on
+//   the Card after OpenEdit); RunModal and a Document or List host; a part control with an Editable expression; a part
+//   page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
 // BC versions: 27, 28, 29
 
 table 80474 "LT PGX Line"
@@ -915,7 +930,16 @@ codeunit 80480 "LT PGX Group Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Expect('OffInnerOn', 'NYNNNYYYY');
+        Observer.Expect('OnOuterOff', 'NYNNNYYYY');
+        Observer.Expect('OffCtlTrue', 'NYNNNYYYY');
+        Observer.Expect('EnOffCtlTrue', 'YNNYYNYYN');
+        Observer.Expect('OffCardPart', 'NYNNNYYYY');
+        Observer.Expect('EnOffCardPart', 'YNNYYNYYN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView (control).
@@ -929,7 +953,16 @@ codeunit 80480 "LT PGX Group Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'NYNYNYYNY');
+        Observer.Expect('Off', 'NYNNNYYNY');
+        Observer.Expect('EnOff', 'NNNYNNYNN');
+        Observer.Expect('OffInnerOn', 'NYNNNYYNY');
+        Observer.Expect('OnOuterOff', 'NYNNNYYNY');
+        Observer.Expect('OffCtlTrue', 'NYNNNYYNY');
+        Observer.Expect('EnOffCtlTrue', 'NNNYNNYNN');
+        Observer.Expect('OffCardPart', 'NYNNNYYNY');
+        Observer.Expect('EnOffCardPart', 'NNNYNNYNN');
+        Observer.Verify();
     end;
 
     // The Card opened on no row.
@@ -944,7 +977,16 @@ codeunit 80480 "LT PGX Group Tests"
         Head.DeleteAll();
         TP.OpenEdit();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Expect('OffInnerOn', 'NYNNNYYYY');
+        Observer.Expect('OnOuterOff', 'NYNNNYYYY');
+        Observer.Expect('OffCtlTrue', 'NYNNNYYYY');
+        Observer.Expect('EnOffCtlTrue', 'YNNYYNYYN');
+        Observer.Expect('OffCardPart', 'NYNNNYYYY');
+        Observer.Expect('EnOffCardPart', 'NNNYNNYYN');
+        Observer.Verify();
     end;
 
     // The Card on a row, no rows in the line table: every part on no row.
@@ -960,7 +1002,16 @@ codeunit 80480 "LT PGX Group Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Expect('OffInnerOn', 'NYNNNYYYY');
+        Observer.Expect('OnOuterOff', 'NYNNNYYYY');
+        Observer.Expect('OffCtlTrue', 'NYNNNYYYY');
+        Observer.Expect('EnOffCtlTrue', 'YNNYYNYYN');
+        Observer.Expect('OffCardPart', 'NYNNNYYYY');
+        Observer.Expect('EnOffCardPart', 'NNNYNNYYN');
+        Observer.Verify();
     end;
 
     // The Card opened with OpenNew.
@@ -973,7 +1024,16 @@ codeunit 80480 "LT PGX Group Tests"
         Initialize();
         TP.OpenNew();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Expect('OffInnerOn', 'NYNNNYYYY');
+        Observer.Expect('OnOuterOff', 'NYNNNYYYY');
+        Observer.Expect('OffCtlTrue', 'NYNNNYYYY');
+        Observer.Expect('EnOffCtlTrue', 'YNNYYNYYN');
+        Observer.Expect('OffCardPart', 'NYNNNYYYY');
+        Observer.Expect('EnOffCardPart', 'NNNYNNYYN');
+        Observer.Verify();
     end;
 
     // The Card run by Page.Run.
@@ -991,7 +1051,16 @@ codeunit 80480 "LT PGX Group Tests"
         CardPage.SetRecord(Head);
         CardPage.Run();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Expect('OffInnerOn', 'NYNNNYYYY');
+        Observer.Expect('OnOuterOff', 'NYNNNYYYY');
+        Observer.Expect('OffCtlTrue', 'NYNNNYYYY');
+        Observer.Expect('EnOffCtlTrue', 'YNNYYNYYN');
+        Observer.Expect('OffCardPart', 'NYNNNYYYY');
+        Observer.Expect('EnOffCardPart', 'YNNYYNYYN');
+        Observer.Verify();
     end;
 
     // The Card without a source table opened with OpenView.
@@ -1004,7 +1073,10 @@ codeunit 80480 "LT PGX Group Tests"
         Initialize();
         TP.OpenView();
         ReadCardNoSrc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYNY');
+        Observer.Expect('Off', 'NYNNNYYNY');
+        Observer.Expect('EnOff', 'YNNYYNYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenEdit (control, corpus PR 2163 NoSrc_Edit).
@@ -1017,7 +1089,10 @@ codeunit 80480 "LT PGX Group Tests"
         Initialize();
         TP.OpenEdit();
         ReadCardNoSrc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Verify();
     end;
 
     // The ListPlus opened with OpenEdit.
@@ -1031,7 +1106,10 @@ codeunit 80480 "LT PGX Group Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadListPlus(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Verify();
     end;
 
     // The Card with parts a page extension adds: one into the host's group with Editable = false, one inside a group with Editable = false of its own.
@@ -1045,7 +1123,12 @@ codeunit 80480 "LT PGX Group Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCardExt(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('Plain0', 'YYNYYYYYY');
+        Observer.Expect('Off', 'NYNNNYYYY');
+        Observer.Expect('EnOff', 'YNNYYNYYN');
+        Observer.Expect('ExtInOff', 'NYNNNYYYY');
+        Observer.Expect('ExtGrpOff', 'NYNNNYYYY');
+        Observer.Verify();
     end;
 
 }
