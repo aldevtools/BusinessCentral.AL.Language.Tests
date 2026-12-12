@@ -57,6 +57,11 @@
 //     reading did not use Codeunit.Run; the Codeunit.Run form here (Run returns false with that text, and the statement after
 //     KeyIndex does not run) is measured by this pull request's CI on 27.5, 28.5 and 29.0.
 //   - Open(0) in a TryFunction (no error), then KeyIndex(1) under asserterror: 'The record is not open.'.
+//   Two more cells in codeunit 73484 (AL Runner issue 8254, a later pull request): Close() on a RecordRef never opened, then
+//   KeyIndex(1); and the same Close(), then Open(0) in a TryFunction, then KeyIndex(1). Both under asserterror. Measured on BC 28.4
+//   (Linux, W1, a session with no client) with an invented app (Open(0) there a plain statement, which raised no error): both
+//   'The record is not open.' (RecordNotOpened), as the Open, Close and the Open(0) cells above in the same run. The TryFunction
+//   form here is measured by this pull request's CI.
 // BC versions: 27, 28, 29 by CI
 table 73480 "LT RUO Row"
 {
@@ -846,6 +851,42 @@ codeunit 73484 "LT RUO Closed KeyIndex Tests"
         R: RecordRef;
         KR: KeyRef;
     begin
+        Observer.Observe('open0', Format(TryOpenZero(R)));
+        asserterror KR := R.KeyIndex(1);
+        Observer.Observe('keyindex|text', GetLastErrorText());
+        Observer.Observe('keyindex|code', GetLastErrorCode());
+        Observer.Expect('open0', 'Yes');
+        Observer.Expect('keyindex|text', 'The record is not open.');
+        Observer.Expect('keyindex|code', 'RecordNotOpened');
+        Observer.Verify();
+    end;
+
+    // Close() on a RecordRef never opened, then KeyIndex(1) under asserterror.
+    [Test]
+    procedure RecordRef_KeyIndex_CloseNeverOpened_AssertError_NotOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: RecordRef;
+        KR: KeyRef;
+    begin
+        R.Close();
+        asserterror KR := R.KeyIndex(1);
+        Observer.Observe('keyindex|text', GetLastErrorText());
+        Observer.Observe('keyindex|code', GetLastErrorCode());
+        Observer.Expect('keyindex|text', 'The record is not open.');
+        Observer.Expect('keyindex|code', 'RecordNotOpened');
+        Observer.Verify();
+    end;
+
+    // Close() on a RecordRef never opened, then Open(0) in a TryFunction, then KeyIndex(1) under asserterror.
+    [Test]
+    procedure RecordRef_KeyIndex_CloseNeverOpened_OpenZero_AssertError_NotOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: RecordRef;
+        KR: KeyRef;
+    begin
+        R.Close();
         Observer.Observe('open0', Format(TryOpenZero(R)));
         asserterror KR := R.KeyIndex(1);
         Observer.Observe('keyindex|text', GetLastErrorText());
