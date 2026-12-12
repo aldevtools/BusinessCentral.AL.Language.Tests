@@ -9,12 +9,14 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Naming conventions](#naming-conventions)
 - [Fixture library](#fixture-library)
 - [Multi-app fixtures](#multi-app-fixtures)
+- [Support app](#support-app)
 - [Coverage gaps](#coverage-gaps)
 - [Version-gated tests (preprocessor directives)](#version-gated-tests-preprocessor-directives)
 - [Out-of-scope features](#out-of-scope-features)
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
 ---
@@ -215,7 +217,7 @@ Some behavior only shows when code is spread over several apps: an extension of 
 |---|---|---|---|---|---|---|
 | `tests/al-language-xapp-a` | `cd6a4292-f27b-4af9-89bc-15a5956f5c71` | AL Language XApp A | AL Language | 61100-61109, 61130-61139, 61170-61179 | System Application, Base Application (for the upgrade tag probe) | the base app: an event other apps subscribe to, tables other apps extend, a local event, a Company Triggers counter, the install codeunit and subscribers of the upgrade tag and company initialization probe (in A, not in the main app, so the main app keeps its install rows and its dependency count) |
 | `tests/al-language-xapp-b` | `c87ced6d-11a6-4ad2-87c7-ac10083d0a2f` | AL Language XApp B | Zulu Probe Publisher | 61110-61119, 61140-61149 | fixture, A | table extensions of A's tables, a page with a protected variable whose type is a fixture table |
-| `tests/al-language-xapp-c` | `0df0fadc-d339-4b0f-a1d5-51dc51f10900` | AL Language XApp C | Bravo Probe Publisher | 61120-61129, 61150-61159 | B, A (in this order on purpose), D (not the fixture) | a page extension of B's page |
+| `tests/al-language-xapp-c` | `0df0fadc-d339-4b0f-a1d5-51dc51f10900` | AL Language XApp C | Bravo Probe Publisher | 61120-61129, 61150-61159 | B, A (in this order on purpose), D (not the fixture) | a page extension of B's page; a translated Label with MaxLength and its da-DK, de-DE and nl-NL translation files (`LOC LabelGen Lang`, read by `LabelMaxLengthGeneralDa.al`), so the main test app ships no de-DE file |
 | `tests/al-language-xapp-d` | `e92be076-de11-44ed-895e-17031341df29` | AL Language XApp D | Mike Probe Publisher | 61160-61169 | A | a subscriber of an event of A, in an app that only C depends on and that depends on none of B, C and the main test app (subscriber order of apps that do not depend on each other) |
 | `tests/al-language-xapp-n` | `01a5e2c7-4f3b-4d1e-9b6a-2c8d7e1f0a53` | AL Language XApp N | Yankee Probe Publisher | 97810-97814 | nothing | a subscriber app with no dependencies and the lowest app id of all, that only T depends on (two-top subscriber order probe, `TtSubscriberOrderTests.al`) |
 | `tests/al-language-xapp-t` | `f7c3b9d2-6a41-4e85-8d0f-b3a97c5e1d26` | AL Language XApp T | Aaa Probe Publisher | 97815-97819 | N | a second top-level app (no app depends on it, next to the main test app) with the highest app id of all and a publisher that sorts first (two-top subscriber order probe) |
@@ -251,6 +253,21 @@ Each reversed order differs from all of these too. Each app has two object id bl
 2. Put the test into the main test app, as for any other test. It can name objects of A, B and C.
 3. A cross-app case that must not compile goes into `tests/must-not-compile/cases/` with `// @depends AL Language XApp A,AL Language XApp B` (the names of the corpus apps the case app depends on; see `tests/must-not-compile/README.md`). To check it locally, compile the fixture, A, B and C first and put their `.app` files into the `--symbols` folder.
 4. A new app is a bigger change: give it an id range outside every other app, add it to `app_dirs` of every job in `ci.yml` that compiles `al-language` (before `tests/al-language`), to `$apps` in `nightly-windows.yml`, to `CORPUS_DEPENDENCIES` in `.github/scripts/check-must-not-compile.py`, and to the tables above. Tell al-runtime-rs: its corpus runner loads the corpus apps by folder.
+
+---
+
+## Support app
+
+`tests/al-language-support` ("AL Language Coverage Tests Support", app id `3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38`) holds fixtures that more than one test app uses: tables, codeunits, pages, reports and layout files that tests only call. It has no test codeunit, no install or upgrade codeunit, no permission set and no event subscriber. It depends on System Application, Base Application, XApp A and XApp C. `tests/al-language` depends on it, and so does every other test app that names one of its objects (AL needs a direct dependency; the compiler reports AL0185 otherwise).
+
+- **Ids, names and file paths below the folder are unchanged** by the move. A mixed file was split by object.
+- **Its publisher is "AL Language Support", not "AL Language".** Tests count the installed apps of the publisher "AL Language" (R7169 reads `NAV App Installed App`); a second app with that publisher would change the counts. `support-app.py check` fails when the two publishers are equal.
+- **It compiles alone.** CI runs `python3 .github/scripts/support-app.py check --repo .`: no object of the support app may name an object of `tests/al-language`. When it does, move that object too, or keep both in `tests/al-language`.
+- **What stays in `tests/al-language`** (`python3 .github/scripts/support-app.py members --repo .` prints every object with the reason): test codeunits, install, upgrade and test runner codeunits, permission sets and entitlements, extension objects, and any object a test could see differently once it lives in another app (a test that asserts the app name, a call stack frame or its line number, the install or subscriber order, or the app's own dependency list), and any object a translation file has a unit for (BC resolves the translation through the app that owns the object).
+- **Which apps depend on it.** Try Writes depends on the support app instead of `al-language`, so its CI job no longer publishes `al-language`. OnPrem, OnPrem DotNet, Test Libraries, Install Session and Login Session still depend on `al-language` and also list the support app, because AL needs a direct dependency for every app whose objects a test names. Implied Application names no moved object: it keeps its own copy of the observer (`IA Observer`, codeunit 62821) because it asserts its own dependency list, so it cannot declare one more dependency. OnPrem DotNet cannot drop `al-language`: a test there asserts the declaring app id of ALT Universal.
+- **The main app lists the support app as a dependency.** The test of the main app's own module info asserts its dependency list (10 entries since the support app).
+- **CI order:** the support app is published after XApp F and right before `tests/al-language` in every job that compiles `al-language`, and in `$apps` of `nightly-windows.yml`.
+- **Test selection:** a change to an object of the support app selects the test codeunits that name it (`SUPPORT_APPS` in `select-tests.py`); a change to `app.json` of the support app is a full run. Every other dependency app stays a full run.
 
 ---
 
@@ -434,26 +451,42 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 
 ---
 
+## Slim app in pull requests
+
+Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, or a shard ran no test (job `slim_check`), the same leg runs the full app and its result decides. The merged JUnit of a slim success is stamped `app=partial`. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
+
+`.github/scripts/slim-app.py` (self-test `test-slim-app.py`, config `.github/slim-app.json`) picks the files:
+
+- **Seeds:** the `.al` files the pull request changed and the files of the test codeunits the selection picked.
+- **Forward:** every file that declares an object a kept file names (by name or id), until nothing new is found.
+- **Reverse:** an extension object of something a kept file names, and an automatic event subscriber of a kept publisher.
+- **Always kept (global effect):** Install, Upgrade and TestRunner codeunits; permission sets, entitlements and profiles; an automatic event subscriber of a publisher outside the app (platform, System, Base Application) or one the scan cannot read; an extension object of a Base Application or platform object (Base Application code can reach it in any test, also by number); a file with an object the scan cannot read; everything under `_fixtures/`. The script prints the reason per file, and its self-test checks the classification on the real tree.
+
+The unit is a file, not a folder: 20 of 29 top folders hold a file with a global effect, so a folder cut would keep nearly everything. Moving files between folders changes nothing here.
+
+**Full app instead** (the same as master): any non-pull-request run, a full-run selection, a change to a CI file, `app.json`, a shared fixture, any non-`.al` file of the app, or a file with a global effect (head or base version), a file the seeds reach that lists something of the whole app: object metadata (`full_tokens` in the config), a system table such as Event Subscription, Field, Key or Table Relations Metadata (`full_tables`), or a platform system table number (2000000000 to 2000000999), more than 400 seed files, a slim app of more than 60% of the files, and any error in the script. The other test apps (OnPrem, TestLibraries, ...) keep publishing the full app.
+
 ## Shards in CI
 
-Each test job of `ci.yml` (one test app on one BC version, a "leg") calls `.github/workflows/bc-leg.yml`. That workflow runs the leg in one or more shards, each in a BC container of its own, and then merges their JUnit. The `al-language` legs run in three or four shards; the other test apps run in one.
+Each test job of `ci.yml` (one test app on one BC version, a "leg") calls `.github/workflows/bc-leg.yml`. That workflow runs the leg in one or more shards, each in a BC container of its own, and then merges their JUnit. The `al-language` legs run in two shards plus two company shards; the other test apps run in one.
 
-- **Check names.** The leg "BC 29.0" has the checks `BC 29.0 / shard 1 of 3 / test` to `BC 29.0 / shard 3 of 3 / test`, one per shard, and `BC 29.0 / test`. The last one is the job that merges and reports; it is the check the master ruleset requires. It fails when any shard failed or was cancelled.
+- **Check names.** The leg "BC 29.0" has the checks `BC 29.0 / shard 1 of 2 / test`, `BC 29.0 / shard 2 of 2 / test`, `BC 29.0 / shard company 1 of 2 / test` and `BC 29.0 / shard company 2 of 2 / test`, one per shard, and `BC 29.0 / test`. The last one is the job that merges and reports; it is the check the master ruleset requires. It fails when any shard failed or was cancelled.
 - **Artifact.** Each shard uploads `junit-test-results-<bc version>`. The merging job merges them (also when there is only one), adds the provenance of each codeunit (see "BC build and result provenance"), uploads the result under the same name and deletes the shards' artifacts, so each leg still has one artifact with one JUnit file. After **Re-run failed jobs**, the merge takes the earlier merged file and replaces the codeunits of the re-run shard.
+- **Company shards.** A test codeunit that copies, creates, renames, deletes or locks a company runs in a company shard, never beside the other codeunits (issue 1919). `ci-shards.py` finds these codeunits in the source on every run: code that calls `CopyCompany`, runs the Copy Company report, or inserts, modifies, renames, deletes or locks a `Record Company` that is not temporary, directly or through any object under `tests/` that it names. So a new company test needs no list entry and cannot land in a normal shard. `python3 .github/scripts/ci-shards.py company --app tests/al-language` lists them. Why: a company operation creates or drops one table per table of the app in one transaction and takes 100 to 600 s in CI. In a normal shard they failed at random ("Transaction was rolled back by the server", "An unexpected error occurred after a database command was cancelled", "a record in table 'Company' is being updated in a transaction done by another session"), and they were half of each leg's test time, which pushed their shards to the 100-minute job limit. SQL Server also ran out of memory in them: every copy creates a table per table of the app, and after 12 to 18 company operations in one container the next `CREATE TABLE` failed with SQL error 701 ("insufficient system memory in resource pool") at bc-linux's default cap of 2048 MB. So the al-language leg sets `sql_memory_limit_mb: 4096` (`ci.yml`, passed on by `bc-leg.yml`). `.github/ci-shards.json` holds the company shard boundaries under `company`; an app without them runs its company codeunits in one company shard.
 - **Shard ranges.** A shard is a range of codeunit ids. `.github/ci-shards.json` holds the first id of each shard per BC major. The ranges are balanced by the wall time of each codeunit in a full master run. A new codeunit falls into the shard of its neighbours, so adding tests needs no edit there. When the shards' times drift apart (see the "Run AL tests" step of each shard), measure them again from the JUnit files of a green master run:
 
   ```bash
   gh run download <run id> -p 'junit-test-results-*' -D /tmp/junit
   cp .github/ci-shards.json /tmp/used.json   # the shards that run used: the shards run at the same time
-  python3 .github/scripts/ci-shards.py measure --shards 3 --shards-for 27=4 --app tests/al-language \
+  python3 .github/scripts/ci-shards.py measure --shards 2 --company-shards 2 --app tests/al-language \
     --file .github/ci-shards.json --sharded-by /tmp/used.json --source 'master run <run id>' \
     --junit 27=/tmp/junit/junit-test-results-27.5/junit-al-language.xml \
     --junit 28=/tmp/junit/junit-test-results-28.5/junit-al-language.xml \
     --junit 29=/tmp/junit/junit-test-results-29.0/junit-al-language.xml
   ```
 
-- **How many.** Each shard compiles and publishes every app again, about 8 to 12 minutes before its first test. The organization can run 20 jobs at once for this repository and al-runtime-rs together. BC 27.5 runs in four shards (it has no TestRunnerHub, so its tests are the slowest), 28.5 and 29.0 in three. With the OnPrem and OnPrem DotNet legs that is 16 BC containers. The TestLibraries legs start when the OnPrem legs are done. Measured on run 41290024388 (three shards each): the shards took 23 to 35 minutes, of which 6 to 9 minutes publish and 15 to 24 minutes tests.
-- **Subset runs.** In a run with a test selection (a pull request, or a dispatched run with `select_codeunits` or `select_base`), a leg whose app has nothing affected (its selection is the sentinel only) starts no shard, and its check reports success. An app with at most 250 selected codeunits runs them in one shard, plus the sentinel (`SINGLE_SHARD_MAX` in `ci-shards.py`; each shard costs 9 to 14 minutes of setup before its first test, and 250 codeunits are about 5 minutes of tests). A larger selection runs, per shard range, the selected codeunits of that range plus the sentinel; a range with no selected codeunit does not start.
+- **How many.** Each shard compiles and publishes every app again, about 8 to 12 minutes before its first test. The organization can run 20 jobs at once for this repository and al-runtime-rs together. Each version runs in two shards plus two company shards. Measured on master run 47311509807 (2026-12-04): 30 to 33 minutes of tests per normal shard and 34 to 44 per company shard; before, the company codeunits sat in the normal shards and those ran up to 78 minutes of tests. With the OnPrem and OnPrem DotNet legs that is 18 BC containers. The TestLibraries legs start when the OnPrem legs are done. Measured on run 41290024388 (three shards each): the shards took 23 to 35 minutes, of which 6 to 9 minutes publish and 15 to 24 minutes tests.
+- **Subset runs.** In a run with a test selection (a pull request, or a dispatched run with `select_codeunits` or `select_base`), a leg whose app has nothing affected (its selection is the sentinel only) starts no shard, and its check reports success. An app with at most 250 selected codeunits runs them in one shard, plus the sentinel (`SINGLE_SHARD_MAX` in `ci-shards.py`; each shard costs 9 to 14 minutes of setup before its first test, and 250 codeunits are about 5 minutes of tests). A larger selection runs, per shard range, the selected codeunits of that range plus the sentinel; a range with no selected codeunit does not start. Selected company codeunits run in their company shards; when nothing else is selected, the sentinel runs with them.
 
 To see the shards of a run without CI:
 
