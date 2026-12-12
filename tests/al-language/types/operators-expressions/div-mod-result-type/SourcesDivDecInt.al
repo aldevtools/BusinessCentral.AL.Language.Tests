@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 50400); LT DMR Src (table 50485)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158); LT DMR Src (table 66218)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux). The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): the operand SOURCE. The pairs of the other files in this folder use local variables and literals;
 // this file puts one operand of `div` into each other source: a table field, a procedure parameter by value, a var parameter, a global variable, a procedure call result and an array element.
 // This file: left operand Decimal, right operand Integer; every source on the left (the right operand is a local variable) and on the right (the left operand is a local variable); the Variant V receives the result.
-codeunit 50486 "LT DMR Src Div DecInt"
+codeunit 66219 "LT DMR Src Div DecInt"
 {
     Subtype = Test;
     TestPermissions = Disabled;

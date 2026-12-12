@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 50400)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux); every literal asserted below is what those tiers produced, identical on all three. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
@@ -13,7 +13,7 @@
 //   (observed through the Is* flags of the Variant, Format(V) and Format(V, 0, 9)).
 // This file: one test per pair (left operand kind fixed by the file, right operand kind by the test name); the Variant V receives `a mod b` (the test sets a = 7, b = 2).
 // Pairs that do not compile (an Enum with a BigInteger, Decimal or Duration operand: AL0175) are must-not-compile cases 5300 and 5301.
-codeunit 50429 "LT DMR Mod LitInt"
+codeunit 66179 "LT DMR Mod LitInt"
 {
     Subtype = Test;
     TestPermissions = Disabled;

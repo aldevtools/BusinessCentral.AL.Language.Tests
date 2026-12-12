@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 50400)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux); every literal asserted below is what those tiers produced, identical on all three. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
@@ -13,7 +13,7 @@
 //   (observed through the Is* flags of the Variant, Format(V) and Format(V, 0, 9)).
 // This file: the result into Integer, Decimal and BigInteger variables, past the Integer / BigInteger range, with fractional operands, and a Variant holding the result read back into typed variables.
 // An Integer or BigInteger variable takes a Decimal result only when it is integral (7.5 mod 2 = 1.5 raises ConversionCast); a Decimal beyond 999,999,999,999,999.99 can be held by a Variant but not formatted.
-codeunit 50480 "LT DMR Typed Sinks 1"
+codeunit 66213 "LT DMR Typed Sinks 1"
 {
     Subtype = Test;
     TestPermissions = Disabled;

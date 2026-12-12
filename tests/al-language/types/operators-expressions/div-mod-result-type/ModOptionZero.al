@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 50400)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux); every literal asserted below is what those tiers produced, identical on all three. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643: the result type of div and mod. Corpus pull request 2099 measures `V := Dec div 1` only (Decimal, with the BC 27.5 conversion text);
@@ -13,7 +13,7 @@
 //   (observed through the Is* flags of the Variant, Format(V) and Format(V, 0, 9)).
 // This file: the same pairs with a right operand of 0 (variable or literal; a literal dividend with a literal 0 does not compile: must-not-compile case 5302). Every pair raises
 // "Attempted to divide by zero." (code AL:DivideByZero), whatever the operand types; the Variant is never assigned.
-codeunit 50448 "LT DMR Mod Option Zero"
+codeunit 66198 "LT DMR Mod Option Zero"
 {
     Subtype = Test;
     TestPermissions = Disabled;

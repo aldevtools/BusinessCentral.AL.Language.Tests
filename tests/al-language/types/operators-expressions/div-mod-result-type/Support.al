@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
 // Helper of the div / mod result type probes in this folder: the enum with ordinals 0 to 7 and the codeunit that describes a Variant (the Is* flags that are true, Format(V), Format(V, 0, 9)).
-enum 50401 "LT DMR Enum"
+enum 66159 "LT DMR Enum"
 {
     value(0; V0) { }
     value(1; V1) { }
@@ -13,7 +13,7 @@ enum 50401 "LT DMR Enum"
     value(7; V7) { }
 }
 
-codeunit 50400 "LT DMR Kind"
+codeunit 66158 "LT DMR Kind"
 {
     procedure Flags(V: Variant): Text
     var
