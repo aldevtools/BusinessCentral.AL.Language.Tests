@@ -14,7 +14,7 @@
 // Facts (BC 27.5, 28.5 and 29.0 gave the same values; every trigger line of the extensions of XApp B, C, D and the main app shows the same r and x, so
 //   the cross-app and the own-app extension behave alike):
 //   - Rec.Insert(true) and Rec.Delete(true) in a test: xRec equals Rec as the caller passed it (f=Yes), as in XRecMsTablesTests.al.
-//   - Insert through a card (TestPage.OpenNew): the page inserts the row as soon as the key is set. xRec in every insert trigger is the blank new
+//   - Insert through a card (TestPage.OpenNew): the page inserts the row when the next field is edited, or at Close() when nothing follows (see the n_ cells below). xRec in every insert trigger is the blank new
 //     record (no Code, no Name; f=No), not Rec and not the row the page showed before. A Name typed after the key is saved by a later modify
 //     (stored PAGE), so the insert triggers see Rec without a Name. A Name typed before the key is in Rec (r shows PAGE) and xRec stays blank.
 //     The same on Microsoft's "Location Card".
@@ -28,6 +28,16 @@
 //   - Delete through the action DeleteTrue of a card or a list (Rec.Delete(true)): xRec equals Rec in OnBeforeDelete, OnDelete and OnAfterDelete
 //     (f=Yes), including a Name that was edited on the page before the action (EDITED in both Rec and xRec). The row is gone afterwards.
 //   - Order and set of triggers as in XRecMsTablesTests.al: insert B, D, M OnBefore; B, M OnInsert; B, C, M OnAfter; delete B, M OnBefore; B, M OnDelete; B, C, M OnAfter.
+//   - When the page inserts (n_ lines count the log lines after each step; TestPage sets no insert at SetValue of the key itself, the insert comes
+//     at the next step): a card without DelayedInsert inserts at the next field edit or at New(); a card with DelayedInsert = true ("LT XPC Card
+//     Delayed") inserts at Close(), at an action (Noop, which does nothing to Rec) and at New(), 8 trigger lines each time. xRec is the blank new
+//     record (f=No) in every one of these, as for the immediate insert. With DelayedInsert a Name typed after the key is already in Rec when the
+//     insert runs (r shows PAGE) and stored is XPC1|PAGE.
+//   - Key set by the page (OnNewRecord sets Code to XPC1, "LT XPC Card OnNew Key"), no DelayedInsert: OpenNew, Close and an action insert nothing
+//     (0 lines, no row); a Name typed inserts at that edit, Rec has the key and no Name yet, xRec equals Rec (XPC1, f=Yes), Name is stored later (PAGE).
+//     With DelayedInsert = true ("LT XPC Card Del OnNew Key"): OpenNew, Close and an action insert nothing; Name typed then Close inserts at Close
+//     with Rec = XPC1|PAGE and xRec = XPC1| (the new record after OnNewRecord, f=No).
+//   - Microsoft's "Location Card" (no DelayedInsert): key typed, then New(): inserts at New(), xRec blank.
 // Not measured: a TestPage cannot call the built-in delete of a page (no OnDeleteRecord run); Modify and Rename (other probes); RecordRef
 //   and reports as caller; a list opened on an empty table (data of the test database); an action that sets the key and inserts on a card
 //   opened with OpenNew (the action ran nothing and stored no row on BC 28.5, not explained).
@@ -555,7 +565,19 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_key', '0');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('stored', 'XPC1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -573,7 +595,19 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_name', '0');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1|PAGE|Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('stored', 'XPC1|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -592,7 +626,20 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_key', '0');
+        Observer.Expect('n_after_action', '8');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('stored', 'XPC1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -611,7 +658,20 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_key', '0');
+        Observer.Expect('n_after_new', '8');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('stored', 'XPC1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -630,7 +690,20 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_key', '0');
+        Observer.Expect('n_after_new', '8');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('stored', 'XPC1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -648,7 +721,20 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_open', '0');
+        Observer.Expect('n_after_name', '8');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1||Yes x=XPC1||Yes f=Yes rp=XPC1||Yes');
+        Observer.Expect('stored', 'XPC1|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -664,7 +750,11 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_open', '0');
+        Observer.Expect('n_after_close', '0');
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -681,7 +771,11 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_action', '0');
+        Observer.Expect('n_after_close', '0');
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -699,7 +793,20 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_open', '0');
+        Observer.Expect('n_after_name', '0');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1|PAGE|Yes x=XPC1||Yes f=No rp=XPC1||Yes');
+        Observer.Expect('stored', 'XPC1|PAGE');
+        Observer.Verify();
     end;
 
     [Test]
@@ -715,7 +822,11 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_open', '0');
+        Observer.Expect('n_after_close', '0');
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -732,7 +843,11 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_action', '0');
+        Observer.Expect('n_after_close', '0');
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -751,6 +866,19 @@ codeunit 54236 "LT XPC Tests"
         Observer.Observe('n_after_close', Format(Log.Count()));
         ObserveLog(Observer);
         ObserveStored(Observer, 'XPC1');
-        Observer.Finish();
+        Observer.Expect('n_after_key', '0');
+        Observer.Expect('n_after_new', '8');
+        Observer.Expect('n_after_close', '8');
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l4', 'B.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l5', 'M.LO.I r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XPC1||Yes x=||Yes f=No rp=||Yes');
+        Observer.Expect('stored', 'XPC1|');
+        Observer.Verify();
     end;
 }
