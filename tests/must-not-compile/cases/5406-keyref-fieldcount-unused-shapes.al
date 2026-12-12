@@ -5,7 +5,7 @@
 // KeyRef.FieldCount as a plain statement does not compile on a KeyRef parameter, without parentheses and under asserterror
 // (a local KeyRef with parentheses: case 3877). Assigned it compiles.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-codeunit 55460 "MNC 5406 FieldCount Shapes"
+codeunit 56960 "MNC 5406 FieldCount Shapes"
 {
     procedure Param(K: KeyRef)
     begin

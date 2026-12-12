@@ -8,7 +8,7 @@
 // A TestPart method that returns a value, called as a plain statement on a part of a local TestPage, does not compile.
 // Expand, FindFirstField, FindNextField, FindPreviousField, First, GoToKey, GoToRecord, Last, New, Next and Previous as statements compile.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-table 55410 "MNC 5401 Row"
+table 56910 "MNC 5401 Row"
 {
     fields
     {
@@ -17,13 +17,13 @@ table 55410 "MNC 5401 Row"
     }
     keys { key(PK; "No.") { } }
 }
-page 55411 "MNC 5401 Lines"
+page 56911 "MNC 5401 Lines"
 {
     PageType = ListPart;
     SourceTable = "MNC 5401 Row";
     layout { area(Content) { repeater(R) { field(KindCtl; Rec.Kind) { } } } }
 }
-page 55412 "MNC 5401 Card"
+page 56912 "MNC 5401 Card"
 {
     PageType = Card;
     SourceTable = "MNC 5401 Row";
@@ -37,7 +37,7 @@ page 55412 "MNC 5401 Card"
     }
     actions { area(Processing) { action(Act) { trigger OnAction() begin end; } } }
 }
-codeunit 55413 "MNC 5401 TestPart"
+codeunit 56913 "MNC 5401 TestPart"
 {
     procedure Probe()
     var

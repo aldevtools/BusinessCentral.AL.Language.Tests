@@ -19,7 +19,7 @@
 // body, and a ModalPageHandler parameter; Caption, Visible, OK and Edit without parentheses do not compile either. The value assigned,
 // used as a condition or passed as an argument compiles. Found by corpus pull request 2179, whose first form did not compile.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-table 55450 "MNC 5405 Row"
+table 56950 "MNC 5405 Row"
 {
     fields
     {
@@ -28,13 +28,13 @@ table 55450 "MNC 5405 Row"
     }
     keys { key(PK; "No.") { } }
 }
-page 55451 "MNC 5405 Lines"
+page 56951 "MNC 5405 Lines"
 {
     PageType = ListPart;
     SourceTable = "MNC 5405 Row";
     layout { area(Content) { repeater(R) { field(KindCtl; Rec.Kind) { } } } }
 }
-page 55452 "MNC 5405 Card"
+page 56952 "MNC 5405 Card"
 {
     PageType = Card;
     SourceTable = "MNC 5405 Row";
@@ -48,7 +48,7 @@ page 55452 "MNC 5405 Card"
     }
     actions { area(Processing) { action(Act) { trigger OnAction() begin end; } } }
 }
-codeunit 55453 "MNC 5405 GetOption Shapes"
+codeunit 56953 "MNC 5405 GetOption Shapes"
 {
     var
         G: TestPage "MNC 5405 Card";
@@ -138,7 +138,7 @@ codeunit 55453 "MNC 5405 GetOption Shapes"
         Message(P.KindCtl.GetOption(1));
     end;
 }
-codeunit 55454 "MNC 5405 GetOption Handler"
+codeunit 56954 "MNC 5405 GetOption Handler"
 {
     Subtype = Test;
 
