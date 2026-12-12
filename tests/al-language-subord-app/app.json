@@ -1,0 +1,142 @@
+{
+  "id": "30a1c0de-5b0d-4c1e-9a10-0000000000ff",
+  "name": "AL Language Coverage Tests (Subscriber Order)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Subscriber order probe fixture (al-runner issue 10149): AL Language Coverage Tests (Subscriber Order)",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "20a1c0de-5b0d-4c1e-9a10-000000000001",
+      "name": "OA Log",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "10a1c0de-5b0d-4c1e-9a10-000000000001",
+      "name": "OA E0",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "50a1c0de-5b0d-4c1e-9a10-000000000002",
+      "name": "OA E1",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "70a1c0de-5b0d-4c1e-9a10-000000000003",
+      "name": "OA E2",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "a0a1c0de-5b0d-4c1e-9a10-000000000004",
+      "name": "OA E3",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "e0a1c0de-5b0d-4c1e-9a10-000000000005",
+      "name": "OA E4",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f8a1c0de-5b0d-4c1e-9a10-000000000006",
+      "name": "OA E5",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "10a1c0de-5b0d-4c1e-9a10-000000000007",
+      "name": "OA F0",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f8a1c0de-5b0d-4c1e-9a10-000000000008",
+      "name": "OA F5",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "10a1c0de-5b0d-4c1e-9a10-000000000009",
+      "name": "OA H0",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f8a1c0de-5b0d-4c1e-9a10-000000000010",
+      "name": "OA H5",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "10a1c0de-5b0d-4c1e-9a10-000000000011",
+      "name": "OA S0",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f8a1c0de-5b0d-4c1e-9a10-000000000012",
+      "name": "OA S5",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "10a1c0de-5b0d-4c1e-9a10-000000000013",
+      "name": "OA B0",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f8a1c0de-5b0d-4c1e-9a10-000000000014",
+      "name": "OA B5",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "51a1c0de-5b0d-4c1e-9a10-000000000015",
+      "name": "OA Name Z",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "52a1c0de-5b0d-4c1e-9a10-000000000016",
+      "name": "OA Name A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62880,
+      "to": 62889
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

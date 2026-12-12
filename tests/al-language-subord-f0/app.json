@@ -1,0 +1,34 @@
+{
+  "id": "10a1c0de-5b0d-4c1e-9a10-000000000007",
+  "name": "OA F0",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Subscriber order probe fixture (al-runner issue 10149): OA F0",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "20a1c0de-5b0d-4c1e-9a10-000000000001",
+      "name": "OA Log",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62856,
+      "to": 62856
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
