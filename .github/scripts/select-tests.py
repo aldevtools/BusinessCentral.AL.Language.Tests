@@ -68,6 +68,12 @@ MAX_FILES = 50
 # it, and --check-reuse computes the selection without it), and an empty diff or one that no test app reads.
 REUSE_KINDS = {'file-cap', 'nothing-to-select', 'no-changed-files'}
 
+# The support app (CONTRIBUTING.md, "Support app"): fixtures shared by several test apps, with no test codeunit and no
+# subscriber. Its objects are in the reference graph like the objects of a test app, so a change to one selects the test
+# codeunits that name it. Every other app that CI publishes without tests stays dependency-only: a change is a full run
+# (the cross-app fixtures A to R decide the subscriber and install order).
+SUPPORT_APPS = ('tests/al-language-support',)
+
 # Shared fixtures (CONTRIBUTING.md, standing rule 3). A change to a file under one that the base already has is a full run.
 FIXTURE_FILE = re.compile(r'^tests/[^/]+/_fixtures/')
 
@@ -481,7 +487,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     unwired = [j['job'] for j in ci if not j['key']]
     if len(unwired) == len(ci):
         return full(result, ('ci-unwired', 'no test job of %s reads the selection' % CI_YML))
-    dependency_only = sorted(set(ci_apps) - set(test_apps))
+    dependency_only = sorted(set(ci_apps) - set(test_apps) - set(SUPPORT_APPS))
 
     changed = git.changed(base, head)
     result['changed_files'] = changed
