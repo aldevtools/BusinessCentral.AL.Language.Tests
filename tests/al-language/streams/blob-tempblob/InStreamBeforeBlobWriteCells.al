@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/instream/instream-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 74826 "LT IB Rec" and codeunits 74827, 74828 of InStreamBeforeBlobWrite.al; own table 74079, xmlport 74080, codeunits 74081 to 74086; System Application codeunit "Temp Blob"
+// Fixtures used: Probe Observer (codeunit 69160); table 74826 "LT IB Rec" and codeunits 74827, 74828 of InStreamBeforeBlobWrite.al; own table 97602, xmlport 97603, codeunits 97604 to 97609; System Application codeunit "Temp Blob"
 // Probe: second part of InStreamBeforeBlobWrite.al (runner issue 10529). That file measures what an InStream created before the blob content is
 //        replaced reads afterwards. This file measures the neighbors of those cells:
 //        1. a record held by two variables (by-value procedure parameter, record assignment, Copy, Copy with shared filters, temporary copy, var
@@ -18,7 +18,7 @@
 // Probe: written against a local BC service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27, 28, 29
 
-table 74079 "LT IB Media Rec"
+table 97602 "LT IB Media Rec"
 {
     DataClassification = SystemMetadata;
 
@@ -34,7 +34,7 @@ table 74079 "LT IB Media Rec"
     }
 }
 
-xmlport 74080 "LT IB Import"
+xmlport 97603 "LT IB Import"
 {
     Direction = Import;
     Format = Xml;
@@ -54,7 +54,7 @@ xmlport 74080 "LT IB Import"
     end;
 }
 
-codeunit 74081 "LT IB Util"
+codeunit 97604 "LT IB Util"
 {
     procedure Fill(var Rec: Record "LT IB Rec"; RowId: Integer; Txt: Text)
     var
@@ -108,7 +108,7 @@ codeunit 74081 "LT IB Util"
     end;
 }
 
-codeunit 74082 "LT IB Holders"
+codeunit 97605 "LT IB Holders"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -396,7 +396,7 @@ codeunit 74082 "LT IB Holders"
     end;
 }
 
-codeunit 74083 "LT IB OutBefore"
+codeunit 97606 "LT IB OutBefore"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -702,7 +702,7 @@ codeunit 74083 "LT IB OutBefore"
     end;
 }
 
-codeunit 74084 "LT IB States"
+codeunit 97607 "LT IB States"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2278,7 +2278,7 @@ codeunit 74084 "LT IB States"
     end;
 }
 
-codeunit 74085 "LT IB Consumers"
+codeunit 97608 "LT IB Consumers"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2553,7 +2553,7 @@ codeunit 74085 "LT IB Consumers"
     end;
 }
 
-codeunit 74086 "LT IB Global"
+codeunit 97609 "LT IB Global"
 {
     Subtype = Test;
     TestPermissions = Disabled;
