@@ -23,7 +23,7 @@
 //   extension's OnAfterGetRecord, S<line no> for the subscriber, in order. Take() writes a move R n;R n;C n as M n, and a run of
 //   one kind of entry (R or M) over rows that follow each other (Line No. + 10) as <kind><first>-<last>.
 //   A move's read is <return value>|<line no of the row it lands on>|<log of the triggers it ran>.
-// Result (27.5, 28.5 and 29.0 alike, run 48965770194; 27.5 read from the log of its job):
+// Result (27.5, 28.5 and 29.0 alike: observed in run 48965770194, asserted and green on each in run 48984739024):
 //   - the compound expression and the field the extension adds read on as Editable = IsOrderRow does (open
 //     R10-200;R10;R200-300;M10); the field hidden by Visible = false reads the window only (R10-200;M10); the compound
 //     expression on the tree reads every row after the open (R10-200;M10;R200-300);
