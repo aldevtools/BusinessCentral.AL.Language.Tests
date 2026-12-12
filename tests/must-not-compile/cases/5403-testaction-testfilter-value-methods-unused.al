@@ -5,7 +5,7 @@
 // A TestAction or TestFilter method that returns a value, called as a plain statement on a local TestPage, does not compile.
 // TestAction.Invoke, TestFilter.Ascending, SetCurrentKey and SetFilter as statements compile.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-table 56930 "MNC 5403 Row"
+table 56730 "MNC 5403 Row"
 {
     fields
     {
@@ -14,13 +14,13 @@ table 56930 "MNC 5403 Row"
     }
     keys { key(PK; "No.") { } }
 }
-page 56931 "MNC 5403 Lines"
+page 56731 "MNC 5403 Lines"
 {
     PageType = ListPart;
     SourceTable = "MNC 5403 Row";
     layout { area(Content) { repeater(R) { field(KindCtl; Rec.Kind) { } } } }
 }
-page 56932 "MNC 5403 Card"
+page 56732 "MNC 5403 Card"
 {
     PageType = Card;
     SourceTable = "MNC 5403 Row";
@@ -34,7 +34,7 @@ page 56932 "MNC 5403 Card"
     }
     actions { area(Processing) { action(Act) { trigger OnAction() begin end; } } }
 }
-codeunit 56933 "MNC 5403 TestAction"
+codeunit 56733 "MNC 5403 TestAction"
 {
     procedure Probe()
     var

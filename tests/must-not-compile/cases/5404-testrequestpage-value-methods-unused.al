@@ -12,12 +12,12 @@
 // Expand, FindFirstField, FindNextField, FindPreviousField, First, GoToKey, GoToRecord, Last, New, Next, Previous, SaveAsExcel,
 // SaveAsPdf, SaveAsWord and SaveAsXml as statements compile.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-table 56940 "MNC 5404 Row"
+table 56740 "MNC 5404 Row"
 {
     fields { field(1; "No."; Code[20]) { } }
     keys { key(PK; "No.") { } }
 }
-report 56941 "MNC 5404 Report"
+report 56741 "MNC 5404 Report"
 {
     ProcessingOnly = true;
     dataset { dataitem(D; "MNC 5404 Row") { } }
@@ -25,7 +25,7 @@ report 56941 "MNC 5404 Report"
     var
         OptV: Integer;
 }
-codeunit 56942 "MNC 5404 TestRequestPage"
+codeunit 56742 "MNC 5404 TestRequestPage"
 {
     Subtype = Test;
 

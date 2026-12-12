@@ -17,7 +17,7 @@
 // A TestField method that returns a value, called as a plain statement on a field control of a local TestPage, does not compile.
 // Activate, AssertEquals, AssistEdit, Drilldown, Invoke, Lookup, SetValue and Value() as statements compile.
 // The AL compiler 30.0.43 gives these diagnostics, and no other, on the System symbols of BC 27.5, 28.5 and 29.0.
-table 56900 "MNC 5400 Row"
+table 56700 "MNC 5400 Row"
 {
     fields
     {
@@ -26,13 +26,13 @@ table 56900 "MNC 5400 Row"
     }
     keys { key(PK; "No.") { } }
 }
-page 56901 "MNC 5400 Lines"
+page 56701 "MNC 5400 Lines"
 {
     PageType = ListPart;
     SourceTable = "MNC 5400 Row";
     layout { area(Content) { repeater(R) { field(KindCtl; Rec.Kind) { } } } }
 }
-page 56902 "MNC 5400 Card"
+page 56702 "MNC 5400 Card"
 {
     PageType = Card;
     SourceTable = "MNC 5400 Row";
@@ -46,7 +46,7 @@ page 56902 "MNC 5400 Card"
     }
     actions { area(Processing) { action(Act) { trigger OnAction() begin end; } } }
 }
-codeunit 56903 "MNC 5400 TestField"
+codeunit 56703 "MNC 5400 TestField"
 {
     procedure Probe()
     var
