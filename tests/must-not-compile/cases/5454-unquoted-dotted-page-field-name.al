@@ -7,8 +7,8 @@
 // @expect AL0124 | The property 'Rec' cannot be used in this context
 // @expect AL0104 | Syntax error, '=' expected
 // @expect AL0104 | Syntax error, ';' expected
-// Class found by the corpus CI of PR 2186 (BC 27.5 and 29.0: AL0104 at the period of a field named No.); al-runner compiled that file.
-// A name that is not letters, digits and underscores must be in double quotes: a page field control named Code.Ctl (a period), unquoted. One object, one fault.
+// Found through corpus PR 2186, whose CI reported AL0104 at a table field named No.; al-runner compiles this case.
+// A name that is not letters, digits and underscores must be in double quotes: a page field control named Code.Ctl (a period), unquoted. One fault; the table only supplies the page's source.
 table 55454 "MNC T5454"
 {
     fields
