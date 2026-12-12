@@ -10,6 +10,10 @@
 // a secret content; a content after ReadAs; Request.Content := C; the response of a failed call; a text write on Request.Content after the request was sent.
 // Handler-written responses are in tests/al-language-onprem/http/HttpHandlerResponseShapes.al.
 // BC versions: 27, 28, 29 (the failed-call cells are BC28PLUS: on 27.5 the tier asks the outbound-request approval prompt, see LtDaSendFailure.al).
+// Correction (bc-linux #268): a Windows sandbox container does show the outbound-request approval prompt (Windows nightly, BC 28.4 sandbox);
+//   the 'never shows it' finding came from an onprem tier. Under LT_HELD_BCLINUX_HTTP_PROMPT (the Windows nightly on sandbox artifacts) the tests
+//   that send a real request bind an Allow Once StrMenuHandler; the asserted values are the Allow Once values the Linux image produced when it
+//   answered the prompt itself (bc-linux patch 43). Linux CI defines the symbol once the bc-linux pin is past the change that turned patch 43 off.
 
 codeunit 70886 "LT HtT Contains Empty Shapes"
 {
@@ -754,6 +758,9 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
 #if BC28PLUS
     // ---- e: the response of a failed call ----
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure CellE_FailedCallResponse()
     var
@@ -813,6 +820,9 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure CellE_FailedSend_RequestHeadersAndContent()
     var
@@ -856,6 +866,9 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
 
     // ---- a text write on Request.Content after the request was sent ----
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure AfterSend_TextWriteOnWrittenRequestContent()
     var
@@ -885,6 +898,9 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
         Observer.Verify();
     end;
 
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    [HandlerFunctions('ApprovalPromptAllowOnce')]
+#endif
     [Test]
     procedure AfterSend_TextWriteOnRequestWithoutContent()
     var
@@ -938,6 +954,14 @@ codeunit 70886 "LT HtT Contains Empty Shapes"
         Observer.Expect('afterPost|length', 'No');
         Observer.Expect('afterPost|body', 'late');
         Observer.Verify();
+    end;
+#endif
+#if LT_HELD_BCLINUX_HTTP_PROMPT
+    // The tier asks the outbound-request approval prompt (a Windows sandbox does; see LtDaSendFailure.al). Allow Once sends the request.
+    [StrMenuHandler]
+    procedure ApprovalPromptAllowOnce(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := 2;
     end;
 #endif
 }
