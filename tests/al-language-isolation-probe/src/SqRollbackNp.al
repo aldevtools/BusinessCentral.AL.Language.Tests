@@ -42,7 +42,7 @@ namespace ALLanguage.IsolationProbe;
 //   in NA.
 // - NO: the Commit() three procedures down: as NA.
 
-table 80450 "LT SQN Row"
+table 80208 "LT SQN Row"
 {
     DataClassification = SystemMetadata;
 
@@ -64,7 +64,7 @@ table 80450 "LT SQN Row"
     end;
 }
 
-codeunit 80451 "LT SQN Seq"
+codeunit 80209 "LT SQN Seq"
 {
     procedure Create(Name: Text)
     begin
@@ -98,7 +98,7 @@ codeunit 80451 "LT SQN Seq"
     end;
 }
 
-codeunit 80452 "LT SQN Help"
+codeunit 80210 "LT SQN Help"
 {
     procedure InsertRow(RowKey: Code[30])
     var
@@ -162,7 +162,7 @@ codeunit 80452 "LT SQN Help"
 }
 
 // Inserts a row RUN, raises.
-codeunit 80453 "LT SQN Raiser"
+codeunit 80211 "LT SQN Raiser"
 {
     trigger OnRun()
     var
@@ -174,7 +174,7 @@ codeunit 80453 "LT SQN Raiser"
 }
 
 // Returns normally.
-codeunit 80454 "LT SQN Passer"
+codeunit 80212 "LT SQN Passer"
 {
     trigger OnRun()
     var
@@ -184,7 +184,7 @@ codeunit 80454 "LT SQN Passer"
     end;
 }
 
-codeunit 80455 "LT SQN Events"
+codeunit 80213 "LT SQN Events"
 {
     procedure Ping()
     begin
@@ -197,7 +197,7 @@ codeunit 80455 "LT SQN Events"
     end;
 }
 
-codeunit 80456 "LT SQN Subscriber"
+codeunit 80214 "LT SQN Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT SQN Events", 'OnPing', '', false, false)]
     local procedure RaiseOnPing()
@@ -210,7 +210,7 @@ codeunit 80456 "LT SQN Subscriber"
 // NAa: makes the sequence, takes a number, Record insert A1, Commit(); passes.
 // NAb: Record insert B1, Commit(), takes a number, Codeunit.Run of a codeunit that inserts a row RUN and raises; fails.
 // NAc: reads the sequences and the rows and asserts them.
-codeunit 80460 "LT SQN NA"
+codeunit 80218 "LT SQN NA"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -285,7 +285,7 @@ codeunit 80460 "LT SQN NA"
 // NBa: as NA.
 // NBb: Record insert B1, Commit(), takes a number, inserts a row whose OnInsert raises; fails.
 // NBc: reads the sequences and the rows and asserts them.
-codeunit 80461 "LT SQN NB"
+codeunit 80219 "LT SQN NB"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -360,7 +360,7 @@ codeunit 80461 "LT SQN NB"
 // NCa: as NA.
 // NCb: Record insert B1, Commit(), takes a number, raises an event whose subscriber raises; fails.
 // NCc: reads the sequences and the rows and asserts them.
-codeunit 80462 "LT SQN NC"
+codeunit 80220 "LT SQN NC"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -435,7 +435,7 @@ codeunit 80462 "LT SQN NC"
 // NDa: as NA.
 // NDb: Record insert B1, Commit(), takes a number, Message(); its handler raises; fails.
 // NDc: reads the sequences and the rows and asserts them.
-codeunit 80463 "LT SQN ND"
+codeunit 80221 "LT SQN ND"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -517,7 +517,7 @@ codeunit 80463 "LT SQN ND"
 // NEa: as NA.
 // NEb: Record insert B1, Commit(), takes a number, no Message(); the handler is not executed, so the test fails after its body.
 // NEc: reads the sequences and the rows and asserts them.
-codeunit 80464 "LT SQN NE"
+codeunit 80222 "LT SQN NE"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -597,7 +597,7 @@ codeunit 80464 "LT SQN NE"
 // NFa: as NA.
 // NFb: Record insert B1, Commit(), takes a number, a procedure with ErrorBehavior(Collect) raises an ErrorInfo error that surfaces at its end; fails.
 // NFc: reads the sequences and the rows and asserts them.
-codeunit 80465 "LT SQN NF"
+codeunit 80223 "LT SQN NF"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -678,7 +678,7 @@ codeunit 80465 "LT SQN NF"
 // NGa: as NA.
 // NGb: makes a second sequence and takes a number, Record insert B1, Commit(), Record insert B2, fails.
 // NGc: reads the sequences and the rows and asserts them.
-codeunit 80466 "LT SQN NG"
+codeunit 80224 "LT SQN NG"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -755,7 +755,7 @@ codeunit 80466 "LT SQN NG"
 // NHa: as NA.
 // NHb: Record insert B1, Commit(), makes a second sequence and takes a number, Record insert B2, fails.
 // NHc: reads the sequences and the rows and asserts them.
-codeunit 80467 "LT SQN NH"
+codeunit 80225 "LT SQN NH"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -832,7 +832,7 @@ codeunit 80467 "LT SQN NH"
 // NIa: as NA.
 // NIb: Record insert B1, Commit(), takes a number, Record insert B2, asserterror Error, Record insert B3, fails.
 // NIc: reads the sequences and the rows and asserts them.
-codeunit 80468 "LT SQN NI"
+codeunit 80226 "LT SQN NI"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -910,7 +910,7 @@ codeunit 80468 "LT SQN NI"
 // NJa: as NA.
 // NJb: makes a second sequence and takes a number, asserterror Error, Record insert B1, Commit(), takes a number, fails.
 // NJc: reads the sequences and the rows and asserts them.
-codeunit 80469 "LT SQN NJ"
+codeunit 80227 "LT SQN NJ"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -988,7 +988,7 @@ codeunit 80469 "LT SQN NJ"
 // NKa: as NA.
 // NKb: Record insert B1, Commit(), Restart to 50, takes a number, fails.
 // NKc: reads the sequences and the rows and asserts them.
-codeunit 80470 "LT SQN NK"
+codeunit 80228 "LT SQN NK"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1064,7 +1064,7 @@ codeunit 80470 "LT SQN NK"
 // NLa: makes the sequence, takes a number, Restart to 20, Record insert A1, Commit(); passes.
 // NLb: Record insert B1, takes a number, fails (no Commit() of its own).
 // NLc: reads the sequences and the rows and asserts them.
-codeunit 80471 "LT SQN NL"
+codeunit 80229 "LT SQN NL"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1139,7 +1139,7 @@ codeunit 80471 "LT SQN NL"
 // NMa: as NA.
 // NMb: Record insert B1, Commit(), takes a number, Codeunit.Run (return value used) of a codeunit that inserts a row RUN and returns normally, fails.
 // NMc: reads the sequences and the rows and asserts them.
-codeunit 80472 "LT SQN NM"
+codeunit 80230 "LT SQN NM"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1215,7 +1215,7 @@ codeunit 80472 "LT SQN NM"
 // NNa: as NA.
 // NNb: Record insert B1, Commit(), takes a number, Codeunit.Run (return value used) of a codeunit that inserts a row RUN and raises, fails.
 // NNc: reads the sequences and the rows and asserts them.
-codeunit 80473 "LT SQN NN"
+codeunit 80231 "LT SQN NN"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1291,7 +1291,7 @@ codeunit 80473 "LT SQN NN"
 // NOa: as NA.
 // NOb: Record insert B1, a Commit() three procedures deep after taking a number, Record insert B2, fails.
 // NOc: reads the sequences and the rows and asserts them.
-codeunit 80474 "LT SQN NO"
+codeunit 80232 "LT SQN NO"
 {
     Subtype = Test;
     TestPermissions = Disabled;
