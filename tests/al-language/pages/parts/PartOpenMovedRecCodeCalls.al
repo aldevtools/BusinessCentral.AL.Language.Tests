@@ -71,7 +71,7 @@ table 56932 "LT PE Line"
     fields
     {
         field(1; Code; Code[10]) { }
-        field(2; No.; Integer) { }
+        field(2; "No."; Integer) { }
     }
 
     keys

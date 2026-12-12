@@ -66,7 +66,7 @@ table 56892 "LT PD Line"
     fields
     {
         field(1; Code; Code[10]) { }
-        field(2; No.; Integer) { }
+        field(2; "No."; Integer) { }
     }
 
     keys
