@@ -204,25 +204,28 @@ def subscribers():
 
     # the names file (--ms-names): the prepare checkout has no symbol packages, the file stands in for them
     sub = {'tests/main/Subs.al': subscriber(50020, own)}
-    r = make(sub, nopkg, '# header line\ntable\tsome microsoft table\ncodeunit\tsome microsoft codeunit\n')
+    r = make(sub, nopkg, counted('# header line\ntable\tsome microsoft table\ncodeunit\tsome microsoft codeunit\n'))
     check('names file without packages: a subscriber to a corpus table resolves to the tests that use it',
           r['mode'] == 'subset' and ids(r, 'tests/main') == [50010, 50011] and ids(r, 'tests/onprem') == [60010],
           r.get('reasons') or r['apps'])
-    r = make({'tests/main/Subs.al': subscriber(50020, 'Table, Database::Customer')}, nopkg, 'table\tsome microsoft table\n')
+    r = make({'tests/main/Subs.al': subscriber(50020, 'Table, Database::Customer')}, nopkg, counted('table\tsome microsoft table\n'))
     check('names file without packages: a subscriber to an object that is no corpus object is still a full run',
           r['mode'] == 'full' and any('not an object of the test apps' in x for x in r['reasons']), r['reasons'])
-    r = make(sub, nopkg, 'table\tprobe rec\n')
+    r = make(sub, nopkg, counted('table\tprobe rec\n'))
     check('names file: a Microsoft object has the publisher\'s name too', r['mode'] == 'full'
           and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
-    r = make(sub, BASE_FILES, 'table\tprobe rec\n')
+    r = make(sub, BASE_FILES, counted('table\tprobe rec\n'))
     check('names file and packages together: a name in the file is a full run', r['mode'] == 'full'
           and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
     pk = dict(BASE_FILES)
     pk['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Rec'])
-    r = make(sub, pk, 'table\tunrelated\n')
+    r = make(sub, pk, counted('table\tunrelated\n'))
     check('names file and packages together: a name only in the packages is a full run', r['mode'] == 'full'
           and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
-    for bad in ('not a names line\n', 'view\tprobe rec\n', 'table\tProbe Rec\n', ''):
+    for bad in ('not a names line\n', 'view\tprobe rec\n', 'table\tProbe Rec\n', '',
+                'table\tprobe rec\n',  # no count line
+                '# count: 2\ntable\tprobe rec\n',  # cut short
+                '# count: 1\n# count: 1\ntable\tprobe rec\n'):
         r = make(sub, nopkg, bad)
         check('names file that cannot be read (%r): a full run' % bad, r['mode'] == 'full'
               and any('could not be read' in x for x in r['reasons']), r['reasons'])
@@ -291,6 +294,12 @@ def subscribers():
              same_id)
     check("an object's own id in its header is not a reference to another kind's object with that id",
           r['mode'] == 'subset' and ids(r, 'tests/main') == [50038], r.get('reasons') or r['apps'])
+
+
+def counted(text):
+    """A names file text with the "# count: N" line the reader requires."""
+    n = len([l for l in text.splitlines() if l.strip() and not l.startswith('#')])
+    return '# count: %d\n%s' % (n, text)
 
 
 def given_cases():
@@ -430,14 +439,58 @@ def check_only_cases():
         code = '\n'.join(l for l in text.splitlines() if not l.lstrip().startswith('#'))
         for ref in sorted(set(re.findall(r'\.github/scripts/([\w.*-]+)', code))):
             check('%s does not read the check-only candidate %s' % (where, ref), not st.check_only('.github/scripts/' + ref))
-    # a script that is not listed and is read by a test job loads only what it names; none of them names a listed script
-    listed = [p.name for p in HERE.iterdir() if p.is_file() and st.check_only('.github/scripts/' + p.name)]
-    for p in sorted(HERE.iterdir()):
+    # the scripts the legs reach: those a scanned workflow names, and what each of them loads, to any depth. None of them
+    # names a listed script. A script no leg reaches (restructure-move.py imports facts) may use a listed one.
+    code_of = lambda text: '\n'.join(l for l in text.splitlines() if not l.lstrip().startswith('#'))
+    no_docs = lambda text: re.sub(r'("""|\'\'\').*?\1', '', text, flags=re.S)  # a docstring names scripts without loading them
+    names_of = {p.name: no_docs(code_of(p.read_text())) for p in sorted(HERE.iterdir()) if p.is_file() and p.suffix in ('.py', '.sh')}
+    listed = [n for n in names_of if st.check_only('.github/scripts/' + n)]
+    reached, todo = set(), [n for n in names_of if any(script_refers(code_of(t), n) for t in scanned.values())]
+    while todo:
+        n = todo.pop()
+        if n in reached:
+            continue
+        reached.add(n)
         # select-tests.py holds the list itself
-        if p.is_file() and p.suffix in ('.py', '.sh') and p.name not in listed and p.name != 'select-tests.py':
-            code = '\n'.join(l for l in p.read_text().splitlines() if not l.lstrip().startswith('#'))
-            hit = [n for n in listed if re.search(r'[\'"/ ]%s[\'"]' % re.escape(n), code)]
-            check('unlisted script %s does not load a check-only script' % p.name, not hit, hit)
+        todo += [m for m in names_of if m != n and n != 'select-tests.py' and script_refers(names_of[n], m)]
+    check('the legs reach the scripts they call and what those load', {'select-tests.py', 'slim-app.py', 'ci-shards.py',
+          'provenance.py', 'ms-object-names.py'} <= reached and 'restructure-move.py' not in reached, sorted(reached))
+    for n in sorted(reached - set(listed)):
+        if n != 'select-tests.py':
+            hit = [m for m in listed if script_refers(names_of[n], m)]
+            check('script %s, reached by a leg, does not load a check-only script' % n, not hit, hit)
+    for where, text in scanned.items():
+        hit = [m for m in listed if script_refers(code_of(text), m)]
+        check('%s does not name a check-only script, with or without the suffix' % where, not hit, hit)
+    script_refers_cases()
+
+
+def script_refers(code, name):
+    """True when code (Python, shell or YAML, comments dropped) names the script file `name` of .github/scripts: by its
+    file name, by a path without the suffix, as a Python module (import, from ... import, importlib, __import__) or as a
+    quoted string equal to its name or module name."""
+    stem = name.rsplit('.', 1)[0]
+    mod = stem.replace('-', '_')
+    pats = [r'(?<![\w.-])%s(?![\w-])' % re.escape(name),
+            r'\.github/scripts/%s(?![\w.-])' % re.escape(stem),
+            r'^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*%s\b' % re.escape(mod),
+            r'[\'"]%s(?:\.py)?[\'"]' % re.escape(stem),
+            r'[\'"]%s[\'"]' % re.escape(mod)]
+    return any(re.search(p, code, re.M) for p in pats)
+
+
+def script_refers_cases():
+    """The matcher itself: what it must see, and what is only a word in prose or a longer name."""
+    for code, name in (('from facts import strip', 'facts.py'), ('import facts', 'facts.py'), ('import os, facts', 'facts.py'),
+                       ("importlib.import_module('facts')", 'facts.py'), ('__import__("facts")', 'facts.py'),
+                       ("spec_from_file_location('facts', p)", 'facts.py'),
+                       ('python3 .github/scripts/facts map a b', 'facts.py'), ('python3 scripts/facts.py map', 'facts.py'),
+                       ("load('support-app')", 'support-app.py'), ('import support_app', 'support-app.py'),
+                       ('bash .github/scripts/run-artifacts', 'run-artifacts.sh')):
+        check('the scan sees: %s' % code, script_refers(code, name))
+    for code in ('print("the facts are clear")', 'x = facts_of(y)', 'from facts_other import z', 'import my_facts',
+                 'python3 .github/scripts/facts-extra.py'):
+        check('the scan ignores: %s' % code, not script_refers(code, 'facts.py'))
 
 
 def job_blocks(text):
@@ -445,6 +498,45 @@ def job_blocks(text):
     body = text.split('\njobs:\n', 1)[1]
     parts = re.split(r'^  ([A-Za-z0-9_-]+):[ \t]*$', body, flags=re.M)
     return {parts[i]: parts[i + 1] for i in range(1, len(parts) - 1, 2)}
+
+
+def prepare_wiring_cases():
+    """The steps of ci.yml's prepare job that make the names file: the order and the key are what keep a stale or missing file
+    from narrowing a selection without notice."""
+    body = job_blocks((HERE.parent / 'workflows' / 'ci.yml').read_text())['prepare']
+    steps = {}
+    for chunk in re.split(r'^      - ', body, flags=re.M)[1:]:
+        m = re.match(r'(?:id: (\S+)|name: (.+)|uses: .+)', chunk)
+        key = (m.group(1) or '') if m else ''
+        if not key:
+            n = re.search(r'^\s+id: (\S+)', chunk, re.M)
+            key = n.group(1) if n else (m.group(2) if m and m.group(2) else chunk.split('\n', 1)[0])
+        steps[key] = chunk
+    order = list(steps)
+    need = ('set', 'msnames-key', 'msnames-cache', 'msnames-fetch', 'select')
+    check('prepare has the steps set, key, cache, fetch and select', all(k in steps for k in need), order)
+    if not all(k in steps for k in need):
+        return
+    check('prepare: set runs before the key, cache and fetch steps, and before select',
+          [order.index(k) for k in need] == sorted(order.index(k) for k in need), order)
+    key = steps['msnames-key']
+    check('the key step needs the matrix of set', 'steps.set.outputs.matrix' in key, key)
+    check('the key includes the build list', 'bc_build' in key and 'sorted(' in key, key)
+    check('the key includes the scripts that shape the file', re.search(
+        r"hashFiles\('\.github/scripts/ms-object-names\.py',\s*'\.github/scripts/select-tests\.py'\)", key), key)
+    cond = re.search(r'^\s+if: (.+)$', key, re.M)
+    check('the key step runs on pull_request and workflow_dispatch, never on schedule', cond and
+          "github.event_name == 'pull_request'" in cond.group(1) and "github.event_name == 'workflow_dispatch'" in cond.group(1)
+          and 'schedule' not in cond.group(1), cond and cond.group(1))
+    check('the cache step is gated on the key step and caches the names file by that key',
+          "steps.msnames-key.outcome == 'success'" in steps['msnames-cache'] and 'ms-object-names.txt' in steps['msnames-cache']
+          and 'steps.msnames-key.outputs.key' in steps['msnames-cache'], steps['msnames-cache'])
+    fetch = steps['msnames-fetch']
+    check('the fetch step runs only on a cache miss, writes the file the select step reads, is bounded and cannot fail the job',
+          "steps.msnames-cache.outputs.cache-hit != 'true'" in fetch and 'ms-object-names.txt' in fetch
+          and re.search(r'^\s+timeout-minutes: \d+', fetch, re.M) and 'continue-on-error: true' in fetch, fetch)
+    check('the select step reads the file the cache and fetch steps use',
+          '$RUNNER_TEMP/ms-object-names.txt' in steps['select'] and '--ms-names' in steps['select'], steps['select'])
 
 
 def reason_kinds():
@@ -598,6 +690,7 @@ def main():
 
     subscribers()
     check_only_cases()
+    prepare_wiring_cases()
     given_cases()
     reason_kinds()
     reuse_cases(fixture_cases())

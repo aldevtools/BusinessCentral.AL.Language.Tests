@@ -100,6 +100,15 @@ def check(name, cond, detail=''):
         FAILED.append(name)
 
 
+def _rejects(st, text):
+    """[True] when listed_names raises on text."""
+    try:
+        st.listed_names(text)
+    except ValueError:
+        return [True]
+    return [False]
+
+
 def main():
     st, gen = load('select_tests', 'select-tests.py'), load('ms_object_names', 'ms-object-names.py')
     big = b'x' * 3_000_000  # an app the corpus does not use: must never be downloaded
@@ -136,6 +145,11 @@ def main():
             r for c, _, r in srv.requests if c == 'GET') and fetched < len(big), (fetched, srv.requests[:5]))
         text = Path(out).read_text()
         check('the file names the builds it was made from', '28.5.1.2' in text and '29.0.3.4' in text, text[:300])
+        check('the file carries the count of its names, and the reader rejects a file cut short', '# count: 7\n' in text
+              and all(_rejects(st, text[:text.rindex('\n', 0, len(text) - 1) + 1])), text[-200:])
+        check('no temporary file is left beside the file', sorted(os.listdir(d)) == ['names.txt'], os.listdir(d))
+        check('a file that cannot be written gives exit 1', gen.main(['fetch', '--matrix', json.dumps(matrix), '--out',
+              os.path.join(d, 'no-such-folder', 'n.txt')]) == 1)
 
         for name, files, mx in (('a platform zip that is not there', {}, matrix),
                                 ('a platform zip without the Microsoft apps', {'/sandbox/28.5.1.2/platform': artifact({'a.txt': b'x'})},

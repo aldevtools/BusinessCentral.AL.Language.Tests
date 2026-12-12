@@ -89,15 +89,15 @@ IGNORED_OUTSIDE_APPS = (
     re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/workflows/nightly-windows\.yml$'),
 )
 # Scripts under .github/scripts/ that only check or report: no BC leg, no job that builds or publishes an app and no
-# script such a job calls reads them (test-select-tests.py checks that against ci.yml and bc-leg.yml). Their checks and
-# self-tests run on every pull request in their own jobs, so a change to one needs no test run beyond the sentinels. The
+# script such a job calls reads them (test-select-tests.py checks that against ci.yml and bc-leg.yml). Their checks (the
+# ones a job runs) and self-tests run on every pull request in their own jobs, so a change to one needs no test run beyond the sentinels. The
 # ONE list of them: a script that is not on it stays a full run (CONTRIBUTING.md, "Test selection in CI"). Before adding
 # a name: is it read by a job that builds, publishes or runs tests, or loaded by a script such a job calls (select-tests,
 # slim-app, ci-shards, provenance, run-artifacts)? Then it does not belong here.
 CHECK_ONLY_SCRIPTS = (
     'test-*.py',  # the self-tests, run by the script-self-tests job through a glob
     'check-object-ids.py', 'check-id-ranges.py', 'check-cross-pr-object-ids.py', 'check-install-triggers.py',
-    'check-singleinstance-fixture-owners.py', 'check-must-not-compile.py',  # the object-ids job and local checks
+    'check-singleinstance-fixture-owners.py', 'check-must-not-compile.py',  # local tools: no job of ci.yml calls them, only their self-tests
     'facts.py',  # the coverage-facts job
     'support-app.py',  # `support-app.py check` in the object-ids job; a read-only analysis
     'compare-results.py',  # the comparison of a full master run (job "Nightly comparison"), never a pull request's legs
@@ -882,12 +882,22 @@ def package_names(data):
     return names
 
 
+NAMES_COUNT = re.compile(r'# count: (\d+)')
+
+
 def listed_names(text):
-    """{(kind, lower-case name)} of a names list (--ms-names): one "kind<TAB>name" per line, "#" lines are comments.
-    A line that is not of that form raises: a list that cannot be read must not narrow the selection."""
-    names = set()
+    """{(kind, lower-case name)} of a names list (--ms-names): one "kind<TAB>name" per line, "#" lines are comments, and
+    exactly one line "# count: N" with the number of names (ms-object-names.py writes it, so a file cut short is seen).
+    A line that is not of that form, a missing or wrong count raises: a list that cannot be read must not narrow the
+    selection."""
+    names, counts = set(), []
     for line in text.splitlines():
-        if not line.strip() or line.startswith('#'):
+        if not line.strip():
+            continue
+        if line.startswith('#'):
+            m = NAMES_COUNT.fullmatch(line)
+            if m:
+                counts.append(int(m.group(1)))
             continue
         kind, tab, name = line.partition('\t')
         if not tab or kind not in SYMBOL_KINDS.values() or not name.strip() or name != name.lower():
@@ -895,6 +905,9 @@ def listed_names(text):
         names.add((kind, name))
     if not names:
         raise ValueError('the Microsoft names file lists no object')
+    if counts != [len(names)]:
+        raise ValueError('the Microsoft names file lists %d names but its count line says %s (a file cut short?)'
+                         % (len(names), counts or 'nothing'))
     return names
 
 

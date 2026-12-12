@@ -288,16 +288,20 @@ jobs:
       # The names of the Microsoft objects (select-tests.py: a corpus subscriber whose publisher has the same name as a Microsoft
       # object can run in any test). This job has no symbol packages; the legs stage them from the BC artifact. This step reads
       # the same artifact's platform zip by range requests (ms-object-names.py, about 150 MB per build, 5 to 60 s) and keeps only
-      # the names. The cache key is the builds and the script, so a run hits the cache until Microsoft ships a new build of a
-      # version in the matrix. A master run saves it for every pull request. Not needed when the run is always a full run. A failure
-      # leaves no file, and select-tests.py then runs every test that a Microsoft publisher name could reach.
+      # the names. The cache key is the builds and the two scripts that decide the file's content (ms-object-names.py and
+      # select-tests.py, which reads the packages), so a run hits the cache until Microsoft ships a new build of a version in
+      # the matrix or one of the scripts changes. The key steps run on pull_request and workflow_dispatch, not on schedule: a
+      # scheduled run is always full and never saves it. A pull request reads the cache of the default branch, so a
+      # workflow_dispatch on master saves it for every pull request; a pull request's own run saves it for that pull request only.
+      # Not needed when the run is always a full run. A failure leaves no file, and select-tests.py then runs every test that a
+      # Microsoft publisher name could reach. test-select-tests.py pins the order and the key of these steps.
       - id: msnames-key
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           MATRIX: ${{ steps.set.outputs.matrix }}
         run: |
-          echo "key=ms-object-names-v1-$(python3 -c 'import hashlib,json,sys; print(hashlib.sha256(" ".join(sorted(e["bc_build"] for e in json.loads(sys.argv[1])["include"])).encode()).hexdigest()[:16])' "$MATRIX")-${{ hashFiles('.github/scripts/ms-object-names.py') }}" >> "$GITHUB_OUTPUT"
+          echo "key=ms-object-names-v1-$(python3 -c 'import hashlib,json,sys; print(hashlib.sha256(" ".join(sorted(e["bc_build"] for e in json.loads(sys.argv[1])["include"])).encode()).hexdigest()[:16])' "$MATRIX")-${{ hashFiles('.github/scripts/ms-object-names.py', '.github/scripts/select-tests.py') }}" >> "$GITHUB_OUTPUT"
       - id: msnames-cache
         if: steps.msnames-key.outcome == 'success'
         continue-on-error: true
@@ -305,9 +309,11 @@ jobs:
         with:
           path: ${{ runner.temp }}/ms-object-names.txt
           key: ${{ steps.msnames-key.outputs.key }}
-      - name: Read the names of the Microsoft objects
+      - id: msnames-fetch
+        name: Read the names of the Microsoft objects
         if: steps.msnames-cache.outcome == 'success' && steps.msnames-cache.outputs.cache-hit != 'true'
         continue-on-error: true
+        timeout-minutes: 10
         env:
           MATRIX: ${{ steps.set.outputs.matrix }}
         run: python3 .github/scripts/ms-object-names.py fetch --matrix "$MATRIX" --out "$RUNNER_TEMP/ms-object-names.txt"

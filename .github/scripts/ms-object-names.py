@@ -9,7 +9,8 @@ packages (the BC legs stage them from the BC artifact: bc-linux scripts/download
 This script reads the same artifact: for each entry of the prepare matrix (it carries bc_artifact_url, the artifact of
 the build every leg uses), the platform zip beside it (<base>/<type>/<build>/platform). It does not download the zip
 (about 1 GB). It reads the zip's directory and the few Microsoft apps of MS_APPS by HTTP range requests, about 150 MB per build.
-Only the names go into FILE, one "kind<TAB>name" per line, lower case, sorted. ci.yml caches FILE by the builds.
+Only the names go into FILE, one "kind<TAB>name" per line, lower case, sorted, after a "# count: N" line that the reader checks.
+FILE is written to a temporary name and renamed. ci.yml caches FILE by the builds and the scripts that shape it.
 
 Any failure (a request, a missing app, a package that cannot be read) exits 1 and writes no file, so the selection falls
 back to a full run.
@@ -116,7 +117,8 @@ def fetch(matrix, attempts=3):
         names |= got
         builds.append(e.get('bc_build') or e['bc_artifact_url'])
     head = ['# Names of the Microsoft objects in the platform artifacts of: %s' % ', '.join(builds),
-            '# Made by .github/scripts/ms-object-names.py; read by select-tests.py (--ms-names). Names only.']
+            '# Made by .github/scripts/ms-object-names.py; read by select-tests.py (--ms-names). Names only.',
+            '# count: %d' % len(names)]
     text = '\n'.join(head + ['%s\t%s' % k for k in sorted(names)]) + '\n'
     st.listed_names(text)  # what is written can be read back
     return text
@@ -135,9 +137,17 @@ def main(argv=None):
     except Exception as e:  # noqa: BLE001 - no file: the selection runs everything
         print('ms-object-names.py: %s: %s' % (type(e).__name__, e), file=sys.stderr)
         return 1
-    with open(a.out, 'w', newline='\n') as out:
-        out.write(text)
-    print('%d names -> %s' % (text.count('\n') - 2, a.out))
+    tmp = a.out + '.tmp'  # written whole, then renamed: a write that fails leaves no file at the final name
+    try:
+        with open(tmp, 'w', newline='\n') as out:
+            out.write(text)
+        os.replace(tmp, a.out)
+    except OSError as e:
+        print('ms-object-names.py: %s' % e, file=sys.stderr)
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return 1
+    print('%d names -> %s' % (len(st.listed_names(text)), a.out))
     return 0
 
 
