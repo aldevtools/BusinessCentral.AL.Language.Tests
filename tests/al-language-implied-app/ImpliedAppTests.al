@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-json-files
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the fixture apps tests/al-language-implied-a .. -e2b (objects 62750..62819), -h4 and -p4
+// Fixtures used: IA Observer (62821, a copy of Probe Observer 69160); the fixture apps tests/al-language-implied-a .. -e2b (objects 62750..62819), -h4 and -p4
 //   (objects 62830..62839).
 // Probe: al-runner issue 10121, the review matrix of al-runner PR 10138. An app whose app.json sets `platform` and `application` and
 //   declares System Application and other apps, but not Base Application, compiles against Base Application, Business Foundation and
@@ -30,7 +30,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_A_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('d173f49a-6f20-573f-846d-6324bc38509d'));
         Observer.Expect('dependencies', 'System Application (Microsoft); ');
@@ -40,7 +40,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_B_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('9ac9119b-d37d-5174-975f-fc7ffe263cfb'));
         Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -50,7 +50,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_D_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('e9010298-2812-5527-bdbe-f4ecaebc2639'));
         Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -60,7 +60,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('86d8281f-d510-5d81-a42b-9375f00cdccc'));
         Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -70,7 +70,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E4_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('6f32701f-19b6-57e7-8842-3bd22857cee3'));
         Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied B (AL Language); Application (Microsoft); AL Language Implied A (AL Language); AL Language Implied D (AL Language); ');
@@ -80,7 +80,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_C_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('6c4103c4-4b74-5610-a591-2709e8d7699e'));
         Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied B (AL Language); Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -90,7 +90,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E5_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('3f8a914b-bc06-5863-9efb-ddf99e932c5d'));
         Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied C (AL Language); Application (Microsoft); ');
@@ -100,7 +100,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_P_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('7de344e5-227b-53ff-b61a-3d678d446e90'));
         Observer.Expect('dependencies', 'Application (Microsoft); ');
@@ -110,7 +110,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E5P_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('35c58278-ca60-5eab-9213-07fe14e8ea84'));
         Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied P (AL Language); Application (Microsoft); ');
@@ -120,7 +120,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_H_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('f7af68b9-19c8-5ca0-a8c6-2ce4dcb6f819'));
         Observer.Expect('dependencies', 'Base Application (Microsoft); System Application (Microsoft); ');
@@ -130,7 +130,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E6_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('19d0a408-9681-5655-91a9-cb7e700fd8a2'));
         Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied H (AL Language); ');
@@ -140,7 +140,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E8_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('ba1e026c-cc41-51d4-8365-e12d65f13d14'));
         Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -150,7 +150,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E2a_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('18b42421-a6f1-55dd-9f00-7536f71051c2'));
         Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -160,7 +160,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_E2b_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('fd3c3078-93a6-5527-aaab-816323098cd7'));
         Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
@@ -170,7 +170,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_TestApp_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('5772ed3a-b946-5994-aed8-152c3ead5007'));
         Observer.Expect('dependencies', 'AL Language Implied E2a (AL Language); AL Language Implied E6 (AL Language); AL Language Implied E5P (AL Language); AL Language Implied E5 (AL Language); System Application (Microsoft); AL Language Implied C (AL Language); AL Language Implied E4 (AL Language); AL Language Implied P (AL Language); AL Language Implied E (AL Language); AL Language Implied B (AL Language); AL Language Coverage Tests (AL Language); AL Language Implied E8 (AL Language); Application (Microsoft); AL Language Implied A (AL Language); AL Language Implied D (AL Language); AL Language Implied H (AL Language); AL Language Implied E2b (AL Language); ');
@@ -180,7 +180,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Subscribers_AcrossApps_Order()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         Pub: Codeunit "IA A Pub";
     begin
         Observer.Observe('order', Pub.Ping());
@@ -191,7 +191,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Use_BaseApplication_FromEveryFixture()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         UE: Codeunit "IA E Use";
         UE4: Codeunit "IA E4 Use";
         UC: Codeunit "IA C Use";
@@ -229,7 +229,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Use_FoundationAndSystem_E6E8()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         E6: Codeunit "IA E6 Use";
         E8: Codeunit "IA E8 Use";
     begin
@@ -247,7 +247,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Use_BaseApplication_InTestApp()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         CompanyInformation: Record "Company Information";
     begin
         Observer.Observe('caption', CompanyInformation.TableCaption());
@@ -261,7 +261,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Subscribers_BaseAppEvent_Order()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         Buffer: Codeunit WhseEmplLocationBuffer;
         ItemTrackingDocManagement: Codeunit "Item Tracking Doc. Management";
         Saved: Text;
@@ -285,7 +285,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Subscribers_BaseAppEvent_NoBaseSubscriber_Order()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         Buffer: Codeunit WhseEmplLocationBuffer;
         ItemTrackingDocManagement: Codeunit "Item Tracking Doc. Management";
         Saved: Text;
@@ -308,7 +308,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Subscribers_BaseAppTableEvent_Order()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         Buffer: Codeunit WhseEmplLocationBuffer;
         TempWarehouseEmployee: Record "Warehouse Employee" temporary;
         Saved: Text;
@@ -330,7 +330,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Subscribers_CorpusAppEvent_Order()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
         Pub: Codeunit "IA A Pub";
     begin
         // An event of fixture A: subscribers B (no `application`), E2a and E (form E), H4 (declares Base Application).
