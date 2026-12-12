@@ -14,7 +14,8 @@
 //   marks the log. Test codeunit 67274, later in the same run, opens the host once with OpenView: its first open of the page.
 //   Each cell observes 'open' (the log of the open) and 'current' (the part's No. after it); 67274 also observes 'a_ran' (whether
 //   67273's open ran before it, from the log's mark), so a run that orders the codeunits the other way shows it.
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike): 67273's open reads F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and shows R1. 67274
+//   runs after it (a_ran Yes), and its first open of the page reads the same and shows R1.
 // BC versions: 27, 28, 29
 
 table 67269 "LT NRA Row"
@@ -193,7 +194,9 @@ codeunit 67273 "LT NRA Tests A"
         H.Close();
         Log.Take();
         Log.MarkA();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }
 
@@ -230,6 +233,9 @@ codeunit 67274 "LT NRA Tests B"
         else
             Observer.ObserveError('current');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('a_ran', 'Yes');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }

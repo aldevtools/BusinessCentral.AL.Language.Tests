@@ -28,12 +28,31 @@
 //   (4) After a served open of the stored-part host: a row R4 or R0 inserted into the table, or R1's Name changed, then reads.
 //   (5) After a served open of the Card host and after the first open of its copy: the host's and the part's Caption, Editable,
 //   ValidationErrorCount and GetValidationError; HostNo's and the part's NoCtl's Caption, Editable, Enabled, Visible, HideValue,
-//   ShowMandatory, OptionCount, GetOption(1), ValidationErrorCount and GetValidationError; the host's and the part's
-//   Filter.GetFilter("No.") and Filter.CurrentKey(); the part's Enabled and Visible.
+//   ShowMandatory, OptionCount, ValidationErrorCount and GetValidationError; the host's and the part's Filter.GetFilter("No.")
+//   and Filter.CurrentKey(); the part's Enabled and Visible. After a served open of the Card host: HostNo's and NoCtl's
+//   GetOption(1) under asserterror (a GetOption the TryFunction ran stopped the test).
 //   A cell observes 'pre' (the log of the earlier opens and closes), 'open' (the log of the observed open), 'current' (the part's No.
 //   after it); for a call, its answer ('ok' for a call with none, or the error), <call>_log (its log) and <call>_cur (the part's No.
 //   after it). Each read of the part and each call runs in a TryFunction: an error is observed (ObserveError) and the cell goes on.
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike), except the properties and GetOption cells, which still observe:
+//   Opens: every open on every host reads as a served open (self-filled part F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;,
+//   stored part the same from '=><'), R1 shown: a single open, each open of OpenView, Close, OpenView (the kept log holds the read
+//   twice), a third open, an open after an earlier one that read the part, called it or was an OpenEdit switched to view. In the
+//   earlier open, Next answers Yes with no read (R2), SetFilter("No.", 'R2..R3') reads F:-=Yes;R:R2;N:1=1;R:R3;N:1=0; and its Close
+//   logs R:R2;; the View action reads F:==Yes;R:R1; and the Close logs nothing. An earlier open with OneRow reads
+//   F:=>=Yes;R:R1;N:1=0;N:-1=0;, and the next open without it reads as always.
+//   Calls after a served open of the Card host: the host's Filter.SetFilter("No.", 'H'), (Name, 'bravo') and ("No.", 'X') then ('')
+//   read nothing in the part, which stays on R1; HostNo reads '' before and after. The part's SetFilter reads the new view from '-'
+//   with no step back: 'R1|R2' F:-=Yes;R:R1;N:1=1;R:R2;N:1=0; (R1); '<>R1', '>R1', 'R2|R3' and 'R2..' F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;
+//   (R2); 'R2' F:-=Yes;R:R2;N:1=0; (R2); '' after 'R2..R3' F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0; (R1). First after each answers
+//   Yes with no read and keeps the row. SetCurrentKey("No.") reads F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0; (R1), then Last answers
+//   Yes with no read (R3); Ascending(false) reads F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0; (R3), then Last answers Yes (R1). Next
+//   from R1 answers Yes (R2), Previous from R1 answers No (R1), neither reads.
+//   The call sequence, on every host after a served open and after a first open alike: First Yes (R1), Next Yes (R2), Last Yes
+//   (R3), Previous Yes (R2), GoToKey('R2') Yes (R2), none of them reads; SetFilter("No.", 'R2..R3') reads
+//   F:-=Yes;R:R2;N:1=1;R:R3;N:1=0; (R2); First Yes with no read (R2).
+//   The stored part after a write to its table reads nothing: after R4 is inserted it shows R1 and Last gives R3; after R0 is
+//   inserted it shows R1 and First gives R1; after R1's Name is changed NameCtl still shows alpha, also after First.
 // BC versions: 27, 28, 29
 
 table 67227 "LT NRC Row"
@@ -729,10 +748,10 @@ codeunit 67248 "LT NRC Tests"
             ViewAction;
         Prop: Option 
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
-            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoGetOption,HostNoErrCount,HostNoErr,
-            PartCaption,PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,
-            NoEditable,NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoGetOption,
-            NoErrCount,NoErr,HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet;
+            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
+            PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
+            NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
+            HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet;
 
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
@@ -852,10 +871,10 @@ codeunit 67248 "LT NRC Tests"
     [TryFunction]
     local procedure TryProp67231(var H: TestPage "LT NRC Card No Row"; Prop: Option 
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
-            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoGetOption,HostNoErrCount,HostNoErr,
-            PartCaption,PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,
-            NoEditable,NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoGetOption,
-            NoErrCount,NoErr,HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet; var Result: Text)
+            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
+            PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
+            NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
+            HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet; var Result: Text)
     begin
         case Prop of
             Prop::HostCaption:
@@ -880,8 +899,6 @@ codeunit 67248 "LT NRC Tests"
                 Result := Format(H.HostNo.ShowMandatory());
             Prop::HostNoOptionCount:
                 Result := Format(H.HostNo.OptionCount());
-            Prop::HostNoGetOption:
-                Result := H.HostNo.GetOption(1);
             Prop::HostNoErrCount:
                 Result := Format(H.HostNo.ValidationErrorCount());
             Prop::HostNoErr:
@@ -912,8 +929,6 @@ codeunit 67248 "LT NRC Tests"
                 Result := Format(H.Lines.NoCtl.ShowMandatory());
             Prop::NoOptionCount:
                 Result := Format(H.Lines.NoCtl.OptionCount());
-            Prop::NoGetOption:
-                Result := H.Lines.NoCtl.GetOption(1);
             Prop::NoErrCount:
                 Result := Format(H.Lines.NoCtl.ValidationErrorCount());
             Prop::NoErr:
@@ -932,10 +947,10 @@ codeunit 67248 "LT NRC Tests"
     // Observes a property of the host, the part or their fields (or its error).
     local procedure ReadProp67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Prop: Option 
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
-            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoGetOption,HostNoErrCount,HostNoErr,
-            PartCaption,PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,
-            NoEditable,NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoGetOption,
-            NoErrCount,NoErr,HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet)
+            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
+            PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
+            NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
+            HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet)
     var
         Result: Text;
     begin
@@ -1769,10 +1784,10 @@ codeunit 67248 "LT NRC Tests"
     [TryFunction]
     local procedure TryProp67247(var H: TestPage "LT NRC CH CardNoRowProps"; Prop: Option 
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
-            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoGetOption,HostNoErrCount,HostNoErr,
-            PartCaption,PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,
-            NoEditable,NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoGetOption,
-            NoErrCount,NoErr,HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet; var Result: Text)
+            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
+            PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
+            NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
+            HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet; var Result: Text)
     begin
         case Prop of
             Prop::HostCaption:
@@ -1797,8 +1812,6 @@ codeunit 67248 "LT NRC Tests"
                 Result := Format(H.HostNo.ShowMandatory());
             Prop::HostNoOptionCount:
                 Result := Format(H.HostNo.OptionCount());
-            Prop::HostNoGetOption:
-                Result := H.HostNo.GetOption(1);
             Prop::HostNoErrCount:
                 Result := Format(H.HostNo.ValidationErrorCount());
             Prop::HostNoErr:
@@ -1829,8 +1842,6 @@ codeunit 67248 "LT NRC Tests"
                 Result := Format(H.Lines.NoCtl.ShowMandatory());
             Prop::NoOptionCount:
                 Result := Format(H.Lines.NoCtl.OptionCount());
-            Prop::NoGetOption:
-                Result := H.Lines.NoCtl.GetOption(1);
             Prop::NoErrCount:
                 Result := Format(H.Lines.NoCtl.ValidationErrorCount());
             Prop::NoErr:
@@ -1849,10 +1860,10 @@ codeunit 67248 "LT NRC Tests"
     // Observes a property of the host, the part or their fields (or its error).
     local procedure ReadProp67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Prop: Option 
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
-            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoGetOption,HostNoErrCount,HostNoErr,
-            PartCaption,PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,
-            NoEditable,NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoGetOption,
-            NoErrCount,NoErr,HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet)
+            HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
+            PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
+            NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
+            HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet)
     var
         Result: Text;
     begin
@@ -1873,7 +1884,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1888,7 +1901,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('log', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1906,7 +1921,10 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1923,7 +1941,11 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre_current', 'R1');
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1942,7 +1964,17 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_next', 'Yes');
+        Observer.Expect('pre_next_log', '');
+        Observer.Expect('pre_next_cur', 'R2');
+        Observer.Expect('pre_filter', 'ok');
+        Observer.Expect('pre_filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('pre_filter_cur', 'R2');
+        Observer.Expect('pre_close', 'R:R2;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1960,7 +1992,14 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_view', 'ok');
+        Observer.Expect('pre_view_log', 'F:==Yes;R:R1;');
+        Observer.Expect('pre_view_cur', 'R1');
+        Observer.Expect('pre_close', '');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1973,7 +2012,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67232('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1988,7 +2029,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('log', Log.Take());
         Read67232('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2006,7 +2049,10 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67232('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2023,7 +2069,11 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67232('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre_current', 'R1');
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2042,7 +2092,17 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67232('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_next', 'Yes');
+        Observer.Expect('pre_next_log', '');
+        Observer.Expect('pre_next_cur', 'R2');
+        Observer.Expect('pre_filter', 'ok');
+        Observer.Expect('pre_filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('pre_filter_cur', 'R2');
+        Observer.Expect('pre_close', 'R:R2;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2060,7 +2120,14 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67232('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_view', 'ok');
+        Observer.Expect('pre_view_log', 'F:==Yes;R:R1;');
+        Observer.Expect('pre_view_cur', 'R1');
+        Observer.Expect('pre_close', '');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2073,7 +2140,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67233('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2088,7 +2157,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('log', Log.Take());
         Read67233('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2106,7 +2177,10 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67233('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2123,7 +2197,11 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67233('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre_current', 'R1');
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2142,7 +2220,17 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67233('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_next', 'Yes');
+        Observer.Expect('pre_next_log', '');
+        Observer.Expect('pre_next_cur', 'R2');
+        Observer.Expect('pre_filter', 'ok');
+        Observer.Expect('pre_filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('pre_filter_cur', 'R2');
+        Observer.Expect('pre_close', 'R:R2;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2160,7 +2248,14 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67233('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_view', 'ok');
+        Observer.Expect('pre_view_log', 'F:==Yes;R:R1;');
+        Observer.Expect('pre_view_cur', 'R1');
+        Observer.Expect('pre_close', '');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2173,7 +2268,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67234('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2188,7 +2285,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('log', Log.Take());
         Read67234('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2206,7 +2305,10 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67234('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2223,7 +2325,11 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67234('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre_current', 'R1');
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2242,7 +2348,17 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67234('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_next', 'Yes');
+        Observer.Expect('pre_next_log', '');
+        Observer.Expect('pre_next_cur', 'R2');
+        Observer.Expect('pre_filter', 'ok');
+        Observer.Expect('pre_filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('pre_filter_cur', 'R2');
+        Observer.Expect('pre_close', 'R:R2;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2260,7 +2376,14 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67234('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_view', 'ok');
+        Observer.Expect('pre_view_log', 'F:==Yes;R:R1;');
+        Observer.Expect('pre_view_cur', 'R1');
+        Observer.Expect('pre_close', '');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2274,7 +2397,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67235('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2290,7 +2415,9 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('log', Log.Take());
         Read67235('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2309,7 +2436,10 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67235('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2327,7 +2457,11 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67235('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre_current', 'R1');
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2347,7 +2481,17 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67235('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_next', 'Yes');
+        Observer.Expect('pre_next_log', '');
+        Observer.Expect('pre_next_cur', 'R2');
+        Observer.Expect('pre_filter', 'ok');
+        Observer.Expect('pre_filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('pre_filter_cur', 'R2');
+        Observer.Expect('pre_close', 'R:R2;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2366,7 +2510,14 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67235('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('pre_view', 'ok');
+        Observer.Expect('pre_view_log', 'F:==Yes;R:R1;');
+        Observer.Expect('pre_view_cur', 'R1');
+        Observer.Expect('pre_close', '');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2384,7 +2535,10 @@ codeunit 67248 "LT NRC Tests"
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2404,7 +2558,22 @@ codeunit 67248 "LT NRC Tests"
         Step67231('host_no_after', H, Act::HostNo, '');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('host_no', '');
+        Observer.Expect('host_no_log', '');
+        Observer.Expect('host_no_cur', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('host_no_after', '');
+        Observer.Expect('host_no_after_log', '');
+        Observer.Expect('host_no_after_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2423,7 +2592,19 @@ codeunit 67248 "LT NRC Tests"
         Step67231('host_no_after', H, Act::HostNo, '');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('host_no_after', '');
+        Observer.Expect('host_no_after_log', '');
+        Observer.Expect('host_no_after_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2442,7 +2623,19 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call2', H, Act::HostFilterNo, '');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('call2', 'ok');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2460,7 +2653,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartFilterNo, 'R1|R2');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2478,7 +2680,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartFilterNo, '<>R1');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2496,7 +2707,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartFilterNo, 'R2');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2514,7 +2734,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartFilterNo, '>R1');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2532,7 +2761,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartFilterNo, 'R2|R3');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2550,7 +2788,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartFilterNo, 'R2..');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2569,7 +2816,19 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call2', H, Act::PartFilterNo, '');
         Step67231('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('call2', 'ok');
+        Observer.Expect('call2_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2587,7 +2846,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartCurrentKey, '');
         Step67231('last', H, Act::Last, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2605,7 +2873,16 @@ codeunit 67248 "LT NRC Tests"
         Step67231('call', H, Act::PartDescending, '');
         Step67231('last', H, Act::Last, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2622,7 +2899,13 @@ codeunit 67248 "LT NRC Tests"
         Read67231('current', H, Act::Current);
         Step67231('next', H, Act::Next, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2639,7 +2922,13 @@ codeunit 67248 "LT NRC Tests"
         Read67231('current', H, Act::Current);
         Step67231('previous', H, Act::Previous, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('previous', 'No');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2662,7 +2951,31 @@ codeunit 67248 "LT NRC Tests"
         Step67231('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67231('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2685,7 +2998,31 @@ codeunit 67248 "LT NRC Tests"
         Step67232('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67232('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2708,7 +3045,31 @@ codeunit 67248 "LT NRC Tests"
         Step67233('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67233('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2731,7 +3092,31 @@ codeunit 67248 "LT NRC Tests"
         Step67234('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67234('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2755,7 +3140,31 @@ codeunit 67248 "LT NRC Tests"
         Step67235('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67235('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2776,7 +3185,17 @@ codeunit 67248 "LT NRC Tests"
         Step67235('read', H, Act::Current, '');
         Step67235('last', H, Act::Last, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('write_log', '');
+        Observer.Expect('read', 'R1');
+        Observer.Expect('read_log', '');
+        Observer.Expect('read_cur', 'R1');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2797,7 +3216,17 @@ codeunit 67248 "LT NRC Tests"
         Step67235('read', H, Act::Current, '');
         Step67235('first', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('write_log', '');
+        Observer.Expect('read', 'R1');
+        Observer.Expect('read_log', '');
+        Observer.Expect('read_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2820,7 +3249,21 @@ codeunit 67248 "LT NRC Tests"
         Step67235('first', H, Act::First, '');
         Step67235('name_after_first', H, Act::PartName, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('name_before', 'alpha');
+        Observer.Expect('write_log', '');
+        Observer.Expect('name', 'alpha');
+        Observer.Expect('name_log', '');
+        Observer.Expect('name_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('name_after_first', 'alpha');
+        Observer.Expect('name_after_first_log', '');
+        Observer.Expect('name_after_first_cur', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2846,7 +3289,6 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67231('HostNoHideValue', H, Prop::HostNoHideValue);
         ReadProp67231('HostNoShowMandatory', H, Prop::HostNoShowMandatory);
         ReadProp67231('HostNoOptionCount', H, Prop::HostNoOptionCount);
-        ReadProp67231('HostNoGetOption', H, Prop::HostNoGetOption);
         ReadProp67231('HostNoErrCount', H, Prop::HostNoErrCount);
         ReadProp67231('HostNoErr', H, Prop::HostNoErr);
         ReadProp67231('PartCaption', H, Prop::PartCaption);
@@ -2862,7 +3304,6 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67231('NoHideValue', H, Prop::NoHideValue);
         ReadProp67231('NoShowMandatory', H, Prop::NoShowMandatory);
         ReadProp67231('NoOptionCount', H, Prop::NoOptionCount);
-        ReadProp67231('NoGetOption', H, Prop::NoGetOption);
         ReadProp67231('NoErrCount', H, Prop::NoErrCount);
         ReadProp67231('NoErr', H, Prop::NoErr);
         ReadProp67231('HostGetFilter', H, Prop::HostGetFilter);
@@ -2870,6 +3311,44 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67231('PartGetFilter', H, Prop::PartGetFilter);
         ReadProp67231('PartCurrentKeyGet', H, Prop::PartCurrentKeyGet);
         Observer.Observe('props_log', Log.Take());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardNoRow_ThenHostNoGetOption()
+    var
+        H: TestPage "LT NRC Card No Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Observer.Observe('pre', Log.Take());
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Read67231('current', H, Act::Current);
+        asserterror H.HostNo.GetOption(1);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('error_code', GetLastErrorCode());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CardNoRow_ThenNoCtlGetOption()
+    var
+        H: TestPage "LT NRC Card No Row";
+    begin
+        Initialize();
+        H.OpenView();
+        H.Close();
+        Observer.Observe('pre', Log.Take());
+        H.OpenView();
+        Observer.Observe('open', Log.Take());
+        Read67231('current', H, Act::Current);
+        asserterror H.Lines.NoCtl.GetOption(1);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('error_code', GetLastErrorCode());
         H.Close();
         Observer.Finish();
     end;
@@ -2891,7 +3370,30 @@ codeunit 67248 "LT NRC Tests"
         Step67237('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67237('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2911,7 +3413,30 @@ codeunit 67248 "LT NRC Tests"
         Step67239('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67239('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2931,7 +3456,30 @@ codeunit 67248 "LT NRC Tests"
         Step67241('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67241('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2951,7 +3499,30 @@ codeunit 67248 "LT NRC Tests"
         Step67243('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67243('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2972,7 +3543,30 @@ codeunit 67248 "LT NRC Tests"
         Step67245('filter', H, Act::PartFilterNo, 'R2..R3');
         Step67245('first2', H, Act::First, '');
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2995,7 +3589,6 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67247('HostNoHideValue', H, Prop::HostNoHideValue);
         ReadProp67247('HostNoShowMandatory', H, Prop::HostNoShowMandatory);
         ReadProp67247('HostNoOptionCount', H, Prop::HostNoOptionCount);
-        ReadProp67247('HostNoGetOption', H, Prop::HostNoGetOption);
         ReadProp67247('HostNoErrCount', H, Prop::HostNoErrCount);
         ReadProp67247('HostNoErr', H, Prop::HostNoErr);
         ReadProp67247('PartCaption', H, Prop::PartCaption);
@@ -3011,7 +3604,6 @@ codeunit 67248 "LT NRC Tests"
         ReadProp67247('NoHideValue', H, Prop::NoHideValue);
         ReadProp67247('NoShowMandatory', H, Prop::NoShowMandatory);
         ReadProp67247('NoOptionCount', H, Prop::NoOptionCount);
-        ReadProp67247('NoGetOption', H, Prop::NoGetOption);
         ReadProp67247('NoErrCount', H, Prop::NoErrCount);
         ReadProp67247('NoErr', H, Prop::NoErr);
         ReadProp67247('HostGetFilter', H, Prop::HostGetFilter);
