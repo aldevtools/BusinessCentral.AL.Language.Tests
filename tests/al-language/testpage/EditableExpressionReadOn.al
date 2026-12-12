@@ -23,22 +23,29 @@
 //   67144 Editable = false, each on Quantity with no Editable or Enabled expression.
 //   The trigger log (codeunit 69857): R<code> for OnAfterGetRecord, C<code> for OnAfterGetCurrRecord, in order. A move's read is
 //   <return value>|<code of the row it lands on>|<log of the triggers it ran>; a walk joins its steps with /.
-// Result (27.5, 28.5 and 29.0 alike, run 48941062100):
+// Result (27.5, 28.5 and 29.0 alike, runs 48941062100 and 48945132351):
 //   What decides the read past the window is a repeater control with an Editable or Enabled property that is an expression: of a
 //   page variable OnAfterGetRecord sets (69858), of a field of Rec (69864), Enabled only (69865), of a page variable only
-//   OnOpenPage sets (69867). The same expression on a field outside the repeater only (69868) reads the window and the row it
-//   opens on only. The view does not change it: a range of Line No. (69854, the open lands on its first row), descending, another
-//   key (where each landing reads its row once more), nor a page that TestPage.Trap caught.
+//   OnOpenPage sets (69867); or with a StyleExpr of a Text variable OnAfterGetRecord sets (67142). The Editable expression on a
+//   field outside the repeater only (69868), a Visible expression (67143) and Editable = false (67144) read the window and the
+//   row it opens on only. The view does not change it: a range of Line No. (69854, the open lands on its first row), descending,
+//   another key (where each landing reads its row once more), nor a page that TestPage.Trap caught.
 //   Around one window: 19 and 20 rows read the window and the row it opens on only (the open then knows the end of the view, and
 //   Last reads its last row as a move over the rows held); 21 rows read on to the end; 40 and 41 rows read one block of 20 after
-//   the last row of the window and stop. Last then reads the last row held again and the rest of the view; when that finds no
-//   new row (40), it reads the last row as a move over the rows held (twice), else once more, then OnAfterGetCurrRecord.
+//   the last row of the window and stop. Last then reads the last row held again and the rest of the view; when that finds no new
+//   row (40), it reads the last row as a move over the rows held (twice), else once more, then OnAfterGetCurrRecord.
 //   After the open of 60 rows (rows 1 to 40 held): a move onto a held row reads it twice and runs OnAfterGetCurrRecord; Next onto
-//   the last row held reads it again and up to 20 rows after it first; GoToKey and GoToRecord are First and then Next until the
-//   row; SetValue and the reads of properties run no trigger; Filter.SetFilter reads the new view as the open does; New runs
-//   OnAfterGetCurrRecord on the new line only, and Previous goes back to the row it was on. Without OnAfterGetCurrRecord a move
-//   runs no trigger, and Last reads the row it stands on first. With InsertAllowed, Last runs OnAfterGetCurrRecord on the new
-//   line between the read on and the move to the last row.
+//   the last row held reads it again and up to 20 rows after it first; GoToKey, GoToRecord, FindFirstField and FindNextField are
+//   First and then Next until the row, FindPreviousField Previous until it; GoToKey of a key past the view walks to its end
+//   (reading the last row once more where the view ends) and back to the row it was on, and Last then reads the last row as a
+//   move over the rows held; SetValue and the reads of properties run no trigger; Filter.SetFilter reads the new view as the open
+//   does; New runs OnAfterGetCurrRecord on the new line only, and Previous goes back to the row it was on. Without
+//   OnAfterGetCurrRecord a move runs no trigger, and Last, and Next onto the last row held, read the row it stands on first. With
+//   InsertAllowed, Last runs OnAfterGetCurrRecord on the new line between the read on and the move to the last row.
+// Not measured: a StyleExpr of a field of Rec or of a variable of another type; on a tree, a property other than Editable =
+//   IsOrderRow, a view other than its own, Trap and Filter.SetFilter; a filter on a field outside the primary key or in a filter
+//   group other than 0; a part, a modal or lookup page, a page with OnFindRecord or OnNextRecord; views of more than 60 rows
+//   after the open; moves other than Next and Last after OpenView.
 // BC versions: 27, 28, 29
 
 table 69856 "TP RN Row"
@@ -1105,8 +1112,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(19);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1130,8 +1137,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(20);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1155,8 +1162,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(21);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1180,8 +1187,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(40);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1205,8 +1212,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(41);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1230,8 +1237,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat NoAgcr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(20);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1252,8 +1259,8 @@ codeunit 69853 "TP RN Tests"
     var
         P: TestPage "TP RN Tree";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         TriggerLog.SetRows(20);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1275,8 +1282,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat NoAgcr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(21);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1297,8 +1304,8 @@ codeunit 69853 "TP RN Tests"
     var
         P: TestPage "TP RN Tree";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         TriggerLog.SetRows(21);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1320,8 +1327,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1343,8 +1350,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1370,8 +1377,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1395,8 +1402,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1426,8 +1433,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1453,8 +1460,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1466,7 +1473,12 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('last', ReadFlat(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('gotokey50', 'Yes|O17');
+        Observer.Expect('gotokey35', 'Yes|O12|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;');
+        Observer.Expect('gotokey61', 'No|O12|RH1;RH1;CH1;RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;RC12;RC12;CC12;RH13;RH13;CH13;RO13;RO13;CO13;RC13;RC13;CC13;RH14;RH14;CH14;RO14;RO14;CO14;RC14;RC14;CC14;RH15;RH15;CH15;RO15;RO15;CO15;RC15;RC15;CC15;RH16;RH16;CH16;RO16;RO16;CO16;RC16;RC16;CC16;RH17;RH17;CH17;RO17;RO17;CO17;RC17;RC17;CC17;RH18;RH18;CH18;RO18;RO18;CO18;RC18;RC18;CC18;RH19;RH19;CH19;RO19;RO19;CO19;RC19;RC19;CC19;RH20;RH20;CH20;RO20;RO20;CO20;RC20;RC20;RC20;CC20;RO12;RO12;CO12;');
+        Observer.Expect('last', 'Yes|C20|RC20;RC20;CC20;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then FindFirstField of O15 (row 44) and Previous.
@@ -1476,8 +1488,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1487,7 +1499,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('previous', ReadFlat(P.Previous(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('findfirst O15', 'Yes|O15|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;RC3;RC3;CC3;RH4;RH4;CH4;RO4;RO4;CO4;RC4;RC4;CC4;RH5;RH5;CH5;RO5;RO5;CO5;RC5;RC5;CC5;RH6;RH6;CH6;RO6;RO6;CO6;RC6;RC6;CC6;RH7;RH7;CH7;RO7;RO7;CO7;RC7;RC7;CC7;RH8;RH8;CH8;RO8;RO8;CO8;RC8;RC8;CC8;RH9;RH9;CH9;RO9;RO9;CO9;RC9;RC9;CC9;RH10;RH10;CH10;RO10;RO10;CO10;RC10;RC10;CC10;RH11;RH11;CH11;RO11;RO11;CO11;RC11;RC11;CC11;RH12;RH12;CH12;RO12;RO12;CO12;RC12;RC12;CC12;RH13;RH13;CH13;RO13;RO13;CO13;RC13;RC13;CC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;RH14;RH14;CH14;RO14;RO14;CO14;RC14;RC14;CC14;RH15;RH15;CH15;RO15;RO15;CO15;');
+        Observer.Expect('editable O15', 'Yes/Yes/44');
+        Observer.Expect('previous', 'Yes|H15|RH15;RH15;CH15;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then FindNextField of O3 and FindPreviousField of H1.
@@ -1497,8 +1513,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1507,7 +1523,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('findprevious H1', ReadFlat(P.FindPreviousField(P.CodeCtl, 'H1'), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;RH1;RH1;CH1;');
+        Observer.Expect('findnext O3', 'Yes|O3|RO1;RO1;CO1;RC1;RC1;CC1;RH2;RH2;CH2;RO2;RO2;CO2;RC2;RC2;CC2;RH3;RH3;CH3;RO3;RO3;CO3;');
+        Observer.Expect('findprevious H1', 'Yes|H1|RH3;RH3;CH3;RC2;RC2;CC2;RO2;RO2;CO2;RH2;RH2;CH2;RC1;RC1;CC1;RO1;RO1;CO1;RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69859 over 60 rows, GoToKey row 36, then Next to row 45 and Last.
@@ -1517,8 +1536,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat NoAgcr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1528,7 +1547,11 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('last', ReadFlatNoAgcr(P.Last(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH11;RO11;RC11;RH12;RO12;RC12;RH13;RO13;RC13;RH14;');
+        Observer.Expect('gotokey36', 'Yes|C12|');
+        Observer.Expect('walk', 'Yes|H13|/Yes|O13|/Yes|C13|/Yes|H14|RC13;RH14;RO14;RC14;RH15;RO15;RC15;RH16;RO16;RC16;RH17;RO17;RC17;RH18;RO18;RC18;RH19;RO19;RC19;RH20;RO20;RC20;/Yes|O14|/Yes|C14|/Yes|H15|/Yes|O15|/Yes|C15|/');
+        Observer.Expect('last', 'Yes|C20|RC15;RC20;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69858 over 60 rows, then GoToRecord rows 10 and 55, then First.
@@ -1538,8 +1561,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1565,8 +1588,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1600,8 +1623,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1631,8 +1654,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1657,8 +1680,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1680,8 +1703,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenView();
@@ -1703,8 +1726,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat Insert";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1726,8 +1749,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat Insert";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1750,8 +1773,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat NoAgcr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1773,8 +1796,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat NoAgcr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1794,8 +1817,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN List";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1817,8 +1840,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN List";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1837,8 +1860,8 @@ codeunit 69853 "TP RN Tests"
     var
         P: TestPage "TP RN Flat Temp";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         TriggerLog.SetRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1859,8 +1882,8 @@ codeunit 69853 "TP RN Tests"
     var
         P: TestPage "TP RN Flat Temp";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         TriggerLog.SetRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1879,8 +1902,8 @@ codeunit 69853 "TP RN Tests"
     var
         P: TestPage "TP RN Tree NoAgcr";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         TriggerLog.SetRows(60);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1902,8 +1925,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1937,8 +1960,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1963,8 +1986,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat Insert";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -1986,8 +2009,8 @@ codeunit 69853 "TP RN Tests"
     var
         P: TestPage "TP RN Tree";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         TriggerLog.SetRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2016,8 +2039,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Rec Expr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2039,8 +2062,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Enabled Only";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2062,8 +2085,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Var Not Row";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2085,8 +2108,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Outside";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2108,8 +2131,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Style Expr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2118,7 +2141,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadStyleExpr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 67143 over 30 rows, then Last and First.
@@ -2128,8 +2154,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Visible Expr";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2138,7 +2164,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadVisibleExpr(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 67144 over 30 rows, then Last and First.
@@ -2148,8 +2177,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Editable Literal";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.OpenEdit();
@@ -2158,7 +2187,10 @@ codeunit 69853 "TP RN Tests"
         Observer.Observe('first', ReadEditableLiteral(P.First(), P));
         P.Close();
         Initialize();
-        Observer.Finish();
+        Observer.Expect('open', 'Yes|H1|RH1;RO1;RC1;RH2;RO2;RC2;RH3;RO3;RC3;RH4;RO4;RC4;RH5;RO5;RC5;RH6;RO6;RC6;RH7;RO7;RH1;RH1;CH1;');
+        Observer.Expect('last', 'Yes|C10|RO7;RC7;RH8;RO8;RC8;RH9;RO9;RC9;RH10;RO10;RC10;RC10;CC10;');
+        Observer.Expect('first', 'Yes|H1|RH1;RH1;CH1;');
+        Observer.Verify();
     end;
 
     // OpenEdit of 69854 over 60 rows with view 1, then Last and First.
@@ -2168,8 +2200,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat Viewed";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(60);
         TriggerLog.SetView(1);
         TriggerLog.Take();
@@ -2192,8 +2224,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat Viewed";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.SetView(2);
         TriggerLog.Take();
@@ -2216,8 +2248,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat Viewed";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.SetView(3);
         TriggerLog.Take();
@@ -2240,8 +2272,8 @@ codeunit 69853 "TP RN Tests"
         P: TestPage "TP RN Flat";
         Row: Record "TP RN Row";
     begin
-        Clear(Observer);
         Initialize();
+        Clear(Observer);
         Row.FillRows(30);
         TriggerLog.Take();
         P.Trap();
