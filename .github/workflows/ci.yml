@@ -831,7 +831,7 @@ jobs:
   # WHY A SEPARATE JOB. The main test app must hold no global subscriber that reads a System Application table: then a test of
   # al-language does not depend on the System Application at company open. Moving the probe into an app that only this job
   # publishes keeps that true and keeps the measurement: XApp A and al-language are installed before this app, as XApp A was
-  # installed before al-language when the probe lived there. Its objects live in 75430..75434.
+  # installed before al-language when the probe lived there. Its objects live in 75430..75439.
   #
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
@@ -869,7 +869,7 @@ jobs:
         tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-install-session"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75434' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75439' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
