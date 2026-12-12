@@ -1,5 +1,5 @@
 // @expect AL0104 | Syntax error, ';' expected
-// @expect AL0107 | Syntax error, identifier expected.
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ')' expected
 // @expect AL0104 | Syntax error, '{' expected
 // @expect AL0104 | Syntax error, '}' expected

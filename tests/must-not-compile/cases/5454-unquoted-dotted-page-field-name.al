@@ -1,10 +1,10 @@
 // @expect AL0104 | Syntax error, ';' expected
-// @expect AL0224 | Expression expected.
+// @expect AL0224 | Expression expected
 // @expect AL0104 | Syntax error, ')' expected
 // @expect AL0104 | Syntax error, '{' expected
-// @expect AL0124 | The property 'Ctl' cannot be used in this context.
+// @expect AL0124 | The property 'Ctl' cannot be used in this context
 // @expect AL0104 | Syntax error, '=' expected
-// @expect AL0124 | The property 'Rec' cannot be used in this context.
+// @expect AL0124 | The property 'Rec' cannot be used in this context
 // @expect AL0104 | Syntax error, '=' expected
 // @expect AL0104 | Syntax error, ';' expected
 // Class found by the corpus CI of PR 2186 (BC 27.5 and 29.0: AL0104 at the period of a field named No.); al-runner compiled that file.
