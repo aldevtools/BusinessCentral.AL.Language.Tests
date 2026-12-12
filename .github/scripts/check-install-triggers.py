@@ -123,6 +123,11 @@ ALLOWED = {
     # app's reader 75901); nothing else, nothing that can raise. Published on fresh local BC 27.5, 28.5 and 29.0 stacks before the
     # pull request. (LmLoginAskCacheInstallTests.al)
     'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
+    # al-runner issues 6924 and 9793: install code runs a test runner codeunit. Named exception, approved by the owner on 2026-11-30.
+    # Only the cells C5, C6, C6B and C7 run in TryFunctions that write nothing; the other runs have no guard and were measured not to
+    # raise. Writes are `if Insert() then;` into DataPerCompany = false tables. OnInstallAppPerCompany calls Commit() three times (C0, C6B, C7W).
+    # Published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
+    'tests/al-language codeunit 96890',  # "LT TRI Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)
