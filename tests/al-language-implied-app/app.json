@@ -1,0 +1,124 @@
+{
+  "id": "5772ed3a-b946-5994-aed8-152c3ead5007",
+  "name": "AL Language Coverage Tests (Implied Application)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "The implied Application dependency probe (al-runner issue 10121, review matrix of al-runner PR 10138): a test app that sets `platform` and `application` and declares System Application, the main coverage app and the fixture apps tests/al-language-implied-*, not Base Application.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "d173f49a-6f20-573f-846d-6324bc38509d",
+      "name": "AL Language Implied A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "9ac9119b-d37d-5174-975f-fc7ffe263cfb",
+      "name": "AL Language Implied B",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "e9010298-2812-5527-bdbe-f4ecaebc2639",
+      "name": "AL Language Implied D",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "86d8281f-d510-5d81-a42b-9375f00cdccc",
+      "name": "AL Language Implied E",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "6f32701f-19b6-57e7-8842-3bd22857cee3",
+      "name": "AL Language Implied E4",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "6c4103c4-4b74-5610-a591-2709e8d7699e",
+      "name": "AL Language Implied C",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "3f8a914b-bc06-5863-9efb-ddf99e932c5d",
+      "name": "AL Language Implied E5",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "7de344e5-227b-53ff-b61a-3d678d446e90",
+      "name": "AL Language Implied P",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "35c58278-ca60-5eab-9213-07fe14e8ea84",
+      "name": "AL Language Implied E5P",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f7af68b9-19c8-5ca0-a8c6-2ce4dcb6f819",
+      "name": "AL Language Implied H",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "19d0a408-9681-5655-91a9-cb7e700fd8a2",
+      "name": "AL Language Implied E6",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "ba1e026c-cc41-51d4-8365-e12d65f13d14",
+      "name": "AL Language Implied E8",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "18b42421-a6f1-55dd-9f00-7536f71051c2",
+      "name": "AL Language Implied E2a",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "fd3c3078-93a6-5527-aaab-816323098cd7",
+      "name": "AL Language Implied E2b",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62820,
+      "to": 62829
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

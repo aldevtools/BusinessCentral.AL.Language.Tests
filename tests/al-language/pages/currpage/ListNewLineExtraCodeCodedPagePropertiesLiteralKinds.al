@@ -15,14 +15,15 @@
 //   83072, 83074, test codeunits 81272, 81292, 81313, 81332, 83026
 // Probe (coordinator review of al-runner pull request 9666, 2026-12-03): the objects and tests of
 //   ListNewLineExtraCodeCodedPageProperties.al (pull request 1682, prefix LT NA1 here) without its page with every property
-//   kind: its four pages with one property kind each and their cells :1318, :1332, :1346 and :1360, line for line, with copies
-//   of each page and cell that carry one literal shape before the Value control, as
-//   ListNewLineExtraCodeCodedPagePropertiesLiteralProperties.al (pull request 1852) does on the page with every kind: the
-//   Remark pair Editable = true and Style = None (ListNewLineExtraCodeCodedLiteralProperties.al, pull request 1692, :296),
-//   Editable = true alone (:439), Style = None alone (:581), a Hint control with Visible = false (:723, never read), the pair
-//   with an OnValidate of its own (ListNewLineExtraCodeCodedLiteralPropertiesValidate.al, pull request 1754, :294, never run),
-//   and the pair with the Hint control carrying Visible = false and Editable = true (:296-:297); the Remark and Hint fields are
-//   added to the line table and Remark is read after the Value SetValue where 1692 reads it. Then the repro of
+//   kind: its four pages with one property kind each, line for line, without their cells (:1318, :1332, :1346 and :1360 run in
+//   1682; the pages and their openers stay as the source of the copies), with copies of each page and cell that carry one
+//   literal shape before the Value control, as ListNewLineExtraCodeCodedPagePropertiesLiteralProperties.al (pull request 1852)
+//   does on the page with every kind: the Remark pair Editable = true and Style = None
+//   (ListNewLineExtraCodeCodedLiteralProperties.al, pull request 1692, :296), Editable = true alone (:439), Style = None alone
+//   (:581), a Hint control with Visible = false (:723, never read), the pair with an OnValidate of its own
+//   (ListNewLineExtraCodeCodedLiteralPropertiesValidate.al, pull request 1754, :294, never run), and the pair with the Hint
+//   control carrying Visible = false and Editable = true (:296-:297); the Remark and Hint fields are added to the line table
+//   and Remark is read after the Value SetValue where 1692 reads it. Then the repro of
 //   ListNewLineExtraCodeCodedLiteralProperties.al (pull request 1692, prefix LT NB1 here: the page :247 and its cell :826) with
 //   its two literal controls moved from after the last control to before the Name control, right after the Value control,
 //   before the Value control, and split with Remark before the Name control and Hint after the last control; the page with
@@ -33,15 +34,16 @@
 //   request 1737), each with the Remark pair of 1692 :296 before the Name control, right after the Value control and after the
 //   last control, where ListNewLineExtraCodeCodedLiteralPropertiesBesideRelation.al (pull request 1857) puts it before the
 //   Value control; the Remark field is added to their line tables and no test reads it. The readings and the expected values
-//   are those of 1682, 1692 and 1737. Measured on a local BC 29.1 OnPrem w1 container.
-// Not measured: a test that reads or writes the hidden control (BC answers that the field is not found), a SetValue into a
-//   control that carries one of the literals, the literals on a control bound to a variable, other sets of literals on one
-//   control, more than two literal controls, another property on a literal control, a Style value other than None and Strong,
-//   Visible as a literal on a part's control, a literal on a control with a TableRelation, a literal control beside a control
-//   with a TableRelation, an array-element control or a cue-group part, two or three property kinds without the others, on the
-//   pages with one kind a literal control in another slot than before the Value control, a literal control between two controls
-//   after the Value control; and from 1682, UpdatePropagation = Both (SubPart is the default), a Visible expression that is
-//   false on the landing control or on a part, and an action invoked while its Enabled is false.
+//   are those of 1682, 1692 and 1737. Measured on a local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the
+//   same values.
+// Not measured: a test that reads or writes the hidden control, a SetValue into a control that carries one of the literals, the
+//   literals on a control bound to a variable, other sets of literals on one control, more than two literal controls, another
+//   property on a literal control, a Style value other than None and Strong, Visible as a literal on a part's control, a
+//   literal on a control with a TableRelation, a literal control beside a control with a TableRelation, an array-element
+//   control or a cue-group part, two or three property kinds without the others, on the pages with one kind a literal control
+//   in another slot than before the Value control, a literal control between two controls after the Value control; and from
+//   1682, UpdatePropagation = Both (SubPart is the default), a Visible expression that is false on the landing control or on a
+//   part, and an action invoked while its Enabled is false.
 // BC versions: 27, 28, 29
 // ListNewLineExtraCodeCodedPageProperties.al without its page with every property kind (prefix LT NA1 here), with its pages
 // with one kind each copied once per literal shape.
@@ -1087,20 +1089,6 @@ codeunit 83026 "LT NA1 Tests"
         TypedValue: Text;
 
     [Test]
-    [HandlerFunctions('PageHandler')]
-    procedure NewLine_PageWithItsOwnPageProperties_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NA1 Page Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
     [HandlerFunctions('PagePairHandler')]
     procedure NewLine_PageWithItsOwnPagePropertiesAndAControlWithLiteralEditableTrueAndStyleNone_ShowsAndSavesTheRow()
     var
@@ -1179,20 +1167,6 @@ codeunit 83026 "LT NA1 Tests"
         Initialize();
         Opener.Open('G1');
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('ControlHandler')]
-    procedure NewLine_PageWithControlProperties_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NA1 Control Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -1283,20 +1257,6 @@ codeunit 83026 "LT NA1 Tests"
     end;
 
     [Test]
-    [HandlerFunctions('ActionHandler')]
-    procedure NewLine_PageWithActionProperties_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NA1 Action Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
     [HandlerFunctions('ActionPairHandler')]
     procedure NewLine_PageWithActionPropertiesAndAControlWithLiteralEditableTrueAndStyleNone_ShowsAndSavesTheRow()
     var
@@ -1375,20 +1335,6 @@ codeunit 83026 "LT NA1 Tests"
         Initialize();
         Opener.Open('G1');
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PartHandler')]
-    procedure NewLine_PageWithPartProperties_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NA1 Part Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -1479,19 +1425,6 @@ codeunit 83026 "LT NA1 Tests"
     end;
 
     [ModalPageHandler]
-    procedure PageHandler(var Lines: TestPage "LT NA1 Page Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
     procedure PagePairHandler(var Lines: TestPage "LT NA1 Page Pair Lines")
     begin
         Lines.New();
@@ -1571,19 +1504,6 @@ codeunit 83026 "LT NA1 Tests"
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
         Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure ControlHandler(var Lines: TestPage "LT NA1 Control Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -1671,19 +1591,6 @@ codeunit 83026 "LT NA1 Tests"
     end;
 
     [ModalPageHandler]
-    procedure ActionHandler(var Lines: TestPage "LT NA1 Action Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
     procedure ActionPairHandler(var Lines: TestPage "LT NA1 Action Pair Lines")
     begin
         Lines.New();
@@ -1763,19 +1670,6 @@ codeunit 83026 "LT NA1 Tests"
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
         Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PartHandler(var Lines: TestPage "LT NA1 Part Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
         Lines.OK().Invoke();
     end;
 

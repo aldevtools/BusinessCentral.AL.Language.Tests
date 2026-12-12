@@ -1,0 +1,52 @@
+{
+  "id": "6f32701f-19b6-57e7-8842-3bd22857cee3",
+  "name": "AL Language Implied E4",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Implied Application dependency probe fixture E4 (al-runner issue 10121, PR 10138 matrix): form E with three corpus apps (A, B, D).",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "d173f49a-6f20-573f-846d-6324bc38509d",
+      "name": "AL Language Implied A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "9ac9119b-d37d-5174-975f-fc7ffe263cfb",
+      "name": "AL Language Implied B",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "e9010298-2812-5527-bdbe-f4ecaebc2639",
+      "name": "AL Language Implied D",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62770,
+      "to": 62774
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

@@ -15,12 +15,11 @@
 //   the Hint control carrying Visible = false and Editable = true (:296-:297, Hint never read), with the Remark and Hint fields
 //   added to the line table and the reading of Remark after the Value SetValue where 1692 reads it. Its other pages and cells
 //   are left out. The readings and the expected values are those of 1682 and 1692. Measured on a local BC 29.1 OnPrem w1
-//   container.
-// Not measured: a test that reads or writes the hidden control (BC answers that the field is not found), a SetValue into a
-//   control that carries one of the literals, other sets of literals on one control or other pairs of literal controls, a
-//   literal control beside a StyleExpr on the same control, a literal control after the Value control, a literal on a control
-//   with a TableRelation, a literal control beside an array-element control, a cue-group part or a control with a
-//   TableRelation.
+//   container; CI on BC 27.5, 28.5 and 29.0 gives the same values.
+// Not measured: a test that reads or writes the hidden control, a SetValue into a control that carries one of the literals,
+//   other sets of literals on one control or other pairs of literal controls, a literal control beside a StyleExpr on the same
+//   control, a literal control after the Value control, a literal on a control with a TableRelation, a literal control beside
+//   an array-element control, a cue-group part or a control with a TableRelation.
 // BC versions: 27, 28, 29
 table 87710 "LT NQ6 Line"
 {
