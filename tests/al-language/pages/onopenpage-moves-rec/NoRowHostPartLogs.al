@@ -24,7 +24,10 @@
 // Not measured (kept fixed by every cell): the stored-part host (OpenFirstRowWhich.al's part is over a temporary table only); a host
 //   that shows a row; a linked part; opens other than OpenView; calls after the open; the OFR log's other modes; part types other
 //   than ListPart and hosts other than Card, Document and ListPlus.
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike): the two parts and their logs read the same in every cell. Every open, on each of the four hosts,
+//   reads F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and the part shows R1: the first open of the session, the second
+//   (the same log twice when it is kept, or once after the first open's 'pre'), and the third. The one-row open reads
+//   F:=>=Yes;R:R1;N:1=0;N:-1=0;, and the FirstRow open after it, with no Clear, reads the whole view as above and shows R1.
 // BC versions: 27, 28, 29
 
 table 84115 "LT NRP OFR Row"
@@ -1453,7 +1456,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84130('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1468,7 +1473,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84121('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1484,7 +1491,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84121('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1502,7 +1512,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84121('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1519,7 +1532,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84121('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1532,7 +1547,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84132('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1547,7 +1564,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84122('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1563,7 +1582,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84122('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1581,7 +1603,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84122('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1598,7 +1623,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84122('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1611,7 +1638,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84134('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1626,7 +1655,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84123('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1642,7 +1673,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84123('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1660,7 +1694,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84123('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1677,7 +1714,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84123('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1690,7 +1729,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84136('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1705,7 +1746,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84124('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1721,7 +1764,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84124('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1739,7 +1785,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', TakeOfr());
         ObserveCurrent84124('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1756,7 +1805,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', TakeOfr());
         ObserveCurrent84124('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1769,7 +1820,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84138('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1784,7 +1837,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84125('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1800,7 +1855,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84125('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1818,7 +1876,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84125('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1835,7 +1896,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84125('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1848,7 +1911,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84140('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1863,7 +1928,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84126('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1879,7 +1946,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84126('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1897,7 +1967,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84126('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1914,7 +1987,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84126('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1927,7 +2002,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84142('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1942,7 +2019,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84127('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1958,7 +2037,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84127('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1976,7 +2058,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84127('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1993,7 +2078,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84127('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2006,7 +2093,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84144('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2021,7 +2110,9 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84128('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2037,7 +2128,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84128('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2055,7 +2149,10 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('open', NrcLog.Take());
         ObserveCurrent84128('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2072,6 +2169,8 @@ codeunit 84145 "LT NRP Tests"
         Observer.Observe('log', NrcLog.Take());
         ObserveCurrent84128('current', H);
         H.Close();
-        Observer.Finish();
+        Observer.Expect('log', 'F:=>=Yes;R:R1;N:1=0;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }
