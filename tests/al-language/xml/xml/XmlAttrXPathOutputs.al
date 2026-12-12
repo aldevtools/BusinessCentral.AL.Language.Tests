@@ -8,6 +8,7 @@
 // and functions from an XmlNode that holds an attribute answer false the same way. An XmlAttribute that is cleared, or was left
 // empty by an XmlAttributeCollection.Get that found nothing, raises NotInitialized naming XmlNode like a never-assigned one,
 // in the result-used and the statement form, for SelectNodes and SelectSingleNode.
+// Also: the axes namespace::, ancestor-or-self::, following::, preceding::, the functions name(), local-name(), position(), last(), not(), a literal and a variable reference answer the same from an XmlNode and an XmlAttribute, both methods, with no, a never-assigned and a bound namespace manager; Clear of an empty XmlAttribute (never assigned or after a miss) raises like the uninitialised one; a list a query left empty, a cleared list, a not-found node and a cleared node stay as they were.
 // BC versions: 27, 28, 29
 
 codeunit 74028 "LT Xml Attr XPath Outputs"
@@ -187,6 +188,175 @@ codeunit 74028 "LT Xml Attr XPath Outputs"
         Observer.Expect('missed_get_single', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
         Observer.Expect('statement_nodes', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
         Observer.Expect('statement_single', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized');
+        Observer.Verify();
+    end;
+
+    local procedure MorePaths(var P: List of [Text])
+    begin
+        P.Add('namespace::*');
+        P.Add('ancestor-or-self::*');
+        P.Add('following::*');
+        P.Add('preceding::*');
+        P.Add('name()');
+        P.Add('local-name()');
+        P.Add('position()');
+        P.Add('last()');
+        P.Add('not(.)');
+        P.Add('''lit''');
+        P.Add('$v');
+    end;
+
+    // Kind 0 = XmlNode holding an attribute, 1 = XmlAttribute. Meth 0 = SelectNodes, 1 = SelectSingleNode.
+    // Mgr 0 = none, 1 = never-assigned manager, 2 = manager with the prefix m. Result: the answer, then the output as it was.
+    local procedure Select(Kind: Integer; Meth: Integer; Mgr: Integer; Used: Boolean; P: Text): Text
+    var
+        N: XmlNode;
+        A: XmlAttribute;
+        L: XmlNodeList;
+        F: XmlNode;
+        UM: XmlNamespaceManager;
+        BM: XmlNamespaceManager;
+        Ok: Boolean;
+    begin
+        BM.AddNamespace('m', 'urn:n');
+        if Kind = 0 then
+            NodeX(N)
+        else
+            AttrX(A);
+        Doc.SelectNodes('//c', L);
+        Doc.SelectSingleNode('//c', F);
+        if Used then begin
+            if (Kind = 0) and (Meth = 0) and (Mgr = 0) then Ok := N.SelectNodes(P, L);
+            if (Kind = 0) and (Meth = 0) and (Mgr = 1) then Ok := N.SelectNodes(P, UM, L);
+            if (Kind = 0) and (Meth = 0) and (Mgr = 2) then Ok := N.SelectNodes(P, BM, L);
+            if (Kind = 0) and (Meth = 1) and (Mgr = 0) then Ok := N.SelectSingleNode(P, F);
+            if (Kind = 0) and (Meth = 1) and (Mgr = 1) then Ok := N.SelectSingleNode(P, UM, F);
+            if (Kind = 0) and (Meth = 1) and (Mgr = 2) then Ok := N.SelectSingleNode(P, BM, F);
+            if (Kind = 1) and (Meth = 0) and (Mgr = 0) then Ok := A.SelectNodes(P, L);
+            if (Kind = 1) and (Meth = 0) and (Mgr = 1) then Ok := A.SelectNodes(P, UM, L);
+            if (Kind = 1) and (Meth = 0) and (Mgr = 2) then Ok := A.SelectNodes(P, BM, L);
+            if (Kind = 1) and (Meth = 1) and (Mgr = 0) then Ok := A.SelectSingleNode(P, F);
+            if (Kind = 1) and (Meth = 1) and (Mgr = 1) then Ok := A.SelectSingleNode(P, UM, F);
+            if (Kind = 1) and (Meth = 1) and (Mgr = 2) then Ok := A.SelectSingleNode(P, BM, F);
+            exit(Format(Ok) + ':' + Format(L.Count()) + ':' + Format(F.IsXmlElement()));
+        end;
+        if (Kind = 0) and (Meth = 0) and (Mgr = 0) then asserterror N.SelectNodes(P, L);
+        if (Kind = 0) and (Meth = 0) and (Mgr = 1) then asserterror N.SelectNodes(P, UM, L);
+        if (Kind = 0) and (Meth = 0) and (Mgr = 2) then asserterror N.SelectNodes(P, BM, L);
+        if (Kind = 0) and (Meth = 1) and (Mgr = 0) then asserterror N.SelectSingleNode(P, F);
+        if (Kind = 0) and (Meth = 1) and (Mgr = 1) then asserterror N.SelectSingleNode(P, UM, F);
+        if (Kind = 0) and (Meth = 1) and (Mgr = 2) then asserterror N.SelectSingleNode(P, BM, F);
+        if (Kind = 1) and (Meth = 0) and (Mgr = 0) then asserterror A.SelectNodes(P, L);
+        if (Kind = 1) and (Meth = 0) and (Mgr = 1) then asserterror A.SelectNodes(P, UM, L);
+        if (Kind = 1) and (Meth = 0) and (Mgr = 2) then asserterror A.SelectNodes(P, BM, L);
+        if (Kind = 1) and (Meth = 1) and (Mgr = 0) then asserterror A.SelectSingleNode(P, F);
+        if (Kind = 1) and (Meth = 1) and (Mgr = 1) then asserterror A.SelectSingleNode(P, UM, F);
+        if (Kind = 1) and (Meth = 1) and (Mgr = 2) then asserterror A.SelectSingleNode(P, BM, F);
+        exit(ErrorOf() + ':' + Format(L.Count()) + ':' + Format(F.IsXmlElement()));
+    end;
+
+    // Every path, receiver, method, manager and form of the matrix gives the same answer: false (the statement form
+    // raises NotSupportedOperation) and the list (2 nodes) and the node (an element) as they were.
+    local procedure AllSame(Used: Boolean): Text
+    var
+        Paths: List of [Text];
+        P: Text;
+        Kind: Integer;
+        Meth: Integer;
+        Mgr: Integer;
+        Seen: Text;
+        R: Text;
+    begin
+        MorePaths(Paths);
+        foreach P in Paths do
+            for Kind := 0 to 1 do
+                for Meth := 0 to 1 do
+                    for Mgr := 0 to 2 do begin
+                        R := Select(Kind, Meth, Mgr, Used, P);
+                        if StrPos(Seen, '[' + R + ']') = 0 then
+                            Seen += '[' + R + ']';
+                    end;
+        exit(Seen);
+    end;
+
+    [Test]
+    procedure More_Paths_Every_Receiver_Method_Manager()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('used', AllSame(true));
+        Observer.Observe('statement', AllSame(false));
+        Observer.Expect('used', '[No:2:Yes]');
+        Observer.Expect('statement', '[The requested operation is not supported.|NotSupportedOperation:2:Yes]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Unassigned_Attribute_Clear_States()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: XmlAttribute;
+        Root: XmlElement;
+        L: XmlNodeList;
+        F: XmlNode;
+        Ok: Boolean;
+        St: Integer;
+        Meth: Integer;
+        Seen: Text;
+        R: Text;
+    begin
+        // St 0 = never assigned, 1 = after a Get that found nothing, 2 = Clear of never assigned, 3 = Clear after the miss.
+        for St := 0 to 3 do
+            for Meth := 0 to 1 do begin
+                Clear(A);
+                Load();
+                Doc.GetRoot(Root);
+                if St in [1, 3] then
+                    Ok := Root.Attributes().Get('nope', A);
+                if St in [2, 3] then
+                    Clear(A);
+                if Meth = 0 then begin
+                    asserterror Ok := A.SelectNodes('.', L);
+                    R := 'used ' + ErrorOf();
+                    asserterror A.SelectNodes('..', L);
+                    R += ' stmt ' + ErrorOf();
+                end else begin
+                    asserterror Ok := A.SelectSingleNode('.', F);
+                    R := 'used ' + ErrorOf();
+                    asserterror A.SelectSingleNode('..', F);
+                    R += ' stmt ' + ErrorOf();
+                end;
+                if StrPos(Seen, '[' + R + ']') = 0 then
+                    Seen += '[' + R + ']';
+            end;
+        Observer.Observe('states', Seen);
+        Observer.Expect('states', '[used Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized stmt Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.|NotInitialized]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Output_Left_Empty_Stays_Empty()
+    var
+        Observer: Codeunit "Probe Observer";
+        A: XmlAttribute;
+        L: XmlNodeList;
+        F: XmlNode;
+        R: Text;
+    begin
+        // A list a query left empty, a cleared list, a node a query did not find and a cleared node: all four stay as they were.
+        AttrX(A);
+        if Doc.SelectNodes('//zzz', L) then;
+        R := Format(A.SelectNodes('..', L)) + ':' + Format(L.Count());
+        Doc.SelectNodes('//c', L);
+        Clear(L);
+        R += ' ' + Format(A.SelectNodes('..', L)) + ':' + Format(L.Count());
+        if Doc.SelectSingleNode('//zzz', F) then;
+        R += ' ' + Format(A.SelectSingleNode('..', F)) + ':' + Format(F.IsXmlElement());
+        Doc.SelectSingleNode('//c', F);
+        Clear(F);
+        R += ' ' + Format(A.SelectSingleNode('..', F)) + ':' + Format(F.IsXmlElement());
+        Observer.Observe('empty_outputs', R);
+        Observer.Expect('empty_outputs', 'No:0 No:0 No:No No:No');
         Observer.Verify();
     end;
 }
