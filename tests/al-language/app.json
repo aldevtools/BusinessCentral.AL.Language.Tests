@@ -14,6 +14,12 @@
   "application": "27.0.0.0",
   "dependencies": [
     {
+      "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
+      "name": "AL Language Coverage Tests Support",
+      "publisher": "AL Language Support",
+      "version": "1.0.0.0"
+    },
+    {
       "id": "f1e2d3c4-b5a6-7890-fedc-ba9876543210",
       "name": "AL Internals Test Fixture",
       "publisher": "AL Language",
