@@ -742,16 +742,17 @@ codeunit 67248 "LT NRC Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT NRC Log";
-        Act: Option 
+        Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction;
-        Prop: Option 
+        Prop: Option
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
             HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
             PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
             NoEnabled,NoVisible,NoHideValue,NoShowMandatory,NoOptionCount,NoErrCount,NoErr,
             HostGetFilter,HostCurrentKeyGet,PartGetFilter,PartCurrentKeyGet;
+        OptionText: Text;
 
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
@@ -787,7 +788,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67231(var H: TestPage "LT NRC Card No Row"; Act: Option 
+    local procedure TryStep67231(var H: TestPage "LT NRC Card No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -828,7 +829,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Act: Option 
+    local procedure Call67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -844,7 +845,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Act: Option 
+    local procedure Read67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -859,7 +860,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Act: Option 
+    local procedure Step67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -869,7 +870,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryProp67231(var H: TestPage "LT NRC Card No Row"; Prop: Option 
+    local procedure TryProp67231(var H: TestPage "LT NRC Card No Row"; Prop: Option
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
             HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
             PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
@@ -945,7 +946,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a property of the host, the part or their fields (or its error).
-    local procedure ReadProp67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Prop: Option 
+    local procedure ReadProp67231(Name: Text; var H: TestPage "LT NRC Card No Row"; Prop: Option
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
             HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
             PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
@@ -962,7 +963,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67232(var H: TestPage "LT NRC Doc No Row"; Act: Option 
+    local procedure TryStep67232(var H: TestPage "LT NRC Doc No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1003,7 +1004,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67232(Name: Text; var H: TestPage "LT NRC Doc No Row"; Act: Option 
+    local procedure Call67232(Name: Text; var H: TestPage "LT NRC Doc No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1019,7 +1020,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67232(Name: Text; var H: TestPage "LT NRC Doc No Row"; Act: Option 
+    local procedure Read67232(Name: Text; var H: TestPage "LT NRC Doc No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1034,7 +1035,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67232(Name: Text; var H: TestPage "LT NRC Doc No Row"; Act: Option 
+    local procedure Step67232(Name: Text; var H: TestPage "LT NRC Doc No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1044,7 +1045,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67233(var H: TestPage "LT NRC ListPlus No Row"; Act: Option 
+    local procedure TryStep67233(var H: TestPage "LT NRC ListPlus No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1085,7 +1086,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67233(Name: Text; var H: TestPage "LT NRC ListPlus No Row"; Act: Option 
+    local procedure Call67233(Name: Text; var H: TestPage "LT NRC ListPlus No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1101,7 +1102,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67233(Name: Text; var H: TestPage "LT NRC ListPlus No Row"; Act: Option 
+    local procedure Read67233(Name: Text; var H: TestPage "LT NRC ListPlus No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1116,7 +1117,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67233(Name: Text; var H: TestPage "LT NRC ListPlus No Row"; Act: Option 
+    local procedure Step67233(Name: Text; var H: TestPage "LT NRC ListPlus No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1126,7 +1127,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67234(var H: TestPage "LT NRC Card Open No Row"; Act: Option 
+    local procedure TryStep67234(var H: TestPage "LT NRC Card Open No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1167,7 +1168,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67234(Name: Text; var H: TestPage "LT NRC Card Open No Row"; Act: Option 
+    local procedure Call67234(Name: Text; var H: TestPage "LT NRC Card Open No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1183,7 +1184,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67234(Name: Text; var H: TestPage "LT NRC Card Open No Row"; Act: Option 
+    local procedure Read67234(Name: Text; var H: TestPage "LT NRC Card Open No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1198,7 +1199,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67234(Name: Text; var H: TestPage "LT NRC Card Open No Row"; Act: Option 
+    local procedure Step67234(Name: Text; var H: TestPage "LT NRC Card Open No Row"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1208,7 +1209,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67235(var H: TestPage "LT NRC Card Stored"; Act: Option 
+    local procedure TryStep67235(var H: TestPage "LT NRC Card Stored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1249,7 +1250,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67235(Name: Text; var H: TestPage "LT NRC Card Stored"; Act: Option 
+    local procedure Call67235(Name: Text; var H: TestPage "LT NRC Card Stored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1265,7 +1266,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67235(Name: Text; var H: TestPage "LT NRC Card Stored"; Act: Option 
+    local procedure Read67235(Name: Text; var H: TestPage "LT NRC Card Stored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1280,7 +1281,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67235(Name: Text; var H: TestPage "LT NRC Card Stored"; Act: Option 
+    local procedure Step67235(Name: Text; var H: TestPage "LT NRC Card Stored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1290,7 +1291,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67237(var H: TestPage "LT NRC CH CardNoRow"; Act: Option 
+    local procedure TryStep67237(var H: TestPage "LT NRC CH CardNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1331,7 +1332,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67237(Name: Text; var H: TestPage "LT NRC CH CardNoRow"; Act: Option 
+    local procedure Call67237(Name: Text; var H: TestPage "LT NRC CH CardNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1347,7 +1348,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67237(Name: Text; var H: TestPage "LT NRC CH CardNoRow"; Act: Option 
+    local procedure Read67237(Name: Text; var H: TestPage "LT NRC CH CardNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1362,7 +1363,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67237(Name: Text; var H: TestPage "LT NRC CH CardNoRow"; Act: Option 
+    local procedure Step67237(Name: Text; var H: TestPage "LT NRC CH CardNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1372,7 +1373,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67239(var H: TestPage "LT NRC CH DocNoRow"; Act: Option 
+    local procedure TryStep67239(var H: TestPage "LT NRC CH DocNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1413,7 +1414,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67239(Name: Text; var H: TestPage "LT NRC CH DocNoRow"; Act: Option 
+    local procedure Call67239(Name: Text; var H: TestPage "LT NRC CH DocNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1429,7 +1430,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67239(Name: Text; var H: TestPage "LT NRC CH DocNoRow"; Act: Option 
+    local procedure Read67239(Name: Text; var H: TestPage "LT NRC CH DocNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1444,7 +1445,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67239(Name: Text; var H: TestPage "LT NRC CH DocNoRow"; Act: Option 
+    local procedure Step67239(Name: Text; var H: TestPage "LT NRC CH DocNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1454,7 +1455,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67241(var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option 
+    local procedure TryStep67241(var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1495,7 +1496,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67241(Name: Text; var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option 
+    local procedure Call67241(Name: Text; var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1511,7 +1512,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67241(Name: Text; var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option 
+    local procedure Read67241(Name: Text; var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1526,7 +1527,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67241(Name: Text; var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option 
+    local procedure Step67241(Name: Text; var H: TestPage "LT NRC CH ListPlusNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1536,7 +1537,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67243(var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option 
+    local procedure TryStep67243(var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1577,7 +1578,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67243(Name: Text; var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option 
+    local procedure Call67243(Name: Text; var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1593,7 +1594,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67243(Name: Text; var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option 
+    local procedure Read67243(Name: Text; var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1608,7 +1609,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67243(Name: Text; var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option 
+    local procedure Step67243(Name: Text; var H: TestPage "LT NRC CH CardOpenNoRow"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1618,7 +1619,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67245(var H: TestPage "LT NRC CH CardStored"; Act: Option 
+    local procedure TryStep67245(var H: TestPage "LT NRC CH CardStored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1659,7 +1660,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67245(Name: Text; var H: TestPage "LT NRC CH CardStored"; Act: Option 
+    local procedure Call67245(Name: Text; var H: TestPage "LT NRC CH CardStored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1675,7 +1676,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67245(Name: Text; var H: TestPage "LT NRC CH CardStored"; Act: Option 
+    local procedure Read67245(Name: Text; var H: TestPage "LT NRC CH CardStored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1690,7 +1691,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67245(Name: Text; var H: TestPage "LT NRC CH CardStored"; Act: Option 
+    local procedure Step67245(Name: Text; var H: TestPage "LT NRC CH CardStored"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1700,7 +1701,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryStep67247(var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option 
+    local procedure TryStep67247(var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text; var Result: Text)
@@ -1741,7 +1742,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes the call's answer (or its error) as Name, then the log of the call as Name_log.
-    local procedure Call67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option 
+    local procedure Call67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1757,7 +1758,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a read with no log of its own (the part's current row, a property).
-    local procedure Read67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option 
+    local procedure Read67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction)
@@ -1772,7 +1773,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // A call, then the part's current row as Name_cur.
-    local procedure Step67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option 
+    local procedure Step67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Act: Option
             Current,First,Next,Last,Previous,GoToKey,PartFilterNo,
             PartFilterName,PartCurrentKey,PartDescending,HostFilterNo,HostFilterName,HostNo,PartName,
             ViewAction; Arg: Text)
@@ -1782,7 +1783,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     [TryFunction]
-    local procedure TryProp67247(var H: TestPage "LT NRC CH CardNoRowProps"; Prop: Option 
+    local procedure TryProp67247(var H: TestPage "LT NRC CH CardNoRowProps"; Prop: Option
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
             HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
             PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
@@ -1858,7 +1859,7 @@ codeunit 67248 "LT NRC Tests"
     end;
 
     // Observes a property of the host, the part or their fields (or its error).
-    local procedure ReadProp67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Prop: Option 
+    local procedure ReadProp67247(Name: Text; var H: TestPage "LT NRC CH CardNoRowProps"; Prop: Option
             HostCaption,HostEditable,HostErrCount,HostErr,HostNoCaption,HostNoEditable,HostNoEnabled,
             HostNoVisible,HostNoHideValue,HostNoShowMandatory,HostNoOptionCount,HostNoErrCount,HostNoErr,PartCaption,
             PartEditable,PartEnabled,PartVisible,PartErrCount,PartErr,NoCaption,NoEditable,
@@ -3327,7 +3328,7 @@ codeunit 67248 "LT NRC Tests"
         H.OpenView();
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
-        asserterror H.HostNo.GetOption(1);
+        asserterror OptionText := H.HostNo.GetOption(1);
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('error_code', GetLastErrorCode());
         H.Close();
@@ -3346,7 +3347,7 @@ codeunit 67248 "LT NRC Tests"
         H.OpenView();
         Observer.Observe('open', Log.Take());
         Read67231('current', H, Act::Current);
-        asserterror H.Lines.NoCtl.GetOption(1);
+        asserterror OptionText := H.Lines.NoCtl.GetOption(1);
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('error_code', GetLastErrorCode());
         H.Close();
