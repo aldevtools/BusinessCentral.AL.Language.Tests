@@ -872,6 +872,7 @@ codeunit 87905 "XFT Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "XFT Row" temporary;
     begin
+        H.Clean();
         H.InsertByValue(R, 'A');
         H.Fill(R, 'A');
         Log.Reset();
@@ -893,6 +894,7 @@ codeunit 87905 "XFT Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "XFT Row" temporary;
     begin
+        H.Clean();
         H.InsertByValue(R, 'A');
         H.Fill(R, 'A');
         Log.Reset();
@@ -916,6 +918,7 @@ codeunit 87905 "XFT Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "XFT Row" temporary;
     begin
+        H.Clean();
         H.InsertByValue(R, 'A');
         H.FillKey(R, 'A');
         Log.Reset();
@@ -937,6 +940,7 @@ codeunit 87905 "XFT Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "XFT Row" temporary;
     begin
+        H.Clean();
         H.InsertByValue(R, 'A');
         H.FillKey(R, 'A');
         Log.Reset();
@@ -951,6 +955,24 @@ codeunit 87905 "XFT Tests"
         Observer.Expect('X1 xRec', 'A:////');
         Observer.Expect('X1 Rec', 'A:////T1');
         Observer.Expect('entries', '4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tmp_ByValueInsertLandsInDatabase()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "XFT Row" temporary;
+        D: Record "XFT Row";
+    begin
+        H.Clean();
+        Observer.Observe('db count before', Format(D.Count()));
+        H.InsertByValue(R, 'A');
+        Observer.Observe('db count after', Format(D.Count()));
+        Observer.Observe('temp count', Format(R.Count()));
+        Observer.Expect('db count before', '0');
+        Observer.Expect('db count after', '1');
+        Observer.Expect('temp count', '0');
         Observer.Verify();
     end;
 
