@@ -12,18 +12,14 @@
 //   is written.
 // Call forms: the Boolean form Ok := Report.SaveAs(...) followed by GetLastErrorText / GetLastErrorCode and the stream's length;
 //   the statement form inside a TryFunction, followed by the same.
-// Facts of the StartMissing and StartAfterEnd cells (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all
-//   three, before OnPreReport had the EndDate check):
-//   - The Boolean form answers false; the last error holds the Label's text with code Dialog; the stream stays empty.
-//   - The statement form raises the Label's text with code Dialog.
-//   That is 1579's rule ("SaveAs never swallows an error") for this shape too. Both errors raise in OnPreReport, before the data
-//   items, so these cells say nothing about the RecordRef or the nested data item.
-//   The check of EndDate (0D) stands before the comparison: if BC did not read EndDate from the parameters string, the
-//   StartAfterEnd cells would hold 'End Date must have a value.' instead.
-// Observe round: SaveAs_ParamsRecordRef_LabelError_EndMissing and SaveAs_ParamsRecordRef_ValidDates_Control end with
-//   Observer.Finish() and fail on purpose; the next commit asserts their readings. The control passes StartDate 2025-01-01 and
-//   EndDate 2025-01-31, so no Label should raise and the save goes on to the data items and the Word layout. It records only
-//   whether the stream holds bytes, not the size of the file.
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - For each of the three Labels, the Boolean form answers false, the last error holds the Label's text with code Dialog and the
+//     stream stays empty; the statement form raises the Label's text with code Dialog. That is 1579's rule ("SaveAs never swallows
+//     an error") for this shape too.
+//   - BC reads both fields from the parameters string: the swapped dates raise the StartAfterEnd Label, not the EndMissing Label
+//     that OnPreReport checks first.
+//   - Control with valid dates (2025-01-01 to 2025-01-31): the report runs through. The Boolean form answers true with no last
+//     error, the statement form returns, and both give a non-empty file. The size of the file is not compared.
 // BC versions: 27, 28, 29 by CI
 report 82937 "SLP Period Rpt"
 {
@@ -177,7 +173,9 @@ codeunit 82937 "SLP SaveAs Label Tests"
     begin
         Observer.Observe('boolean', SaveBool(Params('2025-01-01', '')));
         Observer.Observe('statement', SaveStatement(Params('2025-01-01', '')));
-        Observer.Finish();
+        Observer.Expect('boolean', 'ok:No bytes=0 last=End Date must have a value.|Dialog');
+        Observer.Expect('statement', 'raised End Date must have a value.|Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,6 +190,8 @@ codeunit 82937 "SLP SaveAs Label Tests"
             Observer.Observe('statement', 'returned nonempty=' + Format(Bytes > 0))
         else
             Observer.ObserveError('statement');
-        Observer.Finish();
+        Observer.Expect('boolean', 'ok:Yes nonempty=Yes last=|');
+        Observer.Expect('statement', 'returned nonempty=Yes');
+        Observer.Verify();
     end;
 }
