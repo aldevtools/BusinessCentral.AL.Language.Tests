@@ -12,7 +12,16 @@
 //   Each read writes per part control its name and one letter per value (Y or N), each read in its own TryFunction (an
 //   error is observed as <part>-err): <Quantity Editable()><Quantity Enabled()><NoteField Editable()><TestPart Editable()>.
 //   NoteField is bound to a page variable. The host row writes <host Editable()><"No." Editable()>.
-// Result: (observe round)
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run 49040366755; no read raised): a part declared in the FactBoxes area
+//   reads Editable() No for a field of its record and TestPart.Editable() No, on every route measured and on both hosts,
+//   a CardPart and a ListPart, on a row or not, also behind a part control that says Editable = true. Enabled() of the field
+//   reads Yes. A page-variable field reads No after OpenEdit and Page.Run; after OpenView and OpenNew it reads Yes on the
+//   CardPart and No on the ListPart. The same CardPart in the Content area reads as a part does there: Yes for both fields
+//   and TestPart.Editable() on a row after OpenEdit and Page.Run, the record field No on no row and after OpenNew, and
+//   the record field and TestPart.Editable() No after OpenView.
+// Not measured: a ListPlus or Document host; a part page without a source table (corpus pages/parts/
+//   NewHostNoSourcePartCalls.al); a part control with Enabled or Visible; a group around the FactBox part; RunModal;
+//   Enabled() of a page-variable field; reads after the host moves to another row or after New.
 // BC versions: 27, 28, 29
 
 table 80330 "LT PFB Head"
@@ -363,7 +372,12 @@ codeunit 80334 "LT PFB FactBox Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Main', 'YYYY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardTrue', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same on a row without lines: every part shows no row.
@@ -377,7 +391,12 @@ codeunit 80334 "LT PFB FactBox Tests"
         TP.OpenEdit();
         TP.GoToKey('H2');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Main', 'NYYY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardTrue', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -391,7 +410,12 @@ codeunit 80334 "LT PFB FactBox Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('Main', 'NYYN');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardTrue', 'NYYN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenNew: a new host row, every part shows no row.
@@ -404,7 +428,12 @@ codeunit 80334 "LT PFB FactBox Tests"
         Initialize();
         TP.OpenNew();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Main', 'NYYY');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardTrue', 'NYYN');
+        Observer.Verify();
     end;
 
     // The same run by Page.Run after SetRecord, read through TestPage.Trap.
@@ -422,7 +451,12 @@ codeunit 80334 "LT PFB FactBox Tests"
         CardPage.SetRecord(Head);
         CardPage.Run();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('Main', 'YYYY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardTrue', 'NYNN');
+        Observer.Verify();
     end;
 
     // A List host on the row with a line, opened with OpenEdit.
@@ -436,7 +470,10 @@ codeunit 80334 "LT PFB FactBox Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadList(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'YY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -450,6 +487,9 @@ codeunit 80334 "LT PFB FactBox Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadList(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'NN');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 }
