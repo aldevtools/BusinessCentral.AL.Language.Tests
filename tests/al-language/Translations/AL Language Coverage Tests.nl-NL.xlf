@@ -162,6 +162,84 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">cross-app: the unit id of Base Application's own Internal Movement Line table caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 4116750367" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus empty needs-translation</source>
+          <target state="needs-translation"/>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType EmptyNeedsTranslationLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 3307162551" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus empty translated</source>
+          <target state="translated"/>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType EmptyTranslatedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 3305812779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus final</source>
+          <target state="final">Doel final</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StFinalLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 3878941875" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus needs-adaptation</source>
+          <target state="needs-adaptation">Doel needs-adaptation</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNeedsAdaptationLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 3794686113" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus needs-l10n</source>
+          <target state="needs-l10n">Doel needs-l10n</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNeedsL10nLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 1369639461" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus needs-review-adaptation</source>
+          <target state="needs-review-adaptation">Doel needs-review-adaptation</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNeedsReviewAdaptationLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 103901391" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus needs-review-l10n</source>
+          <target state="needs-review-l10n">Doel needs-review-l10n</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNeedsReviewL10nLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 1295267799" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus needs-review-translation</source>
+          <target state="needs-review-translation">Doel needs-review-translation</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNeedsReviewTranslationLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 2848283033" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus needs-translation</source>
+          <target state="needs-translation">Doel needs-translation</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNeedsTranslationLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 159432675" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus new</source>
+          <target state="new">Doel new</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNewLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 2812051261" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus no state</source>
+          <target>Doel no state</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StNoStateLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 2626752804" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus signed-off</source>
+          <target state="signed-off">Doel signed-off</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StSignedOffLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 497479277 - NamedType 3470693073" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Xus translated</source>
+          <target state="translated">Doel translated</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StTranslatedLbl</note>
+        </trans-unit>
       </group>
     </body>
   </file>
