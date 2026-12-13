@@ -4,8 +4,10 @@
 // Fixtures used: Probe Observer (69160); own table 73675 "LT DKU Sort Row"; test codeunit 73675
 // local object: the keys of the table are what the tests measure.
 // Probe: SetView with SORTING on the field of a key with Enabled = false. SORTING on an enabled key of the same table is the control.
-//   Observe round: every test ends with Observer.Finish(), so the CI run reports the readings (OBSERVE messages) and the tests fail
-//   on purpose; the assertions follow.
+//   Finding: the disabled key behaves like the enabled one, on stored and on temporary rows and in both directions. SetView accepts
+//   it and raises nothing, the rows come in its order, and GetView, CurrentKey and Ascending name it.
+//   Measured by this pull request's CI run 49148109158 on 27.5, 28.5 and 29.0; the readings are asserted verbatim and the three
+//   versions agree on all of them.
 //   Nearest test: SetViewSortingNonKey.al (codeunit 70873) has SORTING on fields no key starts with. No test has a disabled key.
 //   Table 73675: PK (Id), OffKey (OffValue), Enabled = false, OnKey (OnValue). Its four rows order differently by every key and
 //   direction, so the order shows which key BC used:
@@ -135,7 +137,17 @@ codeunit 73675 "LT DKU Sorting Disabled Key"
         Initialize(Row);
         ObserveView(Observer, Row, 'off_up', 'SORTING(OffValue)');
         ObserveView(Observer, Row, 'off_down', 'SORTING(OffValue) ORDER(Descending)');
-        Observer.Finish();
+        Observer.Expect('off_up_setview', 'ok');
+        Observer.Expect('off_up_getview', 'VERSION(1) SORTING(OffValue)');
+        Observer.Expect('off_up_currentkey', 'OffValue');
+        Observer.Expect('off_up_ascending', 'Yes');
+        Observer.Expect('off_up_order', '2,4,1,3,');
+        Observer.Expect('off_down_setview', 'ok');
+        Observer.Expect('off_down_getview', 'VERSION(1) SORTING(OffValue) ORDER(Descending)');
+        Observer.Expect('off_down_currentkey', 'OffValue');
+        Observer.Expect('off_down_ascending', 'No');
+        Observer.Expect('off_down_order', '3,1,4,2,');
+        Observer.Verify();
     end;
 
     // SORTING on the disabled key, temporary rows.
@@ -148,7 +160,17 @@ codeunit 73675 "LT DKU Sorting Disabled Key"
         Initialize(TempRow);
         ObserveView(Observer, TempRow, 'offtemp_up', 'SORTING(OffValue)');
         ObserveView(Observer, TempRow, 'offtemp_down', 'SORTING(OffValue) ORDER(Descending)');
-        Observer.Finish();
+        Observer.Expect('offtemp_up_setview', 'ok');
+        Observer.Expect('offtemp_up_getview', 'VERSION(1) SORTING(OffValue)');
+        Observer.Expect('offtemp_up_currentkey', 'OffValue');
+        Observer.Expect('offtemp_up_ascending', 'Yes');
+        Observer.Expect('offtemp_up_order', '2,4,1,3,');
+        Observer.Expect('offtemp_down_setview', 'ok');
+        Observer.Expect('offtemp_down_getview', 'VERSION(1) SORTING(OffValue) ORDER(Descending)');
+        Observer.Expect('offtemp_down_currentkey', 'OffValue');
+        Observer.Expect('offtemp_down_ascending', 'No');
+        Observer.Expect('offtemp_down_order', '3,1,4,2,');
+        Observer.Verify();
     end;
 
     // Control: SORTING on the enabled key, stored rows.
@@ -161,7 +183,17 @@ codeunit 73675 "LT DKU Sorting Disabled Key"
         Initialize(Row);
         ObserveView(Observer, Row, 'on_up', 'SORTING(OnValue)');
         ObserveView(Observer, Row, 'on_down', 'SORTING(OnValue) ORDER(Descending)');
-        Observer.Finish();
+        Observer.Expect('on_up_setview', 'ok');
+        Observer.Expect('on_up_getview', 'VERSION(1) SORTING(OnValue)');
+        Observer.Expect('on_up_currentkey', 'OnValue');
+        Observer.Expect('on_up_ascending', 'Yes');
+        Observer.Expect('on_up_order', '3,1,2,4,');
+        Observer.Expect('on_down_setview', 'ok');
+        Observer.Expect('on_down_getview', 'VERSION(1) SORTING(OnValue) ORDER(Descending)');
+        Observer.Expect('on_down_currentkey', 'OnValue');
+        Observer.Expect('on_down_ascending', 'No');
+        Observer.Expect('on_down_order', '4,2,1,3,');
+        Observer.Verify();
     end;
 
     // Control: SORTING on the enabled key, temporary rows.
@@ -174,6 +206,16 @@ codeunit 73675 "LT DKU Sorting Disabled Key"
         Initialize(TempRow);
         ObserveView(Observer, TempRow, 'ontemp_up', 'SORTING(OnValue)');
         ObserveView(Observer, TempRow, 'ontemp_down', 'SORTING(OnValue) ORDER(Descending)');
-        Observer.Finish();
+        Observer.Expect('ontemp_up_setview', 'ok');
+        Observer.Expect('ontemp_up_getview', 'VERSION(1) SORTING(OnValue)');
+        Observer.Expect('ontemp_up_currentkey', 'OnValue');
+        Observer.Expect('ontemp_up_ascending', 'Yes');
+        Observer.Expect('ontemp_up_order', '3,1,2,4,');
+        Observer.Expect('ontemp_down_setview', 'ok');
+        Observer.Expect('ontemp_down_getview', 'VERSION(1) SORTING(OnValue) ORDER(Descending)');
+        Observer.Expect('ontemp_down_currentkey', 'OnValue');
+        Observer.Expect('ontemp_down_ascending', 'No');
+        Observer.Expect('ontemp_down_order', '4,2,1,3,');
+        Observer.Verify();
     end;
 }

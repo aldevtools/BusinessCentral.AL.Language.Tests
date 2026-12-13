@@ -6,8 +6,12 @@
 // local object: the unique key of each table is what the tests measure.
 // Probe: does a key with Unique = true and Enabled = false refuse a duplicate? The two tables differ in one property: key
 //   UniqueKey (Uniq) has Enabled = false in table 73673 and is enabled in table 73674, the control.
-//   Observe round: every test ends with Observer.Finish(), so the CI run reports the readings (OBSERVE messages) and the tests fail
-//   on purpose; the assertions follow.
+//   Finding: it depends on the rows. Stored rows: BC does not enforce the disabled key; Insert and Modify of a duplicate succeed and
+//   the duplicate is in the table. Temporary rows: BC enforces it like an enabled key; with the result used the write returns No, as
+//   a statement it raises DB:RecordExists, and the rows stay as they were. The enabled key refuses the duplicate on stored and on
+//   temporary rows, with the same text and code.
+//   Measured by this pull request's CI run 49148109158 on 27.5, 28.5 and 29.0; the readings are asserted verbatim and the three
+//   versions agree on all of them.
 //   Nearest tests: InsertDuplicateKeyExcludeFlag.al (codeunit 74862) has the error texts of a statement Insert into an enabled unique
 //   key. No test has a disabled one.
 //   Cells: the table starts with two rows, 1 (Uniq SAME) and 2 (Uniq OTHER). The primary keys always differ, so only UniqueKey can
@@ -83,13 +87,10 @@ codeunit 73673 "LT DKU Disabled Unique Key"
         OnRow.DeleteAll();
     end;
 
-    local procedure ObserveWrites(Prefix: Text; KeyEnabled: Boolean; IsModify: Boolean; Temporary: Boolean)
-    var
-        Observer: Codeunit "Probe Observer";
+    local procedure ObserveWrites(var Observer: Codeunit "Probe Observer"; Prefix: Text; KeyEnabled: Boolean; IsModify: Boolean; Temporary: Boolean)
     begin
         ObserveWrite(Observer, Prefix + '_result', KeyEnabled, IsModify, Temporary, true);
         ObserveWrite(Observer, Prefix + '_statement', KeyEnabled, IsModify, Temporary, false);
-        Observer.Finish();
     end;
 
     local procedure ObserveWrite(var Observer: Codeunit "Probe Observer"; Prefix: Text; KeyEnabled: Boolean; IsModify: Boolean; Temporary: Boolean; UseResult: Boolean)
@@ -112,65 +113,175 @@ codeunit 73673 "LT DKU Disabled Unique Key"
     // The unique key is disabled: Insert of a duplicate, stored rows.
     [Test]
     procedure DisabledKey_Insert_Stored()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('offins', false, false, false);
+        ObserveWrites(Observer, 'offins', false, false, false);
+        Observer.Expect('offins_result_run', 'ok');
+        Observer.Expect('offins_result_reached', 'Yes');
+        Observer.Expect('offins_result_return', 'Yes');
+        Observer.Expect('offins_result_count', '3');
+        Observer.Expect('offins_result_rows', '1=SAME/first;2=OTHER/second;3=SAME/third;');
+        Observer.Expect('offins_statement_run', 'ok');
+        Observer.Expect('offins_statement_reached', 'Yes');
+        Observer.Expect('offins_statement_return', 'unused');
+        Observer.Expect('offins_statement_count', '3');
+        Observer.Expect('offins_statement_rows', '1=SAME/first;2=OTHER/second;3=SAME/third;');
+        Observer.Verify();
     end;
 
     // The unique key is disabled: Insert of a duplicate, temporary rows.
     [Test]
     procedure DisabledKey_Insert_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('offinstemp', false, false, true);
+        ObserveWrites(Observer, 'offinstemp', false, false, true);
+        Observer.Expect('offinstemp_result_run', 'ok');
+        Observer.Expect('offinstemp_result_reached', 'Yes');
+        Observer.Expect('offinstemp_result_return', 'No');
+        Observer.Expect('offinstemp_result_count', '2');
+        Observer.Expect('offinstemp_result_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Expect('offinstemp_statement_run|text', 'There is already a record in table LT DKU Off Row that has the same values in a unique index for the following fields: Uniq=''SAME''');
+        Observer.Expect('offinstemp_statement_run|code', 'DB:RecordExists');
+        Observer.Expect('offinstemp_statement_reached', 'No');
+        Observer.Expect('offinstemp_statement_return', 'none');
+        Observer.Expect('offinstemp_statement_count', '2');
+        Observer.Expect('offinstemp_statement_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Verify();
     end;
 
     // The unique key is disabled: Modify of a duplicate, stored rows.
     [Test]
     procedure DisabledKey_Modify_Stored()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('offmod', false, true, false);
+        ObserveWrites(Observer, 'offmod', false, true, false);
+        Observer.Expect('offmod_result_run', 'ok');
+        Observer.Expect('offmod_result_reached', 'Yes');
+        Observer.Expect('offmod_result_return', 'Yes');
+        Observer.Expect('offmod_result_count', '2');
+        Observer.Expect('offmod_result_rows', '1=SAME/first;2=SAME/changed;');
+        Observer.Expect('offmod_statement_run', 'ok');
+        Observer.Expect('offmod_statement_reached', 'Yes');
+        Observer.Expect('offmod_statement_return', 'unused');
+        Observer.Expect('offmod_statement_count', '2');
+        Observer.Expect('offmod_statement_rows', '1=SAME/first;2=SAME/changed;');
+        Observer.Verify();
     end;
 
     // The unique key is disabled: Modify of a duplicate, temporary rows.
     [Test]
     procedure DisabledKey_Modify_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('offmodtemp', false, true, true);
+        ObserveWrites(Observer, 'offmodtemp', false, true, true);
+        Observer.Expect('offmodtemp_result_run', 'ok');
+        Observer.Expect('offmodtemp_result_reached', 'Yes');
+        Observer.Expect('offmodtemp_result_return', 'No');
+        Observer.Expect('offmodtemp_result_count', '2');
+        Observer.Expect('offmodtemp_result_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Expect('offmodtemp_statement_run|text', 'There is already a record in table LT DKU Off Row that has the same values in a unique index for the following fields: Uniq=''SAME''');
+        Observer.Expect('offmodtemp_statement_run|code', 'DB:RecordExists');
+        Observer.Expect('offmodtemp_statement_reached', 'No');
+        Observer.Expect('offmodtemp_statement_return', 'none');
+        Observer.Expect('offmodtemp_statement_count', '2');
+        Observer.Expect('offmodtemp_statement_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Verify();
     end;
 
     // Control: the unique key is enabled: Insert of a duplicate, stored rows.
     [Test]
     procedure EnabledKey_Insert_Stored()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('onins', true, false, false);
+        ObserveWrites(Observer, 'onins', true, false, false);
+        Observer.Expect('onins_result_run', 'ok');
+        Observer.Expect('onins_result_reached', 'Yes');
+        Observer.Expect('onins_result_return', 'No');
+        Observer.Expect('onins_result_count', '2');
+        Observer.Expect('onins_result_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Expect('onins_statement_run|text', 'There is already a record in table LT DKU On Row that has the same values in a unique index for the following fields: Uniq=''SAME''');
+        Observer.Expect('onins_statement_run|code', 'DB:RecordExists');
+        Observer.Expect('onins_statement_reached', 'No');
+        Observer.Expect('onins_statement_return', 'none');
+        Observer.Expect('onins_statement_count', '2');
+        Observer.Expect('onins_statement_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Verify();
     end;
 
     // Control: the unique key is enabled: Insert of a duplicate, temporary rows.
     [Test]
     procedure EnabledKey_Insert_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('oninstemp', true, false, true);
+        ObserveWrites(Observer, 'oninstemp', true, false, true);
+        Observer.Expect('oninstemp_result_run', 'ok');
+        Observer.Expect('oninstemp_result_reached', 'Yes');
+        Observer.Expect('oninstemp_result_return', 'No');
+        Observer.Expect('oninstemp_result_count', '2');
+        Observer.Expect('oninstemp_result_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Expect('oninstemp_statement_run|text', 'There is already a record in table LT DKU On Row that has the same values in a unique index for the following fields: Uniq=''SAME''');
+        Observer.Expect('oninstemp_statement_run|code', 'DB:RecordExists');
+        Observer.Expect('oninstemp_statement_reached', 'No');
+        Observer.Expect('oninstemp_statement_return', 'none');
+        Observer.Expect('oninstemp_statement_count', '2');
+        Observer.Expect('oninstemp_statement_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Verify();
     end;
 
     // Control: the unique key is enabled: Modify of a duplicate, stored rows.
     [Test]
     procedure EnabledKey_Modify_Stored()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('onmod', true, true, false);
+        ObserveWrites(Observer, 'onmod', true, true, false);
+        Observer.Expect('onmod_result_run', 'ok');
+        Observer.Expect('onmod_result_reached', 'Yes');
+        Observer.Expect('onmod_result_return', 'No');
+        Observer.Expect('onmod_result_count', '2');
+        Observer.Expect('onmod_result_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Expect('onmod_statement_run|text', 'There is already a record in table LT DKU On Row that has the same values in a unique index for the following fields: Uniq=''SAME''');
+        Observer.Expect('onmod_statement_run|code', 'DB:RecordExists');
+        Observer.Expect('onmod_statement_reached', 'No');
+        Observer.Expect('onmod_statement_return', 'none');
+        Observer.Expect('onmod_statement_count', '2');
+        Observer.Expect('onmod_statement_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Verify();
     end;
 
     // Control: the unique key is enabled: Modify of a duplicate, temporary rows.
     [Test]
     procedure EnabledKey_Modify_Temporary()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        ObserveWrites('onmodtemp', true, true, true);
+        ObserveWrites(Observer, 'onmodtemp', true, true, true);
+        Observer.Expect('onmodtemp_result_run', 'ok');
+        Observer.Expect('onmodtemp_result_reached', 'Yes');
+        Observer.Expect('onmodtemp_result_return', 'No');
+        Observer.Expect('onmodtemp_result_count', '2');
+        Observer.Expect('onmodtemp_result_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Expect('onmodtemp_statement_run|text', 'There is already a record in table LT DKU On Row that has the same values in a unique index for the following fields: Uniq=''SAME''');
+        Observer.Expect('onmodtemp_statement_run|code', 'DB:RecordExists');
+        Observer.Expect('onmodtemp_statement_reached', 'No');
+        Observer.Expect('onmodtemp_statement_return', 'none');
+        Observer.Expect('onmodtemp_statement_count', '2');
+        Observer.Expect('onmodtemp_statement_rows', '1=SAME/first;2=OTHER/second;');
+        Observer.Verify();
     end;
 }
 
