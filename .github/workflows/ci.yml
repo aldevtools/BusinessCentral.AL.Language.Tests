@@ -411,10 +411,10 @@ jobs:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
       # Publish once (bc-leg.yml, jobs publish_plan and publish): one job per version publishes al-language and its dependencies and
-      # backs up the database; the shards restore it. The image is bc-linux 7e58f9e (branch pin-89312e8-prebuilt-db), whose entrypoint
-      # restores the backup; without one it boots as b657927.
+      # backs up the database; the shards restore it. Needs the bc-linux workflow and image of the pin pull request that moves
+      # every leg to bc-linux with MsDyn365Bc.On.Linux #187 and #284.
       publish_once:         "al-language"
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-7e58f9ee9725fe883fb78189a6c87a60a47f4043"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
       # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.
       sql_memory_limit_mb:  4096

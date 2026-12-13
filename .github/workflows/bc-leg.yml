@@ -205,9 +205,12 @@ jobs:
     needs: [publish_plan, slim_check, drop_slim_results]
     if: ${{ !cancelled() && needs.publish_plan.outputs.once == 'true' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' }}
     name: publish
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7e58f9ee9725fe883fb78189a6c87a60a47f4043
+    # Same bc-linux commit as job `shard`, which restores this job's backup. Publish once needs bc-linux with the inputs
+    # database_bak_artifact and backup_retention_days (MsDyn365Bc.On.Linux #187 and #284); the pin pull request that moves job
+    # `shard` and every leg's runner_image to it lands first.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@89312e88f04437b9984cb6f1fdfda8bddfb13f3b
     with:
-      bc_linux_ref:           "7e58f9ee9725fe883fb78189a6c87a60a47f4043"
+      bc_linux_ref:           "89312e88f04437b9984cb6f1fdfda8bddfb13f3b"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -215,6 +218,10 @@ jobs:
       test_app_dirs:          ${{ inputs.test_app_dirs }}
       codeunit_range:         ""
       backup_database:        true
+      # 14 days, as the leg's JUnit artifacts: "Re-run failed jobs" re-runs a failed shard but not this job, so the shard
+      # downloads this backup again; after 14 days the merge in job `test` cannot read the earlier JUnit either. Job `test`
+      # deletes the backup once every shard passed, so only legs that may still be re-run keep it (0.55 GB per version).
+      backup_retention_days:  14
       artifact_name_suffix:   ${{ format('{0}-{1}', inputs.publish_once, inputs.bc_version) }}
       preprocessor_symbols:   ${{ inputs.preprocessor_symbols }}
       al_tool_version:        ${{ inputs.al_tool_version }}
@@ -240,9 +247,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow and scripts pinned to bc-linux 7e58f9e (branch pin-89312e8-prebuilt-db) = 89312e8 plus only MsDyn365Bc.On.Linux #187 (restore a
-    # prebuilt database, back it up) and #284 (restore it from an artifact of this run; codeunit_range "" runs no tests), for publish once.
-    # Without the new inputs it runs as 89312e8. Before: workflow and scripts pinned to bc-linux 89312e8 = b6579272 (bump of 2026-11-10) plus only the sql_memory_limit_mb input (#269, #270; branch pin-b657927-sql-memory). The runner images in ci.yml stay at b6579272. Workflow, scripts and images at b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
+    # Workflow and scripts pinned to bc-linux 89312e8 = b6579272 (bump of 2026-11-10) plus only the sql_memory_limit_mb input (#269, #270; branch pin-b657927-sql-memory). The runner images in ci.yml stay at b6579272. Workflow, scripts and images at b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
     # publishes fails (#219, #220); callers can set service-tier settings (#218, #221). Before, workflow and scripts at 79d557f
     # (images at 65f6b26):
     # publish limit as an input with a timeout reported as such (#210, #206; the default 1200 s is 1800 s here, #1785); test codeunits run in ID order (#213, #209);
@@ -252,9 +257,9 @@ jobs:
     # (#175, #181); MediaSet.ImportFile stores the bare file name (#176); Directory/DirectoryInfo listings match patterns
     # case-insensitively and list in name order (#183). Earlier: #165, #166, #167. The runner images in ci.yml carry
     # the same commit until 2026-11-03.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7e58f9ee9725fe883fb78189a6c87a60a47f4043
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@89312e88f04437b9984cb6f1fdfda8bddfb13f3b
     with:
-      bc_linux_ref:           "7e58f9ee9725fe883fb78189a6c87a60a47f4043"
+      bc_linux_ref:           "89312e88f04437b9984cb6f1fdfda8bddfb13f3b"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -279,7 +284,7 @@ jobs:
       skip_publish_app_ids:   ${{ needs.publish.result == 'success' && needs.publish_plan.outputs.ids || '' }}
 
   test:
-    needs: [slim_check, drop_slim_results, shard]
+    needs: [slim_check, drop_slim_results, publish, shard]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -341,8 +346,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted $id"; done < ids.txt
+      # Publish once: no shard of this leg is left to re-run, so its database backup is not needed any more.
+      - name: Delete the database backup
+        if: ${{ needs.publish.result == 'success' && needs.shard.result == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ format('database-{0}-{1}', inputs.publish_once, inputs.bc_version) }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.name == \"$NAME\") | .id" \
+            | while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted $NAME ($id)"; done
       - name: Leg result
         env:
+          PUBLISH_RESULT: ${{ needs.publish.result }}
           RESULT: ${{ needs.shard.result }}
           SLIM_OK: ${{ needs.slim_check.outputs.ok }}
           SLIM_RESULT: ${{ needs.slim_check.result }}
@@ -358,5 +375,7 @@ jobs:
             echo "Nothing in this leg's test app is affected by the change: no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # Publish once: a failed publish job skips the shards; say so, or the summary shows only "shards: skipped".
+          [ "$PUBLISH_RESULT" = "skipped" ] || echo "publish once: $PUBLISH_RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "shards: $RESULT"
           [ "$RESULT" = "success" ]
