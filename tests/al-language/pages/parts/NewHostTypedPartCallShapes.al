@@ -24,11 +24,12 @@
 //     row and Error(ErrorInfo), each in a codeunit of its own.
 //   - Round 5: a SetValue of a field with OnValidate after the swallowed save, through a TryFunction that records the
 //     error (Observer.ObserveError), so the cell goes on to its Close.
-//   - Round 6 (observed): a second Visible() after a TestField error, in asserterror (Fail_*_TestField_ThenPartVisible).
-//     These cells measure the error and the rollback that asserterror causes, not what BC leaves after an uncaught error.
-//     A TryFunction does not catch this error (run 49165098811: the TestField error failed the cell with the Visible() in a
-//     TryFunction), and it is not the implicit close of the page at the end of the test (Fail_*_TestField_Open leaves the
-//     page open and passes). They read the log, the row and the page after it, and do not call Close() (held, below).
+//   - Round 7 (observed): a second Visible() after a TestField error (Fail_*_TestField_ThenPartVisible). It raises nothing
+//     (run 49170831927: in asserterror it gave "An error was expected inside an ASSERTERROR statement."); the TestField error
+//     failed the cell at a later step in runs 49159463991 and 49165098811, after the log and row reads, where the cell reads
+//     the page's fields. So the cell now reads them through a TryFunction that records the error (Observer.ObserveError).
+//     It is not the implicit close of the page at the end of the test (Fail_*_TestField_Open leaves the page open and
+//     passes). The cells do not call Close() (held, below).
 // Held (no [Test]): Held_Fail_*_TestField, the TestField cells that call Close() after the swallowed TestField error. On
 //   28.5 and 29.0 (TestRunnerHub) their codeunit ended the BC session after every cell passed (runs 49150900964 and
 //   49157166844): NavCSideException 18022407 at TransactionManager.ThrowIfNoTransaction, from TestRunnerHub.RunTests, at
@@ -5462,6 +5463,24 @@ codeunit 59352 "LT NTC TestField Tests"
         exit('false');
     end;
 
+    [TryFunction]
+    local procedure TryShown(var P: TestPage "LT NTC TestField ListPlus"; var Shown: Text)
+    begin
+        Shown := P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShown(var P: TestPage "LT NTC TestField Card"; var Shown: Text)
+    begin
+        Shown := P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryShown(var P: TestPage "LT NTC TestField Document"; var Shown: Text)
+    begin
+        Shown := P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value();
+    end;
+
     // Held (no [Test]): in run 49157166844 its codeunit (then 59352, holding the TestField cells) passed every cell and
     // then ended the BC session on 28.5 and 29.0 (hub runner), so the run is red.
     procedure Held_Fail_ListPlus_TestField()
@@ -5530,7 +5549,7 @@ codeunit 59352 "LT NTC TestField Tests"
     procedure Fail_ListPlus_TestField_ThenPartVisible()
     var
         P: TestPage "LT NTC TestField ListPlus";
-        B: Boolean;
+        T: Text;
     begin
         Initialize();
         P.OpenNew();
@@ -5543,12 +5562,13 @@ codeunit 59352 "LT NTC TestField Tests"
         Observer.Observe('read_log', Log.Take());
         Observer.Observe('read_rows', Rows(59305));
         Observer.ObserveError('read_error');
-        ClearLastError();
-        asserterror B := P.Lines.Visible();
-        Observer.ObserveError('again_error');
+        Observer.Observe('again', Answer(P.Lines.Visible()));
         Observer.Observe('again_log', Log.Take());
         Observer.Observe('again_rows', Rows(59305));
-        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        ClearLastError();
+        if TryShown(P, T) then;
+        Observer.Observe('read_shown', T);
+        Observer.ObserveError('shown_error');
         Observer.Finish();
     end;
 
@@ -5620,7 +5640,7 @@ codeunit 59352 "LT NTC TestField Tests"
     procedure Fail_Card_TestField_ThenPartVisible()
     var
         P: TestPage "LT NTC TestField Card";
-        B: Boolean;
+        T: Text;
     begin
         Initialize();
         P.OpenNew();
@@ -5633,12 +5653,13 @@ codeunit 59352 "LT NTC TestField Tests"
         Observer.Observe('read_log', Log.Take());
         Observer.Observe('read_rows', Rows(59305));
         Observer.ObserveError('read_error');
-        ClearLastError();
-        asserterror B := P.Lines.Visible();
-        Observer.ObserveError('again_error');
+        Observer.Observe('again', Answer(P.Lines.Visible()));
         Observer.Observe('again_log', Log.Take());
         Observer.Observe('again_rows', Rows(59305));
-        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        ClearLastError();
+        if TryShown(P, T) then;
+        Observer.Observe('read_shown', T);
+        Observer.ObserveError('shown_error');
         Observer.Finish();
     end;
 
@@ -5710,7 +5731,7 @@ codeunit 59352 "LT NTC TestField Tests"
     procedure Fail_Document_TestField_ThenPartVisible()
     var
         P: TestPage "LT NTC TestField Document";
-        B: Boolean;
+        T: Text;
     begin
         Initialize();
         P.OpenNew();
@@ -5723,12 +5744,13 @@ codeunit 59352 "LT NTC TestField Tests"
         Observer.Observe('read_log', Log.Take());
         Observer.Observe('read_rows', Rows(59305));
         Observer.ObserveError('read_error');
-        ClearLastError();
-        asserterror B := P.Lines.Visible();
-        Observer.ObserveError('again_error');
+        Observer.Observe('again', Answer(P.Lines.Visible()));
         Observer.Observe('again_log', Log.Take());
         Observer.Observe('again_rows', Rows(59305));
-        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        ClearLastError();
+        if TryShown(P, T) then;
+        Observer.Observe('read_shown', T);
+        Observer.ObserveError('shown_error');
         Observer.Finish();
     end;
 }
