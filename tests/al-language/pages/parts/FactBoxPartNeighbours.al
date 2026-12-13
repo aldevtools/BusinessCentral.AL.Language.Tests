@@ -24,6 +24,19 @@
 //   on the Fields pages <Quantity Editable()><Ref Editable()><Flag Editable()><NoteField Editable()><TestPart Editable()>,
 //   where Quantity and NoteField say Editable = true themselves. NoteField is bound to a page variable. The host row
 //   writes <host Editable()>.
+// Result (BC 27.5, 28.5 and 29.0 the same, observe run 49153405793; no read raised): every FactBox part reads Editable() No
+//   for every field of its record, also one with its own Editable = true and the Code and Boolean fields, and
+//   TestPart.Editable() No, Enabled() Yes, in every test: unlinked, through Provider, behind Editable = false, added by a
+//   page extension, with part-page triggers, on a Document, a ListPlus, a Card with Editable = false and a Card without a
+//   source table, after RunModal and after either action. A page-variable field (also one with its own Editable = true)
+//   reads as the host's open mode says, not its mode after an action: No when the host opened with OpenEdit, Page.Run or
+//   RunModal (also after the View action); after OpenView or OpenNew (also after the Edit action) Yes on a CardPart and
+//   No on a ListPart; No behind a part control that says Editable = false. The ListPart in the content area reads its
+//   page variable Yes after OpenView, so the ListPart's No is the FactBoxes area's.
+// Not measured: a part control with Enabled, Visible, UpdatePropagation or a SubPageView; a link with const or filter
+//   entries; a Worksheet or another host type; a List, Document or ListPlus host without a source table; part code that
+//   calls CurrPage.Editable; a part page that says Editable = false; Page.Run(Id, Rec) or RunModal without a record; the
+//   Edit or View action after OpenNew, Page.Run or RunModal; Enabled() of a page-variable field.
 // BC versions: 27, 28, 29
 
 table 80481 "LT PFN Head"
@@ -1164,7 +1177,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('MainList', 'YYYY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNNN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same on a row without lines: every part shows no row.
@@ -1178,7 +1198,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H2');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('MainList', 'YYYY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNNN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1192,7 +1219,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('MainList', 'NYYN');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNYN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYYN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenNew: a new host row, every part shows no row.
@@ -1205,7 +1239,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         Initialize();
         TP.OpenNew();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('MainList', 'YYYY');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNYN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYYN');
+        Observer.Verify();
     end;
 
     // The same run by Page.Run after SetRecord, read through TestPage.Trap.
@@ -1223,7 +1264,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         CardPage.SetRecord(Head);
         CardPage.Run();
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('MainList', 'YYYY');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNNN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same run by Page.RunModal with the record, read in a ModalPageHandler.
@@ -1237,7 +1285,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         Clear(ModalObserver);
         Head.Get('H1');
         Page.RunModal(Page::"LT PFN Card", Head);
-        ModalObserver.Finish();
+        ModalObserver.Expect('host', 'Y');
+        ModalObserver.Expect('MainList', 'YYYY');
+        ModalObserver.Expect('FbCard', 'NYNN');
+        ModalObserver.Expect('FbList', 'NYNN');
+        ModalObserver.Expect('FbCardFields', 'NNNNN');
+        ModalObserver.Expect('FbListFields', 'NNNNN');
+        ModalObserver.Expect('FbCardCode', 'NYNN');
+        ModalObserver.Verify();
     end;
 
     [ModalPageHandler]
@@ -1259,7 +1314,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         if not TryEditAction(TP) then
             Observer.ObserveError('edit-err');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('MainList', 'YYYY');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNYN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYYN');
+        Observer.Verify();
     end;
 
     // Opened with OpenEdit, then the View action.
@@ -1275,7 +1337,14 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         if not TryViewAction(TP) then
             Observer.ObserveError('view-err');
         ReadCard(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('MainList', 'NYYN');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Expect('FbCardFields', 'NNNNN');
+        Observer.Expect('FbListFields', 'NNNNN');
+        Observer.Expect('FbCardCode', 'NYNN');
+        Observer.Verify();
     end;
 
     // A FactBox that follows the content ListPart through Provider, opened with OpenEdit.
@@ -1289,7 +1358,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadProv(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('MainList', 'YYYY');
+        Observer.Expect('FbProv', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1303,7 +1375,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadProv(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('MainList', 'NYYN');
+        Observer.Expect('FbProv', 'NYYN');
+        Observer.Verify();
     end;
 
     // FactBoxes without a link, opened with OpenEdit.
@@ -1317,7 +1392,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadUnl(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCardU', 'NYNN');
+        Observer.Expect('FbListU', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1331,7 +1409,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadUnl(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCardU', 'NYYN');
+        Observer.Expect('FbListU', 'NYNN');
+        Observer.Verify();
     end;
 
     // A FactBox a page extension adds, beside one of the page, opened with OpenEdit.
@@ -1345,7 +1426,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadExt(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbExt', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1359,7 +1443,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadExt(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbExt', 'NYYN');
+        Observer.Verify();
     end;
 
     // A Document host, opened with OpenEdit.
@@ -1373,7 +1460,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadDoc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1387,7 +1477,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadDoc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 
     // A ListPlus host, opened with OpenEdit.
@@ -1401,7 +1494,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadListPlus(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1415,7 +1511,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadListPlus(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 
     // A Card that says Editable = false, opened with OpenEdit.
@@ -1429,7 +1528,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadRo(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbList', 'NYNN');
+        Observer.Verify();
     end;
 
     // A Card without a source table, opened with OpenEdit.
@@ -1442,7 +1544,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         Initialize();
         TP.OpenEdit();
         ReadNoSrc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCardU', 'NYNN');
+        Observer.Expect('FbListU', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1455,7 +1560,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         Initialize();
         TP.OpenView();
         ReadNoSrc(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCardU', 'NYYN');
+        Observer.Expect('FbListU', 'NYNN');
+        Observer.Verify();
     end;
 
     // A FactBox whose part control says Editable = false, opened with OpenEdit.
@@ -1469,7 +1577,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenEdit();
         TP.GoToKey('H1');
         ReadFalse(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCard', 'NYNN');
+        Observer.Expect('FbCardFalse', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenView.
@@ -1483,7 +1594,10 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         TP.OpenView();
         TP.GoToKey('H1');
         ReadFalse(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'N');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbCardFalse', 'NYNN');
+        Observer.Verify();
     end;
 
     // The same opened with OpenNew.
@@ -1496,6 +1610,9 @@ codeunit 80481 "LT PFN FactBox Neighbour Tests"
         Initialize();
         TP.OpenNew();
         ReadFalse(Observer, TP);
-        Observer.Finish();
+        Observer.Expect('host', 'Y');
+        Observer.Expect('FbCard', 'NYYN');
+        Observer.Expect('FbCardFalse', 'NYNN');
+        Observer.Verify();
     end;
 }
