@@ -37,10 +37,10 @@
 //   Each is read in a TryFunction of its own; one that raises gives |text and |code (ObserveError) instead.
 //   A key with ObsoleteState = Removed has no Active to read: TestKeyMetadataRowVersionRemoved.al (codeunit 68540) pins that BC
 //   leaves it out of the list, so no KeyRef for it exists. Table 73622 has the disabled key after one.
-//   Not measured: a Removed key on a field that is not Removed; a Removed key in a table extension next to a disabled key; a
-//   disabled key or extension in another app or over a Microsoft table; GetTable on the extended table; a disabled key as the current
-//   key, or after CurrentKeyIndex or SetCurrentKey; a disabled key with SumIndexFields, Unique or another property; a KeyRef kept
-//   after RR.Close or Clear; the Key virtual table (TestKeyVirtualTable.al has it).
+//   Not measured: a Removed key on a field that is not Removed; a Removed key in a table extension next to a disabled key. Codeunits
+//   73640 (KeyRefActiveDisabledKeyMore.al) and 73641 (KeyRefActiveDisabledKeyMs.al) have a disabled key with another property, as the
+//   current key, on a KeyRef kept after RR.Close or Clear, by GetTable on the extended table, on Microsoft tables and in an extension
+//   of one, and the comparison with the Key virtual table.
 // BC versions: 27, 28, 29 by CI
 table 73620 "LT KRA Own Row"
 {
