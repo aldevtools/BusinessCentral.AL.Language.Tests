@@ -3,17 +3,15 @@
 //   Integer; a control that assigns a Variant holding the Blob of another record. FieldRefTextIntoBlob.al pins the same values
 //   through FieldRef.Value only. The record is temporary; nothing is written to the database.
 // Fixtures used: Probe Observer (codeunit 69160); own objects table 82995 "BVT Row", codeunit 82995 "Record Blob From Variant"
+// local object: the type of the table's Blob field is what is under test.
 // Probe: from al-runner issue 8213, part 2 (Text into a Blob). A mutation that turns around the check "is this text" sends a
 //   Variant holding Text to the Blob branch of an assignment.
-// Facts:
-//   - A Variant holding a Text (also empty), a Code or an Integer assigned to a Blob field raises an error with code
-//     TypeConversion (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three).
-//   - Observe round: BlobField_FromVariant_TextCodeInteger ends with Observer.Finish() and fails on purpose. It reports the text and
-//     the code of each error and whether the field has a value afterwards; the next commit asserts the readings. The text was read
-//     on BC 28.4 only: 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a
-//     Microsoft.Dynamics.Nav.Runtime.NavBLOB value.'
-//   - Control: a Variant holding another record's Blob is assigned; the field then has a value (measured by this pull request's CI
-//     on 27.5, 28.5 and 29.0, the same on all three).
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - A Variant holding a Text (also empty), a Code or an Integer assigned to a Blob field raises 'The expression
+//     Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavBLOB value.'
+//     with code TypeConversion, and the empty field still has no value. Unlike the FieldRef.Value route of FieldRefTextIntoBlob.al,
+//     the text does not differ between BC 27 and BC 28 and later.
+//   - Control: a Variant holding another record's Blob is assigned; the field then has a value.
 // BC versions: 27, 28, 29 by CI
 table 82995 "BVT Row"
 {
@@ -72,7 +70,19 @@ codeunit 82995 "Record Blob From Variant"
         Run(Observer, 'code', V);
         V := 5;
         Run(Observer, 'integer', V);
-        Observer.Finish();
+        Observer.Expect('text|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavBLOB value.');
+        Observer.Expect('text|code', 'TypeConversion');
+        Observer.Expect('text|hasvalue after', 'No');
+        Observer.Expect('text_empty|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavBLOB value.');
+        Observer.Expect('text_empty|code', 'TypeConversion');
+        Observer.Expect('text_empty|hasvalue after', 'No');
+        Observer.Expect('code|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavBLOB value.');
+        Observer.Expect('code|code', 'TypeConversion');
+        Observer.Expect('code|hasvalue after', 'No');
+        Observer.Expect('integer|text', 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavBLOB value.');
+        Observer.Expect('integer|code', 'TypeConversion');
+        Observer.Expect('integer|hasvalue after', 'No');
+        Observer.Verify();
     end;
 
     [Test]
