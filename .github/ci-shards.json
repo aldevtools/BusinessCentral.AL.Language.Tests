@@ -3,15 +3,19 @@
   "tests/al-language": {
    "27": [
     50000,
-    78442
+    68703,
+    75589,
+    85481
    ],
    "28": [
     50000,
-    80024
+    72321,
+    83871
    ],
    "29": [
     50000,
-    78307
+    70180,
+    79100
    ]
   }
  },
@@ -19,19 +23,22 @@
   "tests/al-language": {
    "27": [
     0,
-    80268
+    80261,
+    80287
    ],
    "28": [
     0,
-    80269
+    80261,
+    80287
    ],
    "29": [
     0,
-    80268
+    80261,
+    80287
    ]
   }
  },
  "source": {
-  "tests/al-language": "master run 47311509807 (2026-12-04, sharded 4/3/3): 2 shards and 2 company shards per version (issue 1919)"
+  "tests/al-language": "master run 49085348360 (2026-12-13), timed per container; --max-minutes 30: 4/3/3 shards and 3 company shards per version"
  }
 }

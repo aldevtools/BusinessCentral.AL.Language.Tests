@@ -417,8 +417,8 @@ jobs:
         run: |
           python3 .github/scripts/slim-app.py plan --selection "$RUNNER_TEMP/selection.json" --base "$(git rev-parse HEAD^1)" --github
 
-      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in two shards plus two company
-      # shards, each a container of its own; the company shards hold the codeunits that copy, delete or lock a company (issue 1919).
+      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in the shards of .github/ci-shards.json
+      # (BC 27.5 four, 28.5 and 29.0 three) plus three company shards, each a container of its own; the company shards hold the codeunits that copy, delete or lock a company (issue 1919).
       # The selection file is missing when select-tests.py failed: then a full run, as above.
       - id: shards
         name: Plan the shards of each leg
@@ -500,8 +500,10 @@ jobs:
       # Raised from 70 to 100 when the 27.5 job reached 70 minutes (run 41222674216, at codeunit 2630 of 2903). BC 27.5 has
       # no TestRunnerHub, so all codeunits run one by one on the websocket runner (3435 s for 2869 codeunits in run
       # 41193457271, against 2757 s on 29.0 and 2332 s on 28.5, which run most codeunits on the hub), and the same step
-      # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests takes
-      # about 8 minutes.
+      # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests now takes
+      # 24 to 41 minutes per shard (master run 49085348360, PR run 49042860087; publish alone 21 to 23). Do not raise this
+      # limit when a shard nears it: measure the shards again with ci-shards.py measure --max-minutes 30 (CONTRIBUTING.md,
+      # "Shards in CI"), which adds shards until each one fits.
       timeout_minutes:      100
       # Each test phase (hub, websocket) has its own limit, the runner's --timeout (bc-linux input
       # test_timeout_minutes, default 30). The BC 28.5 hub phase reached the 30-minute limit in run 39322214364
@@ -677,8 +679,8 @@ jobs:
   # rulesets list only "BC <ver> / test" (add them there once the job has run green for a while).
   test-testlibraries:
     name: BC TestLibraries ${{ matrix.bc_version }}
-    # Second wave: starts when the OnPrem legs are done, so that a full run holds at most 16 BC containers at once
-    # (10 al-language shards + OnPrem + OnPrem DotNet). The organization has 20 concurrent jobs for this repository and
+    # Second wave: starts when the OnPrem legs are done, so that a full run holds fewer BC containers at once
+    # (19 al-language shards + OnPrem + OnPrem DotNet). The organization has 20 concurrent jobs for this repository and
     # al-runtime-rs together. It runs whatever the OnPrem legs' result.
     needs: [prepare, test-onprem]
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
