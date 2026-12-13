@@ -1,16 +1,18 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-get-string-datascope-text-method
 // Scope: in-scope. IsolatedStorage.Get of a missing key given as a Guid, as a STATEMENT (not in an if), into a SecretText and into a
-//   Text, with DataScope::Company, DataScope::Module and no scope. IsoStorageGuidKey.al pins the Boolean form of a Guid key;
-//   this file pins the error a statement raises. Nothing is stored: each test first checks with Contains that the key is not
-//   there in any scope used.
+//   Text, with no scope and with DataScope::Module, Company, User and CompanyAndUser. IsoStorageGuidKey.al pins the
+//   Boolean form of a Guid key; this file pins the error a statement raises. Nothing is stored: both tests first check with
+//   Contains that the key is not there in any scope used.
 // Fixtures used: Probe Observer (codeunit 69160); own object codeunit 82996 "Iso Storage Guid Missing Stmt"
 // Probe: from al-runner issue 8036 (IsolatedStorage.Get of a missing Guid key). A mutation that empties the guard checking
 //   Contains first leaves the Get to run on a key that was never set.
-// Facts (this file run as it stands on BC 28.4 (Linux host, W1); this pull request's CI checks 27.5, 28.5 and 29.0):
-//   - Contains is false in every scope used. Get as a statement raises, for a SecretText and a Text target alike, 'The Isolated
+// Facts for no scope, Module and Company (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - Contains is false in each of these scopes. Get as a statement raises, for a SecretText and a Text target alike, 'The Isolated
 //     Storage does not exist. Identification fields and values: App Id='<this app>',Scope='<scope>',Company Name='<company or
 //     blank>',User Id='{00000000-...}',Key='<the Guid formatted with braces, upper case>'' with code DB:RecordNotFound. With no
 //     scope the scope is Module; Company Name is blank for Module and the company for Company.
+// Observe round: MissingGuidKey_Get_AsStatement_UserScopes (DataScope::User and CompanyAndUser) ends with Observer.Finish() and
+//   fails on purpose; the next commit asserts its readings.
 // BC versions: 27, 28, 29 by CI
 codeunit 82996 "Iso Storage Guid Missing Stmt"
 {
@@ -34,6 +36,10 @@ codeunit 82996 "Iso Storage Guid Missing Stmt"
                 IsolatedStorage.Get(K, DataScope::Module, S);
             2:
                 IsolatedStorage.Get(K, DataScope::Company, S);
+            3:
+                IsolatedStorage.Get(K, DataScope::User, S);
+            4:
+                IsolatedStorage.Get(K, DataScope::CompanyAndUser, S);
         end;
     end;
 
@@ -49,6 +55,10 @@ codeunit 82996 "Iso Storage Guid Missing Stmt"
                 IsolatedStorage.Get(K, DataScope::Module, T);
             2:
                 IsolatedStorage.Get(K, DataScope::Company, T);
+            3:
+                IsolatedStorage.Get(K, DataScope::User, T);
+            4:
+                IsolatedStorage.Get(K, DataScope::CompanyAndUser, T);
         end;
     end;
 
@@ -61,6 +71,14 @@ codeunit 82996 "Iso Storage Guid Missing Stmt"
             exit('ok');
         NavApp.GetCurrentModuleInfo(Info);
         exit('error:' + GetLastErrorText().Replace(Format(Info.Id), '<AppId>') + '|' + GetLastErrorCode());
+    end;
+
+    // With a user scope the error can name the session's user: that id is replaced by <UserId>. A blank user id stays as it is.
+    local procedure WithoutUserId(T: Text): Text
+    begin
+        if IsNullGuid(UserSecurityId()) then
+            exit(T);
+        exit(T.Replace(Format(UserSecurityId()), '<UserId>'));
     end;
 
     local procedure NotFound(Scope: Text; CompanyText: Text): Text
@@ -92,5 +110,23 @@ codeunit 82996 "Iso Storage Guid Missing Stmt"
         Observer.Expect('secret2', NotFound('Company', '<Company>'));
         Observer.Expect('text2', NotFound('Company', '<Company>'));
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingGuidKey_Get_AsStatement_UserScopes()
+    var
+        Observer: Codeunit "Probe Observer";
+        K: Guid;
+        Scope: Integer;
+    begin
+        K := MissingKey();
+        Observer.Observe('contains', Format(IsolatedStorage.Contains(K, DataScope::User)) + '|' + Format(IsolatedStorage.Contains(K, DataScope::CompanyAndUser)));
+        for Scope := 3 to 4 do begin
+            ClearLastError();
+            Observer.Observe('secret' + Format(Scope), WithoutUserId(Outcome(TryGetSecret(K, Scope))));
+            ClearLastError();
+            Observer.Observe('text' + Format(Scope), WithoutUserId(Outcome(TryGetText(K, Scope))));
+        end;
+        Observer.Finish();
     end;
 }
