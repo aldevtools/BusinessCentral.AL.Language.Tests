@@ -25,6 +25,37 @@
 //   reads what its steps name ("No.", Name, Editable() of "No." and of the page, Next() and "No." after it), closes the page and
 //   counts the table's rows; every call that may raise goes through a TryFunction, so an error is recorded and the test goes
 //   on. The open of the temporary Card runs outside one, since its OnOpenPage inserts into Rec.
+// Fact: OpenNew of a page that says Editable = false, by itself or through a page extension, opens on the first row of the
+//   page's view as OpenView and OpenEdit of the same page do (the same triggers, no OnNewRecord), whatever InsertAllowed,
+//   ModifyAllowed, CardPageId, DelayedInsert, a temporary source, the page's code or an extension's field say. A page that
+//   says InsertAllowed = false (Card, Document, List; by an extension too; over an empty table too) refuses OpenNew after
+//   OnInit and OnOpenPage. A page that says ModifyAllowed = false (Card, Document, List; by an extension too; over an empty
+//   table too) opens on a new record whose field reads Editable() No while the page reads Editable() Yes; so does New() after
+//   OpenEdit of that Card. DeleteAllowed = false alone changes nothing. An action with RunPageMode = Create opens a new
+//   record on the read-only Card and the first row, editable, on the InsertAllowed = false Card.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell)
+//   - Editable = false (RoInsOn, RoInsOff, RoModOff, RoCode, ExtRo, RoCardPageList, RoDelayedList, RoTrig, RoExtAdd): R1
+//     (Name First), "No." and the page read Editable() No, Next() moves to R2, the table keeps 2 rows. The temporary Card shows
+//     T1 then T2; the descending view R2 then R1; the filtered view R2 and Next() is false. The trigger log of OpenNew,
+//     OpenView and OpenEdit is the same: init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close. The extension's
+//     OnOpenPage runs after the base one (base open;ext open).
+//   - InsertAllowed = false (InsOffDoc, InsOffList, InsOffTrig, ExtInsOff, InsOffCard_Empty): the open fails with "Sorry, the
+//     current permissions prevented the action. (Page <id> <name> Insert: AL Language Coverage Tests)"
+//     (DB:ClientInsertDenied), every later call fails with "The TestPage is not open." (TestPageNotOpened); the trigger log
+//     is init;open.
+//   - ModifyAllowed = false (ModOffDoc, ModOffList, ExtModOff, ModOffCard_Empty): blank values, "No." reads Editable() No,
+//     the page Editable() Yes; Next() moves to R1 on the Document and the extended Card, and is false on the List and the
+//     empty table. SetValue on the ModifyAllowed = false Card works, and Close fails with "Page cannot be saved."
+//     (TestWrapped) with 3 rows in the table. New() after OpenEdit of that Card gives a blank "No." that reads Editable() No.
+//   - The read-only Card: SetValue after OpenNew works, Name reads Typed, Close works and the table keeps 2 rows; New() after
+//     OpenNew gives a blank "No." that reads Editable() No.
+//   - DeleteAllowed = false: a new record, blank values, "No." and the page read Editable() Yes, Next() moves to R1.
+//   - RunPageMode = Create: on the read-only Card blank values, "No." and the page read Editable() No, Next() moves to R1;
+//     on the InsertAllowed = false Card R1 (Name First), "No." and the page read Editable() Yes, Next() moves to R2.
+//   Not measured: a page that says Editable = false through CurrPage.Editable(false) only, a page with parts (pages/parts/
+//   ReadOnlyHostPartCells.al has them), OnFindRecord or OnNextRecord code, a source table with a filter group or SetRange
+//   from the test, two extensions that set the same property, other page types (ListPart, Worksheet, ListPlus, API),
+//   Page.RunModal, and every call after the open but those named above.
 // BC versions: 27-29
 
 table 81705 "LT ONX Row"
@@ -785,7 +816,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoInsOnCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -815,7 +855,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -845,7 +894,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoModOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -875,7 +933,24 @@ codeunit 81735 "LT ONX Tests"
         Read := TryInsOffDoc(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 81709 LT ONX InsOff Doc Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -905,7 +980,24 @@ codeunit 81735 "LT ONX Tests"
         Read := TryInsOffList(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 81710 LT ONX InsOff List Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -935,7 +1027,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryModOffDoc(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -965,7 +1066,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryModOffList(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -995,7 +1105,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoTempCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'T1');
+        Observer.Expect('Name', 'TFirst');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'T2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1025,7 +1144,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoViewDescCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R2');
+        Observer.Expect('Name', 'Second');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1055,7 +1183,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoViewFilterCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R2');
+        Observer.Expect('Name', 'Second');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1088,7 +1225,17 @@ codeunit 81735 "LT ONX Tests"
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('log', 'init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1121,7 +1268,17 @@ codeunit 81735 "LT ONX Tests"
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('log', 'init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1154,7 +1311,17 @@ codeunit 81735 "LT ONX Tests"
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('log', 'init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1184,7 +1351,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoCodeCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1217,7 +1393,25 @@ codeunit 81735 "LT ONX Tests"
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 81718 LT ONX InsOff Trig Card Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('log', 'init;open');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1247,7 +1441,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryExtRoCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1277,7 +1480,24 @@ codeunit 81735 "LT ONX Tests"
         Read := TryExtInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 81720 LT ONX Ext InsOff Card Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1307,7 +1527,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryExtModOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1340,7 +1569,17 @@ codeunit 81735 "LT ONX Tests"
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('log', 'base open;ext open');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1376,7 +1615,18 @@ codeunit 81735 "LT ONX Tests"
         Read := TryLaunch(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1412,7 +1662,18 @@ codeunit 81735 "LT ONX Tests"
         Read := TryLaunch(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1436,7 +1697,13 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('setName', '');
+        Observer.Expect('Name', 'Typed');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1460,7 +1727,13 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('new', '');
+        Observer.Expect('No', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1484,7 +1757,14 @@ codeunit 81735 "LT ONX Tests"
         Read := TryModOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('setName', '');
+        Observer.Expect('Name', 'Typed');
+        Observer.Expect('close|text', 'Page cannot be saved.');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1512,7 +1792,15 @@ codeunit 81735 "LT ONX Tests"
         Read := TryModOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('new', '');
+        Observer.Expect('NoAfterNew', '');
+        Observer.Expect('NoEditableAfterNew', 'No');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1542,7 +1830,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryModOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1572,7 +1869,24 @@ codeunit 81735 "LT ONX Tests"
         Read := TryInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open|text', 'Sorry, the current permissions prevented the action. (Page 81724 LT ONX InsOff Card Insert: AL Language Coverage Tests)');
+        Observer.Expect('open|code', 'DB:ClientInsertDenied');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1602,7 +1916,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoCardPageList(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1632,7 +1955,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryDelOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1662,7 +1994,16 @@ codeunit 81735 "LT ONX Tests"
         Read := TryRoDelayedList(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     local procedure Initialize(RowCount: Integer)
