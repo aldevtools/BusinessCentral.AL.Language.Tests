@@ -10,16 +10,12 @@
 //   FieldRef.SetFilter answer the same in every case:
 //   - Date field, '..<+CM-3D>' and '..<-1D>': error 'The right side of a range ('..') must be a value or empty.', code
 //     Filter:CSide; '<-1D>..': error 'An error occurred while interpreting the filter: Did not expect '>'.' (its first line).
-//   - DateTime and Integer fields, '..<+CM-3D>': error 'The value "+CM-3D" can't be evaluated into type <type>.'.
-//   - Text field, '..<+CM-3D>': the right-side error.
-//   - Controls on the Date field: '<+CM-3D>' and '<-CM>..<+CM>' are accepted (no error).
-//   Only the first line of each error is compared; the error texts name this file's field and table. The accepted
-//   filters are not compared as text: their dates depend on WorkDate and the session's date format.
-// Observe round: the tests Date_FormulaAlone_Control_RangeMinMax, Date_FormulaBothSides_Control_RangeMinMax,
-//   DateTime_FormulaLeft_EmptyRight, Text_FormulaLeft_EmptyRight and Integer_FormulaLeft_EmptyRight end with Observer.Finish()
-//   and fail on purpose; the next commit asserts their readings. The two RangeMinMax tests read GetRangeMin and GetRangeMax
-//   (format 9) of the accepted filters under the work date 2024-02-10, far from the day of any run, and the distance of each in
-//   days to Today(). So the readings show which dates the formulas become and whether BC counts them from WorkDate or Today().
+//   - DateTime and Integer fields, '..<+CM-3D>' and '<-1D>..': error 'The value "+CM-3D" (or "-1D") can't be evaluated into type
+//     <type>.'.
+//   - Text field, '..<+CM-3D>': the right-side error; '<-1D>..': the error "Did not expect '>'", as on the Date field.
+//   - Controls on the Date field: '<+CM-3D>' and '<-CM>..<+CM>' are accepted. BC counts the formulas from Today(), not from
+//     WorkDate(): under the work date 2024-02-10, GetRangeMin and GetRangeMax give CalcDate of the same formulas from Today().
+//   Only the first line of each error is compared; the error texts name this file's field and table.
 // BC versions: 27, 28, 29 by CI
 table 82985 "RFF Row"
 {
@@ -45,7 +41,6 @@ codeunit 82985 "Filter Range Formula Side"
 
     var
         Range: Text;
-        Distance: Text;
 
     [TryFunction]
     local procedure TryRecord(FieldNo: Integer; Filter: Text)
@@ -73,19 +68,13 @@ codeunit 82985 "Filter Range Formula Side"
         RecRef.Field(FieldNo).SetFilter(Filter);
     end;
 
-    local procedure SetRangeTexts(MinDate: Date; MaxDate: Date)
-    begin
-        Range := Format(MinDate, 0, 9) + ' to ' + Format(MaxDate, 0, 9);
-        Distance := Format(MinDate - Today(), 0, 9) + ' to ' + Format(MaxDate - Today(), 0, 9);
-    end;
-
     [TryFunction]
     local procedure TryRecordRange(Filter: Text)
     var
         Row: Record "RFF Row" temporary;
     begin
         Row.SetFilter(D, Filter);
-        SetRangeTexts(Row.GetRangeMin(D), Row.GetRangeMax(D));
+        Range := Format(Row.GetRangeMin(D), 0, 9) + ' to ' + Format(Row.GetRangeMax(D), 0, 9);
     end;
 
     [TryFunction]
@@ -101,43 +90,46 @@ codeunit 82985 "Filter Range Formula Side"
         FRef.SetFilter(Filter);
         MinDate := FRef.GetRangeMin();
         MaxDate := FRef.GetRangeMax();
-        SetRangeTexts(MinDate, MaxDate);
+        Range := Format(MinDate, 0, 9) + ' to ' + Format(MaxDate, 0, 9);
     end;
 
-    local procedure ObserveRange(var Observer: Codeunit "Probe Observer"; Name: Text; Ok: Boolean)
+    // The range read, or the error when the read failed: an error text never equals the expected dates, so the test fails with it.
+    local procedure RangeOutcome(Ok: Boolean): Text
     begin
-        if not Ok then begin
-            Observer.Observe(Name, Outcome(false));
-            exit;
-        end;
-        Observer.Observe(Name, Range);
-        Observer.Observe(Name + '|days from today', Distance);
+        if Ok then
+            exit(Range);
+        exit(Outcome(false));
     end;
 
-    local procedure ObserveRangeMinMax(Filter: Text)
+    // The expected dates are the formulas applied to Today(). The work date is in 2024, so dates counted from WorkDate() would be in
+    // 2024 and the test would fail. The read is repeated when midnight passes during it, so filter and expected dates share one day.
+    local procedure CheckRange(Filter: Text; MinFormula: Text; MaxFormula: Text)
     var
         Observer: Codeunit "Probe Observer";
         SavedWorkDate: Date;
+        Day: Date;
+        Tries: Integer;
+        RecordRange: Text;
+        FieldRefRange: Text;
+        Expected: Text;
     begin
         SavedWorkDate := WorkDate();
         WorkDate(20240210D);
-        ClearLastError();
-        ObserveRange(Observer, 'record', TryRecordRange(Filter));
-        ClearLastError();
-        ObserveRange(Observer, 'fieldref', TryFieldRefRange(Filter));
+        repeat
+            Tries += 1;
+            Day := Today();
+            ClearLastError();
+            RecordRange := RangeOutcome(TryRecordRange(Filter));
+            ClearLastError();
+            FieldRefRange := RangeOutcome(TryFieldRefRange(Filter));
+        until (Day = Today()) or (Tries = 3);
         WorkDate(SavedWorkDate);
-        Observer.Finish();
-    end;
-
-    local procedure ObserveOnly(FieldNo: Integer; Filter: Text)
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ClearLastError();
-        Observer.Observe('record', Outcome(TryRecord(FieldNo, Filter)));
-        ClearLastError();
-        Observer.Observe('fieldref', Outcome(TryFieldRef(FieldNo, Filter)));
-        Observer.Finish();
+        Expected := Format(CalcDate(MinFormula, Day), 0, 9) + ' to ' + Format(CalcDate(MaxFormula, Day), 0, 9);
+        Observer.Observe('record', RecordRange);
+        Observer.Observe('fieldref', FieldRefRange);
+        Observer.Expect('record', Expected);
+        Observer.Expect('fieldref', Expected);
+        Observer.Verify();
     end;
 
     local procedure FirstLine(T: Text): Text
@@ -222,30 +214,30 @@ codeunit 82985 "Filter Range Formula Side"
     [Test]
     procedure Date_FormulaAlone_Control_RangeMinMax()
     begin
-        ObserveRangeMinMax('<+CM-3D>');
+        CheckRange('<+CM-3D>', '<+CM-3D>', '<+CM-3D>');
     end;
 
     [Test]
     procedure Date_FormulaBothSides_Control_RangeMinMax()
     begin
-        ObserveRangeMinMax('<-CM>..<+CM>');
+        CheckRange('<-CM>..<+CM>', '<-CM>', '<+CM>');
     end;
 
     [Test]
     procedure DateTime_FormulaLeft_EmptyRight()
     begin
-        ObserveOnly(3, '<-1D>..');
+        Check(3, '<-1D>..', 'error:The filter "<-1D>.." is not valid for the DT field on the RFF Row table. The value "-1D" can''t be evaluated into type DateTime.|Filter:CSide');
     end;
 
     [Test]
     procedure Text_FormulaLeft_EmptyRight()
     begin
-        ObserveOnly(4, '<-1D>..');
+        Check(4, '<-1D>..', 'error:The filter "<-1D>.." is not valid for the Txt field on the RFF Row table. An error occurred while interpreting the filter: Did not expect ''>''.|Filter:CSide');
     end;
 
     [Test]
     procedure Integer_FormulaLeft_EmptyRight()
     begin
-        ObserveOnly(5, '<-1D>..');
+        Check(5, '<-1D>..', 'error:The filter "<-1D>.." is not valid for the Num field on the RFF Row table. The value "-1D" can''t be evaluated into type Integer.|Filter:CSide');
     end;
 }
