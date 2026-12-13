@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host tables' OnInsert, OnModify and OnRename, the host pages and their part are under test (tables
-//   59300, 59301, 59303-59308, log codeunits 59302 and 59355-59358, pages 59310, 59311 and 59320-59349, test codeunits
-//   59350-59354).
+//   59300, 59301, 59303-59308 and 59370-59375, log codeunits 59302, 59355-59358 and 59399-59403, pages 59310, 59311,
+//   59320-59349 and 59376-59393, test codeunits 59350-59354 and 59394-59398).
 // Probe: a TestPage host opened with OpenNew whose part has NO link (no SubPageLink, no Provider); a SetValue of a host field
 //   outside the key inserts the host with that field blank and keeps the typed value as an edit. TypedHostPartReadSaves.al
 //   (corpus PR 2053) and NewHostTypedAfterPartRead.al (corpus PR 2142) measure that the part's first Visible() then saves
@@ -19,11 +19,17 @@
 //   - Fail_*: the host table's OnModify raises: what GetLastErrorText reads after the swallowed error; a second Visible(),
 //     Editable() and a new SetValue after it; Editable() as the first call; a TestField error, an Error() after the trigger
 //     inserted a row of another table, and an Error() after the trigger changed a field of the record.
+//   - Round 4 (observed): after the swallowed save, a host Next(), Previous(), First(), Last() and New(), and a SetValue of a
+//     field with OnValidate; after a TestField error, the page left open, and a second Visible(); the save's error raised by
+//     a division by zero, FieldError, Get of a missing row, Insert of an existing row and Error(ErrorInfo), each in a
+//     codeunit of its own.
 //   Asserted per cell: the call's answer, the log and the host rows after each step, and in Fail_* the page's values.
 // Result: asserted; the values of run 49141564975 (observe round), the same on 27.5, 28.5 and 29.0; no call raised. Run
 //   49150900964 asserted them all on 27.5, 28.5 and 29.0, but on 28.5 and 29.0 (hub runner) codeunit 59350, then holding every
 //   cell, ended its session after its last test (twice, `TransactionManager.ThrowIfNoTransaction` at the end of the codeunit);
-//   the Fail_* kinds that NewHostTypedAfterPartRead.al does not measure now run in codeunits of their own (59352-59354).
+//   the Fail_* kinds that NewHostTypedAfterPartRead.al does not measure then ran in codeunits of their own. Run 49157166844:
+//   only the TestField codeunit 59352 ended the session on 28.5 and 29.0 (every cell passed; 27.5 green); its cells with
+//   Close are held (Held_Fail_*_TestField), and the same steps without Close are asserted (Fail_*_TestField_Open).
 //   - Save_*: on each host, every first call on the part saves the typed edit at that call (`read_log` =
 //     `[H.OnModify:/N1//0;]`, the row stored with the typed value, `close_log` = `[]`): Visible(), Editable(), First()
 //     and Last() (both answer false), New(), and a column's Visible(), Editable() and Value() (`<>`). The same for a Code
@@ -41,7 +47,8 @@
 //     not shown (`read_shown` = `/N1//0`).
 // Skipped: a field-linked part (PartLineBeforeHostKey.al); a part with a Provider.
 // Not measured: host page types other than ListPlus, Card and Document; OpenView; a host table with another key or a field
-//   type other than Code, Text and Integer typed; more than one part; an error code other than Dialog and TestField.
+//   type other than Code, Text and Integer typed; more than one part; an error raised in another way than those above; Close after a TestField error
+//   (held: Held_Fail_*_TestField).
 // BC versions: 27-29
 
 table 59300 "LT NTC Host"
@@ -262,6 +269,290 @@ table 59307 "LT NTC Changing Host"
     trigger OnRename()
     var
         Log: Codeunit "LT NTC Changing Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    local procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 59370 "LT NTC DivZero Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NTC DivZero Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NTC DivZero Log";
+        Zero: Integer;
+    begin
+        Log.Add('H.OnModify:' + Show());
+        Qty := 1 div Zero;
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NTC DivZero Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    local procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 59371 "LT NTC FieldError Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NTC FieldError Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NTC FieldError Log";
+    begin
+        Log.Add('H.OnModify:' + Show());
+        FieldError(Code2);
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NTC FieldError Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    local procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 59372 "LT NTC NotFound Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NTC NotFound Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NTC NotFound Log";
+        Mark: Record "LT NTC Mark";
+    begin
+        Log.Add('H.OnModify:' + Show());
+        Mark.Get(99);
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NTC NotFound Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    local procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 59373 "LT NTC Exists Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NTC Exists Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NTC Exists Log";
+        Mark: Record "LT NTC Mark";
+    begin
+        Log.Add('H.OnModify:' + Show());
+        Mark.Id := 2;
+        Mark.Insert();
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NTC Exists Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    local procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 59374 "LT NTC ErrorInfo Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NTC ErrorInfo Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NTC ErrorInfo Log";
+    begin
+        Log.Add('H.OnModify:' + Show());
+        Error(ErrorInfo.Create('LT NTC OnModify failed'));
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NTC ErrorInfo Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    local procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 59375 "LT NTC Fail Validated Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30])
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT NTC Fail Log";
+            begin
+                Log.Add('H.Name.OnValidate:' + Name);
+            end;
+        }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NTC Fail Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LT NTC Fail Log";
+    begin
+        Log.Add('H.OnModify:' + Show());
+        Error('LT NTC OnModify failed');
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "LT NTC Fail Log";
     begin
         Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
     end;
@@ -1095,6 +1386,402 @@ page 59349 "LT NTC Changing Document"
     }
 }
 
+page 59376 "LT NTC DivZero ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NTC DivZero Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59377 "LT NTC DivZero Card"
+{
+    PageType = Card;
+    SourceTable = "LT NTC DivZero Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59378 "LT NTC DivZero Document"
+{
+    PageType = Document;
+    SourceTable = "LT NTC DivZero Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59379 "LT NTC FieldError ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NTC FieldError Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59380 "LT NTC FieldError Card"
+{
+    PageType = Card;
+    SourceTable = "LT NTC FieldError Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59381 "LT NTC FieldError Document"
+{
+    PageType = Document;
+    SourceTable = "LT NTC FieldError Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59382 "LT NTC NotFound ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NTC NotFound Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59383 "LT NTC NotFound Card"
+{
+    PageType = Card;
+    SourceTable = "LT NTC NotFound Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59384 "LT NTC NotFound Document"
+{
+    PageType = Document;
+    SourceTable = "LT NTC NotFound Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59385 "LT NTC Exists ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NTC Exists Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59386 "LT NTC Exists Card"
+{
+    PageType = Card;
+    SourceTable = "LT NTC Exists Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59387 "LT NTC Exists Document"
+{
+    PageType = Document;
+    SourceTable = "LT NTC Exists Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59388 "LT NTC ErrorInfo ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NTC ErrorInfo Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59389 "LT NTC ErrorInfo Card"
+{
+    PageType = Card;
+    SourceTable = "LT NTC ErrorInfo Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59390 "LT NTC ErrorInfo Document"
+{
+    PageType = Document;
+    SourceTable = "LT NTC ErrorInfo Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59391 "LT NTC FailValidated ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NTC Fail Validated Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59392 "LT NTC FailValidated Card"
+{
+    PageType = Card;
+    SourceTable = "LT NTC Fail Validated Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 59393 "LT NTC FailValidated Document"
+{
+    PageType = Document;
+    SourceTable = "LT NTC Fail Validated Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NTC Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 59350 "LT NTC Tests"
 {
     Subtype = Test;
@@ -1112,6 +1799,12 @@ codeunit 59350 "LT NTC Tests"
         TestFieldHost: Record "LT NTC TestField Host";
         WritingHost: Record "LT NTC Writing Host";
         ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
         Line: Record "LT NTC Line";
         Mark: Record "LT NTC Mark";
     begin
@@ -1121,6 +1814,12 @@ codeunit 59350 "LT NTC Tests"
         TestFieldHost.DeleteAll();
         WritingHost.DeleteAll();
         ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
         Line.DeleteAll();
         Mark.DeleteAll();
         Log.Take();
@@ -3384,6 +4083,12 @@ codeunit 59351 "LT NTC Fail Tests"
         TestFieldHost: Record "LT NTC TestField Host";
         WritingHost: Record "LT NTC Writing Host";
         ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
         Line: Record "LT NTC Line";
         Mark: Record "LT NTC Mark";
     begin
@@ -3393,6 +4098,12 @@ codeunit 59351 "LT NTC Fail Tests"
         TestFieldHost.DeleteAll();
         WritingHost.DeleteAll();
         ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
         Line.DeleteAll();
         Mark.DeleteAll();
         Log.Take();
@@ -3626,6 +4337,150 @@ codeunit 59351 "LT NTC Fail Tests"
     end;
 
     [Test]
+    procedure Fail_ListPlus_ThenNext()
+    var
+        P: TestPage "LT NTC Fail ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Next()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_ThenPrevious()
+    var
+        P: TestPage "LT NTC Fail ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Previous()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_ThenFirst()
+    var
+        P: TestPage "LT NTC Fail ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.First()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_ThenLast()
+    var
+        P: TestPage "LT NTC Fail ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Last()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_ThenNew()
+    var
+        P: TestPage "LT NTC Fail ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        P.New();
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_ThenTypedValidated()
+    var
+        P: TestPage "LT NTC FailValidated ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59375));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59375));
+        P.Name.SetValue('N2');
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59375));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59375));
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Fail_Card_PartVisible_LastError()
     var
         P: TestPage "LT NTC Fail Card";
@@ -3785,6 +4640,150 @@ codeunit 59351 "LT NTC Fail Tests"
         Observer.Expect('close_log', '[]');
         Observer.Expect('close_rows', '1|///0');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Fail_Card_ThenNext()
+    var
+        P: TestPage "LT NTC Fail Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Next()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_ThenPrevious()
+    var
+        P: TestPage "LT NTC Fail Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Previous()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_ThenFirst()
+    var
+        P: TestPage "LT NTC Fail Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.First()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_ThenLast()
+    var
+        P: TestPage "LT NTC Fail Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Last()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_ThenNew()
+    var
+        P: TestPage "LT NTC Fail Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        P.New();
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_ThenTypedValidated()
+    var
+        P: TestPage "LT NTC FailValidated Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59375));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59375));
+        P.Name.SetValue('N2');
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59375));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59375));
+        Observer.Finish();
     end;
 
     [Test]
@@ -3948,6 +4947,150 @@ codeunit 59351 "LT NTC Fail Tests"
         Observer.Expect('close_rows', '1|///0');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure Fail_Document_ThenNext()
+    var
+        P: TestPage "LT NTC Fail Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Next()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_ThenPrevious()
+    var
+        P: TestPage "LT NTC Fail Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Previous()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_ThenFirst()
+    var
+        P: TestPage "LT NTC Fail Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.First()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_ThenLast()
+    var
+        P: TestPage "LT NTC Fail Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        Observer.Observe('again', Answer(P.Last()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_ThenNew()
+    var
+        P: TestPage "LT NTC Fail Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59304));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59304));
+        P.New();
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59304));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59304));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_ThenTypedValidated()
+    var
+        P: TestPage "LT NTC FailValidated Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59375));
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59375));
+        P.Name.SetValue('N2');
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59375));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59375));
+        Observer.Finish();
+    end;
 }
 
 codeunit 59352 "LT NTC TestField Tests"
@@ -3967,6 +5110,12 @@ codeunit 59352 "LT NTC TestField Tests"
         TestFieldHost: Record "LT NTC TestField Host";
         WritingHost: Record "LT NTC Writing Host";
         ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
         Line: Record "LT NTC Line";
         Mark: Record "LT NTC Mark";
     begin
@@ -3976,6 +5125,12 @@ codeunit 59352 "LT NTC TestField Tests"
         TestFieldHost.DeleteAll();
         WritingHost.DeleteAll();
         ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
         Line.DeleteAll();
         Mark.DeleteAll();
         Log.Take();
@@ -4046,8 +5201,9 @@ codeunit 59352 "LT NTC TestField Tests"
         exit('false');
     end;
 
-    [Test]
-    procedure Fail_ListPlus_TestField()
+    // Held (no [Test]): in run 49157166844 its codeunit (then 59352, holding the TestField cells) passed every cell and
+    // then ended the BC session on 28.5 and 29.0 (hub runner), so the run is red.
+    procedure Held_Fail_ListPlus_TestField()
     var
         P: TestPage "LT NTC TestField ListPlus";
     begin
@@ -4081,7 +5237,60 @@ codeunit 59352 "LT NTC TestField Tests"
     end;
 
     [Test]
-    procedure Fail_Card_TestField()
+    procedure Fail_ListPlus_TestField_Open()
+    var
+        P: TestPage "LT NTC TestField ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59305));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59305));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('read_error|text', 'Code2 must have a value in LT NTC TestField Host: No.=. It cannot be zero or empty.');
+        Observer.Expect('read_error|code', 'TestField');
+        Observer.Expect('read_shown', '/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_TestField_ThenPartVisible()
+    var
+        P: TestPage "LT NTC TestField ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59305));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59305));
+        Observer.ObserveError('read_error');
+        Observer.Observe('again', Answer(P.Lines.Visible()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59305));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        Observer.Finish();
+    end;
+
+    // Held (no [Test]): in run 49157166844 its codeunit (then 59352, holding the TestField cells) passed every cell and
+    // then ended the BC session on 28.5 and 29.0 (hub runner), so the run is red.
+    procedure Held_Fail_Card_TestField()
     var
         P: TestPage "LT NTC TestField Card";
     begin
@@ -4115,7 +5324,60 @@ codeunit 59352 "LT NTC TestField Tests"
     end;
 
     [Test]
-    procedure Fail_Document_TestField()
+    procedure Fail_Card_TestField_Open()
+    var
+        P: TestPage "LT NTC TestField Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59305));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59305));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('read_error|text', 'Code2 must have a value in LT NTC TestField Host: No.=. It cannot be zero or empty.');
+        Observer.Expect('read_error|code', 'TestField');
+        Observer.Expect('read_shown', '/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Fail_Card_TestField_ThenPartVisible()
+    var
+        P: TestPage "LT NTC TestField Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59305));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59305));
+        Observer.ObserveError('read_error');
+        Observer.Observe('again', Answer(P.Lines.Visible()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59305));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        Observer.Finish();
+    end;
+
+    // Held (no [Test]): in run 49157166844 its codeunit (then 59352, holding the TestField cells) passed every cell and
+    // then ended the BC session on 28.5 and 29.0 (hub runner), so the run is red.
+    procedure Held_Fail_Document_TestField()
     var
         P: TestPage "LT NTC TestField Document";
     begin
@@ -4147,6 +5409,58 @@ codeunit 59352 "LT NTC TestField Tests"
         Observer.Expect('close_rows', '1|///0');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure Fail_Document_TestField_Open()
+    var
+        P: TestPage "LT NTC TestField Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59305));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59305));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        Observer.Expect('open', '[]');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('read_error|text', 'Code2 must have a value in LT NTC TestField Host: No.=. It cannot be zero or empty.');
+        Observer.Expect('read_error|code', 'TestField');
+        Observer.Expect('read_shown', '/N1//0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Fail_Document_TestField_ThenPartVisible()
+    var
+        P: TestPage "LT NTC TestField Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59305));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59305));
+        Observer.ObserveError('read_error');
+        Observer.Observe('again', Answer(P.Lines.Visible()));
+        Observer.Observe('again_log', Log.Take());
+        Observer.Observe('again_rows', Rows(59305));
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        Observer.Finish();
+    end;
 }
 
 codeunit 59353 "LT NTC Writing Tests"
@@ -4166,6 +5480,12 @@ codeunit 59353 "LT NTC Writing Tests"
         TestFieldHost: Record "LT NTC TestField Host";
         WritingHost: Record "LT NTC Writing Host";
         ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
         Line: Record "LT NTC Line";
         Mark: Record "LT NTC Mark";
     begin
@@ -4175,6 +5495,12 @@ codeunit 59353 "LT NTC Writing Tests"
         TestFieldHost.DeleteAll();
         WritingHost.DeleteAll();
         ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
         Line.DeleteAll();
         Mark.DeleteAll();
         Log.Take();
@@ -4371,6 +5697,12 @@ codeunit 59354 "LT NTC Changing Tests"
         TestFieldHost: Record "LT NTC TestField Host";
         WritingHost: Record "LT NTC Writing Host";
         ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
         Line: Record "LT NTC Line";
         Mark: Record "LT NTC Mark";
     begin
@@ -4380,6 +5712,12 @@ codeunit 59354 "LT NTC Changing Tests"
         TestFieldHost.DeleteAll();
         WritingHost.DeleteAll();
         ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
         Line.DeleteAll();
         Mark.DeleteAll();
         Log.Take();
@@ -4553,6 +5891,899 @@ codeunit 59354 "LT NTC Changing Tests"
     end;
 }
 
+codeunit 59394 "LT NTC DivZero Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NTC DivZero Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NTC Host";
+        Validated: Record "LT NTC Validated Host";
+        FailHost: Record "LT NTC Fail Host";
+        TestFieldHost: Record "LT NTC TestField Host";
+        WritingHost: Record "LT NTC Writing Host";
+        ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
+        Line: Record "LT NTC Line";
+        Mark: Record "LT NTC Mark";
+    begin
+        Host.DeleteAll();
+        Validated.DeleteAll();
+        FailHost.DeleteAll();
+        TestFieldHost.DeleteAll();
+        WritingHost.DeleteAll();
+        ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
+        Line.DeleteAll();
+        Mark.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NTC Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure AddLine()
+    var
+        Line: Record "LT NTC Line";
+    begin
+        Line."Line No." := 1;
+        Line.Note := 'L1';
+        Line.Insert();
+    end;
+
+    local procedure AddMark()
+    var
+        Mark: Record "LT NTC Mark";
+    begin
+        Mark.Id := 2;
+        Mark.Insert();
+    end;
+
+    local procedure Marks(): Text
+    var
+        Mark: Record "LT NTC Mark";
+        Result: Text;
+    begin
+        Result := Format(Mark.Count());
+        if Mark.FindSet() then
+            repeat
+                Result += '|' + Format(Mark.Id);
+            until Mark.Next() = 0;
+        exit(Result);
+    end;
+
+    // The rows of host table TableNo, as count|No./Name/Code2/Qty|...
+    local procedure Rows(TableNo: Integer): Text
+    var
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        Ref.Open(TableNo);
+        Result := Format(Ref.Count());
+        if Ref.FindSet() then
+            repeat
+                Result += '|' + Format(Ref.Field(1).Value) + '/' + Format(Ref.Field(2).Value) + '/' +
+                    Format(Ref.Field(3).Value) + '/' + Format(Ref.Field(4).Value);
+            until Ref.Next() = 0;
+        Ref.Close();
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_DivZero()
+    var
+        P: TestPage "LT NTC DivZero ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59370));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59370));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59370));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_DivZero()
+    var
+        P: TestPage "LT NTC DivZero Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59370));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59370));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59370));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_DivZero()
+    var
+        P: TestPage "LT NTC DivZero Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59370));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59370));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59370));
+        Observer.Finish();
+    end;
+}
+
+codeunit 59395 "LT NTC FieldError Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NTC FieldError Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NTC Host";
+        Validated: Record "LT NTC Validated Host";
+        FailHost: Record "LT NTC Fail Host";
+        TestFieldHost: Record "LT NTC TestField Host";
+        WritingHost: Record "LT NTC Writing Host";
+        ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
+        Line: Record "LT NTC Line";
+        Mark: Record "LT NTC Mark";
+    begin
+        Host.DeleteAll();
+        Validated.DeleteAll();
+        FailHost.DeleteAll();
+        TestFieldHost.DeleteAll();
+        WritingHost.DeleteAll();
+        ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
+        Line.DeleteAll();
+        Mark.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NTC Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure AddLine()
+    var
+        Line: Record "LT NTC Line";
+    begin
+        Line."Line No." := 1;
+        Line.Note := 'L1';
+        Line.Insert();
+    end;
+
+    local procedure AddMark()
+    var
+        Mark: Record "LT NTC Mark";
+    begin
+        Mark.Id := 2;
+        Mark.Insert();
+    end;
+
+    local procedure Marks(): Text
+    var
+        Mark: Record "LT NTC Mark";
+        Result: Text;
+    begin
+        Result := Format(Mark.Count());
+        if Mark.FindSet() then
+            repeat
+                Result += '|' + Format(Mark.Id);
+            until Mark.Next() = 0;
+        exit(Result);
+    end;
+
+    // The rows of host table TableNo, as count|No./Name/Code2/Qty|...
+    local procedure Rows(TableNo: Integer): Text
+    var
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        Ref.Open(TableNo);
+        Result := Format(Ref.Count());
+        if Ref.FindSet() then
+            repeat
+                Result += '|' + Format(Ref.Field(1).Value) + '/' + Format(Ref.Field(2).Value) + '/' +
+                    Format(Ref.Field(3).Value) + '/' + Format(Ref.Field(4).Value);
+            until Ref.Next() = 0;
+        Ref.Close();
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_FieldError()
+    var
+        P: TestPage "LT NTC FieldError ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59371));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59371));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59371));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_FieldError()
+    var
+        P: TestPage "LT NTC FieldError Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59371));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59371));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59371));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_FieldError()
+    var
+        P: TestPage "LT NTC FieldError Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59371));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59371));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59371));
+        Observer.Finish();
+    end;
+}
+
+codeunit 59396 "LT NTC NotFound Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NTC NotFound Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NTC Host";
+        Validated: Record "LT NTC Validated Host";
+        FailHost: Record "LT NTC Fail Host";
+        TestFieldHost: Record "LT NTC TestField Host";
+        WritingHost: Record "LT NTC Writing Host";
+        ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
+        Line: Record "LT NTC Line";
+        Mark: Record "LT NTC Mark";
+    begin
+        Host.DeleteAll();
+        Validated.DeleteAll();
+        FailHost.DeleteAll();
+        TestFieldHost.DeleteAll();
+        WritingHost.DeleteAll();
+        ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
+        Line.DeleteAll();
+        Mark.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NTC Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure AddLine()
+    var
+        Line: Record "LT NTC Line";
+    begin
+        Line."Line No." := 1;
+        Line.Note := 'L1';
+        Line.Insert();
+    end;
+
+    local procedure AddMark()
+    var
+        Mark: Record "LT NTC Mark";
+    begin
+        Mark.Id := 2;
+        Mark.Insert();
+    end;
+
+    local procedure Marks(): Text
+    var
+        Mark: Record "LT NTC Mark";
+        Result: Text;
+    begin
+        Result := Format(Mark.Count());
+        if Mark.FindSet() then
+            repeat
+                Result += '|' + Format(Mark.Id);
+            until Mark.Next() = 0;
+        exit(Result);
+    end;
+
+    // The rows of host table TableNo, as count|No./Name/Code2/Qty|...
+    local procedure Rows(TableNo: Integer): Text
+    var
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        Ref.Open(TableNo);
+        Result := Format(Ref.Count());
+        if Ref.FindSet() then
+            repeat
+                Result += '|' + Format(Ref.Field(1).Value) + '/' + Format(Ref.Field(2).Value) + '/' +
+                    Format(Ref.Field(3).Value) + '/' + Format(Ref.Field(4).Value);
+            until Ref.Next() = 0;
+        Ref.Close();
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_NotFound()
+    var
+        P: TestPage "LT NTC NotFound ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59372));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59372));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59372));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_NotFound()
+    var
+        P: TestPage "LT NTC NotFound Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59372));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59372));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59372));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_NotFound()
+    var
+        P: TestPage "LT NTC NotFound Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59372));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59372));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59372));
+        Observer.Finish();
+    end;
+}
+
+codeunit 59397 "LT NTC Exists Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NTC Exists Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NTC Host";
+        Validated: Record "LT NTC Validated Host";
+        FailHost: Record "LT NTC Fail Host";
+        TestFieldHost: Record "LT NTC TestField Host";
+        WritingHost: Record "LT NTC Writing Host";
+        ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
+        Line: Record "LT NTC Line";
+        Mark: Record "LT NTC Mark";
+    begin
+        Host.DeleteAll();
+        Validated.DeleteAll();
+        FailHost.DeleteAll();
+        TestFieldHost.DeleteAll();
+        WritingHost.DeleteAll();
+        ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
+        Line.DeleteAll();
+        Mark.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NTC Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure AddLine()
+    var
+        Line: Record "LT NTC Line";
+    begin
+        Line."Line No." := 1;
+        Line.Note := 'L1';
+        Line.Insert();
+    end;
+
+    local procedure AddMark()
+    var
+        Mark: Record "LT NTC Mark";
+    begin
+        Mark.Id := 2;
+        Mark.Insert();
+    end;
+
+    local procedure Marks(): Text
+    var
+        Mark: Record "LT NTC Mark";
+        Result: Text;
+    begin
+        Result := Format(Mark.Count());
+        if Mark.FindSet() then
+            repeat
+                Result += '|' + Format(Mark.Id);
+            until Mark.Next() = 0;
+        exit(Result);
+    end;
+
+    // The rows of host table TableNo, as count|No./Name/Code2/Qty|...
+    local procedure Rows(TableNo: Integer): Text
+    var
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        Ref.Open(TableNo);
+        Result := Format(Ref.Count());
+        if Ref.FindSet() then
+            repeat
+                Result += '|' + Format(Ref.Field(1).Value) + '/' + Format(Ref.Field(2).Value) + '/' +
+                    Format(Ref.Field(3).Value) + '/' + Format(Ref.Field(4).Value);
+            until Ref.Next() = 0;
+        Ref.Close();
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_Exists()
+    var
+        P: TestPage "LT NTC Exists ListPlus";
+    begin
+        Initialize();
+        AddMark();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59373));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59373));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59373));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_Exists()
+    var
+        P: TestPage "LT NTC Exists Card";
+    begin
+        Initialize();
+        AddMark();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59373));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59373));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59373));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_Exists()
+    var
+        P: TestPage "LT NTC Exists Document";
+    begin
+        Initialize();
+        AddMark();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59373));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59373));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59373));
+        Observer.Finish();
+    end;
+}
+
+codeunit 59398 "LT NTC ErrorInfo Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT NTC ErrorInfo Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "LT NTC Host";
+        Validated: Record "LT NTC Validated Host";
+        FailHost: Record "LT NTC Fail Host";
+        TestFieldHost: Record "LT NTC TestField Host";
+        WritingHost: Record "LT NTC Writing Host";
+        ChangingHost: Record "LT NTC Changing Host";
+        DivZeroHost: Record "LT NTC DivZero Host";
+        FieldErrorHost: Record "LT NTC FieldError Host";
+        NotFoundHost: Record "LT NTC NotFound Host";
+        ExistsHost: Record "LT NTC Exists Host";
+        ErrorInfoHost: Record "LT NTC ErrorInfo Host";
+        FailValidatedHost: Record "LT NTC Fail Validated Host";
+        Line: Record "LT NTC Line";
+        Mark: Record "LT NTC Mark";
+    begin
+        Host.DeleteAll();
+        Validated.DeleteAll();
+        FailHost.DeleteAll();
+        TestFieldHost.DeleteAll();
+        WritingHost.DeleteAll();
+        ChangingHost.DeleteAll();
+        DivZeroHost.DeleteAll();
+        FieldErrorHost.DeleteAll();
+        NotFoundHost.DeleteAll();
+        ExistsHost.DeleteAll();
+        ErrorInfoHost.DeleteAll();
+        FailValidatedHost.DeleteAll();
+        Line.DeleteAll();
+        Mark.DeleteAll();
+        Log.Take();
+        Clear(Observer);
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "LT NTC Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure AddLine()
+    var
+        Line: Record "LT NTC Line";
+    begin
+        Line."Line No." := 1;
+        Line.Note := 'L1';
+        Line.Insert();
+    end;
+
+    local procedure AddMark()
+    var
+        Mark: Record "LT NTC Mark";
+    begin
+        Mark.Id := 2;
+        Mark.Insert();
+    end;
+
+    local procedure Marks(): Text
+    var
+        Mark: Record "LT NTC Mark";
+        Result: Text;
+    begin
+        Result := Format(Mark.Count());
+        if Mark.FindSet() then
+            repeat
+                Result += '|' + Format(Mark.Id);
+            until Mark.Next() = 0;
+        exit(Result);
+    end;
+
+    // The rows of host table TableNo, as count|No./Name/Code2/Qty|...
+    local procedure Rows(TableNo: Integer): Text
+    var
+        Ref: RecordRef;
+        Result: Text;
+    begin
+        Ref.Open(TableNo);
+        Result := Format(Ref.Count());
+        if Ref.FindSet() then
+            repeat
+                Result += '|' + Format(Ref.Field(1).Value) + '/' + Format(Ref.Field(2).Value) + '/' +
+                    Format(Ref.Field(3).Value) + '/' + Format(Ref.Field(4).Value);
+            until Ref.Next() = 0;
+        Ref.Close();
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Fail_ListPlus_ErrorInfo()
+    var
+        P: TestPage "LT NTC ErrorInfo ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59374));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59374));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59374));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Card_ErrorInfo()
+    var
+        P: TestPage "LT NTC ErrorInfo Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59374));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59374));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59374));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Fail_Document_ErrorInfo()
+    var
+        P: TestPage "LT NTC ErrorInfo Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows(59374));
+        ClearLastError();
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows(59374));
+        Observer.ObserveError('read_error');
+        Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows(59374));
+        Observer.Finish();
+    end;
+}
+
 codeunit 59355 "LT NTC Fail Log"
 {
     SingleInstance = true;
@@ -4620,6 +6851,116 @@ codeunit 59357 "LT NTC Writing Log"
 }
 
 codeunit 59358 "LT NTC Changing Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59399 "LT NTC DivZero Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59400 "LT NTC FieldError Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59401 "LT NTC NotFound Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59402 "LT NTC Exists Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59403 "LT NTC ErrorInfo Log"
 {
     SingleInstance = true;
 
