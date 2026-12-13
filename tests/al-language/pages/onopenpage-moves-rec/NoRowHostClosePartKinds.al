@@ -32,7 +32,13 @@
 // Not measured (kept fixed by every cell): hosts other than these two (NoRowHostClose.al has the others with the NRC part); a part
 //   over the normal table; a linked part; opens other than OpenView; the first open of a page in the session; a Close or OK with
 //   no earlier open and close; calls other than these; part types other than ListPart.
-// Result: observe round.
+// Result (27.5, 28.5, 29.0 alike): the four parts read the same in every cell, on the Card host with no row as on the Document
+//   host with a row, and the OK action logs what the Close logs. Each open reads
+//   F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and shows R1. After the calls, the Close (or OK) answers ok and logs at
+//   most one R:<No.>, with no find and no step: nothing after no call, First, Previous, Filter.SetCurrentKey then Last, or the
+//   host's filter; R:R2; after Next, GoToKey('R2'), the filter 'R2..R3', the filter on Name and First then the filter 'R2..R3';
+//   R:R1; after the filter 'R1|R2'; R:R3; after Last and Ascending(false). A test that ends with its host open logs the same as it
+//   ends: the next test reads A:end; then that R:<No.> (nothing more after no call or First).
 // BC versions: 27, 28, 29
 
 table 84250 "LT NCP OFR Row"
@@ -1476,7 +1482,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', TakeOfr());
         Read84262('current', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1493,7 +1504,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', TakeOfr());
         Read84262('current', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1512,7 +1528,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterNo, 'R2..R3');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1531,7 +1555,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterNo, 'R2..R3');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1550,7 +1582,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterNo, 'R1|R2');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1569,7 +1609,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterNo, 'R1|R2');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1588,7 +1636,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1607,7 +1663,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1626,7 +1690,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::First, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1645,7 +1717,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::First, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1664,7 +1744,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::Next, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1683,7 +1771,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::Next, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1702,7 +1798,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::Last, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1721,7 +1825,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::Last, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1740,7 +1852,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::Previous, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1759,7 +1879,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::Previous, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1778,7 +1906,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::GoToKey, 'R2');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1797,7 +1933,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::GoToKey, 'R2');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1817,7 +1961,17 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call2', H, Act::Last, '');
         Read84262('call2_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1837,7 +1991,17 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call2', H, Act::Last, '');
         Read84262('call2_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1856,7 +2020,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartDescending, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1875,7 +2047,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartDescending, '');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1894,7 +2074,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::HostFilterNo, 'H');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1913,7 +2101,15 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::HostFilterNo, 'H');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1933,7 +2129,17 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterNo, 'R2..R3');
         Read84262('call_cur', H, Act::Current);
         Call84262('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1953,7 +2159,17 @@ codeunit 84201 "LT NCP Tests"
         Call84262('call', H, Act::PartFilterNo, 'R2..R3');
         Read84262('call_cur', H, Act::Current);
         Call84262('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1970,7 +2186,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', TakeOfr());
         Read84263('current', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1987,7 +2208,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', TakeOfr());
         Read84263('current', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2006,7 +2232,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterNo, 'R2..R3');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2025,7 +2259,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterNo, 'R2..R3');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2044,7 +2286,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterNo, 'R1|R2');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2063,7 +2313,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterNo, 'R1|R2');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2082,7 +2340,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2101,7 +2367,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2120,7 +2394,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::First, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2139,7 +2421,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::First, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2158,7 +2448,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::Next, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2177,7 +2475,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::Next, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2196,7 +2502,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::Last, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2215,7 +2529,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::Last, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2234,7 +2556,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::Previous, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2253,7 +2583,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::Previous, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2272,7 +2610,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::GoToKey, 'R2');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2291,7 +2637,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::GoToKey, 'R2');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2311,7 +2665,17 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call2', H, Act::Last, '');
         Read84263('call2_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2331,7 +2695,17 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call2', H, Act::Last, '');
         Read84263('call2_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2350,7 +2724,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartDescending, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2369,7 +2751,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartDescending, '');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2388,7 +2778,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::HostFilterNo, 'H');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2407,7 +2805,15 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::HostFilterNo, 'H');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2427,7 +2833,17 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterNo, 'R2..R3');
         Read84263('call_cur', H, Act::Current);
         Call84263('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2447,7 +2863,17 @@ codeunit 84201 "LT NCP Tests"
         Call84263('call', H, Act::PartFilterNo, 'R2..R3');
         Read84263('call_cur', H, Act::Current);
         Call84263('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2464,7 +2890,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrhLog.Take());
         Read84264('current', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2481,7 +2912,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrhLog.Take());
         Read84264('current', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2500,7 +2936,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterNo, 'R2..R3');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2519,7 +2963,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterNo, 'R2..R3');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2538,7 +2990,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterNo, 'R1|R2');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2557,7 +3017,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterNo, 'R1|R2');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2576,7 +3044,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2595,7 +3071,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2614,7 +3098,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::First, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2633,7 +3125,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::First, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2652,7 +3152,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::Next, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2671,7 +3179,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::Next, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2690,7 +3206,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::Last, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2709,7 +3233,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::Last, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2728,7 +3260,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::Previous, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2747,7 +3287,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::Previous, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2766,7 +3314,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::GoToKey, 'R2');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2785,7 +3341,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::GoToKey, 'R2');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2805,7 +3369,17 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call2', H, Act::Last, '');
         Read84264('call2_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2825,7 +3399,17 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call2', H, Act::Last, '');
         Read84264('call2_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2844,7 +3428,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartDescending, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2863,7 +3455,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartDescending, '');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2882,7 +3482,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::HostFilterNo, 'H');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2901,7 +3509,15 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::HostFilterNo, 'H');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2921,7 +3537,17 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterNo, 'R2..R3');
         Read84264('call_cur', H, Act::Current);
         Call84264('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2941,7 +3567,17 @@ codeunit 84201 "LT NCP Tests"
         Call84264('call', H, Act::PartFilterNo, 'R2..R3');
         Read84264('call_cur', H, Act::Current);
         Call84264('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2958,7 +3594,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrhLog.Take());
         Read84265('current', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2975,7 +3616,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrhLog.Take());
         Read84265('current', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2994,7 +3640,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterNo, 'R2..R3');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3013,7 +3667,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterNo, 'R2..R3');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3032,7 +3694,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterNo, 'R1|R2');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3051,7 +3721,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterNo, 'R1|R2');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3070,7 +3748,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3089,7 +3775,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3108,7 +3802,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::First, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3127,7 +3829,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::First, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3146,7 +3856,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::Next, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3165,7 +3883,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::Next, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3184,7 +3910,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::Last, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3203,7 +3937,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::Last, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3222,7 +3964,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::Previous, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3241,7 +3991,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::Previous, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3260,7 +4018,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::GoToKey, 'R2');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3279,7 +4045,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::GoToKey, 'R2');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3299,7 +4073,17 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call2', H, Act::Last, '');
         Read84265('call2_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3319,7 +4103,17 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call2', H, Act::Last, '');
         Read84265('call2_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3338,7 +4132,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartDescending, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3357,7 +4159,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartDescending, '');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3376,7 +4186,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::HostFilterNo, 'H');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3395,7 +4213,15 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::HostFilterNo, 'H');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3415,7 +4241,17 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterNo, 'R2..R3');
         Read84265('call_cur', H, Act::Current);
         Call84265('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3435,7 +4271,17 @@ codeunit 84201 "LT NCP Tests"
         Call84265('call', H, Act::PartFilterNo, 'R2..R3');
         Read84265('call_cur', H, Act::Current);
         Call84265('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3452,7 +4298,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrxLog.Take());
         Read84266('current', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3469,7 +4320,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrxLog.Take());
         Read84266('current', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3488,7 +4344,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterNo, 'R2..R3');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3507,7 +4371,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterNo, 'R2..R3');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3526,7 +4398,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterNo, 'R1|R2');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3545,7 +4425,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterNo, 'R1|R2');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3564,7 +4452,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3583,7 +4479,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3602,7 +4506,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::First, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3621,7 +4533,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::First, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3640,7 +4560,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::Next, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3659,7 +4587,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::Next, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3678,7 +4614,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::Last, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3697,7 +4641,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::Last, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3716,7 +4668,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::Previous, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3735,7 +4695,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::Previous, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3754,7 +4722,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::GoToKey, 'R2');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3773,7 +4749,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::GoToKey, 'R2');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3793,7 +4777,17 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call2', H, Act::Last, '');
         Read84266('call2_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3813,7 +4807,17 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call2', H, Act::Last, '');
         Read84266('call2_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3832,7 +4836,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartDescending, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3851,7 +4863,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartDescending, '');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3870,7 +4890,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::HostFilterNo, 'H');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3889,7 +4917,15 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::HostFilterNo, 'H');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3909,7 +4945,17 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterNo, 'R2..R3');
         Read84266('call_cur', H, Act::Current);
         Call84266('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3929,7 +4975,17 @@ codeunit 84201 "LT NCP Tests"
         Call84266('call', H, Act::PartFilterNo, 'R2..R3');
         Read84266('call_cur', H, Act::Current);
         Call84266('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3946,7 +5002,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrxLog.Take());
         Read84267('current', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3963,7 +5024,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrxLog.Take());
         Read84267('current', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3982,7 +5048,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterNo, 'R2..R3');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4001,7 +5075,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterNo, 'R2..R3');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4020,7 +5102,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterNo, 'R1|R2');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4039,7 +5129,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterNo, 'R1|R2');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4058,7 +5156,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4077,7 +5183,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4096,7 +5210,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::First, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4115,7 +5237,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::First, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4134,7 +5264,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::Next, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4153,7 +5291,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::Next, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4172,7 +5318,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::Last, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4191,7 +5345,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::Last, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4210,7 +5372,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::Previous, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4229,7 +5399,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::Previous, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4248,7 +5426,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::GoToKey, 'R2');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4267,7 +5453,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::GoToKey, 'R2');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4287,7 +5481,17 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call2', H, Act::Last, '');
         Read84267('call2_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4307,7 +5511,17 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call2', H, Act::Last, '');
         Read84267('call2_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4326,7 +5540,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartDescending, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4345,7 +5567,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartDescending, '');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4364,7 +5594,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::HostFilterNo, 'H');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4383,7 +5621,15 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::HostFilterNo, 'H');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4403,7 +5649,17 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterNo, 'R2..R3');
         Read84267('call_cur', H, Act::Current);
         Call84267('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4423,7 +5679,17 @@ codeunit 84201 "LT NCP Tests"
         Call84267('call', H, Act::PartFilterNo, 'R2..R3');
         Read84267('call_cur', H, Act::Current);
         Call84267('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4440,7 +5706,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrcLog.Take());
         Read84268('current', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4457,7 +5728,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrcLog.Take());
         Read84268('current', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4476,7 +5752,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterNo, 'R2..R3');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4495,7 +5779,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterNo, 'R2..R3');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4514,7 +5806,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterNo, 'R1|R2');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4533,7 +5833,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterNo, 'R1|R2');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4552,7 +5860,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4571,7 +5887,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4590,7 +5914,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::First, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4609,7 +5941,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::First, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4628,7 +5968,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::Next, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4647,7 +5995,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::Next, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4666,7 +6022,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::Last, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4685,7 +6049,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::Last, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4704,7 +6076,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::Previous, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4723,7 +6103,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::Previous, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4742,7 +6130,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::GoToKey, 'R2');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4761,7 +6157,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::GoToKey, 'R2');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4781,7 +6185,17 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call2', H, Act::Last, '');
         Read84268('call2_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4801,7 +6215,17 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call2', H, Act::Last, '');
         Read84268('call2_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4820,7 +6244,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartDescending, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4839,7 +6271,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartDescending, '');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4858,7 +6298,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::HostFilterNo, 'H');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4877,7 +6325,15 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::HostFilterNo, 'H');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4897,7 +6353,17 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterNo, 'R2..R3');
         Read84268('call_cur', H, Act::Current);
         Call84268('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4917,7 +6383,17 @@ codeunit 84201 "LT NCP Tests"
         Call84268('call', H, Act::PartFilterNo, 'R2..R3');
         Read84268('call_cur', H, Act::Current);
         Call84268('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4934,7 +6410,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrcLog.Take());
         Read84269('current', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4951,7 +6432,12 @@ codeunit 84201 "LT NCP Tests"
         Observer.Observe('open', NrcLog.Take());
         Read84269('current', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4970,7 +6456,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterNo, 'R2..R3');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4989,7 +6483,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterNo, 'R2..R3');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5008,7 +6510,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterNo, 'R1|R2');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5027,7 +6537,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterNo, 'R1|R2');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5046,7 +6564,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5065,7 +6591,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterName, 'bravo|charlie');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5084,7 +6618,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::First, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5103,7 +6645,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::First, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5122,7 +6672,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::Next, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5141,7 +6699,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::Next, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5160,7 +6726,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::Last, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5179,7 +6753,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::Last, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5198,7 +6780,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::Previous, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5217,7 +6807,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::Previous, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'No');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5236,7 +6834,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::GoToKey, 'R2');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5255,7 +6861,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::GoToKey, 'R2');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'Yes');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5275,7 +6889,17 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call2', H, Act::Last, '');
         Read84269('call2_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5295,7 +6919,17 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call2', H, Act::Last, '');
         Read84269('call2_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call2', 'Yes');
+        Observer.Expect('call2_log', '');
+        Observer.Expect('call2_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5314,7 +6948,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartDescending, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5333,7 +6975,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartDescending, '');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('call_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5352,7 +7002,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::HostFilterNo, 'H');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5371,7 +7029,15 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::HostFilterNo, 'H');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', '');
+        Observer.Expect('call_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5391,7 +7057,17 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterNo, 'R2..R3');
         Read84269('call_cur', H, Act::Current);
         Call84269('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5411,7 +7087,17 @@ codeunit 84201 "LT NCP Tests"
         Call84269('call', H, Act::PartFilterNo, 'R2..R3');
         Read84269('call_cur', H, Act::Current);
         Call84269('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('call', 'ok');
+        Observer.Expect('call_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('call_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5433,7 +7119,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5457,7 +7144,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5481,7 +7169,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5505,7 +7194,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5529,7 +7219,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5553,7 +7244,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5578,7 +7270,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5600,7 +7293,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5624,7 +7318,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5648,7 +7343,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5672,7 +7368,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5696,7 +7393,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5720,7 +7418,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5745,7 +7444,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', TakeOfr());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5767,7 +7467,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5791,7 +7492,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5815,7 +7517,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5839,7 +7542,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5863,7 +7567,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5887,7 +7592,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5912,7 +7618,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5934,7 +7641,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5958,7 +7666,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5982,7 +7691,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6006,7 +7716,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6030,7 +7741,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6054,7 +7766,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6079,7 +7792,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrhLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6101,7 +7815,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6125,7 +7840,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6149,7 +7865,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6173,7 +7890,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6197,7 +7915,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6221,7 +7940,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6246,7 +7966,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6268,7 +7989,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6292,7 +8014,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6316,7 +8039,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6340,7 +8064,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6364,7 +8089,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6388,7 +8114,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6413,7 +8140,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrxLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6435,7 +8163,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6459,7 +8188,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6483,7 +8213,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6507,7 +8238,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6531,7 +8263,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6555,7 +8288,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6580,7 +8314,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6602,7 +8337,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6626,7 +8362,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6650,7 +8387,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6674,7 +8412,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6698,7 +8437,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6722,7 +8462,8 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6747,6 +8488,7 @@ codeunit 84201 "LT NCP Tests"
     begin
         Initialize();
         Observer.Observe('log', NrcLog.Take());
-        Observer.Finish();
+        Observer.Expect('log', 'A:end;R:R2;');
+        Observer.Verify();
     end;
 }
