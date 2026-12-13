@@ -567,7 +567,7 @@ jobs:
       # al-language is a production app HERE only in the sense that it has to be
       # published for al-language-onprem's dependency on the shared Assert fixture to
       # resolve. Its own tests are not run in this job - the test job above owns them.
-      # G, H, J and K (app logos of other JPEG sizes, read only by session-system/UsAppLogoJpegSizes.al of this app) are
+      # G, H, J and K (app logos of other JPEG sizes, read only by app-lifecycle/app-json/LTUSAppLogoJpegSizes.Codeunit.al of this app) are
       # published only in this job, after E and before M and F: nothing depends on them and no other job reads them.
       app_dirs: |
         tests/al-language-internals-fixture
