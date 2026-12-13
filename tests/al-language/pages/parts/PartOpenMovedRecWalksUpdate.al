@@ -18,8 +18,14 @@
 //   Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of the part, A for the host's action, U(<who>)
 //   when a procedure of the part asks its Update. Each test opens the host once and closes it (a warm open), then observes the
 //   part's row and the log of the second open, the result, the row and the log of the call, and the log of Close ("<part row>|<log>"
-//   for the actions). The value of each step is recorded, not asserted (observe round).
-// Result: not asserted yet (observe round).
+//   for the actions).
+// Result (the same on 27.5, 28.5 and 29.0): the part's Last reads its row, then every row from row 21 (the last row of the open's
+//   window) to the last row, one at a time, for 22, 40 and 100 unread rows; its First reads its row, then every row from row
+//   R - 20 (the first row of the window) down to row 1. The close reads nothing after either. A host action that calls
+//   CurrPage.Update(false), CurrPage.Update(true) or CurrPage.Update() reads the part's row, runs the action, then reads the
+//   part's window again from its row (on from row 2, then back to row 1); the part stays on row 2 and the close reads it. With a
+//   part that stays on row 1 the action reads the window again from row 1 and the close reads nothing. On the asking host the
+//   action logs P2;U(G);A;U(G);P2;U(G); and then the window again from row 2; the close reads the part's row.
 // Not measured: a CardPart, a part with a link or a stored source, a sort order other than the primary key ascending, other host
 //   types, OpenView, other row counts or targets, the part's own Update, a host action that calls CurrPage.Lines.Page procedures,
 //   a page or table extension.
@@ -493,7 +499,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|44|P2;' + Reads('P', 21, 44));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell F1: the part's Last with 40 unread rows below the open's window (Rec on row 2 of 62); then Close.
@@ -512,7 +521,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|62|P2;' + Reads('P', 21, 62));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell F1: the part's Last with 100 unread rows below the open's window (Rec on row 2 of 122); then Close.
@@ -531,7 +543,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('last', 'Yes|122|P2;' + Reads('P', 21, 122));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell F2: the part's First with 22 unread rows above the open's window (Rec on row 43 of 48); then Close.
@@ -550,7 +565,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '43|O43;' + Reads('P', 43, 48) + Reads('P', 43, 23));
+        Observer.Expect('first', 'Yes|1|P43;' + Reads('P', 23, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell F2: the part's First with 40 unread rows above the open's window (Rec on row 61 of 66); then Close.
@@ -569,7 +587,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '61|O61;' + Reads('P', 61, 66) + Reads('P', 61, 41));
+        Observer.Expect('first', 'Yes|1|P61;' + Reads('P', 41, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell F2: the part's First with 100 unread rows above the open's window (Rec on row 121 of 126); then Close.
@@ -588,7 +609,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '121|O121;' + Reads('P', 121, 126) + Reads('P', 121, 101));
+        Observer.Expect('first', 'Yes|1|P121;' + Reads('P', 101, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell G1_HostAction_UpdateFalse: the host action that logs A and calls CurrPage.Update(false) (rows 1 to 30, Rec on row 2); then Close.
@@ -607,7 +631,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', '2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell G2_HostAction_UpdateTrue: the host action that logs A and calls CurrPage.Update(true) (rows 1 to 30, Rec on row 2); then Close.
@@ -626,7 +653,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', '2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell G3_HostAction_UpdateNoArgument: the host action that logs A and calls CurrPage.Update() (rows 1 to 30, Rec on row 2); then Close.
@@ -645,7 +675,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', '2|P2;A;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell G4_StayingPart_UpdateFalse: control, the Update(false) action on a host whose part stays on row 1 (rows 1 to 30, Rec on row 1); then Close.
@@ -664,7 +697,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', '1|A;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell G5_StayingPart_UpdateTrue: control, the Update(true) action on a host whose part stays on row 1 (rows 1 to 30, Rec on row 1); then Close.
@@ -683,7 +719,10 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('action', '1|A;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell G6_AskingHost_UpdateFalse: the Update(false) action on a host whose OnAfterGetRecord asks the part's Update(false) (rows 1 to 30, Rec on row 2); then Close.
@@ -702,6 +741,21 @@ codeunit 97191 "LT PL Walk Update Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', '2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }
