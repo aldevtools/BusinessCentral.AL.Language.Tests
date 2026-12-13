@@ -5,7 +5,7 @@
 // Probe: from al-runner issues 8255 (EnumValueCount on an unassigned FieldRef) and 7964 (SetFilter('') on one). A FieldRef
 //   that was never assigned and one cleared by Clear cannot be told apart by a runtime that does not keep the difference,
 //   so each member is measured in both states.
-// Facts (this file run as it stands on BC 28.4 (Linux host, W1); this pull request's CI checks 27.5, 28.5 and 29.0):
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
 //   - EnumValueCount on a FieldRef never assigned, and EnumValueCount, SetFilter(''), SetRange(5) and GetRangeMax on one after
 //     Clear, raise 'Microsoft.Dynamics.Nav.Runtime.NavFieldRef variable not initialized.' with code NotInitialized.
 //   - Control: EnumValueCount of an assigned FieldRef to an Option field with three members is 3.
