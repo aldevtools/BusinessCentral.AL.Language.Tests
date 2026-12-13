@@ -4,7 +4,7 @@ Install and upgrade codeunits, upgrade tags, DataTransfer.
 
 ## Topics
 
-- (area folder itself): 26 AL files that are about the area as a whole or were not given a topic yet.
+- (area folder itself): 28 AL files that are about the area as a whole or were not given a topic yet.
 - `install-order/`: the order install and upgrade code runs in (7 AL files).
 - `install-triggers/`: install and upgrade triggers (8 AL files).
 
@@ -12,7 +12,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 19 files
+- codeunit 69160 "Probe Observer": 20 files
 - table 60001 "ALT Composite": 2 files
 - table 60000 "ALT Universal": 2 files
 - codeunit 50302 "LT UR Install Low": 1 file
@@ -28,4 +28,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.

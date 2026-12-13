@@ -19,6 +19,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 ## Objects
 
 - codeunit 50302 "LT UR Install Low"
+- codeunit 50997 "ALT Platform Build" (tells the .NET 8 and .NET 10 builds of BC 27.5 and 28.5 apart at run time)
 - codeunit 60014 "ALT Event Publisher"
 - codeunit 60015 "ALT Event Subscriber"
 - codeunit 60016 "ALT Table Event Subscriber"
@@ -245,7 +246,7 @@ has an event subscriber, sits in a namespace, or when one test codeunit would ne
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `TblLexicalOwner.al`: extension-side lexical binding fixture over the dedicated `TBL Lexical Owner Base` dependency table; reset by `ALTFixtureCleanup.Initialize()`.
 - `PagTriggerCloseParts.al`: temporary parent/part lifecycle observation fixtures; the dedicated log is used by the existing parts-after-close topic codeunit. Bootstrap observations are unqualified until complete native capture and stable assertions.

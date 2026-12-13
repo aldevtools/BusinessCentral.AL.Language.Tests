@@ -9,12 +9,14 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Naming conventions](#naming-conventions)
 - [Fixture library](#fixture-library)
 - [Multi-app fixtures](#multi-app-fixtures)
+- [Support app](#support-app)
 - [Coverage gaps](#coverage-gaps)
 - [Version-gated tests (preprocessor directives)](#version-gated-tests-preprocessor-directives)
 - [Out-of-scope features](#out-of-scope-features)
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
 ---
@@ -108,27 +110,47 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
    A file that defines its own object for one of these reasons says so in one line: `// local object: <reason>`.
 3. **Object budget.** A new test codeunit may add at most 3 objects that are not tests (tables, pages, reports, xmlports and so on)
    without the `// local object:` line. Enforced by an object budget check in CI (added in a later restructure pull request).
-   Shared fixtures do not change once they are merged: never change their fields, keys or triggers. Add a new fixture instead,
-   with an id in 50000..50999.
+   A merged shared fixture may change in place. Every change to a file that is already under `tests/*/_fixtures/` (an edit, a
+   deletion, or a move out of the folder) makes CI run every test codeunit for that pull request (see "When everything runs").
+   A new fixture file, with an id in 50000..50999, is selected as usual.
 4. **Look for a duplicate before writing.** Run `find-similar.py <draft>`: it lists existing tests with the same calls and asserted
    values (enforced by `find-similar.py`, added in a later restructure pull request; until then, search the corpus by hand). When it
    finds one, cite the existing test and write nothing.
 5. **Extend the existing codeunit, at its end.** Add `[Test]` procedures to the existing codeunit of the topic (writers claim the
-   topic first, as today), always at the end of the codeunit. Never insert lines above existing code in a line-sensitive file
-   (other projects cite its line numbers); the area README lists those files.
-6. **Keys never change.** Never renumber a codeunit, and never rename a `[Test]` procedure or a must-not-compile case: the codeunit id
-   and the test name (or the case file name) are the key of a result. Moving a file is fine. Removing or merging a test needs a line
-   in `tests/rename-map.tsv` and a green `Coverage facts must not shrink` check (`.github/scripts/facts.py`). When real BC does
-   something else than a test asserted and the test is corrected, the old asserted fact is gone too: add a line to
-   `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's report prints the start of the line). Both files
-   are append-only, and the owner reviews their new lines in each pull request. The check is advisory (not a required check)
-   during the corpus restructure; it becomes a required check after the restructure ends.
+   topic first, as today), always at the end of the codeunit. A line-sensitive file (the area README lists them) has tests that
+   assert line numbers or call stacks that BC reports: never add or remove lines above existing code there, because that changes
+   what BC reports. Elsewhere, lines may move: other projects cite a test by its codeunit and test name, not by a line number.
+6. **Keys change only with a rename-map line.** The key of a result is the codeunit id and the test name (`<codeunit id>/<test
+   name>`), or the case file name of a must-not-compile case. The app folder is not part of the key. Moving a file, also to another
+   app, needs no line. Renaming a `[Test]` procedure or a must-not-compile case, renumbering a codeunit, and removing or merging a
+   test each need a line `old_key<TAB>new_key` in `tests/rename-map.tsv` in the same pull request (a renumbered codeunit: one line
+   per test). A key in that file is written `<app folder>/<codeunit id>/<test name>` or `mnc/<case file stem>`. Other projects cite
+   a codeunit by its name, so a changed codeunit name (any codeunit; AL compares names without case) needs a line
+   `codeunit-name/<id>/<old name><TAB>codeunit-name/<id>/<new name>` too. The required `Coverage facts must not shrink` check
+   (`.github/scripts/facts.py`) fails when an old key or a changed codeunit name has no line, when an old key's facts are not held
+   by its new keys, and when a map line is edited, removed or not in that format. When real BC does something else than a test asserted and the test is corrected,
+   the old asserted fact is gone too: add a line to `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's
+   report prints the start of the line). Both files are append-only, and the owner reviews their new lines in each pull request.
+   Git merges `tests/rename-map.tsv` as the union of both sides (`.gitattributes`), so parallel pull requests do not conflict on it.
 7. **Names.** A new object is named `<area code> <topic> <role>` (for example `REC SetFilter Row`), and the name is unique.
-   Existing names stay. Id blocks stay per writer: they are only a way to hand out ids.
+   An existing codeunit name changes only with a rename-map line (standing rule 6). Id blocks stay per writer: they are only a way to hand out ids.
 8. **README.** A pull request that adds a topic, a shared fixture or a must-not-compile case updates the area README. A new
    must-not-compile case also adds its line `<file stem><TAB><area>` to `tests/must-not-compile/areas.tsv`.
 9. **No build outputs.** Do not commit build outputs or generated layouts (`.app` files, `bc-full-results.json`). Microsoft's symbol packages are not committed either; `.alpackages/` folders are git-ignored.
    One claim per test procedure; many test procedures per codeunit of a topic.
+10. **Name the objects you assert on.** A test must not assert over an object id range that other files can add to. CI runs a
+    test again only when it names a changed object, and results of tests that did not run are reused. So a test that counts
+    the rows of `AllObj`, `Table Metadata`, `CodeUnit Metadata` or a similar table over an id range keeps an old result when
+    another pull request adds an object in that range. Filter single ids, or add a filter on the name field with a fixed list
+    of names (`SetFilter("Object Name", '%1|%2', ...)`). Keep, for every object type the test asserts on, at least one listed
+    object of that type below the low bound and one above the high bound, so the range still has to exclude a listed row of
+    each type on each side. For `AllObj` and `AllObjWithCaption` the types are the literal `Object Type` filter in force
+    at the range (`SetRange` with one value, or `SetFilter` of `%n` joined by `|` with literal values); without one, or
+    with `TableData`, the range is flagged. The name list must be in force when the range is read: not cleared, replaced or
+    reset in between, and not set after the read. A range is fine when an object of the table's kind already exists at
+    every id in it, or when it lies outside every app's `idRanges`. `.github/scripts/check-id-ranges.py` checks this in the
+    `Object IDs must be unique and in range` job. It does not check yet: filters on app package ids, and ranges set through
+    `RecordRef.Field(n).SetRange`.
 
 ---
 
@@ -195,12 +217,22 @@ Some behavior only shows when code is spread over several apps: an extension of 
 |---|---|---|---|---|---|---|
 | `tests/al-language-xapp-a` | `cd6a4292-f27b-4af9-89bc-15a5956f5c71` | AL Language XApp A | AL Language | 61100-61109, 61130-61139, 61170-61179 | System Application, Base Application (for the upgrade tag probe) | the base app: an event other apps subscribe to, tables other apps extend, a local event, a Company Triggers counter, the install codeunit and subscribers of the upgrade tag and company initialization probe (in A, not in the main app, so the main app keeps its install rows and its dependency count) |
 | `tests/al-language-xapp-b` | `c87ced6d-11a6-4ad2-87c7-ac10083d0a2f` | AL Language XApp B | Zulu Probe Publisher | 61110-61119, 61140-61149 | fixture, A | table extensions of A's tables, a page with a protected variable whose type is a fixture table |
-| `tests/al-language-xapp-c` | `0df0fadc-d339-4b0f-a1d5-51dc51f10900` | AL Language XApp C | Bravo Probe Publisher | 61120-61129, 61150-61159 | B, A (in this order on purpose), D (not the fixture) | a page extension of B's page |
+| `tests/al-language-xapp-c` | `0df0fadc-d339-4b0f-a1d5-51dc51f10900` | AL Language XApp C | Bravo Probe Publisher | 61120-61129, 61150-61159 | B, A (in this order on purpose), D (not the fixture) | a page extension of B's page; a translated Label with MaxLength and its da-DK, de-DE and nl-NL translation files (`LOC LabelGen Lang`, read by `LabelMaxLengthGeneralDa.al`), so the main test app ships no de-DE file |
 | `tests/al-language-xapp-d` | `e92be076-de11-44ed-895e-17031341df29` | AL Language XApp D | Mike Probe Publisher | 61160-61169 | A | a subscriber of an event of A, in an app that only C depends on and that depends on none of B, C and the main test app (subscriber order of apps that do not depend on each other) |
 | `tests/al-language-xapp-n` | `01a5e2c7-4f3b-4d1e-9b6a-2c8d7e1f0a53` | AL Language XApp N | Yankee Probe Publisher | 97810-97814 | nothing | a subscriber app with no dependencies and the lowest app id of all, that only T depends on (two-top subscriber order probe, `TtSubscriberOrderTests.al`) |
 | `tests/al-language-xapp-t` | `f7c3b9d2-6a41-4e85-8d0f-b3a97c5e1d26` | AL Language XApp T | Aaa Probe Publisher | 97815-97819 | N | a second top-level app (no app depends on it, next to the main test app) with the highest app id of all and a publisher that sorts first (two-top subscriber order probe) |
+| `tests/al-language-xapp-e` | `b4f0ccbc-b970-4e2c-8d83-94481f40e804` | AL Language XApp E | Echo Probe Publisher | 98030-98034 | nothing | an app with an 8 x 8 JPEG logo and an `OnRegisterAssistedSetup` subscriber, published after T, before M and F, so it changes no subscriber order; read by `tests/al-language-onprem/session-system/UsAppLogoJpeg.al` |
+| `tests/al-language-xapp-g` | `58c27790-73f6-4cdc-a683-e2cc5dce44d3` | AL Language XApp G | Golf Probe Publisher | 98080 | nothing | an app with a 535 x 534 baseline JPEG logo and an `OnRegisterAssistedSetup` subscriber, published after E, before M and F, and only in the `test-onprem` job (and the nightly Windows run); read by `tests/al-language-onprem/session-system/UsAppLogoJpegSizes.al` |
+| `tests/al-language-xapp-h` | `f985f602-d5a4-4fe8-acd8-6b725247f273` | AL Language XApp H | Hotel Probe Publisher | 98081 | nothing | an app with a 16 x 8 baseline JPEG logo and an `OnRegisterAssistedSetup` subscriber, published after E, before M and F, and only in the `test-onprem` job (and the nightly Windows run); read by `tests/al-language-onprem/session-system/UsAppLogoJpegSizes.al` |
+| `tests/al-language-xapp-j` | `9b24c778-d90f-4ea0-b941-baeda98e3ef4` | AL Language XApp J | Juliett Probe Publisher | 98082 | nothing | an app with a 400 x 300 baseline JPEG logo and an `OnRegisterAssistedSetup` subscriber, published after E, before M and F, and only in the `test-onprem` job (and the nightly Windows run); read by `tests/al-language-onprem/session-system/UsAppLogoJpegSizes.al` |
+| `tests/al-language-xapp-k` | `d6d4ac8f-10f6-42aa-9f09-139650c9ec53` | AL Language XApp K | Kilo Probe Publisher | 98083 | nothing | an app with a 535 x 534 progressive JPEG logo and an `OnRegisterAssistedSetup` subscriber, published after E, before M and F, and only in the `test-onprem` job (and the nightly Windows run); read by `tests/al-language-onprem/session-system/UsAppLogoJpegSizes.al` |
+| `tests/al-language-xapp-p` | `81d95739-d271-4364-bc3b-8aafc69f5ca7` | AL Language XApp P | Papa Probe Publisher | 54440-54449 | nothing (platform and application only, no dependencies list, on purpose) | layout P of the xRec layout probe (`tests/al-language/table-objects/extensions/xrec-insert-delete/XRecLayoutTests.al`): chain objects, a log and a bridge codeunit the tests run by number (the main app does not depend on P); no app depends on it |
+| `tests/al-language-xapp-q` | `b3df6315-d3ae-434a-9c44-1d8e8bfb488f` | AL Language XApp Q | Quebec Probe Publisher | 54460-54469 | A, plus `application` (on purpose) | layout Q of the xRec layout probe: chain objects in an app with `application` and one non-Microsoft dependency; no app depends on it |
+| `tests/al-language-xapp-r` | `8d5bc3ff-ae9d-4b13-9f2f-ba17e5555a2b` | AL Language XApp R | Romeo Probe Publisher | 54480-54484 | A | the subscriber of layout AOtherSub of the xRec layout probe: a subscriber in another app than the Customer table extension of A it calls; no app depends on it |
+| `tests/al-language-xapp-m` | `0b3f52e8-9d3a-4f61-b8e2-5a07c3d91f45` | AL Language XApp M | Echo Probe Publisher | 61195-61197 | A | a report extension of A's report 97996, in an app that no app depends on (order rule of report extensions from apps with no dependency path, `IndependentAppsOrderRule.al`) |
+| `tests/al-language-xapp-f` | `f2a8c113-3c17-4e9a-a5d4-e81b26f07c39` | AL Language XApp F | Whiskey Probe Publisher | 61198-61199 | A | the same as M, with an app id, name, publisher and publish place that make every candidate rule predict another order (see `tests/al-language-xapp-a/R7358XaOrderRule.al`) |
 
-CI publishes the fixture, A, D, B, C, N, T and then the main test app (D right after A, before B, on purpose; N and T after C, before the main test app, on purpose) (`app_dirs` of every job in `ci.yml` that compiles `al-language`, and `$apps` in `nightly-windows.yml`). A change to one of these apps is a change to a dependency app, so the pull request gets a full run.
+CI publishes the fixture, A, D, B, C, N, T, E (the `test-onprem` job then G, H, J and K), P, Q, R, M, F and then the main test app (D right after A, before B, on purpose; N, T, E, P, Q and R after C, before the main test app; M and F last of the fixtures, on purpose) (`app_dirs` of every job in `ci.yml` that compiles `al-language`, and `$apps` in `nightly-windows.yml`). A change to one of these apps is a change to a dependency app, so the pull request gets a full run.
 
 **The ids, names and publishers are fixed on purpose.** The cross-app subscriber order probe (`tests/al-language/events/subscriber-order/`) needs every candidate rule to predict another order of the four apps A, B, C and the main app (M):
 
@@ -217,10 +249,25 @@ Each reversed order differs from all of these too. Each app has two object id bl
 
 **Adding a cross-app case.**
 
-1. Put the objects the other apps need into the app that fits the dependencies (A for a base object, B for an extension of A, C for an extension of B without the fixture). Use the free ids of that app's blocks; a new block needs a range outside every other app's `idRanges` (free today: 61170-61199 and 61350-61399).
+1. Put the objects the other apps need into the app that fits the dependencies (A for a base object, B for an extension of A, C for an extension of B without the fixture). Use the free ids of that app's blocks; a new block needs a range outside every other app's `idRanges` (free today: none in 61170-61199 and 61350-61399; take a new range outside every app).
 2. Put the test into the main test app, as for any other test. It can name objects of A, B and C.
 3. A cross-app case that must not compile goes into `tests/must-not-compile/cases/` with `// @depends AL Language XApp A,AL Language XApp B` (the names of the corpus apps the case app depends on; see `tests/must-not-compile/README.md`). To check it locally, compile the fixture, A, B and C first and put their `.app` files into the `--symbols` folder.
 4. A new app is a bigger change: give it an id range outside every other app, add it to `app_dirs` of every job in `ci.yml` that compiles `al-language` (before `tests/al-language`), to `$apps` in `nightly-windows.yml`, to `CORPUS_DEPENDENCIES` in `.github/scripts/check-must-not-compile.py`, and to the tables above. Tell al-runtime-rs: its corpus runner loads the corpus apps by folder.
+
+---
+
+## Support app
+
+`tests/al-language-support` ("AL Language Coverage Tests Support", app id `3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38`) holds fixtures that more than one test app uses: tables, codeunits, pages, reports and layout files that tests only call. It has no test codeunit, no install or upgrade codeunit, no permission set and no event subscriber. It depends on System Application, Base Application, XApp A and XApp C. `tests/al-language` depends on it, and so does every other test app that names one of its objects (AL needs a direct dependency; the compiler reports AL0185 otherwise).
+
+- **Ids, names and file paths below the folder are unchanged** by the move. A mixed file was split by object.
+- **Its publisher is "AL Language Support", not "AL Language".** Tests count the installed apps of the publisher "AL Language" (R7169 reads `NAV App Installed App`); a second app with that publisher would change the counts. `support-app.py check` fails when the two publishers are equal.
+- **It compiles alone.** CI runs `python3 .github/scripts/support-app.py check --repo .`: no object of the support app may name an object of `tests/al-language`. When it does, move that object too, or keep both in `tests/al-language`.
+- **What stays in `tests/al-language`** (`python3 .github/scripts/support-app.py members --repo .` prints every object with the reason): test codeunits, install, upgrade and test runner codeunits, permission sets and entitlements, extension objects, and any object a test could see differently once it lives in another app (a test that asserts the app name, a call stack frame or its line number, the install or subscriber order, or the app's own dependency list), and any object a translation file has a unit for (BC resolves the translation through the app that owns the object).
+- **Which apps depend on it.** Try Writes depends on the support app instead of `al-language`, so its CI job no longer publishes `al-language`. OnPrem, OnPrem DotNet, Test Libraries, Install Session and Login Session still depend on `al-language` and also list the support app, because AL needs a direct dependency for every app whose objects a test names. Implied Application names no moved object: it keeps its own copy of the observer (`IA Observer`, codeunit 62821) because it asserts its own dependency list, so it cannot declare one more dependency. OnPrem DotNet cannot drop `al-language`: a test there asserts the declaring app id of ALT Universal.
+- **The main app lists the support app as a dependency.** The test of the main app's own module info asserts its dependency list (10 entries since the support app).
+- **CI order:** the support app is published after XApp F and right before `tests/al-language` in every job that compiles `al-language`, and in `$apps` of `nightly-windows.yml`.
+- **Test selection:** a change to an object of the support app selects the test codeunits that name it (`SUPPORT_APPS` in `select-tests.py`); a change to `app.json` of the support app is a full run. Every other dependency app stays a full run.
 
 ---
 
@@ -317,7 +364,7 @@ code 0, and no `error ALnnnn` line in either shape.
 
 ## Running CI locally
 
-Open a pull request and GitHub Actions runs every BC leg, no self-hosted runner required. A pull request runs only the test codeunits its change can affect, and every merge to master runs all of them (see [Test selection in CI](#test-selection-in-ci)). Check the [Actions tab](https://github.com/StefanMaron/BusinessCentral.AL.Language.Tests/actions) for results.
+Open a pull request and GitHub Actions runs every BC leg, no self-hosted runner required. A pull request runs only the test codeunits its change can affect (see [Test selection in CI](#test-selection-in-ci)). Master runs all of them on a schedule (nominally four times a day, often later), not on every merge (see [Scheduled full runs](#scheduled-full-runs)). Check the [Actions tab](https://github.com/StefanMaron/BusinessCentral.AL.Language.Tests/actions) for results.
 
 You can also trigger a single-version run manually via **Actions → AL Language Test Suite → Run workflow** and entering a specific BC version.
 
@@ -325,7 +372,7 @@ You can also trigger a single-version run manually via **Actions → AL Language
 
 ## Test selection in CI
 
-The "Run AL tests" step of a full `al-language` leg takes about 50 minutes (in three shards, see "Shards in CI"). So a pull request runs only the test codeunits that its change can affect. Every app is still compiled and published in every shard that runs, and the required check names stay the same.
+The "Run AL tests" step of a full `al-language` leg takes 70 to 100 minutes of tests per BC version (spread over several shards, see "Shards in CI"). So a pull request runs only the test codeunits that its change can affect. Every app is still compiled and published in every shard that runs, and the required check names stay the same.
 
 ### What runs on a pull request
 
@@ -353,22 +400,23 @@ The summary of the `prepare` job lists every selected codeunit and the reason it
 
 Every test codeunit runs when one of these is true:
 
-- The run is a push to master (so every merge gets a full run), or a manual run without `select_base` and without `select_codeunits`.
+- The run is a scheduled run of master (see "Scheduled full runs"), or a manual run without `select_base` and without `select_codeunits`.
 - The pull request comes from `al-runtime-rs-staging` (a corpus bump).
 - The pull request has the label `full-run`.
 - The change touches one of these:
-  - a file under `.github/` (workflows and the scripts CI runs). One exception: a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range. Any other line changed in `ci.yml`, a comment included, means a full run;
+  - a file under `.github/` (workflows and the scripts CI runs). Two exceptions. First, a script that only checks or reports (the one list `CHECK_ONLY_SCRIPTS` in `select-tests.py`: the `test-*.py` self-tests, the checks of the job `object-ids`, `facts.py`, `compare-results.py` and the nightly's result scripts). A pull request that changes only such scripts (and files that no leg reads, nothing under `tests/`) runs the sentinels only, and the checks and self-tests run in their own jobs. A script that is not on the list, one a leg calls (`slim-app.py`, `ci-shards.py`, `provenance.py`, `run-artifacts.sh`) and `select-tests.py` itself stay a full run. `test-select-tests.py` fails when a listed script is read by `bc-leg.yml` or by a test or prepare job of `ci.yml`, or loaded by an unlisted script. Second, a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range. Any other line changed in `ci.yml`, a comment included, means a full run;
   - an `app.json`, the symbols in an app's `.alpackages/` folder, or an app's resource folder (`NavApp.ListResources` sees every resource);
-  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n` and `-t`; the other apps depend on the fixture and on A, B and C);
+  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C);
   - an event subscriber that can run during any test, when the change touches it, removes it, or touches an object it uses. That is an automatic subscriber whose publisher is:
     - not an object of the test apps (a platform, System Application or Base Application object, for example `Global Triggers`, `Company Triggers`, `Caption Class`, or a table event of `Customer`);
     - an install or upgrade event (the event name contains `Install` or `Upgrade`);
     - an object of the test apps that more than 40 test codeunits use. Shared fixture publishers such as `ALT Triggered` or `ALT Event Publisher` are used by more than 250; a subscriber there changes the behavior of many unrelated tests;
-    - named the same as a Microsoft object in the symbol packages, so the scan cannot tell which one is meant. The packages are not in the repository, so when the tree has none, every such subscriber runs in any test;
+    - named the same as a Microsoft object in the symbol packages, so the scan cannot tell which one is meant. The prepare job has no symbol packages, so it reads the names of the Microsoft objects from the platform zip of each BC build of the matrix (`ms-object-names.py fetch`: range requests for the eight Microsoft apps the corpus depends on, about 150 MB per build, names only), cached by `actions/cache` under the builds, so a run hits the cache until Microsoft ships a new build. When the names cannot be read (the download failed, an app is missing from the artifact) and the tree has no packages, every such subscriber runs in any test;
     - written in a way the scan cannot read;
   - an `Install` or `Upgrade` codeunit that uses an object the change touches;
   - a codeunit with `Subtype = Install`, `Upgrade` or `TestRunner`;
   - a permission set, permission set extension or entitlement;
+  - a shared fixture file that the base branch already has: an edit, a deletion or a move (standing rule 3);
   - more than 50 files in the test apps;
   - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no CI job builds (the isolation probe).
 - The selection is uncertain: a changed object that no test codeunit uses (a test can still reach it through metadata, for example `AllObj` filtered on an id range), an AL file with no object the script can read, or a changed non-AL file that no object names.
@@ -382,7 +430,7 @@ To force a full run on a pull request, add the label `full-run` and then push a 
 - A test that depends on data an earlier codeunit left in the database. A full run executes all codeunits one after the other on one database; a subset run skips most of them.
 - A reference the scan cannot see, for example an object id computed at run time.
 
-The full run on master after the merge covers both.
+The full run on master after the merge covers both, and so does the nightly full run.
 
 ### Running a selection by hand
 
@@ -403,26 +451,45 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 
 ---
 
+## Slim app in pull requests
+
+Publishing the al-language app is most of a leg's time (about 24,000 objects). A pull request that gets a subset run (see above) therefore builds a **slim variant of the same app**: same `app.json`, id, name, publisher and id ranges, only fewer `.al` files. The leg first runs the slim app; if that run fails for any reason, or a shard ran no test (job `slim_check`), the same leg runs the full app and its result decides. The merged JUnit of a slim success is stamped `app=partial`. A missed compile reference costs time (the full app runs). A dropped file with an effect the scan cannot see could make a slim run pass where the full app would fail; master runs the full app and catches that.
+
+`.github/scripts/slim-app.py` (self-test `test-slim-app.py`, config `.github/slim-app.json`) picks the files:
+
+- **Seeds:** the `.al` files the pull request changed and the files of the test codeunits the selection picked.
+- **Forward:** every file that declares an object a kept file names (by name or id), until nothing new is found.
+- **Reverse:** an extension object of something a kept file names, and an automatic event subscriber of a kept publisher.
+- **Always kept (global effect):** Install, Upgrade and TestRunner codeunits; permission sets, entitlements and profiles; an automatic event subscriber of a publisher outside the app (platform, System, Base Application) or one the scan cannot read; an extension object of a Base Application or platform object (Base Application code can reach it in any test, also by number); a file with an object the scan cannot read; everything under `_fixtures/`. The script prints the reason per file, and its self-test checks the classification on the real tree.
+
+The unit is a file, not a folder: 20 of 29 top folders hold a file with a global effect, so a folder cut would keep nearly everything. Moving files between folders changes nothing here.
+
+**Full app instead** (the same as master): any non-pull-request run, a full-run selection, a change to a CI file, `app.json`, a shared fixture, any non-`.al` file of the app, or a file with a global effect (head or base version), a file the seeds reach that lists something of the whole app: object metadata (`full_tokens` in the config), a system table such as Event Subscription, Field, Key or Table Relations Metadata (`full_tables`), or a platform system table number (2000000000 to 2000000999), more than 400 seed files, a slim app of more than 60% of the files, and any error in the script. The other test apps (OnPrem, TestLibraries, ...) keep publishing the full app.
+
 ## Shards in CI
 
-Each test job of `ci.yml` (one test app on one BC version, a "leg") calls `.github/workflows/bc-leg.yml`. That workflow runs the leg in one or more shards, each in a BC container of its own, and then merges their JUnit. The `al-language` legs run in three or four shards; the other test apps run in one.
+Each test job of `ci.yml` (one test app on one BC version, a "leg") calls `.github/workflows/bc-leg.yml`. That workflow runs the leg in one or more shards, each in a BC container of its own, and then merges their JUnit. The `al-language` legs run in the shards of `.github/ci-shards.json` (BC 27.5 four, 28.5 and 29.0 three) plus three company shards; the other test apps run in one.
 
-- **Check names.** The leg "BC 29.0" has the checks `BC 29.0 / shard 1 of 3 / test` to `BC 29.0 / shard 3 of 3 / test`, one per shard, and `BC 29.0 / test`. The last one is the job that merges and reports; it is the check the master ruleset requires. It fails when any shard failed or was cancelled.
-- **Artifact.** Each shard uploads `junit-test-results-<bc version>`. The merging job uploads the merged file under the same name and deletes the shards' artifacts, so each leg still has one artifact with one JUnit file. After **Re-run failed jobs**, the merge takes the earlier merged file and replaces the codeunits of the re-run shard.
-- **Shard ranges.** A shard is a range of codeunit ids. `.github/ci-shards.json` holds the first id of each shard per BC major. The ranges are balanced by the wall time of each codeunit in a full master run. A new codeunit falls into the shard of its neighbours, so adding tests needs no edit there. When the shards' times drift apart (see the "Run AL tests" step of each shard), measure them again from the JUnit files of a green master run:
+- **Check names.** The leg "BC 29.0" has the checks `BC 29.0 / shard 1 of 3 / test` to `BC 29.0 / shard 3 of 3 / test` and `BC 29.0 / shard company 1 of 3 / test` to `BC 29.0 / shard company 3 of 3 / test`, one per shard, and `BC 29.0 / test`. The last one is the job that merges and reports; it is the check the master ruleset requires. It fails when any shard failed or was cancelled.
+- **Artifact.** Each shard uploads `junit-test-results-<bc version>`. The merging job merges them (also when there is only one), adds the provenance of each codeunit (see "BC build and result provenance"), uploads the result under the same name and deletes the shards' artifacts, so each leg still has one artifact with one JUnit file. After **Re-run failed jobs**, the merge takes the earlier merged file and replaces the codeunits of the re-run shard.
+- **Company shards.** A test codeunit that copies, creates, renames, deletes or locks a company runs in a company shard, never beside the other codeunits (issue 1919). `ci-shards.py` finds these codeunits in the source on every run: code that calls `CopyCompany`, runs the Copy Company report, or inserts, modifies, renames, deletes or locks a `Record Company` that is not temporary, directly or through any object under `tests/` that it names. So a new company test needs no list entry and cannot land in a normal shard. `python3 .github/scripts/ci-shards.py company --app tests/al-language` lists them. Why: a company operation creates or drops one table per table of the app in one transaction and takes 100 to 600 s in CI. In a normal shard they failed at random ("Transaction was rolled back by the server", "An unexpected error occurred after a database command was cancelled", "a record in table 'Company' is being updated in a transaction done by another session"), and they were half of each leg's test time, which pushed their shards to the 100-minute job limit. SQL Server also ran out of memory in them: every copy creates a table per table of the app, and after 12 to 18 company operations in one container the next `CREATE TABLE` failed with SQL error 701 ("insufficient system memory in resource pool") at bc-linux's default cap of 2048 MB. So the al-language leg sets `sql_memory_limit_mb: 4096` (`ci.yml`, passed on by `bc-leg.yml`). `.github/ci-shards.json` holds the company shard boundaries under `company`; an app without them runs its company codeunits in one company shard.
+- **Shard ranges.** A shard is a range of codeunit ids. `.github/ci-shards.json` holds the first id of each shard per BC major. The ranges are balanced by the wall time of each codeunit in a full master run, timed within the container it ran in (a company shard runs at the same time as the normal shard of the same ids). A new codeunit falls into the shard of its neighbours, so adding tests needs no edit there.
+- **Neighbours of one file stay together.** A shard never starts between two test codeunits of one file that are neighbours in id order. Such codeunits may depend on each other: a container runs its codeunits in id order, and a setup codeunit can commit state that the next codeunits of its file read (the SQFI NumberSequence probe), or a writer codeunit can leave rows for its reader (`OnRunDeleteCarry.al`). `measure` cuts only between files, and `test-ci-shards.py` fails when a boundary in `ci-shards.json` splits such a pair, also one edited by hand.
+- **How many, and when to measure again.** `measure --max-minutes 30` adds shards per version, and company shards apart, until no shard measures more than 30 minutes of tests. Why 30: a job should stay under 70 of its 100 minutes (`timeout_minutes` in `ci.yml`), and a shard spends 24 to 41 minutes before its first test (master run 49085348360 and PR run 49042860087; "Publish AL apps to BC" alone takes 21 to 23 minutes). Do not raise the timeout when a shard nears it. When a shard's job passes about 70 minutes (see the "Run AL tests" step of each shard), measure again from the JUnit files of a full master run. Several artifacts of a run share one name, so download the al-language one by id (the large one):
 
   ```bash
-  gh run download <run id> -p 'junit-test-results-*' -D /tmp/junit
+  gh api 'repos/<owner>/<repo>/actions/runs/<run id>/artifacts?per_page=100' -q '.artifacts[]|"\(.id) \(.name) \(.size_in_bytes)"'
+  gh api repos/<owner>/<repo>/actions/artifacts/<artifact id>/zip > 27.5.zip   # unzip each into /tmp/junit/junit-test-results-<version>/
   cp .github/ci-shards.json /tmp/used.json   # the shards that run used: the shards run at the same time
-  python3 .github/scripts/ci-shards.py measure --shards 3 --shards-for 27=4 --app tests/al-language \
+  python3 .github/scripts/ci-shards.py measure --max-minutes 30 --app tests/al-language \
     --file .github/ci-shards.json --sharded-by /tmp/used.json --source 'master run <run id>' \
     --junit 27=/tmp/junit/junit-test-results-27.5/junit-al-language.xml \
     --junit 28=/tmp/junit/junit-test-results-28.5/junit-al-language.xml \
     --junit 29=/tmp/junit/junit-test-results-29.0/junit-al-language.xml
   ```
 
-- **How many.** Each shard compiles and publishes every app again, about 8 to 12 minutes before its first test. The organization can run 20 jobs at once for this repository and al-runtime-rs together. BC 27.5 runs in four shards (it has no TestRunnerHub, so its tests are the slowest), 28.5 and 29.0 in three. With the OnPrem and OnPrem DotNet legs that is 16 BC containers. The TestLibraries legs start when the OnPrem legs are done. Measured on run 41290024388 (three shards each): the shards took 23 to 35 minutes, of which 6 to 9 minutes publish and 15 to 24 minutes tests.
-- **Subset runs.** In a run with a test selection (a pull request, or a dispatched run with `select_codeunits` or `select_base`), a leg whose app has nothing affected (its selection is the sentinel only) starts no shard, and its check reports success. An app with at most 250 selected codeunits runs them in one shard, plus the sentinel (`SINGLE_SHARD_MAX` in `ci-shards.py`; each shard costs 9 to 14 minutes of setup before its first test, and 250 codeunits are about 5 minutes of tests). A larger selection runs, per shard range, the selected codeunits of that range plus the sentinel; a range with no selected codeunit does not start.
+- **Cost.** Each shard compiles and publishes every app again. A full run holds 19 al-language shards (4 + 3 + 3 normal, 3 company shards per version), with the OnPrem and OnPrem DotNet legs 25 BC containers. The TestLibraries legs start when the OnPrem legs are done. History: with two normal and two company shards per version, master run 49085348360 (2026-12-13) ran 65.6 minutes of tests in BC 27.5 shard 1 (a 97-minute job) and 52.8 in BC 28.5 shard 1; on PR run 49042860087 BC 27.5 shard 1 hit the 100-minute limit.
+- **Subset runs.** In a run with a test selection (a pull request, or a dispatched run with `select_codeunits` or `select_base`), a leg whose app has nothing affected (its selection is the sentinel only) starts no shard, and its check reports success. An app with at most 250 selected codeunits runs them in one shard, plus the sentinel (`SINGLE_SHARD_MAX` in `ci-shards.py`; each shard costs 9 to 14 minutes of setup before its first test, and 250 codeunits are about 5 minutes of tests). A larger selection runs, per shard range, the selected codeunits of that range plus the sentinel; a range with no selected codeunit does not start. Selected company codeunits run in their company shards; when nothing else is selected, the sentinel runs with them.
 
 To see the shards of a run without CI:
 
@@ -432,6 +499,62 @@ python3 .github/scripts/ci-shards.py plan --ci-yml .github/workflows/ci.yml --fi
   --event pull_request --selection /tmp/sel.json --versions '{"include":[{"bc_version":"29.0"}]}'
 ```
 
+## BC build and result provenance
+
+al-runtime-rs takes the JUnit files of a green master run as its oracle. These files now say which BC build produced each result, and a green master run writes a manifest of its results.
+
+- **One build per version and run attempt.** The `prepare` job resolves the BC build of each version once (`provenance.py resolve`). For a short version like `27.5` it takes the newest `27.5.x` build from Microsoft's index file, the same way bc-linux does: the released storage, and the insider storage only when the released index was read and has no build of the minor. A read error is retried; it never moves the run to an insider build. A full build like `28.5.54151.58194` is used as it is. Every leg and shard of the run gets the same `bc_artifact_url` from the matrix; the matrix also carries `bc_build` for the job summary and the manifest. Before, each shard resolved the newest build on its own, so two shards of one run could run different builds when Microsoft published a build during the run. The job summary of `prepare` lists the builds. When a version has no build in either index, `prepare` fails and no BC container starts. **Re-run failed jobs** keeps the builds of the first attempt. **Re-run all jobs** resolves again, so one attempt can run another build than the attempt before it. A codeunit that keeps the stamp of an earlier attempt must name the same build, or the merging job fails.
+- **The BC 29 pin.** `PINNED` in `provenance.py` holds the artifact URL that every `29.x` version uses, with the reason (#561). It used to be written into each test job of `ci.yml`.
+- **Provenance in the JUnit file.** The merging job of each leg (`bc-leg.yml`) gives every `<testsuite>` (one per codeunit) a `<properties>` element (`provenance.py stamp`):
+
+  | Property | Value |
+  |---|---|
+  | `source_run` | the run that ran the codeunit on BC |
+  | `source_attempt` | the attempt of that run in which the merging job first wrote the codeunit |
+  | `source_commit` | the commit of that run; on a pull request run, the temporary merge commit GitHub made for it |
+  | `bc_build` | the full BC build, taken from the artifact URL the leg's shards ran |
+  | `app` | `full`: the run published the full test app |
+
+  After **Re-run failed jobs**, a codeunit that the earlier attempt stamped keeps its stamp; a codeunit of a re-run shard gets the new attempt. The test results and the timestamps do not change.
+- **Results manifest.** When every leg of a full master run succeeded (push runs of master wrote it too, until 2026-12-02), the job `manifest` writes `results-manifest.json` and uploads it as the artifact `results-manifest` (`provenance.py manifest`). It names the run, the attempt, the commit and, per BC version, the build, the artifact URL and, per leg, the number of codeunits. The job fails when a leg has no JUnit file or no codeunit, or a codeunit lacks this run's provenance (run, commit, `app` full) or names another build. The manifest of a full run has `base_run` null. The job "Nightly comparison" of the full master run adds the comparison to it (see "Scheduled full runs"). Pull request runs and dispatched runs with an input do not write a manifest.
+- **When a manifest counts.** Only for the run's latest attempt, and only when the run's conclusion is success. A later attempt (**Re-run all jobs**, or a re-run of one job) replaces the legs' JUnit files; when it ends red, the job `manifest` is skipped and the manifest of the earlier attempt stays. Every reader checks this with `provenance.py check-manifest --manifest results-manifest.json --run-json run.json`, where `run.json` is `gh api repos/<repo>/actions/runs/<run id>`.
+- **Downloads.** The merging job and the job `manifest` download the run's artifacts with `.github/scripts/run-artifacts.sh`. A download that answers HTTP 404 is skipped only when the artifact itself is gone, that is when `gh api repos/<repo>/actions/artifacts/<id>` also answers HTTP 404: another leg's merging job deleted that shard artifact after the listing. A 404 download of an artifact that still exists fails the job, and so does every other failure, including any other answer of that metadata call.
+
+To see the builds a run would use, and to check a JUnit file:
+
+```bash
+python3 .github/scripts/provenance.py resolve --versions '{"include":[{"bc_version":"27.5"},{"bc_version":"28.5"},{"bc_version":"29.0"}]}'
+python3 .github/scripts/provenance.py stamp --run 1 --attempt 1 --commit HEAD --app full \
+  --bc-artifact-url https://bcartifacts-exdbf9fwegejdqak.b02.azurefd.net/sandbox/27.5.0.0/w1 /tmp/junit-al-language.xml
+```
+
+## Scheduled full runs
+
+Master does not run CI on a push (owner, 2026-12-02). A full run costs about 810 job-minutes in 28 containers, and on 2026-12-01 master started about 46 push runs in 26 hours: 12 finished, 32 were cancelled by the next push. Instead `ci.yml` runs a full master run of master's newest commit from its schedule trigger, at nominal times 01:30, 07:30, 13:30 and 19:30 UTC. The checks of a merge are the checks of its pull request.
+
+A full master run is a scheduled run, or a manual run (`workflow_dispatch`) on master without inputs. Both run every test, write the results manifest and run the comparison. al-runtime-rs takes the newest green full master run as its oracle and reads the comparison from these runs.
+
+- **The cron is late.** GitHub starts scheduled runs late on this repository. The last 13 runs of the former 01:30 cron started 7 to 16 hours late (between 08:28 and 17:47 UTC, measured 2026-12-02), and GitHub may drop a delayed schedule event. Expect one or two scheduled runs a day, at no fixed time.
+- **A run per bump.** When al-runtime-rs prepares a corpus bump and master's newest commit has no green full master run, its orchestrator starts one by hand (owner, 2026-12-02). Its bump tool prints the command (`gh workflow run ci.yml -R aldevtools/BusinessCentral.AL.Language.Tests --ref master`).
+- **A started run always finishes.** Full master runs share one concurrency group that does not cancel a running run. GitHub keeps at most one more run waiting, the newest; a newer one replaces the waiting one before it starts.
+
+- **Nothing new to test.** A scheduled run cancels itself in the job `prepare`, before any leg starts, when a green full master run (or a green push run from before 2026-12-02) already tested master's newest commit with the same BC build for every version (`provenance.py tested-by`). A new BC build at an unchanged commit is tested. A run that ended red, has no manifest, or has a manifest that does not count (for example after **Re-run failed jobs** on the comparison, see "Re-running") does not count, so the scheduled run tests the same commit again. A manual run never cancels itself.
+- **A red full master run** can cover every merge since the previous one, which can be a day of merges. To find the merge that broke it, dispatch `ci.yml` on a branch that points at a suspect commit (its own concurrency group, so it does not cancel a full master run).
+- **A manual run with an input** (`bc_version`, `select_base` or `select_codeunits`) is not a full master run. It writes no results manifest, so al-runtime-rs does not take its results.
+- **What runs.** Every leg runs every test codeunit. When every leg succeeded, the job `manifest` writes the results manifest (see "BC build and result provenance").
+- **The comparison.** The job "Nightly comparison" (`.github/scripts/compare-results.py nightly`; the name dates from when the 01:30 run was the only scheduled run, and al-runtime-rs looks for it) then compares the results of this run, per BC version, with those of the base run. "The nightly" below means the full master run. The base run is the newest green full master run (or push run from before 2026-12-02) of `ci.yml` on master whose commit is the nightly's commit or an ancestor of it, and whose manifest counts (`provenance.py check-manifest`). A git error while checking the ancestry stops the comparison.
+- **What is compared.** Only the codeunits that a master run at the nightly's commit would have taken from the base run instead of running them. When the base run is at the nightly's commit, that is every codeunit. Otherwise `select-tests.py` selects from the base commit to the nightly's commit, and the codeunits the shard plan of that selection does not run (`ci-shards.py plan`) are compared. A full selection compares nothing, unless every changed file is one CI does not read. Each test of these codeunits is compared by leg, codeunit and test name; the value is the list of outcomes (passed, failure, error, skipped).
+- **Differences.** A compared codeunit without a base result is a difference, and so is a test that one side lacks or that has another outcome. A compared codeunit that the base run has and this run lacks is a difference too, unless the commits differ and the diff between them deleted or renamed every file that declared it under the leg's test app. It is then counted as dropped.
+- **Reused results in the base run.** The base run may hold results it reused from earlier runs. The job counts them per version (`base_reused`) and counts how many of them were compared or dropped (`base_reused_compared`). When the two differ, the version is `incomplete`: it cannot confirm the earlier results. `source_runs` lists, per run, how many compared codeunits came from that run.
+- **Nothing to compare.** A BC version whose base run ran another build, a version the base run does not have, or no base run at all: nothing is compared. The version is `identical` (with `compared` 0 and the reason in `note`) when the base run reused nothing there, else `incomplete`.
+- **The result.** The job writes `versions.<v>.comparison` (`identical`, `differs` or `incomplete`) and `versions.<v>.comparison_detail` into the manifest. The detail holds the run compared with (`compared_run`, `compared_attempt` the attempt of it that was downloaded, `compared_commit`), the counts, `source_runs`, the differences with the source run, commit and time of the base result, and the note. The job uploads the manifest again under the same name, `results-manifest`. Unless every version is `identical`, the job then fails and lists the counts and differences in its summary. When the comparison cannot run, the job fails and the manifest keeps no comparison.
+- **Why.** al-runtime-rs refuses a corpus bump while the newest nightly at or before the bump's commit does not say `identical` for every BC version. A nightly whose only failed job is "Nightly comparison" can still be taken itself, because every result in it ran fresh. al-runtime-rs takes a run that reuses results only when the first nightly after it names that run in `comparison_detail.compared_run` and its attempt in `comparison_detail.compared_attempt`, so do not rename these two keys without changing al-runtime-rs.
+- **Re-running.** When the job "Nightly comparison" fails or crashes, use **Re-run all jobs**, never **Re-run failed jobs**. A re-run of the failed job moves the run to a new attempt, while the manifest keeps the attempt in which the job `manifest` wrote it. al-runtime-rs then refuses that manifest, also for a bump from the nightly itself. A red test leg is different: **Re-run failed jobs** then runs the job `manifest` again in the new attempt, and that manifest counts.
+
+Both runs of a comparison are green, so every test in them passed or was skipped. A failing test shows up as a red nightly leg, not as a difference. A difference is a codeunit or a test that one side lacks, or a test that passed on one side and was skipped on the other. While master runs are full runs, a difference means that the same commit and BC build gave another result: a test that depends on time, order or chance.
+
+To compare two runs by hand, download their `results-manifest` and `junit-test-results-<v>` artifacts with `run-artifacts.sh` (it takes the run id from `GITHUB_RUN_ID`) and call `compare_version` or `compare` of `compare-results.py` from Python.
+
 ## Pull request checklist
 
 Before opening a PR, verify:
@@ -440,8 +563,9 @@ Before opening a PR, verify:
 - [ ] `Initialize()` calls `DeleteAll()` on every table used in the codeunit
 - [ ] The file is in `<area>/<topic>/` (no writer id, issue number or batch name in a folder name), and a new topic is in the area README
 - [ ] Shared fixtures used; each local object has a `// local object: <reason>` line
-- [ ] New tests are at the end of the topic's existing codeunit; no codeunit renumbered, no test or must-not-compile case renamed
-- [ ] A removed or merged test has a line in `tests/rename-map.tsv`
+- [ ] No test asserts over an object id range that other files can add to (standing rule 10)
+- [ ] New tests are at the end of the topic's existing codeunit
+- [ ] A renamed, renumbered, removed or merged test or must-not-compile case, and a renamed codeunit, has a line in `tests/rename-map.tsv`
 - [ ] Test name uniquely identifies the claim without opening the body
 - [ ] Doc-link comment block is present at the top of the file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only

@@ -4,13 +4,16 @@ Format and Evaluate of every type, format strings and AutoFormat.
 
 ## Topics
 
-- (area folder itself): 85 AL files that are about the area as a whole or were not given a topic yet.
+- (area folder itself): 86 AL files that are about the area as a whole or were not given a topic yet.
 - `autoformat/`: AutoFormatType and AutoFormatExpression (7 AL files).
 - `record-format/`: Format of a Record, RecordRef and FieldRef, also as a %n argument of StrSubstNo, Message and Error (1 AL file).
 - `format-matrix/`: Format with every standard format number and a list of format-string elements, and Evaluate (boolean and statement form, format 0 and 9), for every simple type, also through FieldRef (28 AL files). `FMOptionBlank*.al` (4 files) cover blank option members (" ", "" and an unquoted empty member at the first, middle and last position and two blanks) as an Option variable, an Option table field and an Enum.
 
 - `SoEvaluateSystemOptions.al` (in the area folder itself): Evaluate into the system option types ObjectType, Verbosity, TelemetryScope, DataClassification, TransactionType, ReportFormat, ErrorType, DefaultLayout, TestPermissions, DataScope, ExecutionContext, NotificationScope, WebServiceActionResultCode and FieldClass.
 - `SoEvaluateSystemOptionsHidden.al` (in the area folder itself): the part of the system option Evaluate probe that `SoEvaluateSystemOptions.al` left open: the numbers of WebServiceActionResultCode (200, 201, 204 and around), the names of members AL cannot name (ObjectType Form and Enum, ReportFormat None, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip, ExecutionContext Uninstall, FieldClass KeyFieldReference on BC 27), and rejected texts with blanks or TABs around them in the statement form.
+- `IsolationLevelFormatMatrix.al` (in the area folder itself): Format of every IsolationLevel value without a number and with format 0, 1, 2 and 9, from the literal, a variable, Record.ReadIsolation and RecordRef.ReadIsolation, and Evaluate back from names, lower-case names, ordinals and with format 9 (al-runner issue 9685).
+- `EvalNamedBlankCaption.al` (in the area folder itself): Format and Evaluate of a first enum or option member that is named (None) and has a blank or empty caption, under GlobalLanguage 1034, 2067 and 1033, including a JSON text round trip of the Format text (al-runner issue 6924).
+- `EvalOptionBlankCaptions.al` (in the area folder itself): Evaluate of a blank text into Option fields whose OptionCaption has blank or empty entries (members "", " " or named), of ordinals past the members and negative ones into an Option field with an OptionCaption, and of a blank text into enums with a named member whose Caption is blank or empty (al-runner issues 8354, 8355, 8356).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
@@ -31,7 +34,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `tablefilter-neutral/`: neutral public-API and page contracts reproduced from AL Runner reports.
 

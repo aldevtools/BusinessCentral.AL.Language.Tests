@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table 70316 "LT P81 DF" (record/lt-loadfields-pagesource-validate/P81DateFilters.al)
+// Fixtures used: Probe Observer (codeunit 69160), table 70316 "LT P81 DF" (record/load-fields/P81DateFilters.al)
 // Probe: the date filter letters TODAY, WORKDATE, M, Y, D, CM, CY, CW, -1D, +1D, T-1D and 1D set with Record.SetFilter, each under five fixed work dates, so
 // that the filter text shows which letters follow the work date and which follow Today(). Moved here from P81DateFilters.al (test
 // SetFilter_Date_OtherKeywordLetters, which asserted dates of the day it was written). Object id 78000.
@@ -8,6 +8,8 @@
 // CM, CY, CW, -1D and +1D follow Today() (CW and CY are not told apart from the work date unless the work date is in another year: 2030-05-15);
 // Y covers the year of the work date for the 2026 work dates, but gives 01/01/27..12/31/9999 for 2030-05-15, and T-1D gives 12/30/25 for the 2026 work dates but
 // 01/01/30 for 2030-05-15. Those two are asserted only for the work date 2026-01-01 (as before) and ignored for the others.
+// Run date: every expected text goes through the same Scrub as the observed text (Exp), and the rows of TODAY are the seeded rows dated Today()
+// (TodayRows), so no assertion depends on the day the test runs. The rows of SeedOriginal are all dated before 2026-12-01.
 
 codeunit 78000 "LT AD Date Filter Letters"
 {
@@ -118,6 +120,41 @@ codeunit 78000 "LT AD Date Filter Letters"
         exit(Result);
     end;
 
+    // An expected text under the work date RunWorkDate, scrubbed by the same rule Apply uses for the observed text. Txt holds dates in the
+    // format of GetFilter and the token '<workdate>'. Scrub replaces Today() before the work date, so on a run date that equals one of those
+    // dates both sides read '<today>' (master run 46577092696, 2026-12-01: '1D' under the work date 2026-12-31 gave 12/01/26 = Today()).
+    local procedure Exp(Txt: Text; RunWorkDate: Date): Text
+    var
+        SavedWorkDate: Date;
+        Result: Text;
+    begin
+        SavedWorkDate := WorkDate();
+        WorkDate(RunWorkDate);
+        Result := Scrub(Txt.Replace('<workdate>', Format(RunWorkDate)));
+        WorkDate(SavedWorkDate);
+        exit(Result);
+    end;
+
+    // The rows of Seed(Base) whose date is Today(), in primary key order (Code): the rows the letters TODAY and Today select. Without this
+    // the row list changed with the run date (master run 46577092696, 2026-12-01: TODAY under the work date 2026-12-31 selected MS).
+    local procedure TodayRows(Base: Date) Codes: Text
+    begin
+        AddIfToday(Codes, 'ME', CalcDate('<CM>', Base));
+        AddIfToday(Codes, 'MS', CalcDate('<-CM>', Base));
+        AddIfToday(Codes, 'N1', Base + 1);
+        AddIfToday(Codes, 'N7', Base + 7);
+        AddIfToday(Codes, 'P0', Base);
+        AddIfToday(Codes, 'P1', Base - 1);
+        AddIfToday(Codes, 'P7', Base - 7);
+        AddIfToday(Codes, 'YE', CalcDate('<CY>', Base));
+    end;
+
+    local procedure AddIfToday(var Codes: Text; RowCode: Text; RowDate: Date)
+    begin
+        if RowDate = Today() then
+            Codes += RowCode + ',';
+    end;
+
     local procedure RunFor(var Observer: Codeunit "Probe Observer"; WorkDay: Date; Part: Integer)
     var
         SavedWorkDate: Date;
@@ -148,10 +185,10 @@ codeunit 78000 "LT AD Date Filter Letters"
         RunOriginal(Observer, 1);
         Observer.Expect('o TODAY', 'ok|filter=<today>|rows=');
         Observer.Expect('o Today', 'ok|filter=<today>|rows=');
-        Observer.Expect('o WORKDATE', 'ok|filter=<workdate>|rows=E2,');
-        Observer.Expect('o M', 'ok|filter=12/29/25|rows=');
-        Observer.Expect('o Y', 'ok|filter=<workdate>..12/31/26|rows=E2,E3,E4,');
-        Observer.Expect('o D', 'ok|filter=<workdate>|rows=E2,');
+        Observer.Expect('o WORKDATE', Exp('ok|filter=<workdate>|rows=E2,', 20260101D));
+        Observer.Expect('o M', Exp('ok|filter=12/29/25|rows=', 20260101D));
+        Observer.Expect('o Y', Exp('ok|filter=<workdate>..12/31/26|rows=E2,E3,E4,', 20260101D));
+        Observer.Expect('o D', Exp('ok|filter=<workdate>|rows=E2,', 20260101D));
         Observer.Expect('o CM', TodayRel('<CM>', 20260101D));
         Observer.Verify();
     end;
@@ -166,8 +203,8 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer.Expect('o CW', TodayRel('<CW>', 20260101D));
         Observer.Expect('o -1D', TodayRel('<-1D>', 20260101D));
         Observer.Expect('o +1D', TodayRel('<+1D>', 20260101D));
-        Observer.Expect('o T-1D', 'ok|filter=12/30/25|rows=');
-        Observer.Expect('o 1D', 'ok|filter=<workdate>|rows=E2,');
+        Observer.Expect('o T-1D', Exp('ok|filter=12/30/25|rows=', 20260101D));
+        Observer.Expect('o 1D', Exp('ok|filter=<workdate>|rows=E2,', 20260101D));
         Observer.Verify();
     end;
 
@@ -177,12 +214,12 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer: Codeunit "Probe Observer";
     begin
         RunFor(Observer, 20260318D, 1);
-        Observer.Expect('w2026-03-18 TODAY', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2026-03-18 Today', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2026-03-18 WORKDATE', 'ok|filter=<workdate>|rows=P0,');
-        Observer.Expect('w2026-03-18 M', 'ok|filter=03/16/26|rows=');
+        Observer.Expect('w2026-03-18 TODAY', 'ok|filter=<today>|rows=' + TodayRows(20260318D));
+        Observer.Expect('w2026-03-18 Today', 'ok|filter=<today>|rows=' + TodayRows(20260318D));
+        Observer.Expect('w2026-03-18 WORKDATE', Exp('ok|filter=<workdate>|rows=P0,', 20260318D));
+        Observer.Expect('w2026-03-18 M', Exp('ok|filter=03/16/26|rows=', 20260318D));
         Observer.Ignore('w2026-03-18 Y'); // depends on Today() or its year; the row list can change with the run date
-        Observer.Expect('w2026-03-18 D', 'ok|filter=<workdate>|rows=P0,');
+        Observer.Expect('w2026-03-18 D', Exp('ok|filter=<workdate>|rows=P0,', 20260318D));
         Observer.Ignore('w2026-03-18 CM'); // depends on Today() or its year; the row list can change with the run date
         Observer.Verify();
     end;
@@ -198,7 +235,7 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer.Ignore('w2026-03-18 -1D'); // depends on Today() or its year; the row list can change with the run date
         Observer.Ignore('w2026-03-18 +1D'); // depends on Today() or its year; the row list can change with the run date
         Observer.Ignore('w2026-03-18 T-1D'); // depends on Today() or its year; the row list can change with the run date
-        Observer.Expect('w2026-03-18 1D', 'ok|filter=03/01/26|rows=MS,');
+        Observer.Expect('w2026-03-18 1D', Exp('ok|filter=03/01/26|rows=MS,', 20260318D));
         Observer.Verify();
     end;
 
@@ -208,12 +245,12 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer: Codeunit "Probe Observer";
     begin
         RunFor(Observer, 20260701D, 1);
-        Observer.Expect('w2026-07-01 TODAY', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2026-07-01 Today', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2026-07-01 WORKDATE', 'ok|filter=<workdate>|rows=MS,P0,');
-        Observer.Expect('w2026-07-01 M', 'ok|filter=06/29/26|rows=');
+        Observer.Expect('w2026-07-01 TODAY', 'ok|filter=<today>|rows=' + TodayRows(20260701D));
+        Observer.Expect('w2026-07-01 Today', 'ok|filter=<today>|rows=' + TodayRows(20260701D));
+        Observer.Expect('w2026-07-01 WORKDATE', Exp('ok|filter=<workdate>|rows=MS,P0,', 20260701D));
+        Observer.Expect('w2026-07-01 M', Exp('ok|filter=06/29/26|rows=', 20260701D));
         Observer.Ignore('w2026-07-01 Y'); // depends on Today() or its year; the row list can change with the run date
-        Observer.Expect('w2026-07-01 D', 'ok|filter=<workdate>|rows=MS,P0,');
+        Observer.Expect('w2026-07-01 D', Exp('ok|filter=<workdate>|rows=MS,P0,', 20260701D));
         Observer.Ignore('w2026-07-01 CM'); // depends on Today() or its year; the row list can change with the run date
         Observer.Verify();
     end;
@@ -229,7 +266,7 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer.Ignore('w2026-07-01 -1D'); // depends on Today() or its year; the row list can change with the run date
         Observer.Ignore('w2026-07-01 +1D'); // depends on Today() or its year; the row list can change with the run date
         Observer.Ignore('w2026-07-01 T-1D'); // depends on Today() or its year; the row list can change with the run date
-        Observer.Expect('w2026-07-01 1D', 'ok|filter=<workdate>|rows=MS,P0,');
+        Observer.Expect('w2026-07-01 1D', Exp('ok|filter=<workdate>|rows=MS,P0,', 20260701D));
         Observer.Verify();
     end;
 
@@ -239,12 +276,12 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer: Codeunit "Probe Observer";
     begin
         RunFor(Observer, 20261231D, 1);
-        Observer.Expect('w2026-12-31 TODAY', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2026-12-31 Today', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2026-12-31 WORKDATE', 'ok|filter=<workdate>|rows=ME,P0,YE,');
-        Observer.Expect('w2026-12-31 M', 'ok|filter=12/28/26|rows=');
+        Observer.Expect('w2026-12-31 TODAY', 'ok|filter=<today>|rows=' + TodayRows(20261231D));
+        Observer.Expect('w2026-12-31 Today', 'ok|filter=<today>|rows=' + TodayRows(20261231D));
+        Observer.Expect('w2026-12-31 WORKDATE', Exp('ok|filter=<workdate>|rows=ME,P0,YE,', 20261231D));
+        Observer.Expect('w2026-12-31 M', Exp('ok|filter=12/28/26|rows=', 20261231D));
         Observer.Ignore('w2026-12-31 Y'); // depends on Today() or its year; the row list can change with the run date
-        Observer.Expect('w2026-12-31 D', 'ok|filter=<workdate>|rows=ME,P0,YE,');
+        Observer.Expect('w2026-12-31 D', Exp('ok|filter=<workdate>|rows=ME,P0,YE,', 20261231D));
         Observer.Ignore('w2026-12-31 CM'); // depends on Today() or its year; the row list can change with the run date
         Observer.Verify();
     end;
@@ -260,7 +297,7 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer.Ignore('w2026-12-31 -1D'); // depends on Today() or its year; the row list can change with the run date
         Observer.Ignore('w2026-12-31 +1D'); // depends on Today() or its year; the row list can change with the run date
         Observer.Ignore('w2026-12-31 T-1D'); // depends on Today() or its year; the row list can change with the run date
-        Observer.Expect('w2026-12-31 1D', 'ok|filter=12/01/26|rows=MS,');
+        Observer.Expect('w2026-12-31 1D', Exp('ok|filter=12/01/26|rows=MS,', 20261231D));
         Observer.Verify();
     end;
 
@@ -270,12 +307,12 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer: Codeunit "Probe Observer";
     begin
         RunFor(Observer, 20300515D, 1);
-        Observer.Expect('w2030-05-15 TODAY', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2030-05-15 Today', 'ok|filter=<today>|rows=');
-        Observer.Expect('w2030-05-15 WORKDATE', 'ok|filter=<workdate>|rows=P0,');
-        Observer.Expect('w2030-05-15 M', 'ok|filter=05/13/30|rows=');
+        Observer.Expect('w2030-05-15 TODAY', 'ok|filter=<today>|rows=' + TodayRows(20300515D));
+        Observer.Expect('w2030-05-15 Today', 'ok|filter=<today>|rows=' + TodayRows(20300515D));
+        Observer.Expect('w2030-05-15 WORKDATE', Exp('ok|filter=<workdate>|rows=P0,', 20300515D));
+        Observer.Expect('w2030-05-15 M', Exp('ok|filter=05/13/30|rows=', 20300515D));
         Observer.Ignore('w2030-05-15 Y'); // follows neither the work date nor Today in a way that stays stable; see the file header
-        Observer.Expect('w2030-05-15 D', 'ok|filter=<workdate>|rows=P0,');
+        Observer.Expect('w2030-05-15 D', Exp('ok|filter=<workdate>|rows=P0,', 20300515D));
         Observer.Expect('w2030-05-15 CM', TodayRel('<CM>', 20300515D));
         Observer.Verify();
     end;
@@ -291,7 +328,7 @@ codeunit 78000 "LT AD Date Filter Letters"
         Observer.Expect('w2030-05-15 -1D', TodayRel('<-1D>', 20300515D));
         Observer.Expect('w2030-05-15 +1D', TodayRel('<+1D>', 20300515D));
         Observer.Ignore('w2030-05-15 T-1D'); // follows neither the work date nor Today in a way that stays stable; see the file header
-        Observer.Expect('w2030-05-15 1D', 'ok|filter=05/01/30|rows=MS,');
+        Observer.Expect('w2030-05-15 1D', Exp('ok|filter=05/01/30|rows=MS,', 20300515D));
         Observer.Verify();
     end;
 }

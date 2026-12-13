@@ -5,7 +5,7 @@ RecordRef, FieldRef and KeyRef.
 ## Topics
 
 - (area folder itself): 32 AL files that are about the area as a whole or were not given a topic yet.
-- `fieldref/`: FieldRef (38 AL files).
+- `fieldref/`: FieldRef (54 AL files).
 - `recordref/`: RecordRef and KeyRef (59 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
@@ -36,4 +36,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.

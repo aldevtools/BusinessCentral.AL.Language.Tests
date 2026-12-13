@@ -207,6 +207,7 @@ codeunit 60942 "CFV Tests"
         // [GIVEN] "Cycle A" reads "Cycle B" and "Cycle B" reads "Cycle A". Neither names
         // itself, so the cycle is only visible once the resolution has recursed.
         Initialize();
+        Commit(); // the seed must survive the rollback of the asserterror below
         CfvHeader.Get('D1');
 
         // [WHEN] [THEN] The recursion is bounded and reported, not run until the stack dies.

@@ -6,6 +6,7 @@ Permission sets, entitlements, access control, inherent permissions and TestPerm
 
 - (area folder itself): 27 AL files that are about the area as a whole or were not given a topic yet.
 - `access-control/`: access control (5 AL files).
+- `bulk-writes/`: the Permissions Mock calls of the bulk-write probe (ModifyAll, DeleteAll and Modify under a lowered session, by matched rows and the place of the write). The probe itself is in `tests/al-language-testlibraries/permissions/bulk-writes/`: its result needs the database trigger flags that Tests-TestLibraries sets.
 - `permission-sets/`: permission sets and entitlements (40 AL files).
 - `testpermissions/`: TestPermissions and the runner permission sets (13 AL files).
 - `wildcard-scope/`: wildcard object scope in permission sets (3 AL files).
@@ -33,4 +34,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.

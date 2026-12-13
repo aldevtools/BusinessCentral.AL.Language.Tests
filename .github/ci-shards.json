@@ -3,23 +3,42 @@
   "tests/al-language": {
    "27": [
     50000,
-    68392,
-    70759,
-    87141
+    68703,
+    75589,
+    85481
    ],
    "28": [
     50000,
-    69519,
-    84650
+    72321,
+    83871
    ],
    "29": [
     50000,
-    68406,
-    81257
+    70180,
+    79100
+   ]
+  }
+ },
+ "company": {
+  "tests/al-language": {
+   "27": [
+    0,
+    80261,
+    80287
+   ],
+   "28": [
+    0,
+    80261,
+    80287
+   ],
+   "29": [
+    0,
+    80261,
+    80287
    ]
   }
  },
  "source": {
-  "tests/al-language": "run 41290024388 (2026-11-01, sharded 3/3/3): 27.5 in 4 shards, 28.5 and 29.0 in 3"
+  "tests/al-language": "master run 49085348360 (2026-12-13), timed per container; --max-minutes 30: 4/3/3 shards and 3 company shards per version"
  }
 }

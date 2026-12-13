@@ -34,6 +34,11 @@ codeunit 60152 "Test Transaction Contracts"
         Rec: Record "ALT Universal";
         Rec2: Record "ALT Universal";
     begin
+        // The row a committed insert of an earlier test would have left: asserterror rolls back to it.
+        Initialize();
+        Rec."Entry No." := 1;
+        Rec.Insert();
+        Commit();
         Initialize();
         Rec."Entry No." := 1;
         Rec.Insert();

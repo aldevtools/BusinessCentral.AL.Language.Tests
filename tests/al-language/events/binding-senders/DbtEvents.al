@@ -1042,6 +1042,10 @@ codeunit 70518 "LT DbT Events"
         Log: Codeunit "LT DbT Log";
         Observer: Codeunit "Probe Observer";
     begin
+        // The one committed row the error rolls back to (an earlier test's committed state).
+        Prep();
+        Seed(1);
+        Commit();
         Prep();
         Seed(2);
         Observer.Observe('count before', Format(Rec.Count()));

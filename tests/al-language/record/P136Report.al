@@ -217,6 +217,7 @@ codeunit 74352 "LT P136 Report Tests"
         Item.SetRange(Id, 99);
         Observer.Observe('emptyViewNone', Outcome(TryRunNone(Item)));
         L.DeleteAll();
+        Commit(); // an empty committed log: the asserterror below rolls back to it
         asserterror Report.Run(Report::"LT P136 Rp None", false, false, Item);
         Observer.ObserveError('af219');
         Observer.Observe('staticRunNone', Visited());

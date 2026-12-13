@@ -130,6 +130,7 @@ codeunit 70431 "LT P116 Indirect"
         Src1.DeleteAll();
         Src2.DeleteAll();
         Target.DeleteAll();
+        Commit(); // an empty committed state: a refused write rolls back to it
     end;
 
     local procedure StartMock(var Mock: Codeunit "Permissions Mock") WasStarted: Boolean

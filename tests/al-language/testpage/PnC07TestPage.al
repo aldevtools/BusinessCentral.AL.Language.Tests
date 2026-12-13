@@ -365,6 +365,7 @@ codeunit 71109 "LT PnC TestPage Validation"
         List: TestPage "LT PnC List";
     begin
         Seed();
+        Commit(); // the three rows must survive the rollback of each asserterror below
         List.OpenView();
         asserterror List.FindFirstField(List."No.", 99);
         Observer.ObserveError('first');

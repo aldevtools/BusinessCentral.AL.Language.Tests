@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
 """Split a CI leg's test codeunits into shards, each run in a BC container of its own, and merge the shards' JUnit.
 
-    ci-shards.py measure --junit MAJOR=FILE ... --shards N [--shards-for MAJOR=N] [--sharded-by FILE] --app DIR [--range-start ID] [--source TEXT] --file FILE
+    ci-shards.py measure --junit MAJOR=FILE ... [--max-minutes M] [--shards N] [--shards-for MAJOR=N] [--sharded-by FILE] --app DIR [--range-start ID] [--source TEXT] --file FILE
     ci-shards.py plan --ci-yml FILE --versions JSON --file FILE --event NAME [--selection FILE] [--github]
+    ci-shards.py ranges --file FILE --app DIR --major N
     ci-shards.py merge --out FILE IN ...
+    ci-shards.py company --app DIR ...
 
 WHY. The "Run AL tests" step of the al-language legs ran about 53 minutes in one container (master run 41270764562:
 3051 s on 27.5, 2494 s on 28.5, 3175 s on 29.0), and the run waited for the slowest leg. The codeunits are independent
 of each other's order (bc-linux runs them in an order that is not fixed), so a leg can run them in N containers at once
-and merge the results. Each container still compiles and publishes every app, so a shard costs about 9 to 12 minutes of
-setup: more shards are not free (CONTRIBUTING.md, "Shards in CI").
+and merge the results. Each container still compiles and publishes every app, so a shard costs about 25 to 40 minutes
+of job time before its first test (master run 49085348360: "Publish AL apps to BC" alone 21 to 23 minutes): more shards
+are not free (CONTRIBUTING.md, "Shards in CI").
 
 measure: reads the al-language JUnit file of a full run per BC major and writes, per major, the first codeunit id of
 each shard to FILE (.github/ci-shards.json). A shard is a contiguous id range, so a new codeunit falls into the shard of
 its neighbours and the shards need no edit when tests are added. The ranges are balanced by wall time per codeunit:
 the time from its start to the next codeunit's start in run order (the JUnit timestamps), which includes the runner's
-cost per codeunit that the testsuite time leaves out. Rerun it when the shards drift apart (the run summary of each
-shard shows its time).
+cost per codeunit that the testsuite time leaves out. In a sharded run that next start is taken within the codeunit's
+own container (--sharded-by: each normal shard without the company codeunits, each company shard with only them).
+--max-minutes M adds shards, per major and for the company shards apart, until no shard measures more than M minutes
+of tests; the cut gives the smallest largest shard. A shard never starts between two neighbour test codeunits of one
+file (joined()). Rerun it when the shards drift apart (the run summary of each shard shows its time).
 
 plan: the shards each leg of a run runs, as the job output `shards`: {bc_version: {test app dir: [{"n": "1 of 3",
 "range": codeunit_range}]}}. An app without entry in FILE runs as one shard. A full run gives each shard its id range,
@@ -27,14 +33,33 @@ app whose selection is its sentinel only (nothing in it is affected) gets no sha
 without starting BC. This holds for a pull request and for a dispatched subset run (select_codeunits, the CI batcher)
 alike.
 
+ranges: the shards of one app on one BC major as [{"n": "1 of 3", "range": "0..69518"}, ...], the same partition `plan`
+uses for a full run. The nightly Windows workflow (nightly-windows.yml) runs its corpus in these shards.
+
+COMPANY SHARDS (issue 1919). A test codeunit that copies, creates, renames, deletes or locks a company (COMPANY_OP,
+directly or through any object of tests/ it names) runs in a "company" shard of its own, never beside the other
+codeunits. Why: company operations create or drop a table per table of the app in one transaction (100 to 600 s
+each in CI). They failed at random with "Transaction was rolled back by the server", "An unexpected error occurred
+after a database command was cancelled" and "a record in table 'Company' is being updated in a transaction done by
+another session", and they made up half of each leg's test time (70 to 85 of 130 to 147 minutes in master run
+47311509807), which pushed the shards holding them to the 100-minute job limit. A shard runs one test session at a
+time, so the other session is a session left over in the same container: a background session an earlier codeunit
+started (StartSession, background tasks), or the server session of a codeunit the runner's 10-minute watchdog gave
+up on, which keeps the Company row locked until the server stops it. The company shards are found from the source on
+every run, so a new company test cannot land in a normal shard; their boundaries are under "company" in FILE.
+
+company: prints the company codeunits of the test apps given, one "id<TAB>name<TAB>file" per line.
+
 merge: merges JUnit files into one, in the order given. A codeunit that appears again in a later file (the shard of a
 re-run) replaces the earlier result in place. The totals are summed again.
 """
 import argparse
 import datetime
+import functools
 import importlib.util
 import json
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -64,6 +89,57 @@ def parse_ci(text):
     return _select_tests().parse_ci(text)
 
 
+# ---------- company codeunits ----------
+
+# An object runs a company operation when its code calls CopyCompany, runs the Copy Company report, or inserts,
+# modifies, renames, deletes or locks a Record Company variable that is not temporary.
+COMPANY_DIRECT = re.compile(r'\bCopyCompany\s*\(|\bReport\s*::\s*(?:"Copy Company"|357\b)|\bReport\s+"Copy Company"', re.I)
+COMPANY_VAR = re.compile(r'(\w+|"[^"]+")\s*:\s*Record\s+(?:"Company"|Company)\s*(?!temporary)[;)]', re.I)
+COMPANY_WRITE = r'(?<![\w"])%s\s*\.\s*(?:Insert|Modify|ModifyAll|Rename|Delete|DeleteAll|LockTable)\s*\('
+
+
+def company_op(text):
+    if COMPANY_DIRECT.search(text):
+        return True
+    return any(re.search(COMPANY_WRITE % re.escape(v), text, re.I) for v in set(COMPANY_VAR.findall(text)))
+
+
+def _al_objects(root):
+    st = _select_tests()
+    objs = []
+    for d, _, files in os.walk(root):
+        for f in sorted(files):
+            if f.endswith('.al'):
+                path = os.path.join(d, f)
+                with open(path, encoding='utf-8-sig', errors='replace') as fh:
+                    objs += [o for o in st.parse_al(path, fh.read()) if o.kind and o.name]
+    return objs
+
+
+@functools.lru_cache(maxsize=None)
+def _company_objects(tests_root):
+    """The objects of tests_root and the names of those that run a company operation, directly or through others."""
+    objs = _al_objects(tests_root)
+    hot = {o.name for o in objs if company_op(o.text)}
+    grown = True
+    while grown:
+        grown = False
+        for o in objs:
+            if o.name not in hot and o.tokens & hot:
+                hot.add(o.name)
+                grown = True
+    return objs, hot
+
+
+def company_codeunits(app_dirs, tests_root='tests'):
+    """{id: (name, file)} of the test codeunits in app_dirs that run a company operation themselves or through an
+    object of tests_root they name (by name, as select-tests.py reads a use), at any depth."""
+    objs, hot = _company_objects(os.path.normpath(tests_root))
+    dirs = [os.path.normpath(a) + os.sep for a in app_dirs]
+    return {int(o.id): (o.name, o.path) for o in objs
+            if o.subtype == 'test' and o.id and o.name in hot and any(os.path.normpath(o.path).startswith(x) for x in dirs)}
+
+
 # ---------- id spans ----------
 
 def spans(expr):
@@ -90,6 +166,19 @@ def intersect(a, b):
     return [(max(x, y), min(p, q)) for x, p in a for y, q in b if max(x, y) <= min(p, q)]
 
 
+def subtract(sp, ids):
+    """The spans sp without the ids."""
+    out = []
+    for lo, hi in norm(sp):
+        for i in sorted(x for x in set(ids) if lo <= x <= hi):
+            if lo < i:
+                out.append((lo, i - 1))
+            lo = i + 1
+        if lo <= hi:
+            out.append((lo, hi))
+    return out
+
+
 def fmt(sp):
     return '|'.join(str(lo) if lo == hi else '%d..%d' % (lo, hi) for lo, hi in sp)
 
@@ -105,55 +194,113 @@ def _ts(text):
     return datetime.datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
 
 
+def containers(starts, company_starts, cids):
+    """The containers a run ran, as id tests: one per normal shard (its id span without the company codeunits cids) and,
+    when company_starts is given, one per company shard (its span, company codeunits only). The containers ran at the
+    same time, so each one has its own timeline."""
+    out = [functools.partial(lambda lo, hi, i: lo <= i <= hi and i not in cids, lo, hi) for lo, hi in shard_spans(starts)]
+    if company_starts is not None:
+        out += [functools.partial(lambda lo, hi, i: lo <= i <= hi and i in cids, lo, hi) for lo, hi in shard_spans(company_starts)]
+    return out
+
+
 def wall_costs(path, groups=None):
     """{codeunit id: seconds}: time from its start to the next codeunit's start, in run order. For the merged JUnit of a
-    sharded run, `groups` are the shard spans that run used: the shards ran at the same time, so the next start is
-    taken within the codeunit's own shard."""
-    groups = groups or [(0, TOP)]
-    cost = {}
-    for lo, hi in groups:
-        for cu, c in _wall_costs(path, lo, hi).items():
-            cost[cu] = cost.get(cu, 0) + c
-    return cost
-
-
-def _wall_costs(path, lo, hi):
+    sharded run, `groups` are the containers that run used (containers()): the next start is taken within the
+    codeunit's own container."""
     rows = []
     for i, s in enumerate(ET.parse(path).getroot().iter('testsuite')):
         name = (s.get('name') or '').split()
         if len(name) == 2 and name[0] == 'Codeunit' and name[1].isdigit() and s.get('timestamp'):
-            if lo <= int(name[1]) <= hi:
-                rows.append((_ts(s.get('timestamp')), i, int(name[1]), float(s.get('time') or 0)))
-    rows.sort()
+            rows.append((_ts(s.get('timestamp')), i, int(name[1]), float(s.get('time') or 0)))
     cost = {}
-    for k, (t, _, cu, own) in enumerate(rows):
-        c = rows[k + 1][0] - t if k + 1 < len(rows) else own
-        cost[cu] = cost.get(cu, 0) + c
+    for member in groups or [lambda i: True]:
+        mine = sorted(r for r in rows if member(r[2]))
+        for k, (t, _, cu, own) in enumerate(mine):
+            cost[cu] = cost.get(cu, 0) + (mine[k + 1][0] - t if k + 1 < len(mine) else own)
     return cost
 
 
-def cut(cost, n, start):
-    """The first codeunit id of each of n contiguous shards, balanced by cost; the first shard starts at `start`."""
-    ids = sorted(cost)
-    total = sum(cost.values())
-    before, acc = [], 0
-    for i in ids:
-        before.append(acc)
-        acc += cost[i]
-    starts = [start]
-    for k in range(1, n):
-        target = total * k / n
-        cands = [j for j, i in enumerate(ids) if i > starts[-1]]
-        if not cands:
-            break
-        j = min(cands, key=lambda j: abs(before[j] - target))
-        starts.append(ids[j])
+# ---------- cut ----------
+
+def test_files(app_dirs, tests_root='tests'):
+    """{id: file} of the test codeunits in app_dirs."""
+    objs, _ = _company_objects(os.path.normpath(tests_root))
+    dirs = [os.path.normpath(a) + os.sep for a in app_dirs]
+    return {int(o.id): o.path for o in objs
+            if o.subtype == 'test' and o.id and any(os.path.normpath(o.path).startswith(x) for x in dirs)}
+
+
+def joined(files):
+    """The ids of `files` ({id: file}) whose neighbour below, in id order, is a test codeunit of the same file. A shard
+    never starts at one of them: neighbour test codeunits of one file may depend on each other (a setup codeunit whose
+    committed state the next ones read, as the SQFI NumberSequence probe 83476-83814, or a writer and its reader, as
+    OnRunDeleteCarry.al), and a container runs its codeunits in id order."""
+    ids = sorted(files)
+    return {b for a, b in zip(ids, ids[1:]) if files[a] == files[b]}
+
+
+def boundary_ok(start, files):
+    """A shard may start at `start`: the test codeunits right below and right above it are not of one file."""
+    below = [i for i in files if i < start]
+    above = [i for i in files if i >= start]
+    return not below or not above or files[max(below)] != files[min(above)]
+
+
+def _units(cost, keep):
+    """[(first id, cost)]: the codeunits in id order, each one that may not start a shard (keep) merged into the one before."""
+    units = []
+    for i in sorted(cost):
+        if units and i in keep:
+            units[-1][1] += cost[i]
+        else:
+            units.append([i, cost[i]])
+    return units
+
+
+def _fill(units, limit):
+    """Indexes in units where a shard starts, filling each shard up to limit (a unit above the limit stands alone)."""
+    starts, acc = [0], 0
+    for k, (_, c) in enumerate(units):
+        if k and acc + c > limit:
+            starts.append(k)
+            acc = 0
+        acc += c
     return starts
+
+
+def cut(cost, n, start, keep=frozenset()):
+    """The first codeunit id of each of at most n contiguous shards with the smallest largest shard by cost; the first
+    shard starts at `start`. No shard starts at an id of keep (joined())."""
+    units = _units(cost, keep)
+    if not units:
+        return [start]
+    lo, hi = max(c for _, c in units), sum(c for _, c in units)
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if len(_fill(units, mid)) <= n:
+            hi = mid
+        else:
+            lo = mid
+    return [start] + [units[k][0] for k in _fill(units, hi)[1:]]
+
+
+def count(cost, limit, keep=frozenset()):
+    """The fewest contiguous shards in which no shard costs more than limit (a codeunit above it gets a shard of its own)."""
+    return len(_fill(_units(cost, keep), limit)) if cost else 1
 
 
 # ---------- plan ----------
 
-def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
+def app_spans(conf, app, major):
+    """The shard id spans of one test app on one BC major: the major's entry in the file, else the newest major's, else one span."""
+    starts = _starts(conf.get('apps', {}).get(app, {}), major)
+    return shard_spans(starts) if starts else [(0, TOP)]
+
+
+def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=None):
+    """company: {test app key: set of company codeunit ids} (company_codeunits); they run in the app's company shards
+    (boundaries conf["company"][key][major], one shard when the app has none) and in no other shard."""
     out = {}
     subset = (sel or {}).get('mode') == 'subset'
     for v in versions.get('include', []):
@@ -163,23 +310,26 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
         for j in jobs:
             key = j['key'] or j['test_app_dirs'][0]
             job_range = spans(j['range'])
-            by_major = conf.get('apps', {}).get(key, {})
-            starts = by_major.get(major) or (by_major[max(by_major, key=int)] if by_major else None)
-            sp = shard_spans(starts) if starts else [(0, TOP)]
+            sp = app_spans(conf, key, major)
             n = len(sp)
+            csp = shard_spans(_starts(conf.get('company', {}).get(key, {}), major) or [0])
+            cids = sorted(i for i in (company or {}).get(key, ()) if intersect(job_range, [(i, i)]))
             entry = sel['apps'].get(key) if subset else None
             shards = []
             if entry is None:
                 for i, s in enumerate(sp):
-                    r = intersect(job_range, [s])
+                    r = subtract(intersect(job_range, [s]), cids)
                     if r:
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': fmt(r)})
+                shards += _company_shards(cids, csp, [])
             elif entry.get('sentinel'):
                 shards = []  # nothing in this app is affected: the leg reports success without starting BC
             else:
                 cus = entry.get('codeunits', [])
                 sentinels = sorted({c['id'] for c in cus if c.get('sentinel')})
-                own = sorted({c['id'] for c in cus if not c.get('sentinel')})
+                picked = {c['id'] for c in cus if not c.get('sentinel')}
+                own = sorted(picked - set(cids))
+                mine_c = sorted(picked & set(cids))
                 if own and len(own) <= single_max:
                     shards = [{'n': '1 of 1', 'range': ','.join(map(str, sorted(set(own) | set(sentinels))))}]
                 for i, (lo, hi) in enumerate(sp if not shards else []):
@@ -187,12 +337,31 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
                     if mine:
                         ids = sorted(set(mine) | set(sentinels))
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, ids))})
-                if not shards and sentinels:
-                    i = next(i for i, (lo, hi) in enumerate(sp) if lo <= sentinels[0] <= hi)
-                    shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, sentinels))})
+                if not shards and mine_c:
+                    shards = _company_shards(mine_c, csp, sentinels)  # the sentinel rides along: no container for it alone
+                else:
+                    if not shards and sentinels:
+                        i = next(i for i, (lo, hi) in enumerate(sp) if lo <= sentinels[0] <= hi)
+                        shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, sentinels))})
+                    shards += _company_shards(mine_c, csp, [])
                 if not shards:  # an empty selection: run the full range rather than nothing
-                    shards = [{'n': '1 of 1', 'range': fmt(job_range)}]
+                    shards = [{'n': '1 of 1', 'range': fmt(subtract(job_range, cids))}] + _company_shards(cids, csp, [])
             legs[key] = shards
+    return out
+
+
+def _starts(by_major, major):
+    return by_major.get(major) or (by_major[max(by_major, key=int)] if by_major else None)
+
+
+def _company_shards(ids, csp, extra):
+    """The company shards that hold any of ids, each with its ids; extra (the sentinel) joins the first."""
+    out = []
+    for i, (lo, hi) in enumerate(csp):
+        mine = [c for c in ids if lo <= c <= hi]
+        if mine:
+            out.append({'n': 'company %d of %d' % (i + 1, len(csp)), 'range': ','.join(map(str, sorted(set(mine) | set(extra))))})
+            extra = []
     return out
 
 
@@ -242,12 +411,15 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd', required=True)
     m = sub.add_parser('measure')
     m.add_argument('--junit', action='append', required=True, help='MAJOR=FILE, the al-language JUnit of a full run')
-    m.add_argument('--shards', type=int, required=True)
+    m.add_argument('--shards', type=int, default=1, help='shards per major (with --max-minutes: at least this many)')
     m.add_argument('--shards-for', action='append', default=[], help='MAJOR=N: another shard count for one major')
     m.add_argument('--app', required=True)
     m.add_argument('--range-start', type=int, default=50000)
     m.add_argument('--sharded-by', help='the ci-shards.json the measured run used, when it ran in shards')
     m.add_argument('--source', default='')
+    m.add_argument('--company-shards', type=int, default=1, help='shards for the company codeunits of the app')
+    m.add_argument('--company-shards-for', action='append', default=[], help='MAJOR=N: another company shard count')
+    m.add_argument('--max-minutes', type=float, help='add shards until no shard (normal or company) measures more than this')
     m.add_argument('--file', required=True)
     p = sub.add_parser('plan')
     p.add_argument('--ci-yml', required=True)
@@ -256,21 +428,40 @@ def main(argv=None):
     p.add_argument('--event', required=True)
     p.add_argument('--selection', help='select-tests.py --json output; missing or unreadable: a full run')
     p.add_argument('--github', action='store_true')
+    r = sub.add_parser('ranges')
+    r.add_argument('--file', required=True)
+    r.add_argument('--app', required=True)
+    r.add_argument('--major', required=True)
     g = sub.add_parser('merge')
     g.add_argument('--out', required=True)
     g.add_argument('inputs', nargs='+')
+    c = sub.add_parser('company')
+    c.add_argument('--app', action='append', required=True)
     a = ap.parse_args(argv)
 
     if a.cmd == 'measure':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
-        used = json.load(open(a.sharded_by))['apps'].get(a.app, {}) if a.sharded_by else {}
-        app = {}
+        used = json.load(open(a.sharded_by)) if a.sharded_by else {}
+        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
+        app, comp = {}, {}
         counts = {k: int(v) for k, _, v in (x.partition('=') for x in a.shards_for)}
+        ccounts = {k: int(v) for k, _, v in (x.partition('=') for x in a.company_shards_for)}
+        cids = set(company_codeunits([a.app]))
+        files = test_files([a.app])
+        keep = joined({i: f for i, f in files.items() if i not in cids})
+        ckeep = joined({i: f for i, f in files.items() if i in cids})
         for spec in a.junit:
             major, _, path = spec.partition('=')
-            groups = shard_spans(used[major]) if major in used else None
-            app[major] = cut(wall_costs(path, groups), counts.get(major, a.shards), a.range_start)
+            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
+            cost = wall_costs(path, groups)
+            for out, n, mine, start, k in ((app, counts.get(major, a.shards), {i: c for i, c in cost.items() if i not in cids}, a.range_start, keep),
+                                           (comp, ccounts.get(major, a.company_shards), {i: c for i, c in cost.items() if i in cids}, 0, ckeep)):
+                if a.max_minutes:
+                    n = max(n, count(mine, a.max_minutes * 60, k))
+                out[major] = cut(mine, n, start, k)
         conf.setdefault('apps', {})[a.app] = app
+        if cids:
+            conf.setdefault('company', {})[a.app] = comp
         if a.source:
             conf.setdefault('source', {})[a.app] = a.source
         with open(a.file, 'w') as f:
@@ -284,7 +475,9 @@ def main(argv=None):
                 sel = json.load(open(a.selection))
             except (OSError, ValueError) as e:
                 print('selection %s not readable (%s): a full run' % (a.selection, e))
-        out = plan(sel, parse_ci(open(a.ci_yml).read()), json.loads(a.versions), json.load(open(a.file)), a.event)
+        jobs = parse_ci(open(a.ci_yml).read())
+        company = {j['key'] or j['test_app_dirs'][0]: set(company_codeunits(j['test_app_dirs'])) for j in jobs}
+        out = plan(sel, jobs, json.loads(a.versions), json.load(open(a.file)), a.event, company=company)
         text = summary(out)
         print(text)
         if a.github:
@@ -293,6 +486,12 @@ def main(argv=None):
                     f.write(text)
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
                 f.write('shards=%s\n' % json.dumps(out, separators=(',', ':')))
+    elif a.cmd == 'ranges':
+        sp = app_spans(json.load(open(a.file)), a.app, a.major)
+        print(json.dumps([{'i': i + 1, 'n': '%d of %d' % (i + 1, len(sp)), 'range': fmt([s])} for i, s in enumerate(sp)], separators=(',', ':')))
+    elif a.cmd == 'company':
+        for cid, (name, path) in sorted(company_codeunits(a.app).items()):
+            print('%d\t%s\t%s' % (cid, name, path))
     else:
         merge(a.inputs, a.out)
     return 0

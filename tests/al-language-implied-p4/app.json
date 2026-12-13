@@ -1,0 +1,27 @@
+{
+  "id": "344e61db-3fcc-52c1-b162-f8df9e1522a6",
+  "name": "AL Language Implied P4",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Implied Application dependency probe fixture P4 (al-runner issue 10149, PR 10138 matrix): the form of corpus fixture XApp P (floors, no dependencies); its id is below Base Application's id.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62835,
+      "to": 62839
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
