@@ -6,13 +6,13 @@
 // Fixtures used: Probe Observer (codeunit 69160); own object codeunit 82996 "Iso Storage Guid Missing Stmt"
 // Probe: from al-runner issue 8036 (IsolatedStorage.Get of a missing Guid key). A mutation that empties the guard checking
 //   Contains first leaves the Get to run on a key that was never set.
-// Facts for no scope, Module and Company (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
-//   - Contains is false in each of these scopes. Get as a statement raises, for a SecretText and a Text target alike, 'The Isolated
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - Contains is false in every scope used. Get as a statement raises, for a SecretText and a Text target alike, 'The Isolated
 //     Storage does not exist. Identification fields and values: App Id='<this app>',Scope='<scope>',Company Name='<company or
-//     blank>',User Id='{00000000-...}',Key='<the Guid formatted with braces, upper case>'' with code DB:RecordNotFound. With no
-//     scope the scope is Module; Company Name is blank for Module and the company for Company.
-// Observe round: MissingGuidKey_Get_AsStatement_UserScopes (DataScope::User and CompanyAndUser) ends with Observer.Finish() and
-//   fails on purpose; the next commit asserts its readings.
+//     blank>',User Id='<user id>',Key='<the Guid formatted with braces, upper case>'' with code DB:RecordNotFound.
+//   - With no scope the scope is Module. Company Name is blank for Module and User, and the company for Company and
+//     CompanyAndUser. User Id is {00000000-0000-0000-0000-000000000000} for Module and Company, and the session's user
+//     (UserSecurityId) for User and CompanyAndUser.
 // BC versions: 27, 28, 29 by CI
 codeunit 82996 "Iso Storage Guid Missing Stmt"
 {
@@ -83,8 +83,13 @@ codeunit 82996 "Iso Storage Guid Missing Stmt"
 
     local procedure NotFound(Scope: Text; CompanyText: Text): Text
     begin
+        exit(NotFound(Scope, CompanyText, '{00000000-0000-0000-0000-000000000000}'));
+    end;
+
+    local procedure NotFound(Scope: Text; CompanyText: Text; UserText: Text): Text
+    begin
         exit('error:The Isolated Storage does not exist. Identification fields and values: App Id=''<AppId>'',Scope=''' + Scope +
-            ''',Company Name=''' + CompanyText + ''',User Id=''{00000000-0000-0000-0000-000000000000}'',Key=''{6B1D5C0E-8296-4C1A-9E3F-82996C0DE701}''|DB:RecordNotFound');
+            ''',Company Name=''' + CompanyText + ''',User Id=''' + UserText + ''',Key=''{6B1D5C0E-8296-4C1A-9E3F-82996C0DE701}''|DB:RecordNotFound');
     end;
 
     [Test]
@@ -127,6 +132,11 @@ codeunit 82996 "Iso Storage Guid Missing Stmt"
             ClearLastError();
             Observer.Observe('text' + Format(Scope), WithoutUserId(Outcome(TryGetText(K, Scope))));
         end;
-        Observer.Finish();
+        Observer.Expect('contains', 'No|No');
+        Observer.Expect('secret3', NotFound('User', '', '<UserId>'));
+        Observer.Expect('text3', NotFound('User', '', '<UserId>'));
+        Observer.Expect('secret4', NotFound('CompanyAndUser', '<Company>', '<UserId>'));
+        Observer.Expect('text4', NotFound('CompanyAndUser', '<Company>', '<UserId>'));
+        Observer.Verify();
     end;
 }
