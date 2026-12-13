@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
 // Scope: in-scope (Cloud). Page actions, TestPage.
-// Fixtures used: Probe Observer (69160); own table 81460, pages 81461 to 81476, page extension 81479, codeunits 81477 (a
-//   SingleInstance trigger log) and 81478
+// Fixtures used: Probe Observer (69160); own table 81460, pages 81461 to 81476 and 81480, page extension 81479, codeunits
+//   81477 (a SingleInstance trigger log) and 81478
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure), the
 //   launcher pages whose actions run them, the table they show and the log their triggers write to.
 // Probe (al-runner issue 10776): the neighbourhood of an action with RunPageMode = Create whose target page says
@@ -16,14 +16,42 @@
 //   - the page's code: every page trigger writing to a log, next to OpenEdit of the same page;
 //   - the action: RunPageLink and RunPageOnRec from a launcher standing on R2; a List as the launcher;
 //   - the route: a PageHandler instead of TestPage.Trap;
-//   - the calls after the open: SetValue then Close (with and without the trigger log), New().
+//   - the calls after the open: SetValue then Close (with and without the trigger log), New(), Caption;
+//   - controls beside them: a Worksheet without the property, OpenEdit of the same Card (New(), Caption, an empty table).
 //   Table 81460 "LT RCI Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the
 //   launcher with OpenEdit, invokes the action, reads what its steps name ("No.", Name, Editable() of "No." and of the page,
 //   Next() and "No." after it), closes the page and the launcher and counts the table's rows; every call that may raise goes
 //   through a TryFunction, so an error is recorded and the test goes on. The action that opens the temporary Card and the
 //   Close that saves a typed value run outside one, since they write.
-// Fact: observe round.
-// Result: observe round.
+// Fact: an action with RunPageMode = Create whose target says InsertAllowed = false opens the target as OpenEdit does: on
+//   the first row of its view (or the row RunPageLink or RunPageOnRec hands it), with OpenEdit's triggers and no
+//   OnNewRecord, editable unless the page says Editable = false or ModifyAllowed = false; New() on the Card names it as
+//   "New - <name> - <key>". Page type (Card, Document, List, ListPlus, StandardDialog), a page extension, the source, the
+//   launcher and the handler route do not change that. A Worksheet target refuses the Create view mode. Without the property
+//   (ModifyAllowed = false alone, or none) the action opens a new record.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every asserted cell)
+//   - InsertAllowed = false (InsOffCard, InsOffDoc, InsOffList, InsOffListPlus, ExtInsOffCard, InsOffTrigCard, ListHost,
+//     PageHandler, the StandardDialog by its ModalPageHandler): R1 (Name First), "No." and the page read Editable() Yes,
+//     Next() moves to R2, the table keeps 2 rows. The trigger log is init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close,
+//     the same as OpenEdit of that page.
+//   - with Editable = false: R1, "No." and the page read Editable() No; with ModifyAllowed = false: R1, "No." reads No, the
+//     page Yes.
+//   - the empty table: blank values, "No." reads Editable() No, the page Yes, Next() is false.
+//   - the descending view: R2 (Name Second), Next() moves to R1; the temporary source: T1 (TFirst), Next() moves to T2.
+//   - RunPageLink and RunPageOnRec from the launcher on R2: R2 (Name Second), Next() is false.
+//   - SetValue then Close saves R1 (Name Typed, 2 rows); the trigger log is init;open;agr R1;agcr R1;modify;queryclose;close.
+//   - New(): "New method failed because Insert is not allowed. Page = New - LT RCI InsOff Card - R1, Id = 81461."
+//     (DB:ClientInsertDenied); the page stays on R1, "No." reads Editable() Yes.
+//   - the Worksheet: "The view mode 'Create' is not supported by the page ID '81465'." (TestWrapped:NotSupportedPageViewMode),
+//     the TestPage stays closed ("The TestPage is not open.", TestPageNotOpened).
+//   - controls: ModifyAllowed = false alone opens a new record whose "No." reads Editable() No, the page Yes, Next() moves to
+//     R1; no property opens a new record, editable, Next() moves to R1.
+//   The cells Create_InsOffCard_Caption, Create_InsOffList_Caption, Create_PlainCard_Caption, OpenEdit_InsOffCard_Caption,
+//   OpenEdit_InsOffCard_New, Create_InsOffList_New, Create_PlainWorksheet_TwoRows and OpenEdit_InsOffCard_Empty are observed
+//   in this round (they end in Finish()).
+//   Not measured: other page types (NavigatePage, ListPart, CardPart, API), parts on the target, OnFindRecord, OnNextRecord
+//   and OnDeleteRecord, a SourceTableView with a where filter, a page Caption, DataCaptionFields, RunPageView, a link on a
+//   target other than a Card, a target nobody answers, two extensions that set the property, Page.Run and Page.RunModal.
 // BC versions: 27-29
 
 table 81460 "LT RCI Row"
@@ -399,6 +427,26 @@ page 81475 "LT RCI Plain Card"
     }
 }
 
+page 81480 "LT RCI Plain Worksheet"
+{
+    PageType = Worksheet;
+    SourceTable = "LT RCI Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(General)
+            {
+                field("No."; Rec."No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+}
+
 page 81474 "LT RCI Launch Card"
 {
     PageType = Card;
@@ -489,6 +537,11 @@ page 81474 "LT RCI Launch Card"
             action(CreatePlainCard)
             {
                 RunObject = page "LT RCI Plain Card";
+                RunPageMode = Create;
+            }
+            action(CreatePlainWs)
+            {
+                RunObject = page "LT RCI Plain Worksheet";
                 RunPageMode = Create;
             }
             action(CreateLinkInsOff)
@@ -609,7 +662,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -645,7 +709,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -681,7 +756,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -717,7 +803,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -753,7 +850,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -789,7 +897,26 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''81465''.');
+        Observer.Expect('open|code', 'TestWrapped:NotSupportedPageViewMode');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -825,7 +952,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -861,7 +999,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'No');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -897,7 +1046,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -933,7 +1093,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -969,7 +1140,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1007,7 +1189,19 @@ codeunit 81478 "LT RCI Tests"
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('log', 'init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1039,7 +1233,17 @@ codeunit 81478 "LT RCI Tests"
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('log', Log.Get());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('log', 'init;open;agr R1;agcr R1;agr R2;agcr R2;queryclose;close');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1075,7 +1279,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R2');
+        Observer.Expect('Name', 'Second');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1111,7 +1326,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'T1');
+        Observer.Expect('Name', 'TFirst');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'T2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1149,7 +1375,19 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('launchGoTo', 'Yes');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R2');
+        Observer.Expect('Name', 'Second');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1187,7 +1425,19 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('launchGoTo', 'Yes');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R2');
+        Observer.Expect('Name', 'Second');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1223,7 +1473,18 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchList(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Name', 'First');
+        Observer.Expect('NoEditable', 'Yes');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('NoAfterNext', 'R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1255,7 +1516,16 @@ codeunit 81478 "LT RCI Tests"
         Row.Get('R1');
         Observer.Observe('R1Name', Row.Name);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('setName', '');
+        Observer.Expect('Name', 'Typed');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('R1Name', 'Typed');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1289,7 +1559,17 @@ codeunit 81478 "LT RCI Tests"
         Row.Get('R1');
         Observer.Observe('R1Name', Row.Name);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('setName', '');
+        Observer.Expect('Name', 'Typed');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('log', 'init;open;agr R1;agcr R1;modify;queryclose;close');
+        Observer.Expect('R1Name', 'Typed');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1321,7 +1601,17 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('new|text', 'New method failed because Insert is not allowed. Page = New - LT RCI InsOff Card - R1, Id = 81461.');
+        Observer.Expect('new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('NoAfterNew', 'R1');
+        Observer.Expect('NoEditableAfterNew', 'Yes');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1344,7 +1634,12 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('handler', 'No=R1;Name=First;NoEditable=Yes;PageEditable=Yes;next=Yes;NoAfterNext=R2;');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1366,6 +1661,233 @@ codeunit 81478 "LT RCI Tests"
         Observer.Observe('handler', HandlerReads);
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('handler', 'No=R1;Name=First;NoEditable=Yes;PageEditable=Yes;next=Yes;NoAfterNext=R2;');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Create_InsOffCard_Caption()
+    var
+        P: TestPage "LT RCI InsOff Card";
+        Launch: TestPage "LT RCI Launch Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'launch', Read, Result);
+        P.Trap();
+        Read := TryLaunchCard(Launch, 'action:CreateInsOffCard', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryInsOffCard(P, 'Caption', Result);
+        ObserveRead(Observer, 'Caption', Read, Result);
+        Read := TryInsOffCard(P, 'next', Result);
+        ObserveRead(Observer, 'next', Read, Result);
+        Read := TryInsOffCard(P, 'CaptionAfterNext', Result);
+        ObserveRead(Observer, 'CaptionAfterNext', Read, Result);
+        Read := TryInsOffCard(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Read := TryLaunchCard(Launch, 'close', Result);
+        ObserveRead(Observer, 'launchClose', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Create_InsOffList_Caption()
+    var
+        P: TestPage "LT RCI InsOff List";
+        Launch: TestPage "LT RCI Launch Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'launch', Read, Result);
+        P.Trap();
+        Read := TryLaunchCard(Launch, 'action:CreateInsOffList', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryInsOffList(P, 'Caption', Result);
+        ObserveRead(Observer, 'Caption', Read, Result);
+        Read := TryInsOffList(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Read := TryLaunchCard(Launch, 'close', Result);
+        ObserveRead(Observer, 'launchClose', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Create_PlainCard_Caption()
+    var
+        P: TestPage "LT RCI Plain Card";
+        Launch: TestPage "LT RCI Launch Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'launch', Read, Result);
+        P.Trap();
+        Read := TryLaunchCard(Launch, 'action:CreatePlainCard', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryPlainCard(P, 'Caption', Result);
+        ObserveRead(Observer, 'Caption', Read, Result);
+        Read := TryPlainCard(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Read := TryLaunchCard(Launch, 'close', Result);
+        ObserveRead(Observer, 'launchClose', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsOffCard_Caption()
+    var
+        P: TestPage "LT RCI InsOff Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryInsOffCard(P, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryInsOffCard(P, 'Caption', Result);
+        ObserveRead(Observer, 'Caption', Read, Result);
+        Read := TryInsOffCard(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsOffCard_New()
+    var
+        P: TestPage "LT RCI InsOff Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryInsOffCard(P, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryInsOffCard(P, 'No', Result);
+        ObserveRead(Observer, 'No', Read, Result);
+        Read := TryInsOffCard(P, 'new', Result);
+        ObserveRead(Observer, 'new', Read, Result);
+        Read := TryInsOffCard(P, 'NoAfterNew', Result);
+        ObserveRead(Observer, 'NoAfterNew', Read, Result);
+        Read := TryInsOffCard(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Create_InsOffList_New()
+    var
+        P: TestPage "LT RCI InsOff List";
+        Launch: TestPage "LT RCI Launch Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'launch', Read, Result);
+        P.Trap();
+        Read := TryLaunchCard(Launch, 'action:CreateInsOffList', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryInsOffList(P, 'No', Result);
+        ObserveRead(Observer, 'No', Read, Result);
+        Read := TryInsOffList(P, 'new', Result);
+        ObserveRead(Observer, 'new', Read, Result);
+        Read := TryInsOffList(P, 'NoAfterNew', Result);
+        ObserveRead(Observer, 'NoAfterNew', Read, Result);
+        Read := TryInsOffList(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Read := TryLaunchCard(Launch, 'close', Result);
+        ObserveRead(Observer, 'launchClose', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Create_PlainWorksheet_TwoRows()
+    var
+        P: TestPage "LT RCI Plain Worksheet";
+        Launch: TestPage "LT RCI Launch Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(2);
+        Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'launch', Read, Result);
+        P.Trap();
+        Read := TryLaunchCard(Launch, 'action:CreatePlainWs', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryPlainWs(P, 'No', Result);
+        ObserveRead(Observer, 'No', Read, Result);
+        Read := TryPlainWs(P, 'Name', Result);
+        ObserveRead(Observer, 'Name', Read, Result);
+        Read := TryPlainWs(P, 'NoEditable', Result);
+        ObserveRead(Observer, 'NoEditable', Read, Result);
+        Read := TryPlainWs(P, 'PageEditable', Result);
+        ObserveRead(Observer, 'PageEditable', Read, Result);
+        Read := TryPlainWs(P, 'next', Result);
+        ObserveRead(Observer, 'next', Read, Result);
+        Read := TryPlainWs(P, 'NoAfterNext', Result);
+        ObserveRead(Observer, 'NoAfterNext', Read, Result);
+        Read := TryPlainWs(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
+        Read := TryLaunchCard(Launch, 'close', Result);
+        ObserveRead(Observer, 'launchClose', Read, Result);
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_InsOffCard_Empty()
+    var
+        P: TestPage "LT RCI InsOff Card";
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT RCI Row";
+        Result: Text;
+        Read: Boolean;
+    begin
+        Initialize(0);
+        Read := TryInsOffCard(P, 'open:OpenEdit', Result);
+        ObserveRead(Observer, 'open', Read, Result);
+        Read := TryInsOffCard(P, 'No', Result);
+        ObserveRead(Observer, 'No', Read, Result);
+        Read := TryInsOffCard(P, 'Name', Result);
+        ObserveRead(Observer, 'Name', Read, Result);
+        Read := TryInsOffCard(P, 'NoEditable', Result);
+        ObserveRead(Observer, 'NoEditable', Read, Result);
+        Read := TryInsOffCard(P, 'PageEditable', Result);
+        ObserveRead(Observer, 'PageEditable', Read, Result);
+        Read := TryInsOffCard(P, 'next', Result);
+        ObserveRead(Observer, 'next', Read, Result);
+        Read := TryInsOffCard(P, 'NoAfterNext', Result);
+        ObserveRead(Observer, 'NoAfterNext', Read, Result);
+        Read := TryInsOffCard(P, 'close', Result);
+        ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
         Observer.Finish();
     end;
@@ -1524,6 +2046,8 @@ codeunit 81478 "LT RCI Tests"
                 P.CreateInsOffDialog.Invoke();
             'action:CreatePlainCard':
                 P.CreatePlainCard.Invoke();
+            'action:CreatePlainWs':
+                P.CreatePlainWs.Invoke();
             'action:CreateLinkInsOff':
                 P.CreateLinkInsOff.Invoke();
             'action:CreateOnRecInsOff':
@@ -1558,6 +2082,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1584,6 +2110,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1610,6 +2138,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1636,6 +2166,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1662,6 +2194,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1688,6 +2222,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1714,6 +2250,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1740,6 +2278,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1766,6 +2306,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1792,6 +2334,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1818,6 +2362,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1844,6 +2390,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1870,6 +2418,8 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
@@ -1896,6 +2446,36 @@ codeunit 81478 "LT RCI Tests"
                 Result := P."No.".Value();
             'Name':
                 Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
+            'NoEditable', 'NoEditableAfterNew':
+                Result := Format(P."No.".Editable());
+            'PageEditable':
+                Result := Format(P.Editable());
+            'next':
+                Result := Format(P.Next());
+            'new':
+                P.New();
+            'setName':
+                P.Name.SetValue('Typed');
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryPlainWs(var P: TestPage "LT RCI Plain Worksheet"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'open:OpenEdit':
+                P.OpenEdit();
+            'No', 'NoAfterNext', 'NoAfterNew':
+                Result := P."No.".Value();
+            'Name':
+                Result := P.Name.Value();
+            'Caption', 'CaptionAfterNext':
+                Result := P.Caption();
             'NoEditable', 'NoEditableAfterNew':
                 Result := Format(P."No.".Editable());
             'PageEditable':
