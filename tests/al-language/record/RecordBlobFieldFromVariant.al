@@ -5,13 +5,15 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects table 82995 "BVT Row", codeunit 82995 "Record Blob From Variant"
 // Probe: from al-runner issue 8213, part 2 (Text into a Blob). A mutation that turns around the check "is this text" sends a
 //   Variant holding Text to the Blob branch of an assignment.
-// Facts (this file run as it stands on BC 28.4 (Linux host, W1); this pull request's CI checks 27.5, 28.5 and 29.0):
+// Facts:
 //   - A Variant holding a Text (also empty), a Code or an Integer assigned to a Blob field raises an error with code
-//     TypeConversion (on 28.4 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a
-//     Microsoft.Dynamics.Nav.Runtime.NavBLOB value.'; only the code is asserted, since FieldRefTextIntoBlob.al found the FieldRef
-//     route's text differs between BC 27 and 28+, and this route's text was read on 28.4 only). Through FieldRef.Value the code is
-//     Argument.
-//   - Control: a Variant holding another record's Blob is assigned; the field then has a value.
+//     TypeConversion (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three).
+//   - Observe round: BlobField_FromVariant_TextCodeInteger ends with Observer.Finish() and fails on purpose. It reports the text and
+//     the code of each error and whether the field has a value afterwards; the next commit asserts the readings. The text was read
+//     on BC 28.4 only: 'The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a
+//     Microsoft.Dynamics.Nav.Runtime.NavBLOB value.'
+//   - Control: a Variant holding another record's Blob is assigned; the field then has a value (measured by this pull request's CI
+//     on 27.5, 28.5 and 29.0, the same on all three).
 // BC versions: 27, 28, 29 by CI
 table 82995 "BVT Row"
 {
@@ -43,12 +45,12 @@ codeunit 82995 "Record Blob From Variant"
         Row: Record "BVT Row" temporary;
     begin
         ClearLastError();
-        // Only the code of an error is compared. FieldRefTextIntoBlob.al records that through FieldRef.Value the text differs between
-        // BC 27 and BC 28 and later; this direct assignment was read on 28.4 only, so its text is not asserted.
         if TryAssign(Row, V) then
             Observer.Observe(Name, 'ok hasvalue=' + Format(Row.Body.HasValue()))
-        else
-            Observer.Observe(Name, 'error ' + GetLastErrorCode());
+        else begin
+            Observer.ObserveError(Name);
+            Observer.Observe(Name + '|hasvalue after', Format(Row.Body.HasValue()));
+        end;
     end;
 
     [Test]
@@ -70,11 +72,7 @@ codeunit 82995 "Record Blob From Variant"
         Run(Observer, 'code', V);
         V := 5;
         Run(Observer, 'integer', V);
-        Observer.Expect('text', 'error TypeConversion');
-        Observer.Expect('text_empty', 'error TypeConversion');
-        Observer.Expect('code', 'error TypeConversion');
-        Observer.Expect('integer', 'error TypeConversion');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
