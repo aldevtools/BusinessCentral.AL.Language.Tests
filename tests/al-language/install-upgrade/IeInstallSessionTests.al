@@ -32,7 +32,8 @@
 //     app's install.
 //   - The rows A's OnAfterInitialization and OnAfterLogin subscribers wrote in each install session are in both companies.
 //   - The order of the subscribers of different apps in one event is A, D, E, T. It is neither ascending codeunit id (T's subscriber
-//     codeunit has a lower id than E's) nor install order (T is installed before E).
+//     codeunit has a lower id than E's) nor install order (T is installed before E). IeOrderRuleTests.al measures the rule: app id as text,
+//     ascending, dependencies first.
 //   - "Signup Context Values" holds no row at any call of any install session (after every earlier app's company-open subscribers ran),
 //     in either company and with a blank company; nothing an install session does writes it. "User Login" holds no row of the current
 //     user in the install sessions (a blank company cannot read it). The test session, a Web client, has no row in "Signup Context

@@ -424,6 +424,11 @@ jobs:
       # al-language lists them, in this order.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -533,6 +538,11 @@ jobs:
       # published only in this job, after E and before M and F: nothing depends on them and no other job reads them.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -589,6 +599,11 @@ jobs:
       bc_country:           "w1"
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -668,6 +683,11 @@ jobs:
       # app may run for the test codeunits of other apps, so the other jobs must not install them.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xhandler-lib
         tests/al-language-xhandler-a
         tests/al-language-xhandler-c
@@ -731,6 +751,11 @@ jobs:
       # The test app depends on the support app (Probe Observer, LT CU Row), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -863,6 +888,11 @@ jobs:
       # login subscriber (IsXaLoginSeen.al). Same publish order as the test job, then the test app.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -914,6 +944,11 @@ jobs:
       # Same publish order as test-install-session (al-language holds Probe Observer), then the six login-matrix fixture apps.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -973,6 +1008,11 @@ jobs:
       # probe's standalone runs published them.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
