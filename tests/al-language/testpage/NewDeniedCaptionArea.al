@@ -1,13 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope (Cloud). TestPage.New and TestPart.New on a page that denies inserts, the page caption.
-// Fixtures used: Probe Observer (69160); own tables 81811 and 81812, pages 81813 to 81823, page extension 81824, codeunit 81825
+// Fixtures used: Probe Observer (69160); own tables 81811 and 81812, pages 81813 to 81823, 81826 and 81827, page extension 81824, codeunit 81825
 // local object: the pages under test (their page types, captions, caption properties and triggers are what the cells measure),
 //   the tables they show and a page extension that sets InsertAllowed.
 // Probe (al-runner issue 10821): the error of a TestPage.New() that the page denies (InsertAllowed = false) names the page by
 //   its caption. Corpus PR 2236 (testpage/NewDeniedCaption.al) measured a Card, a Document and a List, the row (first, after
 //   Next(), none), the Caption property, the table's DataCaptionFields and OpenView. This file measures the rest of the area,
 //   one fact at a time from a Card on R1 of a table that holds R2 and R1:
-//   - the page type: a Worksheet, a ListPlus, a CardPart and a ListPart of a Card (TestPart.New);
+//   - the page type: a Worksheet, a ListPlus, a CardPart and a ListPart of a Card, a ListPart of a Document (TestPart.New);
+//   - the source table: a temporary one (SourceTableTemporary, R2 and R1 inserted in OnOpenPage);
 //   - where the caption comes from: a DataCaptionExpression, CurrPage.Caption set in OnOpenPage, CaptionML, and a List with the
 //     page's DataCaptionFields and a filter on that field;
 //   - where InsertAllowed = false comes from: a page extension;
@@ -293,6 +294,63 @@ page 81823 "LT NDA Plain Card"
     }
 }
 
+page 81826 "LT NDA Doc Host"
+{
+    PageType = Document;
+    SourceTable = "LT NDA Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field(Name; Rec.Name) { }
+            }
+            part(Lines; "LT NDA Lines Part")
+            {
+                SubPageLink = "Doc No." = field("No.");
+            }
+        }
+    }
+}
+
+page 81827 "LT NDA Temp Card"
+{
+    PageType = Card;
+    SourceTable = "LT NDA Row";
+    SourceTableTemporary = true;
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field(Name; Rec.Name) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec."No." := 'R2';
+        Rec.Name := 'Second';
+        Rec.Insert();
+        Rec."No." := 'R1';
+        Rec.Name := 'First';
+        Rec.Insert();
+        Rec.FindFirst();
+    end;
+}
+
 pageextension 81824 "LT NDA Ext Card Ext" extends "LT NDA Ext Card"
 {
     InsertAllowed = false;
@@ -547,6 +605,44 @@ codeunit 81825 "LT NDA Tests"
         Finish();
     end;
 
+    // A ListPart that denies inserts, on a Document that allows them, on R1 (lines 10000 and 20000): TestPart.New.
+    [Test]
+    procedure OpenEdit_DocHost_ListPart_New()
+    var
+        P: TestPage "LT NDA Doc Host";
+        Result: Text;
+    begin
+        Initialize();
+        Note('open', TryDocHost(P, 'open', Result), Result);
+        Note('Caption', TryDocHost(P, 'Caption', Result), Result);
+        Note('PartCaption', TryDocHost(P, 'LinesCaption', Result), Result);
+        Note('PartLineNo', TryDocHost(P, 'LinesLineNo', Result), Result);
+        Note('new', TryDocHost(P, 'LinesNew', Result), Result);
+        Note('PartCaptionAfterNew', TryDocHost(P, 'LinesCaption', Result), Result);
+        Note('PartLineNoAfterNew', TryDocHost(P, 'LinesLineNo', Result), Result);
+        Note('NoAfterNew', TryDocHost(P, 'No', Result), Result);
+        Note('close', TryDocHost(P, 'close', Result), Result);
+        Finish();
+    end;
+
+    // A Card over a temporary source table that OnOpenPage fills with R2 and R1.
+    [Test]
+    procedure OpenEdit_TempCard_TwoRows_New()
+    var
+        P: TestPage "LT NDA Temp Card";
+        Result: Text;
+    begin
+        Initialize();
+        Note('open', TryTemp(P, 'open', Result), Result);
+        Note('Caption', TryTemp(P, 'Caption', Result), Result);
+        Note('No', TryTemp(P, 'No', Result), Result);
+        Note('new', TryTemp(P, 'new', Result), Result);
+        Note('CaptionAfterNew', TryTemp(P, 'Caption', Result), Result);
+        Note('NoAfterNew', TryTemp(P, 'No', Result), Result);
+        Note('close', TryTemp(P, 'close', Result), Result);
+        Finish();
+    end;
+
     [ModalPageHandler]
     procedure NdaCardModalHandler(var P: TestPage "LT NDA Plain Card")
     var
@@ -763,6 +859,46 @@ codeunit 81825 "LT NDA Tests"
                 P.OpenEdit();
             'filter':
                 P.Filter.SetFilter("No.", 'R2');
+            'Caption':
+                Result := P.Caption();
+            'No':
+                Result := P."No.".Value();
+            'new':
+                P.New();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryDocHost(var P: TestPage "LT NDA Doc Host"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'open':
+                P.OpenEdit();
+            'Caption':
+                Result := P.Caption();
+            'No':
+                Result := P."No.".Value();
+            'LinesCaption':
+                Result := P.Lines.Caption();
+            'LinesLineNo':
+                Result := P.Lines."Line No.".Value();
+            'LinesNew':
+                P.Lines.New();
+            'close':
+                P.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryTemp(var P: TestPage "LT NDA Temp Card"; What: Text; var Result: Text)
+    begin
+        Result := '';
+        case What of
+            'open':
+                P.OpenEdit();
             'Caption':
                 Result := P.Caption();
             'No':
