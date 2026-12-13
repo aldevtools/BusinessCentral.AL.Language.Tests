@@ -2,6 +2,7 @@
 // Scope: in-scope. FieldRef members on a FieldRef that holds no field, the halves FieldRefUnassignedFilters.al does not have:
 //   EnumValueCount never assigned and after Clear; SetFilter(''), SetRange with an Integer and GetRangeMax after Clear.
 // Fixtures used: Probe Observer (codeunit 69160); own objects table 82991 "FRE Row", codeunit 82991 "FieldRef Unassigned Enum"
+// local object: the control counts the members of the table's Option field, so that field's definition is what it checks.
 // Probe: from al-runner issues 8255 (EnumValueCount on an unassigned FieldRef) and 7964 (SetFilter('') on one). A FieldRef
 //   that was never assigned and one cleared by Clear cannot be told apart by a runtime that does not keep the difference,
 //   so each member is measured in both states.

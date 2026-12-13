@@ -6,11 +6,11 @@
 // Probe: from al-runner issue 8084 (an unassigned XmlNode as XML content). A mutation that drops the assignment of the root
 //   node leaves it unassigned before XmlDocument.Add. Each unassigned handle is a local of the try function that uses it and is
 //   never passed as a parameter, so an error can only come from the Add or AddFirst call.
-// Facts:
-//   - Observe round: Document_Add_UnassignedNode ends with Observer.Finish() and fails on purpose. It reports what each of the four
-//     calls gives and the number of children afterwards; the next commit asserts the readings.
-//   - Control: adding an assigned element node gives the document one child (measured by this pull request's CI on 27.5, 28.5 and
-//     29.0, the same on all three).
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - XmlDocument.Add and AddFirst of an XmlNode never assigned raise 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not
+//     initialized.' (NotInitialized); of an XmlElement never assigned the same for NavXmlElement. The Add or AddFirst call itself
+//     raises the error, since nothing unassigned is passed as a parameter. The document has 0 children after each failed call.
+//   - Control: adding an assigned element node gives the document one child.
 // BC versions: 27, 28, 29 by CI
 codeunit 82994 "Xml Doc Add Unassigned"
 {
@@ -94,7 +94,19 @@ codeunit 82994 "Xml Doc Add Unassigned"
         else
             Observer.ObserveError('addfirst_element');
         Observer.Observe('addfirst_element|children after', Children(Doc));
-        Observer.Finish();
+        Observer.Expect('add_node|text', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.');
+        Observer.Expect('add_node|code', 'NotInitialized');
+        Observer.Expect('add_node|children after', '0');
+        Observer.Expect('addfirst_node|text', 'Microsoft.Dynamics.Nav.Runtime.NavXmlNode variable not initialized.');
+        Observer.Expect('addfirst_node|code', 'NotInitialized');
+        Observer.Expect('addfirst_node|children after', '0');
+        Observer.Expect('add_element|text', 'Microsoft.Dynamics.Nav.Runtime.NavXmlElement variable not initialized.');
+        Observer.Expect('add_element|code', 'NotInitialized');
+        Observer.Expect('add_element|children after', '0');
+        Observer.Expect('addfirst_element|text', 'Microsoft.Dynamics.Nav.Runtime.NavXmlElement variable not initialized.');
+        Observer.Expect('addfirst_element|code', 'NotInitialized');
+        Observer.Expect('addfirst_element|children after', '0');
+        Observer.Verify();
     end;
 
     [Test]
