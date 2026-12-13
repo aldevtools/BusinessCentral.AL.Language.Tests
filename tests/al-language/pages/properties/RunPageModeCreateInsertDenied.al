@@ -25,10 +25,11 @@
 //   Close that saves a typed value run outside one, since they write.
 // Fact: an action with RunPageMode = Create whose target says InsertAllowed = false opens the target as OpenEdit does: on
 //   the first row of its view (or the row RunPageLink or RunPageOnRec hands it), with OpenEdit's triggers and no
-//   OnNewRecord, editable unless the page says Editable = false or ModifyAllowed = false; New() on the Card names it as
-//   "New - <name> - <key>". Page type (Card, Document, List, ListPlus, StandardDialog), a page extension, the source, the
-//   launcher and the handler route do not change that. A Worksheet target refuses the Create view mode. Without the property
-//   (ModifyAllowed = false alone, or none) the action opens a new record.
+//   OnNewRecord, editable unless the page says Editable = false or ModifyAllowed = false; the caption keeps "New - " in front
+//   ("New - <name> - <key>" on the Card, "New - <name>" on the List), and a denied New() names that caption. Page type
+//   (Card, Document, List, ListPlus, StandardDialog), a page extension, the source, the launcher and the handler route do not
+//   change that. A Worksheet target refuses the Create view mode, with InsertAllowed = false and without it. Without the
+//   property (ModifyAllowed = false alone, or none) a Card target opens a new record.
 // Result: (BC 27.5, 28.5 and 29.0 the same, every asserted cell)
 //   - InsertAllowed = false (InsOffCard, InsOffDoc, InsOffList, InsOffListPlus, ExtInsOffCard, InsOffTrigCard, ListHost,
 //     PageHandler, the StandardDialog by its ModalPageHandler): R1 (Name First), "No." and the page read Editable() Yes,
@@ -42,16 +43,19 @@
 //   - SetValue then Close saves R1 (Name Typed, 2 rows); the trigger log is init;open;agr R1;agcr R1;modify;queryclose;close.
 //   - New(): "New method failed because Insert is not allowed. Page = New - LT RCI InsOff Card - R1, Id = 81461."
 //     (DB:ClientInsertDenied); the page stays on R1, "No." reads Editable() Yes.
-//   - the Worksheet: "The view mode 'Create' is not supported by the page ID '81465'." (TestWrapped:NotSupportedPageViewMode),
-//     the TestPage stays closed ("The TestPage is not open.", TestPageNotOpened).
+//   - the caption: "New - LT RCI InsOff Card - R1", after Next() "New - LT RCI InsOff Card - R2"; the List "New - LT RCI InsOff
+//     List", and its New() error "Page = New - LT RCI InsOff List, Id = 81463." (the page stays on R1).
+//   - the Worksheet, with InsertAllowed = false and without it: "The view mode 'Create' is not supported by the page ID
+//     '81465'." ('81480' for the plain one, TestWrapped:NotSupportedPageViewMode), the TestPage stays closed ("The TestPage
+//     is not open.", TestPageNotOpened).
 //   - controls: ModifyAllowed = false alone opens a new record whose "No." reads Editable() No, the page Yes, Next() moves to
-//     R1; no property opens a new record, editable, Next() moves to R1.
-//   The cells Create_InsOffCard_Caption, Create_InsOffList_Caption, Create_PlainCard_Caption, OpenEdit_InsOffCard_Caption,
-//   OpenEdit_InsOffCard_New, Create_InsOffList_New, Create_PlainWorksheet_TwoRows and OpenEdit_InsOffCard_Empty are observed
-//   in this round (they end in Finish()).
+//     R1; no property opens a new record, editable, Next() moves to R1, its caption "New - LT RCI Plain Card".
+//   - OpenEdit of the same Card: the caption "LT RCI InsOff Card - R1", New() fails with "... Page = LT RCI InsOff Card - R1,
+//     Id = 81461."; on the empty table the same values as the Create action.
 //   Not measured: other page types (NavigatePage, ListPart, CardPart, API), parts on the target, OnFindRecord, OnNextRecord
 //   and OnDeleteRecord, a SourceTableView with a where filter, a page Caption, DataCaptionFields, RunPageView, a link on a
-//   target other than a Card, a target nobody answers, two extensions that set the property, Page.Run and Page.RunModal.
+//   target other than a Card, a target nobody answers, two extensions that set the property, actions or field triggers on
+//   the target, a Worksheet with triggers or other properties, Page.Run and Page.RunModal.
 // BC versions: 27-29
 
 table 81460 "LT RCI Row"
@@ -1697,7 +1701,15 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('Caption', 'New - LT RCI InsOff Card - R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('CaptionAfterNext', 'New - LT RCI InsOff Card - R2');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1723,7 +1735,13 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('Caption', 'New - LT RCI InsOff List');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1749,7 +1767,13 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('Caption', 'New - LT RCI Plain Card');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1769,7 +1793,11 @@ codeunit 81478 "LT RCI Tests"
         Read := TryInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Caption', 'LT RCI InsOff Card - R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1793,7 +1821,14 @@ codeunit 81478 "LT RCI Tests"
         Read := TryInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('new|text', 'New method failed because Insert is not allowed. Page = LT RCI InsOff Card - R1, Id = 81461.');
+        Observer.Expect('new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('NoAfterNew', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1823,7 +1858,16 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('new|text', 'New method failed because Insert is not allowed. Page = New - LT RCI InsOff List, Id = 81463.');
+        Observer.Expect('new|code', 'DB:ClientInsertDenied');
+        Observer.Expect('NoAfterNew', 'R1');
+        Observer.Expect('close', '');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1859,7 +1903,26 @@ codeunit 81478 "LT RCI Tests"
         Read := TryLaunchCard(Launch, 'close', Result);
         ObserveRead(Observer, 'launchClose', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('launch', '');
+        Observer.Expect('open|text', 'The view mode ''Create'' is not supported by the page ID ''81480''.');
+        Observer.Expect('open|code', 'TestWrapped:NotSupportedPageViewMode');
+        Observer.Expect('No|text', 'The TestPage is not open.');
+        Observer.Expect('No|code', 'TestPageNotOpened');
+        Observer.Expect('Name|text', 'The TestPage is not open.');
+        Observer.Expect('Name|code', 'TestPageNotOpened');
+        Observer.Expect('NoEditable|text', 'The TestPage is not open.');
+        Observer.Expect('NoEditable|code', 'TestPageNotOpened');
+        Observer.Expect('PageEditable|text', 'The TestPage is not open.');
+        Observer.Expect('PageEditable|code', 'TestPageNotOpened');
+        Observer.Expect('next|text', 'The TestPage is not open.');
+        Observer.Expect('next|code', 'TestPageNotOpened');
+        Observer.Expect('NoAfterNext|text', 'The TestPage is not open.');
+        Observer.Expect('NoAfterNext|code', 'TestPageNotOpened');
+        Observer.Expect('close|text', 'The TestPage is not open.');
+        Observer.Expect('close|code', 'TestPageNotOpened');
+        Observer.Expect('launchClose', '');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1889,7 +1952,16 @@ codeunit 81478 "LT RCI Tests"
         Read := TryInsOffCard(P, 'close', Result);
         ObserveRead(Observer, 'close', Read, Result);
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', '');
+        Observer.Expect('Name', '');
+        Observer.Expect('NoEditable', 'No');
+        Observer.Expect('PageEditable', 'Yes');
+        Observer.Expect('next', 'No');
+        Observer.Expect('NoAfterNext', '');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Initialize(RowCount: Integer)
