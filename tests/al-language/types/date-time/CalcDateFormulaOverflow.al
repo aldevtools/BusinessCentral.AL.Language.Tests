@@ -12,13 +12,13 @@
 //     (for <1M>, <1Q>, <1Y>, <CM+1D>) from 9999-12-15. Results in range are returned: <1D> and <1W> from 9999-12-15, <1M> from
 //     9999-11-15.
 //   - A result that lands on the last day is returned: <CM> from 9999-12-15 and <1Y> from 9998-12-31 give 9999-12-31.
-// Observe round: the three LowerEnd tests end with Observer.Finish() and fail on purpose; the next commit asserts their readings.
-//   A first round gave no reading for the lower end: on all three versions the test failed with 'The date is not valid.' on its
-//   first statement, a call with the literal 00010101D as an argument, and no procedure of this file was on the call stack below
-//   the test. BcDateMethods.al pins that a call with this literal as an argument raises that error. Each test now reads one base,
-//   with a TryFunction per step: the literal assigned to a variable, passed as a parameter, formatted and
-//   passed to both overloads of CalcDate (DateFormula and text), and the same base made by DMY2Date assigned, formatted and passed
-//   to both overloads. All bases are fixed dates, so no reading depends on the day of the run.
+//   - The literals 00010101D and 00010102D are invalid by themselves: a plain assignment, a Date argument and Format raise
+//     'The date is not valid.' (DateInvalid), so a CalcDate written with one raises before it calculates. 00010103D works.
+//   - DMY2Date(1, 1, 1) gives the blank date. CalcDate on it raises 'You cannot base a date calculation on an undefined date.'
+//     (Argument), with a DateFormula and with a text.
+//   - DMY2Date(2, 1, 1) gives 0001-01-02. <-1D> from it raises 'The date is not valid.' (DateInvalid) in CalcDate itself, in both
+//     overloads. From 0001-01-03, <-1D> gives 0001-01-02.
+//   All bases are fixed dates, so no value depends on the day of the run.
 // BC versions: 27, 28, 29 by CI
 codeunit 82993 "CalcDate Formula Overflow"
 {
@@ -68,9 +68,7 @@ codeunit 82993 "CalcDate Formula Overflow"
     // The lower end. The base is the day number in January of the year 1: 1, 2 or 3. No Date near the lower end is touched outside a
     // TryFunction, so a step that fails cannot hide a later one. Reached holds how far a step came: 'start', 'assigned' (the base is
     // in a variable), 'entered' (the called procedure runs), 'calculated' (CalcDate returned), or the date formatted.
-    local procedure ObserveLowerEnd(Base: Integer)
-    var
-        Observer: Codeunit "Probe Observer";
+    local procedure ObserveLowerEnd(var Observer: Codeunit "Probe Observer"; Base: Integer)
     begin
         ClearLastError();
         Step(Observer, 'literal assign', TryLiteralAssign(Base));
@@ -82,7 +80,6 @@ codeunit 82993 "CalcDate Formula Overflow"
         Step(Observer, 'dmy2date format', TryDmyFormat(Base));
         Step(Observer, 'dmy2date calcdate formula', TryDmyCalcDateFormula(Base));
         Step(Observer, 'dmy2date calcdate text', TryDmyCalcDateText(Base));
-        Observer.Finish();
     end;
 
     local procedure Step(var Observer: Codeunit "Probe Observer"; Name: Text; Ok: Boolean)
@@ -277,19 +274,83 @@ codeunit 82993 "CalcDate Formula Overflow"
 
     [Test]
     procedure LowerEnd_Base00010101_EachStep()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        ObserveLowerEnd(1);
+        ObserveLowerEnd(Observer, 1);
+        Observer.Expect('literal assign|text', 'The date is not valid.');
+        Observer.Expect('literal assign|code', 'DateInvalid');
+        Observer.Expect('literal assign|reached', 'start');
+        Observer.Expect('literal parameter|text', 'The date is not valid.');
+        Observer.Expect('literal parameter|code', 'DateInvalid');
+        Observer.Expect('literal parameter|reached', 'start');
+        Observer.Expect('literal format|text', 'The date is not valid.');
+        Observer.Expect('literal format|code', 'DateInvalid');
+        Observer.Expect('literal format|reached', 'start');
+        Observer.Expect('literal calcdate formula|text', 'The date is not valid.');
+        Observer.Expect('literal calcdate formula|code', 'DateInvalid');
+        Observer.Expect('literal calcdate formula|reached', 'start');
+        Observer.Expect('literal calcdate text|text', 'The date is not valid.');
+        Observer.Expect('literal calcdate text|code', 'DateInvalid');
+        Observer.Expect('literal calcdate text|reached', 'start');
+        Observer.Expect('dmy2date assign', 'ok assigned');
+        Observer.Expect('dmy2date format', 'ok ');
+        Observer.Expect('dmy2date calcdate formula|text', 'You cannot base a date calculation on an undefined date.\\Date: 0D\Formula: -1D.');
+        Observer.Expect('dmy2date calcdate formula|code', 'Argument');
+        Observer.Expect('dmy2date calcdate formula|reached', 'assigned');
+        Observer.Expect('dmy2date calcdate text|text', 'You cannot base a date calculation on an undefined date.\\Date: 0D\Formula: -1D.');
+        Observer.Expect('dmy2date calcdate text|code', 'Argument');
+        Observer.Expect('dmy2date calcdate text|reached', 'assigned');
+        Observer.Verify();
     end;
 
     [Test]
     procedure LowerEnd_Base00010102_EachStep()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        ObserveLowerEnd(2);
+        ObserveLowerEnd(Observer, 2);
+        Observer.Expect('literal assign|text', 'The date is not valid.');
+        Observer.Expect('literal assign|code', 'DateInvalid');
+        Observer.Expect('literal assign|reached', 'start');
+        Observer.Expect('literal parameter|text', 'The date is not valid.');
+        Observer.Expect('literal parameter|code', 'DateInvalid');
+        Observer.Expect('literal parameter|reached', 'start');
+        Observer.Expect('literal format|text', 'The date is not valid.');
+        Observer.Expect('literal format|code', 'DateInvalid');
+        Observer.Expect('literal format|reached', 'start');
+        Observer.Expect('literal calcdate formula|text', 'The date is not valid.');
+        Observer.Expect('literal calcdate formula|code', 'DateInvalid');
+        Observer.Expect('literal calcdate formula|reached', 'start');
+        Observer.Expect('literal calcdate text|text', 'The date is not valid.');
+        Observer.Expect('literal calcdate text|code', 'DateInvalid');
+        Observer.Expect('literal calcdate text|reached', 'start');
+        Observer.Expect('dmy2date assign', 'ok assigned');
+        Observer.Expect('dmy2date format', 'ok 0001-01-02');
+        Observer.Expect('dmy2date calcdate formula|text', 'The date is not valid.');
+        Observer.Expect('dmy2date calcdate formula|code', 'DateInvalid');
+        Observer.Expect('dmy2date calcdate formula|reached', 'assigned');
+        Observer.Expect('dmy2date calcdate text|text', 'The date is not valid.');
+        Observer.Expect('dmy2date calcdate text|code', 'DateInvalid');
+        Observer.Expect('dmy2date calcdate text|reached', 'assigned');
+        Observer.Verify();
     end;
 
     [Test]
     procedure LowerEnd_Base00010103_EachStep()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        ObserveLowerEnd(3);
+        ObserveLowerEnd(Observer, 3);
+        Observer.Expect('literal assign', 'ok assigned');
+        Observer.Expect('literal parameter', 'ok entered');
+        Observer.Expect('literal format', 'ok 0001-01-03');
+        Observer.Expect('literal calcdate formula', 'ok 0001-01-02');
+        Observer.Expect('literal calcdate text', 'ok 0001-01-02');
+        Observer.Expect('dmy2date assign', 'ok assigned');
+        Observer.Expect('dmy2date format', 'ok 0001-01-03');
+        Observer.Expect('dmy2date calcdate formula', 'ok 0001-01-02');
+        Observer.Expect('dmy2date calcdate text', 'ok 0001-01-02');
+        Observer.Verify();
     end;
 }
