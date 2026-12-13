@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host tables' OnInsert, OnModify and OnRename, the host pages and their part are under test (tables
-//   59300, 59301, 59303-59308, log codeunit 59302, pages 59310, 59311 and 59320-59349, test codeunits 59350-59354).
+//   59300, 59301, 59303-59308, log codeunits 59302 and 59355-59358, pages 59310, 59311 and 59320-59349, test codeunits
+//   59350-59354).
 // Probe: a TestPage host opened with OpenNew whose part has NO link (no SubPageLink, no Provider); a SetValue of a host field
 //   outside the key inserts the host with that field blank and keeps the typed value as an edit. TypedHostPartReadSaves.al
 //   (corpus PR 2053) and NewHostTypedAfterPartRead.al (corpus PR 2142) measure that the part's first Visible() then saves
@@ -106,14 +107,14 @@ table 59304 "LT NTC Fail Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Fail Log";
     begin
         Log.Add('H.OnInsert:' + Show());
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Fail Log";
     begin
         Log.Add('H.OnModify:' + Show());
         Error('LT NTC OnModify failed');
@@ -121,7 +122,7 @@ table 59304 "LT NTC Fail Host"
 
     trigger OnRename()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Fail Log";
     begin
         Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
     end;
@@ -151,14 +152,14 @@ table 59305 "LT NTC TestField Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC TestField Log";
     begin
         Log.Add('H.OnInsert:' + Show());
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC TestField Log";
     begin
         Log.Add('H.OnModify:' + Show());
         TestField(Code2);
@@ -166,7 +167,7 @@ table 59305 "LT NTC TestField Host"
 
     trigger OnRename()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC TestField Log";
     begin
         Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
     end;
@@ -196,14 +197,14 @@ table 59306 "LT NTC Writing Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Writing Log";
     begin
         Log.Add('H.OnInsert:' + Show());
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Writing Log";
         Mark: Record "LT NTC Mark";
     begin
         Log.Add('H.OnModify:' + Show());
@@ -214,7 +215,7 @@ table 59306 "LT NTC Writing Host"
 
     trigger OnRename()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Writing Log";
     begin
         Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
     end;
@@ -244,14 +245,14 @@ table 59307 "LT NTC Changing Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Changing Log";
     begin
         Log.Add('H.OnInsert:' + Show());
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Changing Log";
     begin
         Log.Add('H.OnModify:' + Show());
         Code2 := 'M';
@@ -260,7 +261,7 @@ table 59307 "LT NTC Changing Host"
 
     trigger OnRename()
     var
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Changing Log";
     begin
         Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
     end;
@@ -3373,7 +3374,7 @@ codeunit 59351 "LT NTC Fail Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Fail Log";
 
     local procedure Initialize()
     var
@@ -3956,7 +3957,7 @@ codeunit 59352 "LT NTC TestField Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC TestField Log";
 
     local procedure Initialize()
     var
@@ -4155,7 +4156,7 @@ codeunit 59353 "LT NTC Writing Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Writing Log";
 
     local procedure Initialize()
     var
@@ -4360,7 +4361,7 @@ codeunit 59354 "LT NTC Changing Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NTC Log";
+        Log: Codeunit "LT NTC Changing Log";
 
     local procedure Initialize()
     var
@@ -4549,5 +4550,93 @@ codeunit 59354 "LT NTC Changing Tests"
         Observer.Expect('close_log', '[]');
         Observer.Expect('close_rows', '1|///0');
         Observer.Verify();
+    end;
+}
+
+codeunit 59355 "LT NTC Fail Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59356 "LT NTC TestField Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59357 "LT NTC Writing Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+codeunit 59358 "LT NTC Changing Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
     end;
 }
