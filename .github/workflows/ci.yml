@@ -446,7 +446,7 @@ jobs:
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
       # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.
       sql_memory_limit_mb:  4096
@@ -561,7 +561,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is a production app HERE only in the sense that it has to be
@@ -622,7 +622,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       app_dirs: |
@@ -696,7 +696,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published only because the test app depends on it (Probe Observer). Its own tests run in the
@@ -763,7 +763,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-trywrite-allowed']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer, LT CU Row), not on al-language: al-language is not published here.
@@ -837,7 +837,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: b657927202fbffd543c38661255a2a532dbb62aa
+          ref: 59e2b265d0868f56ea7b80b6dc08bfd0b21036cf
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
@@ -854,7 +854,7 @@ jobs:
           RUNTIME_VERSION: ${{ matrix.runtime }}
           PREPROCESSOR_SYMBOLS: ${{ matrix.preprocessor_symbols }}
           AL_TOOL_VERSION: "30.0.43.45776-beta"
-          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
           BC_SQL_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
           JUNIT_OUT: ${{ runner.temp }}/junit-webservice.xml
           WS_TEST_APPS: |
@@ -894,7 +894,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published because the test app depends on it (Probe Observer); XApp A because the probe reads its
@@ -946,7 +946,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-session']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Same publish order as test-install-session (al-language holds Probe Observer), then the six login-matrix fixture apps.
@@ -1004,7 +1004,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-implied-app']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-59e2b265d0868f56ea7b80b6dc08bfd0b21036cf"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Same publish order as test-install-session (al-language holds Probe Observer), then the fixture apps in the order the
