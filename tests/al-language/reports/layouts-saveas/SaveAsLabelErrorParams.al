@@ -6,19 +6,24 @@
 //   OnPreReport of a report with a Word layout, two data items (one nested) and a request page with two fields, saved by
 //   Report.SaveAs(Id, <request-parameters XML>, Pdf, OutStream, RecordRef), the static form with a parameters string and a
 //   RecordRef. The 1579 cells use Error('literal'), one data item, no request page fields and SaveAs(Id, '', Format, OutStream).
-//   The request XML sets StartDate and EndDate; OnPreReport raises 'Start Date must have a value.' when StartDate is 0D, and
-//   'Start date must be earlier than End date.' when StartDate > EndDate. The data items read Integer (outer, the RecordRef's
-//   table) and Company (inner), so no two data items share a table; nothing is written.
+//   The request XML sets StartDate and EndDate; OnPreReport raises 'Start Date must have a value.' when StartDate is 0D, then
+//   'End Date must have a value.' when EndDate is 0D, then 'Start date must be earlier than End date.' when StartDate > EndDate.
+//   The data items read Integer (outer, the RecordRef's table) and Company (inner), so no two data items share a table; nothing
+//   is written.
 // Call forms: the Boolean form Ok := Report.SaveAs(...) followed by GetLastErrorText / GetLastErrorCode and the stream's length;
 //   the statement form inside a TryFunction, followed by the same.
-// Facts (this file run as it stands on BC 28.4 (Linux host, W1): both tests pass; this pull request's CI checks 27.5, 28.5
-//   and 29.0):
+// Facts of the StartMissing and StartAfterEnd cells (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all
+//   three, before OnPreReport had the EndDate check):
 //   - The Boolean form answers false; the last error holds the Label's text with code Dialog; the stream stays empty.
 //   - The statement form raises the Label's text with code Dialog.
-//   That is 1579's rule ("SaveAs never swallows an error") for this shape too. Only the error cells are asserted; they raise
-//   before any render. A control with valid dates is not asserted: an RDLC variant of this report, read on the same host,
-//   ended in the host's render stub ("RDLC report rendering is not implemented on Linux BC", code Report), and the Word
-//   control was not read.
+//   That is 1579's rule ("SaveAs never swallows an error") for this shape too. Both errors raise in OnPreReport, before the data
+//   items, so these cells say nothing about the RecordRef or the nested data item.
+//   The check of EndDate (0D) stands before the comparison: if BC did not read EndDate from the parameters string, the
+//   StartAfterEnd cells would hold 'End Date must have a value.' instead.
+// Observe round: SaveAs_ParamsRecordRef_LabelError_EndMissing and SaveAs_ParamsRecordRef_ValidDates_Control end with
+//   Observer.Finish() and fail on purpose; the next commit asserts their readings. The control passes StartDate 2025-01-01 and
+//   EndDate 2025-01-31, so no Label should raise and the save goes on to the data items and the Word layout. It records only
+//   whether the stream holds bytes, not the size of the file.
 // BC versions: 27, 28, 29 by CI
 report 82937 "SLP Period Rpt"
 {
@@ -58,6 +63,8 @@ report 82937 "SLP Period Rpt"
     begin
         if StartDate = 0D then
             Error(StartMissingErr);
+        if EndDate = 0D then
+            Error(EndMissingErr);
         if StartDate > EndDate then
             Error(StartAfterEndErr);
     end;
@@ -66,6 +73,7 @@ report 82937 "SLP Period Rpt"
         StartDate: Date;
         EndDate: Date;
         StartMissingErr: Label 'Start Date must have a value.';
+        EndMissingErr: Label 'End Date must have a value.';
         StartAfterEndErr: Label 'Start date must be earlier than End date.';
 }
 
@@ -122,6 +130,22 @@ codeunit 82937 "SLP SaveAs Label Tests"
         Bytes := TempBlob.Length();
     end;
 
+    // As SaveBool, but with the size of the file reduced to empty or not: the bytes of a rendered file are not a fact to pin.
+    local procedure SaveBoolHasBytes(P: Text): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        O: OutStream;
+        R: RecordRef;
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        TempBlob.CreateOutStream(O);
+        R.Open(Database::Integer);
+        R.Field(1).SetRange(1);
+        Ok := Report.SaveAs(Report::"SLP Period Rpt", P, ReportFormat::Pdf, O, R);
+        exit(StrSubstNo('ok:%1 nonempty=%2 last=%3|%4', Ok, TempBlob.Length() > 0, GetLastErrorText(), GetLastErrorCode()));
+    end;
+
     [Test]
     procedure SaveAs_ParamsRecordRef_LabelError_StartMissing()
     var
@@ -144,5 +168,30 @@ codeunit 82937 "SLP SaveAs Label Tests"
         Observer.Expect('boolean', 'ok:No bytes=0 last=Start date must be earlier than End date.|Dialog');
         Observer.Expect('statement', 'raised Start date must be earlier than End date.|Dialog');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_ParamsRecordRef_LabelError_EndMissing()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('boolean', SaveBool(Params('2025-01-01', '')));
+        Observer.Observe('statement', SaveStatement(Params('2025-01-01', '')));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_ParamsRecordRef_ValidDates_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('boolean', SaveBoolHasBytes(Params('2025-01-01', '2025-01-31')));
+        ClearLastError();
+        Bytes := -1;
+        if TryStatement(Params('2025-01-01', '2025-01-31')) then
+            Observer.Observe('statement', 'returned nonempty=' + Format(Bytes > 0))
+        else
+            Observer.ObserveError('statement');
+        Observer.Finish();
     end;
 }
