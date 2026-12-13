@@ -6,8 +6,16 @@
 //   field of the primary key. Corpus pull request 2219 (codeunit 73509) measured a Date field that is the only field of a
 //   secondary key, and codeunits 73485, 73493 and 73494 a Date field in no key. FvcIntegerIntoDateKeyPositions.al (codeunit 73612)
 //   measures the positions in secondary keys.
-//   Observe round: every test ends with Observer.Finish(), so the CI run reports the readings (OBSERVE messages); the assertions
-//   follow.
+//   Measured by this pull request's CI run 49136795311 on 27.5, 28.5 and 29.0; the readings are asserted verbatim.
+//   Finding: both positions, every value, every frame and every form give the answer pull request 2219 measured for a Date field
+//   alone in a plain secondary key. Every TryFunction returns false (No), the field stays blank ('') and the table stays empty
+//   (_count 0):
+//     BC 28.5 and 29.0: 'The format of the Date '<n>' does not match your device's date settings.\\Make sure that the day, month,
+//       and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the
+//       format 'yyyy-mm-dd'.' (Evaluate:Conversion), <n> the value written
+//     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion)
+//   Only the text and code lines are version-guarded; 28.5 and 29.0 agree on every reading.
+//   KeyList_<Cell>, the same on every version: 2 keys, the primary key (D2, or Id,D2) and $systemId.
 //   Cells, each on a fresh RR.Open of the empty, non-temporary table:
 //     PrimaryKeyAlone (pkalone)     table 73613, RR.Field(1), the only field of the primary key PK (D2)
 //     PrimaryKeySecond (pksecond)   table 73614, RR.Field(2), the second field of the primary key PK (Id, D2)
@@ -21,9 +29,10 @@
 //   nothing else runs between RR.Open and the write.
 //   KeyList_<Cell> reads how BC lists the keys: keycount (RR.KeyCount()) and key<i> (the field names of RR.KeyIndex(i) and its
 //   Active()).
-//   Not measured: the field reached through KeyIndex, FieldIndex or a KeyRef; a Date field first in a primary key of two fields, or in
-//   one of three or more; a Date field in the primary key and in a secondary key; a primary key that is not clustered; a stored
-//   row read before the write, or another current key; RR.Insert, RR.Modify or RR.Rename after the write; a temporary table;
+//   FvcIntegerIntoDateKeyShapes.al (codeunit 73616) has a Date field first in a primary key of two fields, one in the primary key
+//   and a secondary key, and one in a primary key that is not clustered.
+//   Not measured: the field reached through KeyIndex, FieldIndex or a KeyRef; a Date field in a primary key of three or more fields; a
+//   stored row read before the write, or another current key; RR.Insert, RR.Modify or RR.Rename after the write; a temporary table;
 //   values other than 0, 1 and 31; an Integer in a Variant, BigInteger, Decimal; FR.Validate; Time and DateTime fields in a key.
 // BC versions: 27, 28, 29 by CI
 table 73613 "LT FKP Date PK Row"
@@ -128,7 +137,10 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Initialize();
         RR.Open(Database::"LT FKP Date PK Row");
         ObserveKeys(Observer, RR);
-        Observer.Finish();
+        Observer.Expect('keycount', '2');
+        Observer.Expect('key1', 'D2 active=Yes');
+        Observer.Expect('key2', '$systemId active=Yes');
+        Observer.Verify();
     end;
 
     // The keys of the table whose primary key has the Date field second.
@@ -141,7 +153,10 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Initialize();
         RR.Open(Database::"LT FKP Two PK Row");
         ObserveKeys(Observer, RR);
-        Observer.Finish();
+        Observer.Expect('keycount', '2');
+        Observer.Expect('key1', 'Id,D2 active=Yes');
+        Observer.Expect('key2', '$systemId active=Yes');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 0, then FR.Value := X through a used TryFunction.
@@ -163,7 +178,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pkalone_v0_tryfn_assign', Ok);
         Observer.Observe('pkalone_v0_tryfn_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v0_tryfn_assign_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pkalone_v0_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pkalone_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v0_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v0_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v0_tryfn_assign_after', '');
+        Observer.Expect('pkalone_v0_tryfn_assign_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 0, then FR.Value(X) through a used TryFunction.
@@ -185,7 +210,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pkalone_v0_tryfn_value', Ok);
         Observer.Observe('pkalone_v0_tryfn_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v0_tryfn_value_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pkalone_v0_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pkalone_v0_tryfn_value|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v0_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v0_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v0_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v0_tryfn_value_after', '');
+        Observer.Expect('pkalone_v0_tryfn_value_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 0, then FR.Value := X under a lone asserterror in this method.
@@ -206,7 +241,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pkalone_v0_aserr_assign');
         Observer.Observe('pkalone_v0_aserr_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v0_aserr_assign_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pkalone_v0_aserr_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v0_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v0_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v0_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v0_aserr_assign_after', '');
+        Observer.Expect('pkalone_v0_aserr_assign_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 0, then FR.Value(X) under a lone asserterror in this method.
@@ -227,7 +271,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pkalone_v0_aserr_value');
         Observer.Observe('pkalone_v0_aserr_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v0_aserr_value_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pkalone_v0_aserr_value|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v0_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v0_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v0_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v0_aserr_value_after', '');
+        Observer.Expect('pkalone_v0_aserr_value_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 1, then FR.Value := X through a used TryFunction.
@@ -249,7 +302,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pkalone_v1_tryfn_assign', Ok);
         Observer.Observe('pkalone_v1_tryfn_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v1_tryfn_assign_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pkalone_v1_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pkalone_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v1_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v1_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v1_tryfn_assign_after', '');
+        Observer.Expect('pkalone_v1_tryfn_assign_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 1, then FR.Value(X) through a used TryFunction.
@@ -271,7 +334,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pkalone_v1_tryfn_value', Ok);
         Observer.Observe('pkalone_v1_tryfn_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v1_tryfn_value_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pkalone_v1_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pkalone_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v1_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v1_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v1_tryfn_value_after', '');
+        Observer.Expect('pkalone_v1_tryfn_value_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 1, then FR.Value := X under a lone asserterror in this method.
@@ -292,7 +365,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pkalone_v1_aserr_assign');
         Observer.Observe('pkalone_v1_aserr_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v1_aserr_assign_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pkalone_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v1_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v1_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v1_aserr_assign_after', '');
+        Observer.Expect('pkalone_v1_aserr_assign_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 1, then FR.Value(X) under a lone asserterror in this method.
@@ -313,7 +395,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pkalone_v1_aserr_value');
         Observer.Observe('pkalone_v1_aserr_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v1_aserr_value_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pkalone_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v1_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v1_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v1_aserr_value_after', '');
+        Observer.Expect('pkalone_v1_aserr_value_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 31, then FR.Value := X through a used TryFunction.
@@ -335,7 +426,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pkalone_v31_tryfn_assign', Ok);
         Observer.Observe('pkalone_v31_tryfn_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v31_tryfn_assign_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pkalone_v31_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pkalone_v31_tryfn_assign|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v31_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v31_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v31_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v31_tryfn_assign_after', '');
+        Observer.Expect('pkalone_v31_tryfn_assign_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 31, then FR.Value(X) through a used TryFunction.
@@ -357,7 +458,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pkalone_v31_tryfn_value', Ok);
         Observer.Observe('pkalone_v31_tryfn_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v31_tryfn_value_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pkalone_v31_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pkalone_v31_tryfn_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v31_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v31_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v31_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v31_tryfn_value_after', '');
+        Observer.Expect('pkalone_v31_tryfn_value_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 31, then FR.Value := X under a lone asserterror in this method.
@@ -378,7 +489,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pkalone_v31_aserr_assign');
         Observer.Observe('pkalone_v31_aserr_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v31_aserr_assign_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pkalone_v31_aserr_assign|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v31_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v31_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v31_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v31_aserr_assign_after', '');
+        Observer.Expect('pkalone_v31_aserr_assign_count', '0');
+        Observer.Verify();
     end;
 
     // The only field of the primary key (RR.Field(1)); X := 31, then FR.Value(X) under a lone asserterror in this method.
@@ -399,7 +519,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pkalone_v31_aserr_value');
         Observer.Observe('pkalone_v31_aserr_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pkalone_v31_aserr_value_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pkalone_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pkalone_v31_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pkalone_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pkalone_v31_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('pkalone_v31_aserr_value_after', '');
+        Observer.Expect('pkalone_v31_aserr_value_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 0, then FR.Value := X through a used TryFunction.
@@ -421,7 +550,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pksecond_v0_tryfn_assign', Ok);
         Observer.Observe('pksecond_v0_tryfn_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v0_tryfn_assign_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pksecond_v0_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pksecond_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v0_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v0_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v0_tryfn_assign_after', '');
+        Observer.Expect('pksecond_v0_tryfn_assign_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 0, then FR.Value(X) through a used TryFunction.
@@ -443,7 +582,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pksecond_v0_tryfn_value', Ok);
         Observer.Observe('pksecond_v0_tryfn_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v0_tryfn_value_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pksecond_v0_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pksecond_v0_tryfn_value|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v0_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v0_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v0_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v0_tryfn_value_after', '');
+        Observer.Expect('pksecond_v0_tryfn_value_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 0, then FR.Value := X under a lone asserterror in this method.
@@ -464,7 +613,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pksecond_v0_aserr_assign');
         Observer.Observe('pksecond_v0_aserr_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v0_aserr_assign_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pksecond_v0_aserr_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v0_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v0_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v0_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v0_aserr_assign_after', '');
+        Observer.Expect('pksecond_v0_aserr_assign_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 0, then FR.Value(X) under a lone asserterror in this method.
@@ -485,7 +643,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pksecond_v0_aserr_value');
         Observer.Observe('pksecond_v0_aserr_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v0_aserr_value_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pksecond_v0_aserr_value|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v0_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v0_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v0_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v0_aserr_value_after', '');
+        Observer.Expect('pksecond_v0_aserr_value_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 1, then FR.Value := X through a used TryFunction.
@@ -507,7 +674,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pksecond_v1_tryfn_assign', Ok);
         Observer.Observe('pksecond_v1_tryfn_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v1_tryfn_assign_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pksecond_v1_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pksecond_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v1_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v1_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v1_tryfn_assign_after', '');
+        Observer.Expect('pksecond_v1_tryfn_assign_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 1, then FR.Value(X) through a used TryFunction.
@@ -529,7 +706,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pksecond_v1_tryfn_value', Ok);
         Observer.Observe('pksecond_v1_tryfn_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v1_tryfn_value_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pksecond_v1_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pksecond_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v1_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v1_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v1_tryfn_value_after', '');
+        Observer.Expect('pksecond_v1_tryfn_value_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 1, then FR.Value := X under a lone asserterror in this method.
@@ -550,7 +737,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pksecond_v1_aserr_assign');
         Observer.Observe('pksecond_v1_aserr_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v1_aserr_assign_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pksecond_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v1_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v1_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v1_aserr_assign_after', '');
+        Observer.Expect('pksecond_v1_aserr_assign_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 1, then FR.Value(X) under a lone asserterror in this method.
@@ -571,7 +767,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pksecond_v1_aserr_value');
         Observer.Observe('pksecond_v1_aserr_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v1_aserr_value_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pksecond_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v1_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v1_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v1_aserr_value_after', '');
+        Observer.Expect('pksecond_v1_aserr_value_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 31, then FR.Value := X through a used TryFunction.
@@ -593,7 +798,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pksecond_v31_tryfn_assign', Ok);
         Observer.Observe('pksecond_v31_tryfn_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v31_tryfn_assign_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pksecond_v31_tryfn_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pksecond_v31_tryfn_assign|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v31_tryfn_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v31_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v31_tryfn_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v31_tryfn_assign_after', '');
+        Observer.Expect('pksecond_v31_tryfn_assign_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 31, then FR.Value(X) through a used TryFunction.
@@ -615,7 +830,17 @@ codeunit 73613 "LT FKP Primary Key Tests"
         ObserveTry(Observer, 'pksecond_v31_tryfn_value', Ok);
         Observer.Observe('pksecond_v31_tryfn_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v31_tryfn_value_count', Format(RR.Count()));
-        Observer.Finish();
+        Observer.Expect('pksecond_v31_tryfn_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('pksecond_v31_tryfn_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v31_tryfn_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v31_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v31_tryfn_value|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v31_tryfn_value_after', '');
+        Observer.Expect('pksecond_v31_tryfn_value_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 31, then FR.Value := X under a lone asserterror in this method.
@@ -636,7 +861,16 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pksecond_v31_aserr_assign');
         Observer.Observe('pksecond_v31_aserr_assign_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v31_aserr_assign_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pksecond_v31_aserr_assign|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v31_aserr_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v31_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v31_aserr_assign|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v31_aserr_assign_after', '');
+        Observer.Expect('pksecond_v31_aserr_assign_count', '0');
+        Observer.Verify();
     end;
 
     // Second in the primary key (RR.Field(2)); X := 31, then FR.Value(X) under a lone asserterror in this method.
@@ -657,6 +891,15 @@ codeunit 73613 "LT FKP Primary Key Tests"
         Observer.ObserveError('pksecond_v31_aserr_value');
         Observer.Observe('pksecond_v31_aserr_value_after', Format(FR.Value, 0, 9));
         Observer.Observe('pksecond_v31_aserr_value_count', Format(RR.Count()));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('pksecond_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('pksecond_v31_aserr_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 49136795311 on 27.5
+        Observer.Expect('pksecond_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('pksecond_v31_aserr_value|code', 'Conversion');
+#endif
+        Observer.Expect('pksecond_v31_aserr_value_after', '');
+        Observer.Expect('pksecond_v31_aserr_value_count', '0');
+        Observer.Verify();
     end;
 }
