@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects tables 82986..82990 (RFK Dim, RFK Dim Value, RFK Set Entry, RFK Post Code, RFK Doc
+// Fixtures used: none; own objects tables 82986..82990 (RFK Dim, RFK Dim Value, RFK Set Entry, RFK Post Code, RFK Doc
 //   Header) and codeunit 82986 "RFK RelationFieldNo Shapes"
 // local object: the source and target tables' primary keys are what is under test.
 // Probe (al-runner issue 10396; neighbor of FieldRelationFieldNo.al and FieldRelationFieldNoIntKeySource.al, corpus PRs
@@ -15,11 +15,9 @@
 //   Header."Dimension Set ID" and ."Ship-to Post Code"), here on invented tables. Each cell reads 'RelationTableNo/
 //   RelationFieldNo' from the Field table. Nothing is written.
 //   Control: a Text[30] field whose TableRelation names field 2 (City) of the table keyed by (Code[20], Text[30]).
-// Facts:
-//   - RelationFieldNo is 0 in every cell that names no field; RelationTableNo is the target table (measured by this pull
-//     request's CI on 27.5, 28.5 and 29.0, the same on all three).
-//   - Observe round: the control FieldTable_NamedField_City_Control ends with Observer.Finish() and fails on purpose; the next
-//     commit asserts its reading.
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - RelationFieldNo is 0 in every cell that names no field; RelationTableNo is the target table.
+//   - Control: a relation that names a field gives that field's number, here 2 (City).
 // BC versions: 27, 28, 29 by CI
 table 82986 "RFK Dim"
 {
@@ -163,10 +161,9 @@ codeunit 82986 "RFK RelationFieldNo Shapes"
     [Test]
     procedure FieldTable_NamedField_City_Control()
     var
-        Observer: Codeunit "Probe Observer";
         Row: Record "RFK Doc Header";
     begin
-        Observer.Observe('city', FieldRow(Database::"RFK Doc Header", Row.FieldNo(City)));
-        Observer.Finish();
+        if FieldRow(Database::"RFK Doc Header", Row.FieldNo(City)) <> '82989/2' then
+            Error('RelationTableNo/RelationFieldNo: %1', FieldRow(Database::"RFK Doc Header", Row.FieldNo(City)));
     end;
 }
