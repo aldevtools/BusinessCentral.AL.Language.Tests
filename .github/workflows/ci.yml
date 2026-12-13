@@ -410,7 +410,11 @@ jobs:
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      # Publish once (bc-leg.yml, jobs publish_plan and publish): one job per version publishes al-language and its dependencies and
+      # backs up the database; the shards restore it. The image is bc-linux 7e58f9e (branch pin-89312e8-prebuilt-db), whose entrypoint
+      # restores the backup; without one it boots as b657927.
+      publish_once:         "al-language"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-7e58f9ee9725fe883fb78189a6c87a60a47f4043"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
       # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.
       sql_memory_limit_mb:  4096
@@ -464,8 +468,10 @@ jobs:
       # Raised from 70 to 100 when the 27.5 job reached 70 minutes (run 41222674216, at codeunit 2630 of 2903). BC 27.5 has
       # no TestRunnerHub, so all codeunits run one by one on the websocket runner (3435 s for 2869 codeunits in run
       # 41193457271, against 2757 s on 29.0 and 2332 s on 28.5, which run most codeunits on the hub), and the same step
-      # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests takes
-      # about 8 minutes.
+      # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests took
+      # about 8 minutes in mid-November and grew to 17 to 41 minutes by 12-13 (master runs 48908147155, 49085348360), almost
+      # all of it the al-language publish (1375 s in job 151006854686). With publish once the shards restore the publish job's
+      # database instead; the publish job carries the publish time once per version.
       timeout_minutes:      100
       # Each test phase (hub, websocket) has its own limit, the runner's --timeout (bc-linux input
       # test_timeout_minutes, default 30). The BC 28.5 hub phase reached the 30-minute limit in run 39322214364

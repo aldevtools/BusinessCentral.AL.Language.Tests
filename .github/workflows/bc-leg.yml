@@ -56,6 +56,12 @@ on:
       # the full app. When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
       # reason, job `shard` runs the full app and its result is the leg's result.
       slim_seeds_b64:         {type: string, default: ""}
+      # Publish once (jobs publish_plan and publish): a name for this leg's database artifact, e.g. "al-language", or "" (every shard
+      # compiles and publishes the apps itself). When set and the leg has two or more full shards, one job publishes all apps once,
+      # backs up the database and uploads it as database-<name>-<bc_version>; every shard restores that backup and publishes nothing.
+      # Same apps from the same commit, so the shards test the same database state. runner_image must then be an image of the bc-linux
+      # commit the shard job is pinned to (its entrypoint restores the backup).
+      publish_once:           {type: string, default: ""}
 
 jobs:
   # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the full run's commit plus only the
@@ -158,16 +164,85 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
           done < folders.txt
 
+  # Publish once: whether this leg publishes once (publish_once set and two or more full shards) and the app ids every shard then
+  # skips (all apps of the leg, from their app.json).
+  publish_plan:
+    if: ${{ inputs.publish_once != '' && inputs.shards != '[]' && inputs.shards != 'null' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      once: ${{ steps.plan.outputs.once }}
+      ids: ${{ steps.plan.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests
+      - id: plan
+        name: Plan the publish
+        env:
+          SHARDS: ${{ inputs.shards }}
+          APP_DIRS: ${{ inputs.app_dirs }}
+          TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          shards = json.loads(os.environ['SHARDS'])
+          dirs = [d.strip() for d in (os.environ['APP_DIRS'] + '\n' + os.environ['TEST_APP_DIRS']).splitlines() if d.strip()]
+          ids = [json.load(open(os.path.join(d, 'app.json'), encoding='utf-8-sig'))['id'].lower() for d in dirs]
+          once = len(shards) >= 2
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('once=%s\nids=%s\n' % ('true' if once else 'false', ','.join(ids)))
+          print('shards: %d -> %s' % (len(shards), 'publish once, every shard restores the backup' if once else 'the shard publishes itself'))
+          EOF
+
+  # One BC container per leg compiles and publishes every app, backs up the database and uploads it (bc-linux backup_database; no tests:
+  # codeunit_range ""). Measured before this job existed: the al-language publish alone took 14 to 37 minutes of every shard's setup
+  # (master runs 12-09 to 12-13). Same condition as the full run below: it runs only when the full run does.
+  publish:
+    needs: [publish_plan, slim_check, drop_slim_results]
+    if: ${{ !cancelled() && needs.publish_plan.outputs.once == 'true' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' }}
+    name: publish
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7e58f9ee9725fe883fb78189a6c87a60a47f4043
+    with:
+      bc_linux_ref:           "7e58f9ee9725fe883fb78189a6c87a60a47f4043"
+      runner_image:           ${{ inputs.runner_image }}
+      bc_version:             ${{ inputs.bc_version }}
+      bc_country:             ${{ inputs.bc_country }}
+      app_dirs:               ${{ inputs.app_dirs }}
+      test_app_dirs:          ${{ inputs.test_app_dirs }}
+      codeunit_range:         ""
+      backup_database:        true
+      artifact_name_suffix:   ${{ format('{0}-{1}', inputs.publish_once, inputs.bc_version) }}
+      preprocessor_symbols:   ${{ inputs.preprocessor_symbols }}
+      al_tool_version:        ${{ inputs.al_tool_version }}
+      runtime_version:        ${{ inputs.runtime_version }}
+      bc_artifact_url:        ${{ inputs.bc_artifact_url }}
+      sql_image:              ${{ inputs.sql_image }}
+      timeout_minutes:        ${{ inputs.timeout_minutes }}
+      publish_timeout:        ${{ inputs.publish_timeout }}
+      rdlc_renderer:          ${{ inputs.rdlc_renderer }}
+      rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}
+      assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
+      extra_apps:             ${{ inputs.extra_apps }}
+      server_settings:        ${{ inputs.server_settings }}
+      sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+
   # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
+  # With publish once, a shard restores the publish job's database and publishes nothing; a failed publish skips the shards (the leg fails).
   shard:
-    needs: [slim_check, drop_slim_results]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' }}
+    needs: [slim_check, drop_slim_results, publish_plan, publish]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' && needs.publish_plan.result != 'failure' && needs.publish.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow and scripts pinned to bc-linux 89312e8 = b6579272 (bump of 2026-11-10) plus only the sql_memory_limit_mb input (#269, #270; branch pin-b657927-sql-memory). The runner images in ci.yml stay at b6579272. Workflow, scripts and images at b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
+    # Workflow and scripts pinned to bc-linux 7e58f9e (branch pin-89312e8-prebuilt-db) = 89312e8 plus only MsDyn365Bc.On.Linux #187 (restore a
+    # prebuilt database, back it up) and #284 (restore it from an artifact of this run; codeunit_range "" runs no tests), for publish once.
+    # Without the new inputs it runs as 89312e8. Before: workflow and scripts pinned to bc-linux 89312e8 = b6579272 (bump of 2026-11-10) plus only the sql_memory_limit_mb input (#269, #270; branch pin-b657927-sql-memory). The runner images in ci.yml stay at b6579272. Workflow, scripts and images at b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
     # publishes fails (#219, #220); callers can set service-tier settings (#218, #221). Before, workflow and scripts at 79d557f
     # (images at 65f6b26):
     # publish limit as an input with a timeout reported as such (#210, #206; the default 1200 s is 1800 s here, #1785); test codeunits run in ID order (#213, #209);
@@ -177,9 +252,9 @@ jobs:
     # (#175, #181); MediaSet.ImportFile stores the bare file name (#176); Directory/DirectoryInfo listings match patterns
     # case-insensitively and list in name order (#183). Earlier: #165, #166, #167. The runner images in ci.yml carry
     # the same commit until 2026-11-03.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@89312e88f04437b9984cb6f1fdfda8bddfb13f3b
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7e58f9ee9725fe883fb78189a6c87a60a47f4043
     with:
-      bc_linux_ref:           "89312e88f04437b9984cb6f1fdfda8bddfb13f3b"
+      bc_linux_ref:           "7e58f9ee9725fe883fb78189a6c87a60a47f4043"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -200,6 +275,8 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      database_bak_artifact:  ${{ needs.publish.result == 'success' && format('database-{0}-{1}', inputs.publish_once, inputs.bc_version) || '' }}
+      skip_publish_app_ids:   ${{ needs.publish.result == 'success' && needs.publish_plan.outputs.ids || '' }}
 
   test:
     needs: [slim_check, drop_slim_results, shard]
