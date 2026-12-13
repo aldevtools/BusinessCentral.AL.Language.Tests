@@ -7,8 +7,18 @@
 // Probe (AL Runner issue 10789): KeyRef.Active() of a key with Enabled = false in the shapes KeyRefActiveDisabledKey.al (codeunit 73620)
 //   does not have: beside another key property, as the current key, on a KeyRef kept after its RecordRef is closed or cleared, and by
 //   RR.GetTable on an extended table. The enabled keys of the same table are the control.
-//   Observe round: every test ends with Observer.Finish(), so the CI run reports the readings (OBSERVE messages) and the tests fail
-//   on purpose; the assertions follow.
+//   Measured by this pull request's CI run 49147478506 on 27.5, 28.5 and 29.0; the readings are asserted verbatim and the three
+//   versions agree on all of them.
+//   Findings:
+//     Active() equals the property Enabled in every cell: No for a disabled key, also with SumIndexFields, Unique = true or
+//       ObsoleteState = Pending, as the current key, and on the extended table by GetTable; Yes for every other key.
+//     RR.CurrentKeyIndex(3) on the disabled key raises DB:KeyNotFound, and the current key stays 1 (Id).
+//     Row.SetCurrentKey(Off, Id) is accepted. After RR.GetTable(Row), CurrentKey() is 'Off,Id' and CurrentKeyIndex() is -1. With the
+//       enabled key it is 4.
+//     A KeyRef kept after RR.Close() or Clear(RR) still answers Active, FieldCount and the field names, as before the step.
+//     Key virtual table: Active agrees with the column Enabled on every key, so each _cmp_differ is empty. It has a row for the Removed
+//       key of table 73622 (Gone, Enabled = Yes), which KeyIndex does not list; there only the primary key has the same number on
+//       both sides.
 //   Table 73640, in this order: PK (Id), SumOffKey (SumOff), Enabled = false and SumIndexFields = Amount, UniqueOffKey (UniqueOff),
 //   Enabled = false and Unique = true, PendingOffKey (PendingOff), Enabled = false and ObsoleteState = Pending, AfterKey (After).
 //   Table 73620: key 3 (Off, Id) is the disabled one, key 4 (After) is enabled.
@@ -142,7 +152,34 @@ codeunit 73640 "LT KRA Disabled Key More"
         RR.Open(Database::"LT KRA Property Row");
         Reader.ObserveKeys(Observer, RR, 'prop');
         Reader.ObserveComparison(Observer, RR, 'prop');
-        Observer.Finish();
+        Observer.Expect('prop_temporary', 'No');
+        Observer.Expect('prop_keycount', '6');
+        Observer.Expect('prop_key1_active', 'Yes');
+        Observer.Expect('prop_key1_fieldcount', '1');
+        Observer.Expect('prop_key1_fields', 'Id');
+        Observer.Expect('prop_key2_active', 'No');
+        Observer.Expect('prop_key2_fieldcount', '1');
+        Observer.Expect('prop_key2_fields', 'SumOff');
+        Observer.Expect('prop_key3_active', 'No');
+        Observer.Expect('prop_key3_fieldcount', '1');
+        Observer.Expect('prop_key3_fields', 'UniqueOff');
+        Observer.Expect('prop_key4_active', 'No');
+        Observer.Expect('prop_key4_fieldcount', '1');
+        Observer.Expect('prop_key4_fields', 'PendingOff');
+        Observer.Expect('prop_key5_active', 'Yes');
+        Observer.Expect('prop_key5_fieldcount', '1');
+        Observer.Expect('prop_key5_fields', 'After');
+        Observer.Expect('prop_key6_active', 'Yes');
+        Observer.Expect('prop_key6_fieldcount', '1');
+        Observer.Expect('prop_key6_fields', '$systemId');
+        Observer.Expect('prop_cmp', 'ok');
+        Observer.Expect('prop_cmp_keyrefs', '6');
+        Observer.Expect('prop_cmp_keyrows', '6');
+        Observer.Expect('prop_cmp_agree', '6');
+        Observer.Expect('prop_cmp_sameno', '6');
+        Observer.Expect('prop_cmp_differ', '');
+        Observer.Expect('prop_cmp_rowsonly', '');
+        Observer.Verify();
     end;
 
     // The disabled key as the current key, by its index.
@@ -159,7 +196,28 @@ codeunit 73640 "LT KRA Disabled Key More"
         Ok := TrySelectIndex(RR, 3);
         Reader.ObserveResult(Observer, 'cidxoff_select', Ok, 'ok');
         ObserveCurrentKey(Observer, RR, 'cidxoff');
-        Observer.Finish();
+        Observer.Expect('cidxoff_select|text', 'The LT KRA Own Row table does not have an active key at index 3.');
+        Observer.Expect('cidxoff_select|code', 'DB:KeyNotFound');
+        Observer.Expect('cidxoff_currentkeyindex', '1');
+        Observer.Expect('cidxoff_currentkey', 'Id');
+        Observer.Expect('cidxoff_temporary', 'No');
+        Observer.Expect('cidxoff_keycount', '5');
+        Observer.Expect('cidxoff_key1_active', 'Yes');
+        Observer.Expect('cidxoff_key1_fieldcount', '1');
+        Observer.Expect('cidxoff_key1_fields', 'Id');
+        Observer.Expect('cidxoff_key2_active', 'Yes');
+        Observer.Expect('cidxoff_key2_fieldcount', '1');
+        Observer.Expect('cidxoff_key2_fields', 'Plain');
+        Observer.Expect('cidxoff_key3_active', 'No');
+        Observer.Expect('cidxoff_key3_fieldcount', '2');
+        Observer.Expect('cidxoff_key3_fields', 'Off,Id');
+        Observer.Expect('cidxoff_key4_active', 'Yes');
+        Observer.Expect('cidxoff_key4_fieldcount', '1');
+        Observer.Expect('cidxoff_key4_fields', 'After');
+        Observer.Expect('cidxoff_key5_active', 'Yes');
+        Observer.Expect('cidxoff_key5_fieldcount', '1');
+        Observer.Expect('cidxoff_key5_fields', '$systemId');
+        Observer.Verify();
     end;
 
     // Control: an enabled key as the current key, by its index.
@@ -176,7 +234,27 @@ codeunit 73640 "LT KRA Disabled Key More"
         Ok := TrySelectIndex(RR, 4);
         Reader.ObserveResult(Observer, 'cidxon_select', Ok, 'ok');
         ObserveCurrentKey(Observer, RR, 'cidxon');
-        Observer.Finish();
+        Observer.Expect('cidxon_select', 'ok');
+        Observer.Expect('cidxon_currentkeyindex', '4');
+        Observer.Expect('cidxon_currentkey', 'After');
+        Observer.Expect('cidxon_temporary', 'No');
+        Observer.Expect('cidxon_keycount', '5');
+        Observer.Expect('cidxon_key1_active', 'Yes');
+        Observer.Expect('cidxon_key1_fieldcount', '1');
+        Observer.Expect('cidxon_key1_fields', 'Id');
+        Observer.Expect('cidxon_key2_active', 'Yes');
+        Observer.Expect('cidxon_key2_fieldcount', '1');
+        Observer.Expect('cidxon_key2_fields', 'Plain');
+        Observer.Expect('cidxon_key3_active', 'No');
+        Observer.Expect('cidxon_key3_fieldcount', '2');
+        Observer.Expect('cidxon_key3_fields', 'Off,Id');
+        Observer.Expect('cidxon_key4_active', 'Yes');
+        Observer.Expect('cidxon_key4_fieldcount', '1');
+        Observer.Expect('cidxon_key4_fields', 'After');
+        Observer.Expect('cidxon_key5_active', 'Yes');
+        Observer.Expect('cidxon_key5_fieldcount', '1');
+        Observer.Expect('cidxon_key5_fields', '$systemId');
+        Observer.Verify();
     end;
 
     // The disabled key as the current key of a Record, then GetTable.
@@ -194,7 +272,27 @@ codeunit 73640 "LT KRA Disabled Key More"
         Reader.ObserveResult(Observer, 'setoff_select', Ok, 'ok');
         RR.GetTable(Row);
         ObserveCurrentKey(Observer, RR, 'setoff');
-        Observer.Finish();
+        Observer.Expect('setoff_select', 'ok');
+        Observer.Expect('setoff_currentkeyindex', '-1');
+        Observer.Expect('setoff_currentkey', 'Off,Id');
+        Observer.Expect('setoff_temporary', 'No');
+        Observer.Expect('setoff_keycount', '5');
+        Observer.Expect('setoff_key1_active', 'Yes');
+        Observer.Expect('setoff_key1_fieldcount', '1');
+        Observer.Expect('setoff_key1_fields', 'Id');
+        Observer.Expect('setoff_key2_active', 'Yes');
+        Observer.Expect('setoff_key2_fieldcount', '1');
+        Observer.Expect('setoff_key2_fields', 'Plain');
+        Observer.Expect('setoff_key3_active', 'No');
+        Observer.Expect('setoff_key3_fieldcount', '2');
+        Observer.Expect('setoff_key3_fields', 'Off,Id');
+        Observer.Expect('setoff_key4_active', 'Yes');
+        Observer.Expect('setoff_key4_fieldcount', '1');
+        Observer.Expect('setoff_key4_fields', 'After');
+        Observer.Expect('setoff_key5_active', 'Yes');
+        Observer.Expect('setoff_key5_fieldcount', '1');
+        Observer.Expect('setoff_key5_fields', '$systemId');
+        Observer.Verify();
     end;
 
     // Control: an enabled key as the current key of a Record, then GetTable.
@@ -212,7 +310,27 @@ codeunit 73640 "LT KRA Disabled Key More"
         Reader.ObserveResult(Observer, 'seton_select', Ok, 'ok');
         RR.GetTable(Row);
         ObserveCurrentKey(Observer, RR, 'seton');
-        Observer.Finish();
+        Observer.Expect('seton_select', 'ok');
+        Observer.Expect('seton_currentkeyindex', '4');
+        Observer.Expect('seton_currentkey', 'After');
+        Observer.Expect('seton_temporary', 'No');
+        Observer.Expect('seton_keycount', '5');
+        Observer.Expect('seton_key1_active', 'Yes');
+        Observer.Expect('seton_key1_fieldcount', '1');
+        Observer.Expect('seton_key1_fields', 'Id');
+        Observer.Expect('seton_key2_active', 'Yes');
+        Observer.Expect('seton_key2_fieldcount', '1');
+        Observer.Expect('seton_key2_fields', 'Plain');
+        Observer.Expect('seton_key3_active', 'No');
+        Observer.Expect('seton_key3_fieldcount', '2');
+        Observer.Expect('seton_key3_fields', 'Off,Id');
+        Observer.Expect('seton_key4_active', 'Yes');
+        Observer.Expect('seton_key4_fieldcount', '1');
+        Observer.Expect('seton_key4_fields', 'After');
+        Observer.Expect('seton_key5_active', 'Yes');
+        Observer.Expect('seton_key5_fieldcount', '1');
+        Observer.Expect('seton_key5_fields', '$systemId');
+        Observer.Verify();
     end;
 
     // A KeyRef of the disabled key and one of an enabled key, read after RR.Close().
@@ -234,7 +352,15 @@ codeunit 73640 "LT KRA Disabled Key More"
         RR.Close();
         Reader.ObserveKey(Observer, OffKey, 'close_off');
         Reader.ObserveKey(Observer, OnKey, 'close_on');
-        Observer.Finish();
+        Observer.Expect('close_off_before', 'No');
+        Observer.Expect('close_on_before', 'Yes');
+        Observer.Expect('close_off_active', 'No');
+        Observer.Expect('close_off_fieldcount', '2');
+        Observer.Expect('close_off_fields', 'Off,Id');
+        Observer.Expect('close_on_active', 'Yes');
+        Observer.Expect('close_on_fieldcount', '1');
+        Observer.Expect('close_on_fields', 'After');
+        Observer.Verify();
     end;
 
     // The same two KeyRefs, read after Clear(RR).
@@ -256,7 +382,15 @@ codeunit 73640 "LT KRA Disabled Key More"
         Clear(RR);
         Reader.ObserveKey(Observer, OffKey, 'clear_off');
         Reader.ObserveKey(Observer, OnKey, 'clear_on');
-        Observer.Finish();
+        Observer.Expect('clear_off_before', 'No');
+        Observer.Expect('clear_on_before', 'Yes');
+        Observer.Expect('clear_off_active', 'No');
+        Observer.Expect('clear_off_fieldcount', '2');
+        Observer.Expect('clear_off_fields', 'Off,Id');
+        Observer.Expect('clear_on_active', 'Yes');
+        Observer.Expect('clear_on_fieldcount', '1');
+        Observer.Expect('clear_on_fields', 'After');
+        Observer.Verify();
     end;
 
     // The extended table, the RecordRef taken from a Record.
@@ -270,7 +404,30 @@ codeunit 73640 "LT KRA Disabled Key More"
         Initialize();
         RR.GetTable(Row);
         Reader.ObserveKeys(Observer, RR, 'extgettable');
-        Observer.Finish();
+        Observer.Expect('extgettable_temporary', 'No');
+        Observer.Expect('extgettable_keycount', '7');
+        Observer.Expect('extgettable_key1_active', 'Yes');
+        Observer.Expect('extgettable_key1_fieldcount', '1');
+        Observer.Expect('extgettable_key1_fields', 'Id');
+        Observer.Expect('extgettable_key2_active', 'Yes');
+        Observer.Expect('extgettable_key2_fieldcount', '1');
+        Observer.Expect('extgettable_key2_fields', 'Plain');
+        Observer.Expect('extgettable_key3_active', 'Yes');
+        Observer.Expect('extgettable_key3_fieldcount', '1');
+        Observer.Expect('extgettable_key3_fields', 'ExtPlain');
+        Observer.Expect('extgettable_key4_active', 'No');
+        Observer.Expect('extgettable_key4_fieldcount', '1');
+        Observer.Expect('extgettable_key4_fields', 'ExtOff');
+        Observer.Expect('extgettable_key5_active', 'No');
+        Observer.Expect('extgettable_key5_fieldcount', '1');
+        Observer.Expect('extgettable_key5_fields', 'BaseOff');
+        Observer.Expect('extgettable_key6_active', 'Yes');
+        Observer.Expect('extgettable_key6_fieldcount', '1');
+        Observer.Expect('extgettable_key6_fields', 'ExtAfter');
+        Observer.Expect('extgettable_key7_active', 'Yes');
+        Observer.Expect('extgettable_key7_fieldcount', '1');
+        Observer.Expect('extgettable_key7_fields', '$systemId');
+        Observer.Verify();
     end;
 
     // The extended table, the RecordRef taken from a temporary Record.
@@ -284,7 +441,30 @@ codeunit 73640 "LT KRA Disabled Key More"
         Initialize();
         RR.GetTable(TempRow);
         Reader.ObserveKeys(Observer, RR, 'extgettemp');
-        Observer.Finish();
+        Observer.Expect('extgettemp_temporary', 'Yes');
+        Observer.Expect('extgettemp_keycount', '7');
+        Observer.Expect('extgettemp_key1_active', 'Yes');
+        Observer.Expect('extgettemp_key1_fieldcount', '1');
+        Observer.Expect('extgettemp_key1_fields', 'Id');
+        Observer.Expect('extgettemp_key2_active', 'Yes');
+        Observer.Expect('extgettemp_key2_fieldcount', '1');
+        Observer.Expect('extgettemp_key2_fields', 'Plain');
+        Observer.Expect('extgettemp_key3_active', 'Yes');
+        Observer.Expect('extgettemp_key3_fieldcount', '1');
+        Observer.Expect('extgettemp_key3_fields', 'ExtPlain');
+        Observer.Expect('extgettemp_key4_active', 'No');
+        Observer.Expect('extgettemp_key4_fieldcount', '1');
+        Observer.Expect('extgettemp_key4_fields', 'ExtOff');
+        Observer.Expect('extgettemp_key5_active', 'No');
+        Observer.Expect('extgettemp_key5_fieldcount', '1');
+        Observer.Expect('extgettemp_key5_fields', 'BaseOff');
+        Observer.Expect('extgettemp_key6_active', 'Yes');
+        Observer.Expect('extgettemp_key6_fieldcount', '1');
+        Observer.Expect('extgettemp_key6_fields', 'ExtAfter');
+        Observer.Expect('extgettemp_key7_active', 'Yes');
+        Observer.Expect('extgettemp_key7_fieldcount', '1');
+        Observer.Expect('extgettemp_key7_fields', '$systemId');
+        Observer.Verify();
     end;
 
     // Active against the column Enabled of the Key virtual table, for the three tables of codeunit 73620.
@@ -303,7 +483,28 @@ codeunit 73640 "LT KRA Disabled Key More"
         Reader.ObserveComparison(Observer, ExtRef, 'ext');
         RemovedRef.Open(Database::"LT KRA Removed Row");
         Reader.ObserveComparison(Observer, RemovedRef, 'removed');
-        Observer.Finish();
+        Observer.Expect('own_cmp', 'ok');
+        Observer.Expect('own_cmp_keyrefs', '5');
+        Observer.Expect('own_cmp_keyrows', '5');
+        Observer.Expect('own_cmp_agree', '5');
+        Observer.Expect('own_cmp_sameno', '5');
+        Observer.Expect('own_cmp_differ', '');
+        Observer.Expect('own_cmp_rowsonly', '');
+        Observer.Expect('ext_cmp', 'ok');
+        Observer.Expect('ext_cmp_keyrefs', '7');
+        Observer.Expect('ext_cmp_keyrows', '7');
+        Observer.Expect('ext_cmp_agree', '7');
+        Observer.Expect('ext_cmp_sameno', '7');
+        Observer.Expect('ext_cmp_differ', '');
+        Observer.Expect('ext_cmp_rowsonly', '');
+        Observer.Expect('removed_cmp', 'ok');
+        Observer.Expect('removed_cmp_keyrefs', '4');
+        Observer.Expect('removed_cmp_keyrows', '5');
+        Observer.Expect('removed_cmp_agree', '4');
+        Observer.Expect('removed_cmp_sameno', '1');
+        Observer.Expect('removed_cmp_differ', '');
+        Observer.Expect('removed_cmp_rowsonly', '[Gone enabled=Yes]');
+        Observer.Verify();
     end;
 }
 
