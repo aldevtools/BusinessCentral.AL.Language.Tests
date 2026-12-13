@@ -1,15 +1,18 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-calcdate-dateformula-date-method
 // Scope: in-scope. CalcDate with a DateFormula (not a text) whose result falls after 9999-12-31, for the units CalcDateOverflow.al
 //   does not have in this overload: <1D>, <1W>, <1M>, <1Q>, <1Y> and <CM+1D> from 9999-12-31 and from 9999-12-15; controls that
-//   stay in range. Bracketed formulas, so the formula letters do not depend on the language; results are formatted with
+//   stay in range; the last day itself (<CM> from 9999-12-15, <1Y> from 9998-12-31); the lower end (<-1D> from 0001-01-01,
+//   0001-01-02 and 0001-01-03). Bracketed formulas, so the formula letters do not depend on the language; results are formatted with
 //   format 9 (ISO).
 // Fixtures used: Probe Observer (codeunit 69160); own object codeunit 82993 "CalcDate Formula Overflow"
 // Probe: from al-runner issue 8084 (CalcDate out of range). A DateFormula field stepped in a loop reaches the end of the
 //   calendar when a mutation turns the loop's stop condition around.
-// Facts (this file run as it stands on BC 28.4 (Linux host, W1); this pull request's CI checks 27.5, 28.5 and 29.0):
+// Facts (measured by this pull request's CI on 27.5, 28.5 and 29.0, the same on all three):
 //   - A result after 9999-12-31 raises 'The date is not valid.' with code DateInvalid, for every unit here, from 9999-12-31 and
 //     (for <1M>, <1Q>, <1Y>, <CM+1D>) from 9999-12-15. Results in range are returned: <1D> and <1W> from 9999-12-15, <1M> from
 //     9999-11-15.
+// Observe round: DateFormula_OntoLastDay and DateFormula_BeforeFirstDay end with Observer.Finish() and fail on purpose; the next
+//   commit asserts their readings. All bases are fixed dates, so no reading depends on the day of the run.
 // BC versions: 27, 28, 29 by CI
 codeunit 82993 "CalcDate Formula Overflow"
 {
@@ -86,5 +89,26 @@ codeunit 82993 "CalcDate Formula Overflow"
         Invalid(Observer, '<CM+1D>', Mid);
         InRange(Observer, '<1M>', DMY2Date(15, 11, 9999), 'ok 9999-12-15');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure DateFormula_OntoLastDay()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run(Observer, '<CM>', DMY2Date(15, 12, 9999));
+        Run(Observer, '<1Y>', DMY2Date(31, 12, 9998));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DateFormula_BeforeFirstDay()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run(Observer, '<-1D>', 00010101D);
+        Run(Observer, '<-1D>', 00010102D);
+        Run(Observer, '<-1D>', 00010103D);
+        Observer.Finish();
     end;
 }
