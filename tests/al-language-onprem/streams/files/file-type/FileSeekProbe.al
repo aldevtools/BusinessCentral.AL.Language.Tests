@@ -1,6 +1,11 @@
-// File.Seek and File stream positions, measured on BC 27.6.48260.2 (GlobalLanguage 1031). Probe for al-runner issue
-// 10455, assumption file-seek-write-lands of aldevtools/BusinessCentral.AL.Runner.
-codeunit 51200 "LT File Seek Probe"
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/file/file-data-type
+// Scope: in-scope (OnPrem test app only: the File type is Scope = OnPrem)
+// Probe: al-runner issue 10455, assumption file-seek-write-lands of aldevtools/BusinessCentral.AL.Runner. The bytes, lengths
+//   and error codes asserted below are what one local BC 27.6.48260.2 (GlobalLanguage 1031) service tier produced.
+// Not measured: Seek on a file opened for reading and writing at once, an InStream and an OutStream on one file, Seek on a
+//   stream rather than on the file, and BOM handling for encodings other than the two tested here.
+// BC versions: measured on a local BC 27.6.48260.2 (GlobalLanguage 1031); the corpus CI has not run on this file
+codeunit 61279 "LT File Seek Probe"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9,6 +14,12 @@ codeunit 51200 "LT File Seek Probe"
     local procedure TrySeek(var F: File; P: Integer)
     begin
         F.Seek(P);
+    end;
+
+    local procedure Cleanup(Name: Text)
+    begin
+        if File.Exists(Name) then
+            File.Erase(Name);
     end;
 
     local procedure FileHex(Name: Text; var H: Text; var L: Integer)
@@ -55,6 +66,8 @@ codeunit 51200 "LT File Seek Probe"
         FileHex('fs-writetext.bin', H, L);
         if H <> '41' then
             Error('writetextA bytes %1 len %2', H, L);
+        Cleanup('fs-outstream.bin');
+        Cleanup('fs-writetext.bin');
     end;
 
     // A text-mode Write writes the text, a carriage return and a line feed, with no byte order mark on either encoding.
@@ -79,6 +92,8 @@ codeunit 51200 "LT File Seek Probe"
         FileHex('fs-textmode-utf8.txt', H, L);
         if H <> '610D0A' then
             Error('utf8 bytes %1 len %2', H, L);
+        Cleanup('fs-textmode-default.txt');
+        Cleanup('fs-textmode-utf8.txt');
     end;
 
     // A seek moves the position the file's streams share: an OutStream created after Seek(0) writes at the start, and
@@ -150,12 +165,17 @@ codeunit 51200 "LT File Seek Probe"
         F.Close();
         if V <> 'ABCDEFGH' then
             Error('d read %1', V);
+
+        Cleanup('fs-seek-a.bin');
+        Cleanup('fs-seek-b.bin');
+        Cleanup('fs-seek-e.bin');
+        Cleanup('fs-seek-c.bin');
     end;
 
     // Seek to or past the end keeps the length, a negative Seek raises StreamIO:IO, and a Seek after Close raises
-    // FileNotOpened, for a text-mode Create(path), a CreateTempFile, and an Open read-only and with WriteMode.
+    // FileNotOpened, for a text-mode Create.
     [Test]
-    procedure SeekStates()
+    procedure SeekStatesTextModeCreate()
     var
         F: File;
         L0, L1: Integer;
@@ -177,7 +197,17 @@ codeunit 51200 "LT File Seek Probe"
             Error('text closed did not fail');
         if GetLastErrorCode() <> 'FileNotOpened' then
             Error('text closed code %1', GetLastErrorCode());
+        Cleanup('fs-state.txt');
+    end;
 
+    // Seek to or past the end keeps the length, a negative Seek raises StreamIO:IO, and a Seek after Close raises
+    // FileNotOpened, for a CreateTempFile.
+    [Test]
+    procedure SeekStatesCreateTempFile()
+    var
+        F: File;
+        L0, L1: Integer;
+    begin
         F.CreateTempFile();
         F.TextMode(true);
         F.Write('a');
@@ -195,7 +225,16 @@ codeunit 51200 "LT File Seek Probe"
             Error('temp closed did not fail');
         if GetLastErrorCode() <> 'FileNotOpened' then
             Error('temp closed code %1', GetLastErrorCode());
+    end;
 
+    // Seek to or past the end keeps the length, a negative Seek raises StreamIO:IO, and a Seek after Close raises
+    // FileNotOpened, for an Open read-only.
+    [Test]
+    procedure SeekStatesOpenReadOnly()
+    var
+        F: File;
+        L0, L1: Integer;
+    begin
         F.Create('fs-open.txt');
         F.TextMode(true);
         F.Write('ab');
@@ -215,7 +254,21 @@ codeunit 51200 "LT File Seek Probe"
             Error('open closed did not fail');
         if GetLastErrorCode() <> 'FileNotOpened' then
             Error('open closed code %1', GetLastErrorCode());
+        Cleanup('fs-open.txt');
+    end;
 
+    // Seek to or past the end keeps the length, a negative Seek raises StreamIO:IO, and a Seek after Close raises
+    // FileNotOpened, for an Open with WriteMode.
+    [Test]
+    procedure SeekStatesOpenWriteMode()
+    var
+        F: File;
+        L0, L1: Integer;
+    begin
+        F.Create('fs-open.txt');
+        F.TextMode(true);
+        F.Write('ab');
+        F.Close();
         F.WriteMode(true);
         F.Open('fs-open.txt');
         L0 := F.Len();
@@ -232,5 +285,6 @@ codeunit 51200 "LT File Seek Probe"
             Error('wmode closed did not fail');
         if GetLastErrorCode() <> 'FileNotOpened' then
             Error('wmode closed code %1', GetLastErrorCode());
+        Cleanup('fs-open.txt');
     end;
 }
