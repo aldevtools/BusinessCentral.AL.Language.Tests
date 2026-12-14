@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host table's OnInsert and OnModify, the host pages (their type, their part, its link and area, their triggers and
-//   DelayedInsert) and their part are under test (tables 62204, 62205, log codeunit 62206, pages 62207-62227, test codeunits 62228-62231).
+//   DelayedInsert) and their part are under test (tables 62904, 62905, log codeunit 62906, pages 62907-62927, test codeunits 62928-62931).
 // Probe (al-runtime-rs issue 10822): a TestPage New() on a ListPlus, Card or Document host, then SetValue of a host field outside the
 //   primary key while the key is blank. NewHostTypedPartCallShapes.al (corpus PR 2213) measures that on a host with one part that has
 //   no link the SetValue inserts the new host with the typed field still blank, and the part's first Visible() saves the edit. This
@@ -17,7 +17,7 @@
 //   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
 // BC versions: 27-29
 
-table 62204 "NSI Host"
+table 62904 "NSI Host"
 {
     DataClassification = SystemMetadata;
 
@@ -61,7 +61,7 @@ table 62204 "NSI Host"
     end;
 }
 
-table 62205 "NSI Line"
+table 62905 "NSI Line"
 {
     DataClassification = SystemMetadata;
 
@@ -78,7 +78,7 @@ table 62205 "NSI Line"
     }
 }
 
-codeunit 62206 "NSI Log"
+codeunit 62906 "NSI Log"
 {
     SingleInstance = true;
 
@@ -100,7 +100,7 @@ codeunit 62206 "NSI Log"
     end;
 }
 
-page 62207 "NSI Lines"
+page 62907 "NSI Lines"
 {
     PageType = ListPart;
     SourceTable = "NSI Line";
@@ -119,7 +119,7 @@ page 62207 "NSI Lines"
     }
 }
 
-page 62208 "NSI NoPart ListPlus"
+page 62908 "NSI NoPart ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NSI Host";
@@ -140,7 +140,7 @@ page 62208 "NSI NoPart ListPlus"
     }
 }
 
-page 62209 "NSI Unlinked ListPlus"
+page 62909 "NSI Unlinked ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NSI Host";
@@ -162,7 +162,7 @@ page 62209 "NSI Unlinked ListPlus"
     }
 }
 
-page 62210 "NSI Linked ListPlus"
+page 62910 "NSI Linked ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NSI Host";
@@ -184,7 +184,7 @@ page 62210 "NSI Linked ListPlus"
     }
 }
 
-page 62211 "NSI FactBox ListPlus"
+page 62911 "NSI FactBox ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NSI Host";
@@ -209,7 +209,7 @@ page 62211 "NSI FactBox ListPlus"
     }
 }
 
-page 62212 "NSI Traced ListPlus"
+page 62912 "NSI Traced ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NSI Host";
@@ -253,7 +253,7 @@ page 62212 "NSI Traced ListPlus"
     end;
 }
 
-page 62213 "NSI Delayed ListPlus"
+page 62913 "NSI Delayed ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "NSI Host";
@@ -275,7 +275,7 @@ page 62213 "NSI Delayed ListPlus"
     }
 }
 
-page 62214 "NSI NoPart Card"
+page 62914 "NSI NoPart Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
@@ -296,7 +296,7 @@ page 62214 "NSI NoPart Card"
     }
 }
 
-page 62215 "NSI Unlinked Card"
+page 62915 "NSI Unlinked Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
@@ -318,7 +318,7 @@ page 62215 "NSI Unlinked Card"
     }
 }
 
-page 62216 "NSI Linked Card"
+page 62916 "NSI Linked Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
@@ -340,7 +340,7 @@ page 62216 "NSI Linked Card"
     }
 }
 
-page 62217 "NSI FactBox Card"
+page 62917 "NSI FactBox Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
@@ -365,7 +365,7 @@ page 62217 "NSI FactBox Card"
     }
 }
 
-page 62218 "NSI Traced Card"
+page 62918 "NSI Traced Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
@@ -409,7 +409,7 @@ page 62218 "NSI Traced Card"
     end;
 }
 
-page 62219 "NSI Delayed Card"
+page 62919 "NSI Delayed Card"
 {
     PageType = Card;
     SourceTable = "NSI Host";
@@ -431,7 +431,7 @@ page 62219 "NSI Delayed Card"
     }
 }
 
-page 62220 "NSI NoPart Document"
+page 62920 "NSI NoPart Document"
 {
     PageType = Document;
     SourceTable = "NSI Host";
@@ -452,7 +452,7 @@ page 62220 "NSI NoPart Document"
     }
 }
 
-page 62221 "NSI Unlinked Document"
+page 62921 "NSI Unlinked Document"
 {
     PageType = Document;
     SourceTable = "NSI Host";
@@ -474,7 +474,7 @@ page 62221 "NSI Unlinked Document"
     }
 }
 
-page 62222 "NSI Linked Document"
+page 62922 "NSI Linked Document"
 {
     PageType = Document;
     SourceTable = "NSI Host";
@@ -496,7 +496,7 @@ page 62222 "NSI Linked Document"
     }
 }
 
-page 62223 "NSI FactBox Document"
+page 62923 "NSI FactBox Document"
 {
     PageType = Document;
     SourceTable = "NSI Host";
@@ -521,7 +521,7 @@ page 62223 "NSI FactBox Document"
     }
 }
 
-page 62224 "NSI Traced Document"
+page 62924 "NSI Traced Document"
 {
     PageType = Document;
     SourceTable = "NSI Host";
@@ -565,7 +565,7 @@ page 62224 "NSI Traced Document"
     end;
 }
 
-page 62225 "NSI Delayed Document"
+page 62925 "NSI Delayed Document"
 {
     PageType = Document;
     SourceTable = "NSI Host";
@@ -587,7 +587,7 @@ page 62225 "NSI Delayed Document"
     }
 }
 
-page 62226 "NSI Plain List"
+page 62926 "NSI Plain List"
 {
     PageType = List;
     SourceTable = "NSI Host";
@@ -608,7 +608,7 @@ page 62226 "NSI Plain List"
     }
 }
 
-page 62227 "NSI Plain Worksheet"
+page 62927 "NSI Plain Worksheet"
 {
     PageType = Worksheet;
     SourceTable = "NSI Host";
@@ -629,7 +629,7 @@ page 62227 "NSI Plain Worksheet"
     }
 }
 
-codeunit 62228 "NSI ListPlus Tests"
+codeunit 62928 "NSI ListPlus Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1173,7 +1173,7 @@ codeunit 62228 "NSI ListPlus Tests"
 
 }
 
-codeunit 62229 "NSI Card Tests"
+codeunit 62929 "NSI Card Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1717,7 +1717,7 @@ codeunit 62229 "NSI Card Tests"
 
 }
 
-codeunit 62230 "NSI Document Tests"
+codeunit 62930 "NSI Document Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2261,7 +2261,7 @@ codeunit 62230 "NSI Document Tests"
 
 }
 
-codeunit 62231 "NSI Repeater Tests"
+codeunit 62931 "NSI Repeater Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
