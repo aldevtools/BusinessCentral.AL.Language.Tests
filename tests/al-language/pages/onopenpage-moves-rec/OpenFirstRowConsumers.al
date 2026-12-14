@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 67452 and 67453, codeunit 67454 (log), pages 67455 - 67458, test
-//   codeunit 67459 (writer OFY)
+// Fixtures used: Probe Observer (69160); own objects tables 67452 and 67453, codeunit 67454 (log), pages 67455 - 67458 and
+//   67462 - 67465, test codeunit 67459 (writer OFY)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a
 //   SingleInstance codeunit of its own
 // Probe: al-runner issue 10481 (PR 10506, review round 15, HIGH 3): what the first OnFindRecord of a List opened on its first row
@@ -22,7 +22,17 @@
 //   the log (67455, 67457) or in the page's own OnOpenPage (67456, 67458): nothing (FirstRow), Rec.CalcFields(Lines) (CalcLines),
 //   Rec.CalcFields(LinesAlt) (CalcAlt), Rec.Lines := 7 (SetLines), Rec.LinesAlt := 7 (SetAlt), Rec.SystemId := a new Guid
 //   (SetSystemId).
-// Result: not measured yet (observe round).
+//   Review round 16 (HIGH 3): the pages 67462 - 67465 are the same four with the two branches swapped: when the Which is '=>', a
+//   nonzero Lines or LinesAlt answers false without a find and an assigned SystemId reads the last row; in the modes CalcLines,
+//   SetLines and SetSystemId.
+// Result (27.5, 28.5 alike, 67455 - 67458): the first OnFindRecord of the open gets '=>' in every cell, and reads Rec as OnOpenPage
+//   left it: V:1/0 after CalcFields(Lines), V:0/2 after CalcFields(LinesAlt), 7 where assigned, the assigned SystemId ('assigned'),
+//   through the helper and in the page's own OnOpenPage alike. A nonzero value reads the last row: F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;
+//   R:R2;N:-1=-1;R:R1;N:-1=0; and the page shows R3. With the assigned SystemId OnFindRecord answers false to '=>' and is asked
+//   again with '=><': F:=>=No:R1;V:0/0/assigned;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and the page shows R1.
+//   With nothing changed the open reads R1, R2, R3 and back up to R1. SystemId reads 'other' on the normal table and 'null' on the
+//   temporary one before it is assigned.
+//   67462 - 67465: not measured yet (observe round).
 // BC versions: 27, 28, 29
 
 table 67452 "LT OFY Row"
@@ -463,6 +473,289 @@ page 67458 "LT OFY Direct List"
     end;
 }
 
+// The List over the normal table: the test inserts the rows; OnOpenPage changes Rec through the log's helper;
+//   OnFindRecord's two branches swapped.
+page 67462 "LT OFY Real List B"
+{
+    PageType = List;
+    SourceTable = "LT OFY Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        Log.Position(Rec);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFY Log";
+        Found: Boolean;
+    begin
+        Log.Add('V:' + Format(Rec.Lines) + '/' + Format(Rec.LinesAlt) + '/' + Log.IdKind(Rec));
+        if Which = '=>' then begin
+            if (Rec.Lines <> 0) or (Rec.LinesAlt <> 0) then
+                Found := false
+            else
+                if Log.IdKind(Rec) = 'assigned' then
+                    Found := Rec.FindLast()
+                else
+                    Found := Rec.Find(Which);
+        end else
+            Found := Rec.Find(Which);
+        Log.Add('F:' + Which + '=' + Format(Found) + ':' + Rec."No.");
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The List over the normal table: the test inserts the rows; OnOpenPage changes Rec itself;
+//   OnFindRecord's two branches swapped.
+page 67463 "LT OFY Real Direct List B"
+{
+    PageType = List;
+    SourceTable = "LT OFY Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFY Log";
+        Mode: Option FirstRow,CalcLines,CalcAlt,SetLines,SetAlt,SetSystemId;
+    begin
+        Rec.FindFirst();
+        Mode := Log.GetMode();
+        case Mode of
+            Mode::CalcLines:
+                Rec.CalcFields(Lines);
+            Mode::CalcAlt:
+                Rec.CalcFields(LinesAlt);
+            Mode::SetLines:
+                Rec.Lines := 7;
+            Mode::SetAlt:
+                Rec.LinesAlt := 7;
+            Mode::SetSystemId:
+                Rec.SystemId := Log.NewId();
+        end;
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFY Log";
+        Found: Boolean;
+    begin
+        Log.Add('V:' + Format(Rec.Lines) + '/' + Format(Rec.LinesAlt) + '/' + Log.IdKind(Rec));
+        if Which = '=>' then begin
+            if (Rec.Lines <> 0) or (Rec.LinesAlt <> 0) then
+                Found := false
+            else
+                if Log.IdKind(Rec) = 'assigned' then
+                    Found := Rec.FindLast()
+                else
+                    Found := Rec.Find(Which);
+        end else
+            Found := Rec.Find(Which);
+        Log.Add('F:' + Which + '=' + Format(Found) + ':' + Rec."No.");
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The List over a temporary table: OnOpenPage inserts the rows into Rec, then changes Rec through the log's helper;
+//   OnFindRecord's two branches swapped.
+page 67464 "LT OFY List B"
+{
+    PageType = List;
+    SourceTable = "LT OFY Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        Log.FillPositioned(Rec);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFY Log";
+        Found: Boolean;
+    begin
+        Log.Add('V:' + Format(Rec.Lines) + '/' + Format(Rec.LinesAlt) + '/' + Log.IdKind(Rec));
+        if Which = '=>' then begin
+            if (Rec.Lines <> 0) or (Rec.LinesAlt <> 0) then
+                Found := false
+            else
+                if Log.IdKind(Rec) = 'assigned' then
+                    Found := Rec.FindLast()
+                else
+                    Found := Rec.Find(Which);
+        end else
+            Found := Rec.Find(Which);
+        Log.Add('F:' + Which + '=' + Format(Found) + ':' + Rec."No.");
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// The List over a temporary table: OnOpenPage inserts the rows into Rec, then changes Rec itself;
+//   OnFindRecord's two branches swapped.
+page 67465 "LT OFY Direct List B"
+{
+    PageType = List;
+    SourceTable = "LT OFY Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFY Log";
+        Mode: Option FirstRow,CalcLines,CalcAlt,SetLines,SetAlt,SetSystemId;
+    begin
+        Log.InsertRows(Rec);
+        Rec.FindFirst();
+        Mode := Log.GetMode();
+        case Mode of
+            Mode::CalcLines:
+                Rec.CalcFields(Lines);
+            Mode::CalcAlt:
+                Rec.CalcFields(LinesAlt);
+            Mode::SetLines:
+                Rec.Lines := 7;
+            Mode::SetAlt:
+                Rec.LinesAlt := 7;
+            Mode::SetSystemId:
+                Rec.SystemId := Log.NewId();
+        end;
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFY Log";
+        Found: Boolean;
+    begin
+        Log.Add('V:' + Format(Rec.Lines) + '/' + Format(Rec.LinesAlt) + '/' + Log.IdKind(Rec));
+        if Which = '=>' then begin
+            if (Rec.Lines <> 0) or (Rec.LinesAlt <> 0) then
+                Found := false
+            else
+                if Log.IdKind(Rec) = 'assigned' then
+                    Found := Rec.FindLast()
+                else
+                    Found := Rec.Find(Which);
+        end else
+            Found := Rec.Find(Which);
+        Log.Add('F:' + Which + '=' + Format(Found) + ':' + Rec."No.");
+        exit(Found);
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFY Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
 codeunit 67459 "LT OFY Tests"
 {
     Subtype = Test;
@@ -636,12 +929,164 @@ codeunit 67459 "LT OFY Tests"
         P.Close();
     end;
 
+    [TryFunction]
+    local procedure TryOpenRealListB(var P: TestPage "LT OFY Real List B")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentRealListB(var P: TestPage "LT OFY Real List B"; var Value: Text)
+    begin
+        Value := P.NoCtl.Value();
+    end;
+
+    local procedure ObserveRealListB(NewMode: Option FirstRow,CalcLines,CalcAlt,SetLines,SetAlt,SetSystemId)
+    var
+        P: TestPage "LT OFY Real List B";
+        Row: Record "LT OFY Row";
+        Value: Text;
+    begin
+        Log.InsertRows(Row);
+        Log.InsertOthers();
+        Log.SetMode(NewMode);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        ClearLastError();
+        if not TryOpenRealListB(P) then begin
+            Observer.ObserveError('open');
+            exit;
+        end;
+        Observer.Observe('open', Log.Dump());
+        ClearLastError();
+        if TryCurrentRealListB(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenRealDirectListB(var P: TestPage "LT OFY Real Direct List B")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentRealDirectListB(var P: TestPage "LT OFY Real Direct List B"; var Value: Text)
+    begin
+        Value := P.NoCtl.Value();
+    end;
+
+    local procedure ObserveRealDirectListB(NewMode: Option FirstRow,CalcLines,CalcAlt,SetLines,SetAlt,SetSystemId)
+    var
+        P: TestPage "LT OFY Real Direct List B";
+        Row: Record "LT OFY Row";
+        Value: Text;
+    begin
+        Log.InsertRows(Row);
+        Log.InsertOthers();
+        Log.SetMode(NewMode);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        ClearLastError();
+        if not TryOpenRealDirectListB(P) then begin
+            Observer.ObserveError('open');
+            exit;
+        end;
+        Observer.Observe('open', Log.Dump());
+        ClearLastError();
+        if TryCurrentRealDirectListB(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenListB(var P: TestPage "LT OFY List B")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentListB(var P: TestPage "LT OFY List B"; var Value: Text)
+    begin
+        Value := P.NoCtl.Value();
+    end;
+
+    local procedure ObserveListB(NewMode: Option FirstRow,CalcLines,CalcAlt,SetLines,SetAlt,SetSystemId)
+    var
+        P: TestPage "LT OFY List B";
+        Row: Record "LT OFY Row";
+        Value: Text;
+    begin
+        Log.InsertOthers();
+        Log.SetMode(NewMode);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        ClearLastError();
+        if not TryOpenListB(P) then begin
+            Observer.ObserveError('open');
+            exit;
+        end;
+        Observer.Observe('open', Log.Dump());
+        ClearLastError();
+        if TryCurrentListB(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenDirectListB(var P: TestPage "LT OFY Direct List B")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryCurrentDirectListB(var P: TestPage "LT OFY Direct List B"; var Value: Text)
+    begin
+        Value := P.NoCtl.Value();
+    end;
+
+    local procedure ObserveDirectListB(NewMode: Option FirstRow,CalcLines,CalcAlt,SetLines,SetAlt,SetSystemId)
+    var
+        P: TestPage "LT OFY Direct List B";
+        Row: Record "LT OFY Row";
+        Value: Text;
+    begin
+        Log.InsertOthers();
+        Log.SetMode(NewMode);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        ClearLastError();
+        if not TryOpenDirectListB(P) then begin
+            Observer.ObserveError('open');
+            exit;
+        end;
+        Observer.Observe('open', Log.Dump());
+        ClearLastError();
+        if TryCurrentDirectListB(P, Value) then
+            Observer.Observe('current', Value)
+        else
+            Observer.ObserveError('current');
+        P.Close();
+    end;
+
     [Test]
     procedure RealList_OpenView_FirstRow()
     begin
         Initialize();
         ObserveRealList(Mode::FirstRow);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/other;F:=>=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -649,7 +1094,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealList(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,7 +1104,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealList(Mode::CalcAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/2/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -665,7 +1114,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealList(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -673,7 +1124,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealList(Mode::SetAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/7/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -681,7 +1134,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealList(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=No:R1;V:0/0/assigned;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -689,7 +1144,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectList(Mode::FirstRow);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/other;F:=>=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -697,7 +1154,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectList(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -705,7 +1164,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectList(Mode::CalcAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/2/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -713,7 +1174,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectList(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -721,7 +1184,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectList(Mode::SetAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/7/other;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -729,7 +1194,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectList(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=No:R1;V:0/0/assigned;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -737,7 +1204,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveList(Mode::FirstRow);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/null;F:=>=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -745,7 +1214,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveList(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -753,7 +1224,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveList(Mode::CalcAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/2/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -761,7 +1234,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveList(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -769,7 +1244,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveList(Mode::SetAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/7/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -777,7 +1254,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveList(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=No:R1;V:0/0/assigned;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -785,7 +1264,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectList(Mode::FirstRow);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/null;F:=>=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -793,7 +1274,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectList(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -801,7 +1284,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectList(Mode::CalcAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/2/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -809,7 +1294,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectList(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -817,7 +1304,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectList(Mode::SetAlt);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/7/null;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -825,6 +1314,103 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectList(Mode::SetSystemId);
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=No:R1;V:0/0/assigned;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
+    end;
+    [Test]
+    procedure RealListB_OpenView_CalcLines()
+    begin
+        Initialize();
+        ObserveRealListB(Mode::CalcLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealListB_OpenView_SetLines()
+    begin
+        Initialize();
+        ObserveRealListB(Mode::SetLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealListB_OpenView_SetSystemId()
+    begin
+        Initialize();
+        ObserveRealListB(Mode::SetSystemId);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealDirectListB_OpenView_CalcLines()
+    begin
+        Initialize();
+        ObserveRealDirectListB(Mode::CalcLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealDirectListB_OpenView_SetLines()
+    begin
+        Initialize();
+        ObserveRealDirectListB(Mode::SetLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealDirectListB_OpenView_SetSystemId()
+    begin
+        Initialize();
+        ObserveRealDirectListB(Mode::SetSystemId);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListB_OpenView_CalcLines()
+    begin
+        Initialize();
+        ObserveListB(Mode::CalcLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListB_OpenView_SetLines()
+    begin
+        Initialize();
+        ObserveListB(Mode::SetLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListB_OpenView_SetSystemId()
+    begin
+        Initialize();
+        ObserveListB(Mode::SetSystemId);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DirectListB_OpenView_CalcLines()
+    begin
+        Initialize();
+        ObserveDirectListB(Mode::CalcLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DirectListB_OpenView_SetLines()
+    begin
+        Initialize();
+        ObserveDirectListB(Mode::SetLines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DirectListB_OpenView_SetSystemId()
+    begin
+        Initialize();
+        ObserveDirectListB(Mode::SetSystemId);
         Observer.Finish();
     end;
 }
