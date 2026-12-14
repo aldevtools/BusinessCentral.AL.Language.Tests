@@ -424,6 +424,18 @@ codeunit 64407 "LT SQRC Cell"
         Log.Add(CellName, Line, RowCountText);
     end;
 
+    // Q27: the rows and Current before the steps of a test that draws, and the log line after them.
+    procedure OpenAndRead(NewCellName: Text; NewTestName: Text)
+    begin
+        Open(NewCellName, NewTestName);
+        ReadState();
+    end;
+
+    procedure AddToLog()
+    begin
+        Log.Add(CellName, Line, RowCountText);
+    end;
+
     // Test Z: the state after test C, then the whole log of the cell in one comparison.
     procedure VerifyCell(NewCellName: Text; Expected: Text)
     var
@@ -7896,5 +7908,1054 @@ codeunit 64581 "LT SQRC Cross Q"
     procedure Z_Cross_Q12ToQ22_F()
     begin
         Cell.VerifyCross('Q12F=S+2/0 Q13F=S+2/0 Q14F=S+2/0 Q15F=S+2/0 Q16F=S+4/0 Q17F=S+4/0 Q18F=S+2/0 Q19F=S+2/0 Q20F=S+3/0 Q21F=S+7/0 Q22F=S+4/0');
+    end;
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+// The cells Q23 to Q30 (AL Runner PR 10827) of SeqRangeCommitFunction.al, with the same steps, under runner 61300. They have the same helpers,
+//   the same readings and the same witness rows as the cells above, and both kinds of sequence (C and F).
+//   - Many commits beside one draw, in the first test: Q23 Commit() twenty times, Range(3). Q24 Commit() twenty times, Next. Q25 Range(3),
+//     Commit() twenty times.
+//   - Many tests that draw: Q26 ten tests, each with a Range(3). Q27 ten tests, each with Commit(), Next. They are 't1' to 't10' in the log,
+//     and B, C and Z come after them. Each of the ten first reads the rows and Current, so that an undone draw shows at the test where it
+//     happens. In Q27 that reading is before the Commit(), so nothing stands between the Commit() and the Next.
+//   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
+//   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
+//   - Q30 Range(3), then two runs of the report with TransactionType = Update.
+// PREDICTED, not measured yet: every expected value of Q23 to Q30 and of "LT SQRC Cross Q 2", on every version. They say that no draw is
+//   undone and that every test end rolls the rows back.
+// Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so every count is 0 when
+//   every test end rolls back. When nothing is rolled back between the tests they count up from t1=0 to z=12.
+// Values: 'nostart;cur=seed+0' in 't1' of Q26 and Q27 is Current before the first draw, relative to the seed. It is the one reading that
+//   needs a new database: a second run on the same database reads a later number there.
+// Not measured: as in the block of Q23 to Q30 in SeqRangeCommitFunction.al.
+// Object ids 64582-64598. "LT SQRC Cross Q 2" (64598) runs last.
+// ------------------------------------------------------------------------------------------------------------------------------------
+
+codeunit 64582 "LT SQRC Q23 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q23C');
+    end;
+
+    // Commit() twenty times, then Range(3).
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q23C', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q23C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q23C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q23C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64583 "LT SQRC Q24 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q24C');
+    end;
+
+    // Commit() twenty times, then Next.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q24C', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q24C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q24C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q24C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64584 "LT SQRC Q25 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q25C');
+    end;
+
+    // Range(3), then Commit() twenty times.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q25C', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        for Index := 1 to 20 do
+            Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q25C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q25C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q25C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64585 "LT SQRC Q26 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q26C');
+    end;
+
+    // Ten tests, each with a Range(3). Each reads the rows and Current before its draw.
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't1', 3);
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't2', 3);
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't3', 3);
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't4', 3);
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't5', 3);
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't6', 3);
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't7', 3);
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't8', 3);
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't9', 3);
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't10', 3);
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q26C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q26C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q26C', 't1:nostart;cur=seed+0;range(3)=S+0; | t2:cur=S+2;range(3)=S+3; | t3:cur=S+5;range(3)=S+6; | t4:cur=S+8;range(3)=S+9; | t5:cur=S+11;range(3)=S+12; | t6:cur=S+14;range(3)=S+15; | t7:cur=S+17;range(3)=S+18; | t8:cur=S+20;range(3)=S+21; | t9:cur=S+23;range(3)=S+24; | t10:cur=S+26;range(3)=S+27; | b:cur=S+29;next=S+30; | c:cur=S+30;next=S+31; | z:cur=S+31; # t1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64586 "LT SQRC Q27 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q27C');
+    end;
+
+    // Ten tests, each with Commit(), then Next. Each reads the rows and Current before its Commit().
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't1');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't2');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't3');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't4');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't5');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't6');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't7');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't8');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't9');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't10');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q27C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q27C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q27C', 't1:nostart;cur=seed+0;next=S+0; | t2:cur=S+0;next=S+1; | t3:cur=S+1;next=S+2; | t4:cur=S+2;next=S+3; | t5:cur=S+3;next=S+4; | t6:cur=S+4;next=S+5; | t7:cur=S+5;next=S+6; | t8:cur=S+6;next=S+7; | t9:cur=S+7;next=S+8; | t10:cur=S+8;next=S+9; | b:cur=S+9;next=S+10; | c:cur=S+10;next=S+11; | z:cur=S+11; # t1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64587 "LT SQRC Q28 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q28C');
+    end;
+
+    // Range(3) and Next in turn, 25 times each.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q28C', 'a');
+        for Index := 1 to 25 do begin
+            Cell.TakeRange(3);
+            Cell.TakeNext();
+        end;
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q28C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q28C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q28C', 'a:range(3)=S+0;next=S+3;range(3)=S+4;next=S+7;range(3)=S+8;next=S+11;range(3)=S+12;next=S+15;range(3)=S+16;next=S+19;range(3)=S+20;next=S+23;range(3)=S+24;next=S+27;range(3)=S+28;next=S+31;range(3)=S+32;next=S+35;range(3)=S+36;next=S+39;range(3)=S+40;next=S+43;range(3)=S+44;next=S+47;range(3)=S+48;next=S+51;range(3)=S+52;next=S+55;range(3)=S+56;next=S+59;range(3)=S+60;next=S+63;range(3)=S+64;next=S+67;range(3)=S+68;next=S+71;range(3)=S+72;next=S+75;range(3)=S+76;next=S+79;range(3)=S+80;next=S+83;range(3)=S+84;next=S+87;range(3)=S+88;next=S+91;range(3)=S+92;next=S+95;range(3)=S+96;next=S+99;cur=S+99; | b:cur=S+99;next=S+100; | c:cur=S+100;next=S+101; | z:cur=S+101; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64588 "LT SQRC Q29 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q29C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Range(3), then an unguarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q29C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriter();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q29C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q29C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q29C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64589 "LT SQRC Q30 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q30C');
+    end;
+
+    // Range(3), then two runs of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q30C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunUpdateReport();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q30C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q30C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q30C', 'a:range(3)=S+0;report ran;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64590 "LT SQRC Q23 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q23F');
+    end;
+
+    // Commit() twenty times, then Range(3).
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q23F', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q23F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q23F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q23F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64591 "LT SQRC Q24 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q24F');
+    end;
+
+    // Commit() twenty times, then Next.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q24F', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q24F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q24F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q24F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64592 "LT SQRC Q25 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q25F');
+    end;
+
+    // Range(3), then Commit() twenty times.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q25F', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        for Index := 1 to 20 do
+            Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q25F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q25F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q25F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64593 "LT SQRC Q26 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q26F');
+    end;
+
+    // Ten tests, each with a Range(3). Each reads the rows and Current before its draw.
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't1', 3);
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't2', 3);
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't3', 3);
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't4', 3);
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't5', 3);
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't6', 3);
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't7', 3);
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't8', 3);
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't9', 3);
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't10', 3);
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q26F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q26F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q26F', 't1:nostart;cur=seed+0;range(3)=S+0; | t2:cur=S+2;range(3)=S+3; | t3:cur=S+5;range(3)=S+6; | t4:cur=S+8;range(3)=S+9; | t5:cur=S+11;range(3)=S+12; | t6:cur=S+14;range(3)=S+15; | t7:cur=S+17;range(3)=S+18; | t8:cur=S+20;range(3)=S+21; | t9:cur=S+23;range(3)=S+24; | t10:cur=S+26;range(3)=S+27; | b:cur=S+29;next=S+30; | c:cur=S+30;next=S+31; | z:cur=S+31; # t1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64594 "LT SQRC Q27 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q27F');
+    end;
+
+    // Ten tests, each with Commit(), then Next. Each reads the rows and Current before its Commit().
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't1');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't2');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't3');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't4');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't5');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't6');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't7');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't8');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't9');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't10');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q27F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q27F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q27F', 't1:nostart;cur=seed+0;next=S+0; | t2:cur=S+0;next=S+1; | t3:cur=S+1;next=S+2; | t4:cur=S+2;next=S+3; | t5:cur=S+3;next=S+4; | t6:cur=S+4;next=S+5; | t7:cur=S+5;next=S+6; | t8:cur=S+6;next=S+7; | t9:cur=S+7;next=S+8; | t10:cur=S+8;next=S+9; | b:cur=S+9;next=S+10; | c:cur=S+10;next=S+11; | z:cur=S+11; # t1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64595 "LT SQRC Q28 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q28F');
+    end;
+
+    // Range(3) and Next in turn, 25 times each.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q28F', 'a');
+        for Index := 1 to 25 do begin
+            Cell.TakeRange(3);
+            Cell.TakeNext();
+        end;
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q28F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q28F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q28F', 'a:range(3)=S+0;next=S+3;range(3)=S+4;next=S+7;range(3)=S+8;next=S+11;range(3)=S+12;next=S+15;range(3)=S+16;next=S+19;range(3)=S+20;next=S+23;range(3)=S+24;next=S+27;range(3)=S+28;next=S+31;range(3)=S+32;next=S+35;range(3)=S+36;next=S+39;range(3)=S+40;next=S+43;range(3)=S+44;next=S+47;range(3)=S+48;next=S+51;range(3)=S+52;next=S+55;range(3)=S+56;next=S+59;range(3)=S+60;next=S+63;range(3)=S+64;next=S+67;range(3)=S+68;next=S+71;range(3)=S+72;next=S+75;range(3)=S+76;next=S+79;range(3)=S+80;next=S+83;range(3)=S+84;next=S+87;range(3)=S+88;next=S+91;range(3)=S+92;next=S+95;range(3)=S+96;next=S+99;cur=S+99; | b:cur=S+99;next=S+100; | c:cur=S+100;next=S+101; | z:cur=S+101; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64596 "LT SQRC Q29 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q29F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Range(3), then an unguarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q29F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriter();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q29F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q29F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q29F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 64597 "LT SQRC Q30 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q30F');
+    end;
+
+    // Range(3), then two runs of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q30F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunUpdateReport();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q30F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q30F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q30F', 'a:range(3)=S+0;report ran;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+// Runs after Q23 to Q30: Current of their sequences relative to the first number of the cell, and the rows of each cell.
+codeunit 64598 "LT SQRC Cross Q 2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    [Test]
+    procedure Z_Cross_Q23ToQ30_C()
+    begin
+        Cell.VerifyCross('Q23C=S+4/0 Q24C=S+2/0 Q25C=S+4/0 Q26C=S+31/0 Q27C=S+11/0 Q28C=S+101/0 Q29C=S+4/0 Q30C=S+4/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Q23ToQ30_F()
+    begin
+        Cell.VerifyCross('Q23F=S+4/0 Q24F=S+2/0 Q25F=S+4/0 Q26F=S+31/0 Q27F=S+11/0 Q28F=S+101/0 Q29F=S+4/0 Q30F=S+4/0');
     end;
 }
