@@ -6,15 +6,18 @@
 // Probe (found while measuring al-runner issue 10825, corpus PR 2243 OpenView_DcfListPartPage_FilterR1_Caption): the caption
 //   TestPage.Caption() reads on a ListPart page opened by itself. A List adds the value its record is filtered to on each field
 //   its own DataCaptionFields names; this file asks what a ListPart opened by itself adds, one fact at a time from a ListPart
-//   with DataCaptionFields = "Doc No." opened with OpenView and filtered to Doc No. R1: no filter, the next row, no
-//   DataCaptionFields, OpenEdit, an empty table, and as a control a List page with the same DataCaptionFields.
+//   with DataCaptionFields = "Doc No." opened with OpenView and filtered to Doc No. R1: no filter, the next row, a row of
+//   another Doc No. (no filter, and filtered to R1|R2), no DataCaptionFields, OpenEdit, an empty table, and as a control a
+//   List page with the same DataCaptionFields.
 //   Every call that may raise goes through a TryFunction.
 // Fact: TestPage.Caption() of a ListPart page opened by itself reads as a Card's does, not as a List's: its caption, " - " and
-//   the primary key of the row it stands on, whatever its DataCaptionFields and the filter on Rec; with no row its caption
-//   alone. A List page with the same DataCaptionFields adds the value the filter names.
+//   the primary key of the row it stands on, whatever its DataCaptionFields and the filter on Rec (R1, R1|R2 or none),
+//   also once Next() moves it onto another Doc No.; with no row its caption alone. A List page with the same
+//   DataCaptionFields adds the value the filter names.
 // Result: (BC 27.5, 28.5 and 29.0 the same, every cell) lines R1/10000, R1/20000 and R2/10000:
 //   - the ListPart with DataCaptionFields = "Doc No.", OpenView filtered to Doc No. R1, on R1/10000: "LT LPC Dcf Lines - R1 ∙
-//     10000"; with no filter: the same; after Next() to R1/20000: "LT LPC Dcf Lines - R1 ∙ 20000"; OpenEdit: as OpenView;
+//     10000"; with no filter: the same; after Next() to R1/20000: "LT LPC Dcf Lines - R1 ∙ 20000"; with no filter or
+//     filtered to R1|R2, after Next() twice to R2/10000: "LT LPC Dcf Lines - R2 ∙ 10000"; OpenEdit: as OpenView;
 //     an empty table: "LT LPC Dcf Lines";
 //   - a ListPart without DataCaptionFields, filtered to R1: "LT LPC Plain Lines - R1 ∙ 10000";
 //   - control: a List page with DataCaptionFields = "Doc No.", filtered to R1: "LT LPC Dcf List - R1".
@@ -185,7 +188,13 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next2', 'Yes');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines - R2 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Filtered to Doc No. R1|R2, then Next() twice onto R2/10000.
@@ -203,7 +212,14 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next2', 'Yes');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines - R2 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // OpenEdit, filtered to Doc No. R1.
