@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
-// Object ids 63953-64066: table 63953, codeunits 63954 (log) and 63955 (subscriber), permission sets 63957-63959 and 64066, reports 63960-64065 (the test codeunit 63956 is in ReportSubstituteExecute.al).
+// Object ids 63953-64066: table 63953, codeunits 63954 (log) and 63955 (subscriber), permission sets 63957-63959 and 64066, reports 63960-64065 (the test codeunit 63956 is in ReportSubstituteExecute.al). Round 3 adds, at the end of this file, permission sets 64129-64131 and reports 64132-64163.
 // Fixtures for LT SubRep Report Substitute (ReportSubstituteExecute.al): 53 pairs of processing reports (UseRequestPage = false, a one-item dataset), O and P.
 //   O is the report the test names; the subscriber codeunit replaces O by P in ReportManagement.OnAfterSubstituteReport. P logs 'P' in OnInitReport
 //   and calls CurrReport.Quit; O logs 'O' in OnInitReport. Every cell has its own pair, because Execute is checked when the session loads an object.
@@ -8,7 +8,7 @@
 //   Wa warm-up. Declaration: Dn neither report has InherentPermissions, Do only O has InherentPermissions = X, Dp only P has it.
 //   Set: Sp permission set with Execute on P only, Sb on both, Sn on neither, So on O only, Sx no assignment.
 //   All four sets hold tabledata of the row table and Execute on the log and subscriber codeunits, nothing else.
-
+// local object: every object below: a report pair for each cell (Execute is checked when a session loads an object), a subscriber that replaces O by P, and the permission sets; no shared fixture offers them
 table 63953 "LT SubRep Row"
 {
     DataClassification = SystemMetadata;
@@ -2626,3 +2626,801 @@ permissionset 64066 "LT SubRep O"
         report "LT SubRep Wa Dn Sx O" = X;
 }
 
+
+// local object: permission set with Execute on the P reports of the InherentPermissions = X pairs and nothing else (the set LT SubRep N is the set with Execute on neither)
+permissionset 64129 "LT SubRep Db P"
+{
+    Assignable = true;
+    Permissions =
+        tabledata "LT SubRep Row" = R,
+        codeunit "LT SubRep Log" = X,
+        codeunit "LT SubRep Subscriber" = X,
+        report "LT SubRep Ru Db Sp P" = X,
+        report "LT SubRep Mo Db Sp P" = X,
+        report "LT SubRep Ex Db Sp P" = X,
+        report "LT SubRep Ge Db Sp P" = X;
+}
+
+// local object: permission set with Execute on both reports of the InherentPermissions = X pairs and nothing else (the set LT SubRep N is the set with Execute on neither)
+permissionset 64130 "LT SubRep Db B"
+{
+    Assignable = true;
+    Permissions =
+        tabledata "LT SubRep Row" = R,
+        codeunit "LT SubRep Log" = X,
+        codeunit "LT SubRep Subscriber" = X,
+        report "LT SubRep Ru Db Sb O" = X,
+        report "LT SubRep Ru Db Sb P" = X,
+        report "LT SubRep Mo Db Sb O" = X,
+        report "LT SubRep Mo Db Sb P" = X,
+        report "LT SubRep Ex Db Sb O" = X,
+        report "LT SubRep Ex Db Sb P" = X,
+        report "LT SubRep Ge Db Sb O" = X,
+        report "LT SubRep Ge Db Sb P" = X;
+}
+
+// local object: permission set with Execute on the O reports of the InherentPermissions = X pairs and nothing else (the set LT SubRep N is the set with Execute on neither)
+permissionset 64131 "LT SubRep Db O"
+{
+    Assignable = true;
+    Permissions =
+        tabledata "LT SubRep Row" = R,
+        codeunit "LT SubRep Log" = X,
+        codeunit "LT SubRep Subscriber" = X,
+        report "LT SubRep Ru Db So O" = X,
+        report "LT SubRep Mo Db So O" = X,
+        report "LT SubRep Ex Db So O" = X,
+        report "LT SubRep Ge Db So O" = X;
+}
+
+// local object: O report of the pair for Report.Run under the set Sp, InherentPermissions = X on both reports of the pair
+report 64132 "LT SubRep Ru Db Sp O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Run under the set Sp, InherentPermissions = X on both reports of the pair
+report 64133 "LT SubRep Ru Db Sp P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Run under the set Sb, InherentPermissions = X on both reports of the pair
+report 64134 "LT SubRep Ru Db Sb O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Run under the set Sb, InherentPermissions = X on both reports of the pair
+report 64135 "LT SubRep Ru Db Sb P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Run under the set Sn, InherentPermissions = X on both reports of the pair
+report 64136 "LT SubRep Ru Db Sn O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Run under the set Sn, InherentPermissions = X on both reports of the pair
+report 64137 "LT SubRep Ru Db Sn P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Run under the set So, InherentPermissions = X on both reports of the pair
+report 64138 "LT SubRep Ru Db So O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Run under the set So, InherentPermissions = X on both reports of the pair
+report 64139 "LT SubRep Ru Db So P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.RunModal under the set Sp, InherentPermissions = X on both reports of the pair
+report 64140 "LT SubRep Mo Db Sp O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.RunModal under the set Sp, InherentPermissions = X on both reports of the pair
+report 64141 "LT SubRep Mo Db Sp P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.RunModal under the set Sb, InherentPermissions = X on both reports of the pair
+report 64142 "LT SubRep Mo Db Sb O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.RunModal under the set Sb, InherentPermissions = X on both reports of the pair
+report 64143 "LT SubRep Mo Db Sb P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.RunModal under the set Sn, InherentPermissions = X on both reports of the pair
+report 64144 "LT SubRep Mo Db Sn O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.RunModal under the set Sn, InherentPermissions = X on both reports of the pair
+report 64145 "LT SubRep Mo Db Sn P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.RunModal under the set So, InherentPermissions = X on both reports of the pair
+report 64146 "LT SubRep Mo Db So O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.RunModal under the set So, InherentPermissions = X on both reports of the pair
+report 64147 "LT SubRep Mo Db So P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Execute under the set Sp, InherentPermissions = X on both reports of the pair
+report 64148 "LT SubRep Ex Db Sp O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Execute under the set Sp, InherentPermissions = X on both reports of the pair
+report 64149 "LT SubRep Ex Db Sp P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Execute under the set Sb, InherentPermissions = X on both reports of the pair
+report 64150 "LT SubRep Ex Db Sb O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Execute under the set Sb, InherentPermissions = X on both reports of the pair
+report 64151 "LT SubRep Ex Db Sb P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Execute under the set Sn, InherentPermissions = X on both reports of the pair
+report 64152 "LT SubRep Ex Db Sn O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Execute under the set Sn, InherentPermissions = X on both reports of the pair
+report 64153 "LT SubRep Ex Db Sn P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.Execute under the set So, InherentPermissions = X on both reports of the pair
+report 64154 "LT SubRep Ex Db So O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.Execute under the set So, InherentPermissions = X on both reports of the pair
+report 64155 "LT SubRep Ex Db So P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.GetSubstituteReportId under the set Sp, InherentPermissions = X on both reports of the pair
+report 64156 "LT SubRep Ge Db Sp O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.GetSubstituteReportId under the set Sp, InherentPermissions = X on both reports of the pair
+report 64157 "LT SubRep Ge Db Sp P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.GetSubstituteReportId under the set Sb, InherentPermissions = X on both reports of the pair
+report 64158 "LT SubRep Ge Db Sb O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.GetSubstituteReportId under the set Sb, InherentPermissions = X on both reports of the pair
+report 64159 "LT SubRep Ge Db Sb P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.GetSubstituteReportId under the set Sn, InherentPermissions = X on both reports of the pair
+report 64160 "LT SubRep Ge Db Sn O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.GetSubstituteReportId under the set Sn, InherentPermissions = X on both reports of the pair
+report 64161 "LT SubRep Ge Db Sn P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}
+
+// local object: O report of the pair for Report.GetSubstituteReportId under the set So, InherentPermissions = X on both reports of the pair
+report 64162 "LT SubRep Ge Db So O"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('O');
+    end;
+}
+
+// local object: P report of the pair for Report.GetSubstituteReportId under the set So, InherentPermissions = X on both reports of the pair
+report 64163 "LT SubRep Ge Db So P"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; "LT SubRep Row")
+        {
+        }
+    }
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "LT SubRep Log";
+    begin
+        Log.Add('P');
+        CurrReport.Quit();
+    end;
+}

@@ -3327,5 +3327,936 @@ codeunit 64105 "LT RIT Twin Tests"
         Observer.Expect('unrestricted equal', 'Yes');
         Observer.Verify();
     end;
+
+    // ---- Round 3: calls with arguments (the same twin design; Outcome2, Twin2 and Dispatch2 repeat Outcome, Twin and Dispatch so that no line above moves).
+
+    local procedure ParamsXml(ReportName: Text; ReportId: Integer): Text
+    begin
+        exit('<?xml version="1.0" standalone="yes"?><ReportParameters name="' + ReportName + '" id="' + Format(ReportId) + '"><Options><Field name="ReqText">PARAM</Field></Options><DataItems><DataItem name="AmRow">VERSION(1) SORTING(Field1) WHERE(Field1=1(2))</DataItem></DataItems></ReportParameters>');
+    end;
+
+    local procedure Outcome2(OpName: Text; V: Text) Result: Text
+    var
+        Verdict: Text;
+    begin
+        Log.Take();
+        OpResult := '';
+        ClearLastError();
+        asserterror Dispatch2(OpName, V);
+        if GetLastErrorText() = 'LT RIT no error' then
+            Verdict := 'ok'
+        else
+            Verdict := 'error ' + GetLastErrorCode();
+        ClearLastError();
+        Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
+    end;
+
+    local procedure Twin2(OpName: Text; A: Text; B: Text)
+    var
+        OutcomeA: Text;
+        OutcomeB: Text;
+    begin
+        OutcomeA := Outcome2(OpName, A);
+        OutcomeB := Outcome2(OpName, B);
+        Observer.Observe('twin N', OutcomeA);
+        Observer.Observe('declaring ' + B, OutcomeB);
+        Observer.Observe('equal', Format(OutcomeA = OutcomeB));
+    end;
+
+    local procedure Dispatch2(OpName: Text; V: Text)
+    begin
+        case OpName of
+            'RunIdFalse':
+                OpRunIdFalse(V);
+            'RunIdFalseFalse':
+                OpRunIdFalseFalse(V);
+            'RunIdFalseFalseRec':
+                OpRunIdFalseFalseRec(V);
+            'RunModalIdFalse':
+                OpRunModalIdFalse(V);
+            'RunModalIdFalseFalse':
+                OpRunModalIdFalseFalse(V);
+            'RunModalIdFalseFalseRec':
+                OpRunModalIdFalseFalseRec(V);
+            'VarSetTableViewRunModal':
+                OpVarSetTableViewRunModal(V);
+            'ExecuteStaticParams':
+                OpExecuteStaticParams(V);
+            'ExecuteVarParams':
+                OpExecuteVarParams(V);
+            'PrintStaticParams':
+                OpPrintStaticParams(V);
+            'PrintVarParams':
+                OpPrintVarParams(V);
+            'SaveAsPdfStaticParams':
+                OpSaveAsPdfStaticParams(V);
+            'SaveAsXmlStaticRecRef':
+                OpSaveAsXmlStaticRecRef(V);
+            'SaveAsXmlStaticParamsRecRef':
+                OpSaveAsXmlStaticParamsRecRef(V);
+            'DefaultLayoutVar':
+                OpDefaultLayoutVar(V);
+            'SetTableViewRun':
+                OpSetTableViewRun(V);
+        end;
+    end;
+
+    local procedure OpRunIdFalse(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT Main N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT Main X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT Main E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT Main B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpRunIdFalseFalse(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT Main N", false, false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT Main X", false, false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT Main E", false, false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT Main B", false, false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpRunIdFalseFalseRec(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT Main N", false, false, IntRec);
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT Main X", false, false, IntRec);
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT Main E", false, false, IntRec);
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT Main B", false, false, IntRec);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpRunModalIdFalse(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.RunModal(Report::"LT RIT Main N", false);
+                end;
+            'X':
+                begin
+                    Report.RunModal(Report::"LT RIT Main X", false);
+                end;
+            'E':
+                begin
+                    Report.RunModal(Report::"LT RIT Main E", false);
+                end;
+            'B':
+                begin
+                    Report.RunModal(Report::"LT RIT Main B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpRunModalIdFalseFalse(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.RunModal(Report::"LT RIT Main N", false, false);
+                end;
+            'X':
+                begin
+                    Report.RunModal(Report::"LT RIT Main X", false, false);
+                end;
+            'E':
+                begin
+                    Report.RunModal(Report::"LT RIT Main E", false, false);
+                end;
+            'B':
+                begin
+                    Report.RunModal(Report::"LT RIT Main B", false, false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpRunModalIdFalseFalseRec(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT Main N", false, false, IntRec);
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT Main X", false, false, IntRec);
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT Main E", false, false, IntRec);
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT Main B", false, false, IntRec);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpVarSetTableViewRunModal(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepN.SetTableView(IntRec);
+                    RepN.UseRequestPage(false);
+                    RepN.RunModal();
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepX.SetTableView(IntRec);
+                    RepX.UseRequestPage(false);
+                    RepX.RunModal();
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepE.SetTableView(IntRec);
+                    RepE.UseRequestPage(false);
+                    RepE.RunModal();
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepB.SetTableView(IntRec);
+                    RepB.UseRequestPage(false);
+                    RepB.RunModal();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpExecuteStaticParams(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Execute(Report::"LT RIT Main N", ParamsXml('LT RIT Main N', 64108));
+                end;
+            'X':
+                begin
+                    Report.Execute(Report::"LT RIT Main X", ParamsXml('LT RIT Main X', 64109));
+                end;
+            'E':
+                begin
+                    Report.Execute(Report::"LT RIT Main E", ParamsXml('LT RIT Main E', 64110));
+                end;
+            'B':
+                begin
+                    Report.Execute(Report::"LT RIT Main B", ParamsXml('LT RIT Main B', 64111));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpExecuteVarParams(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.Execute(ParamsXml('LT RIT Main N', 64108));
+                end;
+            'X':
+                begin
+                    RepX.Execute(ParamsXml('LT RIT Main X', 64109));
+                end;
+            'E':
+                begin
+                    RepE.Execute(ParamsXml('LT RIT Main E', 64110));
+                end;
+            'B':
+                begin
+                    RepB.Execute(ParamsXml('LT RIT Main B', 64111));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPrintStaticParams(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Print(Report::"LT RIT Main N", ParamsXml('LT RIT Main N', 64108));
+                end;
+            'X':
+                begin
+                    Report.Print(Report::"LT RIT Main X", ParamsXml('LT RIT Main X', 64109));
+                end;
+            'E':
+                begin
+                    Report.Print(Report::"LT RIT Main E", ParamsXml('LT RIT Main E', 64110));
+                end;
+            'B':
+                begin
+                    Report.Print(Report::"LT RIT Main B", ParamsXml('LT RIT Main B', 64111));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPrintVarParams(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.Print(ParamsXml('LT RIT Main N', 64108));
+                end;
+            'X':
+                begin
+                    RepX.Print(ParamsXml('LT RIT Main X', 64109));
+                end;
+            'E':
+                begin
+                    RepE.Print(ParamsXml('LT RIT Main E', 64110));
+                end;
+            'B':
+                begin
+                    RepB.Print(ParamsXml('LT RIT Main B', 64111));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpSaveAsPdfStaticParams(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT Main N", ParamsXml('LT RIT Main N', 64108), ReportFormat::Pdf, Out);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT Main X", ParamsXml('LT RIT Main X', 64109), ReportFormat::Pdf, Out);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT Main E", ParamsXml('LT RIT Main E', 64110), ReportFormat::Pdf, Out);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT Main B", ParamsXml('LT RIT Main B', 64111), ReportFormat::Pdf, Out);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpSaveAsXmlStaticRecRef(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Bln := Report.SaveAs(Report::"LT RIT Main N", '', ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Bln := Report.SaveAs(Report::"LT RIT Main X", '', ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Bln := Report.SaveAs(Report::"LT RIT Main E", '', ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Bln := Report.SaveAs(Report::"LT RIT Main B", '', ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpSaveAsXmlStaticParamsRecRef(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Bln := Report.SaveAs(Report::"LT RIT Main N", ParamsXml('LT RIT Main N', 64108), ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Bln := Report.SaveAs(Report::"LT RIT Main X", ParamsXml('LT RIT Main X', 64109), ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Bln := Report.SaveAs(Report::"LT RIT Main E", ParamsXml('LT RIT Main E', 64110), ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::Integer);
+                    Bln := Report.SaveAs(Report::"LT RIT Main B", ParamsXml('LT RIT Main B', 64111), ReportFormat::Xml, Out, Ref);
+                    Res('ret=' + Format(Bln) + ' len>0=' + Format(Blob.Length() > 0));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpDefaultLayoutVar(V: Text)
+    var
+        RepN: Report "LT RIT Main N";
+        RepX: Report "LT RIT Main X";
+        RepE: Report "LT RIT Main E";
+        RepB: Report "LT RIT Main B";
+        Out: OutStream;
+        IntRec: Record Integer;
+        Ref: RecordRef;
+        Bln: Boolean;
+    begin
+        case V of
+            'N':
+                begin
+                    Res(Format(RepN.DefaultLayout()));
+                end;
+            'X':
+                begin
+                    Res(Format(RepX.DefaultLayout()));
+                end;
+            'E':
+                begin
+                    Res(Format(RepE.DefaultLayout()));
+                end;
+            'B':
+                begin
+                    Res(Format(RepB.DefaultLayout()));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalse_X_vs_N()
+    begin
+        Twin2('RunIdFalse', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalse_E_vs_N()
+    begin
+        Twin2('RunIdFalse', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalse_B_vs_N()
+    begin
+        Twin2('RunIdFalse', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalseFalse_X_vs_N()
+    begin
+        Twin2('RunIdFalseFalse', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalseFalse_E_vs_N()
+    begin
+        Twin2('RunIdFalseFalse', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalseFalse_B_vs_N()
+    begin
+        Twin2('RunIdFalseFalse', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalseFalseRecord_X_vs_N()
+    begin
+        Twin2('RunIdFalseFalseRec', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalseFalseRecord_E_vs_N()
+    begin
+        Twin2('RunIdFalseFalseRec', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Static_IdFalseFalseRecord_B_vs_N()
+    begin
+        Twin2('RunIdFalseFalseRec', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalse_X_vs_N()
+    begin
+        Twin2('RunModalIdFalse', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalse_E_vs_N()
+    begin
+        Twin2('RunModalIdFalse', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalse_B_vs_N()
+    begin
+        Twin2('RunModalIdFalse', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalseFalse_X_vs_N()
+    begin
+        Twin2('RunModalIdFalseFalse', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalseFalse_E_vs_N()
+    begin
+        Twin2('RunModalIdFalseFalse', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalseFalse_B_vs_N()
+    begin
+        Twin2('RunModalIdFalseFalse', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalseFalseRecord_X_vs_N()
+    begin
+        Twin2('RunModalIdFalseFalseRec', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalseFalseRecord_E_vs_N()
+    begin
+        Twin2('RunModalIdFalseFalseRec', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Static_IdFalseFalseRecord_B_vs_N()
+    begin
+        Twin2('RunModalIdFalseFalseRec', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Var_SetTableView_NoRequestPage_E_vs_N()
+    begin
+        Twin2('SetTableViewRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Run_Var_SetTableView_NoRequestPage_B_vs_N()
+    begin
+        Twin2('SetTableViewRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Var_SetTableView_NoRequestPage_X_vs_N()
+    begin
+        Twin2('VarSetTableViewRunModal', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Var_SetTableView_NoRequestPage_E_vs_N()
+    begin
+        Twin2('VarSetTableViewRunModal', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_Var_SetTableView_NoRequestPage_B_vs_N()
+    begin
+        Twin2('VarSetTableViewRunModal', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Execute_Static_Parameters_X_vs_N()
+    begin
+        Twin2('ExecuteStaticParams', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Execute_Var_Parameters_X_vs_N()
+    begin
+        Twin2('ExecuteVarParams', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Print_Static_Parameters_X_vs_N()
+    begin
+        Twin2('PrintStaticParams', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Print_Var_Parameters_X_vs_N()
+    begin
+        Twin2('PrintVarParams', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAsPdf_Static_Parameters_X_vs_N()
+    begin
+        Twin2('SaveAsPdfStaticParams', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ret=Yes len>0=Yes');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ret=Yes len>0=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAsXml_Static_RecordRef_X_vs_N()
+    begin
+        Twin2('SaveAsXmlStaticRecRef', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ret=Yes len>0=Yes');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ret=Yes len>0=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAsXml_Static_ParametersRecordRef_X_vs_N()
+    begin
+        Twin2('SaveAsXmlStaticParamsRecRef', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ret=Yes len>0=Yes');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ret=Yes len>0=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DefaultLayout_Var_X_vs_N()
+    begin
+        Twin2('DefaultLayoutVar', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | RDLC');
+        Observer.Expect('declaring X', 'ok | log=init; | RDLC');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
 }
 #pragma warning restore AL0667

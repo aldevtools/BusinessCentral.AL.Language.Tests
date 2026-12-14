@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); ReportSubstituteObjects.al (63953-64066); Permissions Mock (131006) from the dependency.
+// Fixtures used: Probe Observer (69160); ReportSubstituteObjects.al (63953-64066 and 64129-64163); Permissions Mock (131006) from the dependency.
 // Probe: runner PR 10501 (Report InherentPermissions). The question: a test lowers its permissions with SetExactPermissionSet to one assigned set, and an
 //   OnAfterSubstituteReport subscriber replaces report O by report P. Which report's Execute permission and which InherentPermissions declaration decide
 //   whether the run starts? The static Report.Run(O), Report.RunModal(O) and Report.Execute(O, '') are called from this codeunit, which has no report
@@ -11,16 +11,16 @@
 //   Every test first runs a warm-up pair with no assignment (Execute is checked when the session loads an object, and a fresh session would otherwise
 //   fail on a platform object before it reaches a report).
 // Facts (BC 29.0; BC 27.5 and 28.5 in the CI run):
-//   - The Execute permission of P decides, never that of O: with Execute on P (set P or set both) the call runs P's OnInitReport and no error is raised
+//   - The Execute permission of P decides, never that of O: with Execute on P (set P or set both) the call runs P's OnInitReport and no permission error is raised (the cells record Dialog, because P calls CurrReport.Quit)
 //     under every declaration; with Execute on neither or on O only, the call raises DB:ExecuteObjDenied for P (the text names P), and no
 //     OnInitReport runs. O's OnInitReport never runs, with or without a permission on O.
 //   - InherentPermissions = X on P lets the call run under the set with no Execute at all, and under the set with Execute on O only. InherentPermissions
 //     = X on O only does not: the cell is denied for P as with no declaration.
 //   - The three entry points (Run, RunModal, Execute) agree in every cell.
-//   - GetSubstituteReportId(O) returns P and raises no error in every cell, also under the set with Execute on neither report; no OnInitReport runs.
+//   - GetSubstituteReportId(O) returns P and raises no permission error in every cell, also under the set with Execute on neither report; no OnInitReport runs.
 //   - No assignment: the three entry points run P's OnInitReport and no other.
 // BC versions: 27, 28, 29
-
+// local object: the test codeunit of this probe; its cells need the pairs of reports and the permission sets of ReportSubstituteObjects.al, and no shared fixture has them
 codeunit 63956 "LT SubRep Report Substitute"
 {
     Subtype = Test;
@@ -627,5 +627,223 @@ codeunit 63956 "LT SubRep Report Substitute"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
+    end;
+
+    // ---- Round 3: InherentPermissions = X on both O and P, one pair per entry point (Run, RunModal, Execute, GetSubstituteReportId), under the four sets.
+    // The pairs and the sets "LT SubRep Db P", "LT SubRep Db B" and "LT SubRep Db O" are at the end of ReportSubstituteObjects.al (the set LT SubRep N is the
+    // set with Execute on neither). The tests are appended, so no line above moves; each cell resets the row table before it ends.
+    // Facts (BC 29.0; BC 27.5 and 28.5 in the CI run):
+    //   - With InherentPermissions = X on both O and P, the call starts under every set: P's OnInitReport runs and the code is Dialog (P calls CurrReport.Quit), also
+    //     under the set with Execute on neither report and under the set with Execute on O only. No permission error is raised. O's OnInitReport never runs.
+    //   - The four entry points agree: Run, RunModal and Execute run P's OnInitReport in every cell; GetSubstituteReportId(O) returns P in every cell and runs no OnInitReport.
+    //   - These cells equal the cells with InherentPermissions = X on P only (the tests with the suffix DeclPOnly above), and differ from those with it on O only in the two sets without Execute on P.
+
+    [Test]
+    procedure Run_DeclBoth()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        CellBoth('sp', 'LT SubRep Db P', Report::"LT SubRep Ru Db Sp O", Report::"LT SubRep Ru Db Sp P", 'LT SubRep Ru Db Sp O', 'LT SubRep Ru Db Sp P');
+        CellBoth('sb', 'LT SubRep Db B', Report::"LT SubRep Ru Db Sb O", Report::"LT SubRep Ru Db Sb P", 'LT SubRep Ru Db Sb O', 'LT SubRep Ru Db Sb P');
+        CellBoth('sn', 'LT SubRep N', Report::"LT SubRep Ru Db Sn O", Report::"LT SubRep Ru Db Sn P", 'LT SubRep Ru Db Sn O', 'LT SubRep Ru Db Sn P');
+        CellBoth('so', 'LT SubRep Db O', Report::"LT SubRep Ru Db So O", Report::"LT SubRep Ru Db So P", 'LT SubRep Ru Db So O', 'LT SubRep Ru Db So P');
+        RestoreMock(WasStarted);
+        Observer.Expect('sp|code', 'Dialog');
+        Observer.Expect('sp|error names', '');
+        Observer.Expect('sp|OnInitReport', 'P;');
+        Observer.Expect('sp|returned id', 'none');
+        Observer.Expect('sb|code', 'Dialog');
+        Observer.Expect('sb|error names', '');
+        Observer.Expect('sb|OnInitReport', 'P;');
+        Observer.Expect('sb|returned id', 'none');
+        Observer.Expect('sn|code', 'Dialog');
+        Observer.Expect('sn|error names', '');
+        Observer.Expect('sn|OnInitReport', 'P;');
+        Observer.Expect('sn|returned id', 'none');
+        Observer.Expect('so|code', 'Dialog');
+        Observer.Expect('so|error names', '');
+        Observer.Expect('so|OnInitReport', 'P;');
+        Observer.Expect('so|returned id', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RunModal_DeclBoth()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        CellBoth('sp', 'LT SubRep Db P', Report::"LT SubRep Mo Db Sp O", Report::"LT SubRep Mo Db Sp P", 'LT SubRep Mo Db Sp O', 'LT SubRep Mo Db Sp P');
+        CellBoth('sb', 'LT SubRep Db B', Report::"LT SubRep Mo Db Sb O", Report::"LT SubRep Mo Db Sb P", 'LT SubRep Mo Db Sb O', 'LT SubRep Mo Db Sb P');
+        CellBoth('sn', 'LT SubRep N', Report::"LT SubRep Mo Db Sn O", Report::"LT SubRep Mo Db Sn P", 'LT SubRep Mo Db Sn O', 'LT SubRep Mo Db Sn P');
+        CellBoth('so', 'LT SubRep Db O', Report::"LT SubRep Mo Db So O", Report::"LT SubRep Mo Db So P", 'LT SubRep Mo Db So O', 'LT SubRep Mo Db So P');
+        RestoreMock(WasStarted);
+        Observer.Expect('sp|code', 'Dialog');
+        Observer.Expect('sp|error names', '');
+        Observer.Expect('sp|OnInitReport', 'P;');
+        Observer.Expect('sp|returned id', 'none');
+        Observer.Expect('sb|code', 'Dialog');
+        Observer.Expect('sb|error names', '');
+        Observer.Expect('sb|OnInitReport', 'P;');
+        Observer.Expect('sb|returned id', 'none');
+        Observer.Expect('sn|code', 'Dialog');
+        Observer.Expect('sn|error names', '');
+        Observer.Expect('sn|OnInitReport', 'P;');
+        Observer.Expect('sn|returned id', 'none');
+        Observer.Expect('so|code', 'Dialog');
+        Observer.Expect('so|error names', '');
+        Observer.Expect('so|OnInitReport', 'P;');
+        Observer.Expect('so|returned id', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Execute_DeclBoth()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        CellBoth('sp', 'LT SubRep Db P', Report::"LT SubRep Ex Db Sp O", Report::"LT SubRep Ex Db Sp P", 'LT SubRep Ex Db Sp O', 'LT SubRep Ex Db Sp P');
+        CellBoth('sb', 'LT SubRep Db B', Report::"LT SubRep Ex Db Sb O", Report::"LT SubRep Ex Db Sb P", 'LT SubRep Ex Db Sb O', 'LT SubRep Ex Db Sb P');
+        CellBoth('sn', 'LT SubRep N', Report::"LT SubRep Ex Db Sn O", Report::"LT SubRep Ex Db Sn P", 'LT SubRep Ex Db Sn O', 'LT SubRep Ex Db Sn P');
+        CellBoth('so', 'LT SubRep Db O', Report::"LT SubRep Ex Db So O", Report::"LT SubRep Ex Db So P", 'LT SubRep Ex Db So O', 'LT SubRep Ex Db So P');
+        RestoreMock(WasStarted);
+        Observer.Expect('sp|code', 'Dialog');
+        Observer.Expect('sp|error names', '');
+        Observer.Expect('sp|OnInitReport', 'P;');
+        Observer.Expect('sp|returned id', 'none');
+        Observer.Expect('sb|code', 'Dialog');
+        Observer.Expect('sb|error names', '');
+        Observer.Expect('sb|OnInitReport', 'P;');
+        Observer.Expect('sb|returned id', 'none');
+        Observer.Expect('sn|code', 'Dialog');
+        Observer.Expect('sn|error names', '');
+        Observer.Expect('sn|OnInitReport', 'P;');
+        Observer.Expect('sn|returned id', 'none');
+        Observer.Expect('so|code', 'Dialog');
+        Observer.Expect('so|error names', '');
+        Observer.Expect('so|OnInitReport', 'P;');
+        Observer.Expect('so|returned id', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetSubstituteReportId_DeclBoth()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        CellBoth('sp', 'LT SubRep Db P', Report::"LT SubRep Ge Db Sp O", Report::"LT SubRep Ge Db Sp P", 'LT SubRep Ge Db Sp O', 'LT SubRep Ge Db Sp P');
+        CellBoth('sb', 'LT SubRep Db B', Report::"LT SubRep Ge Db Sb O", Report::"LT SubRep Ge Db Sb P", 'LT SubRep Ge Db Sb O', 'LT SubRep Ge Db Sb P');
+        CellBoth('sn', 'LT SubRep N', Report::"LT SubRep Ge Db Sn O", Report::"LT SubRep Ge Db Sn P", 'LT SubRep Ge Db Sn O', 'LT SubRep Ge Db Sn P');
+        CellBoth('so', 'LT SubRep Db O', Report::"LT SubRep Ge Db So O", Report::"LT SubRep Ge Db So P", 'LT SubRep Ge Db So O', 'LT SubRep Ge Db So P');
+        RestoreMock(WasStarted);
+        Observer.Expect('sp|code', 'Dialog');
+        Observer.Expect('sp|error names', '');
+        Observer.Expect('sp|OnInitReport', '');
+        Observer.Expect('sp|returned id', 'P');
+        Observer.Expect('sb|code', 'Dialog');
+        Observer.Expect('sb|error names', '');
+        Observer.Expect('sb|OnInitReport', '');
+        Observer.Expect('sb|returned id', 'P');
+        Observer.Expect('sn|code', 'Dialog');
+        Observer.Expect('sn|error names', '');
+        Observer.Expect('sn|OnInitReport', '');
+        Observer.Expect('sn|returned id', 'P');
+        Observer.Expect('so|code', 'Dialog');
+        Observer.Expect('so|error names', '');
+        Observer.Expect('so|OnInitReport', '');
+        Observer.Expect('so|returned id', 'P');
+        Observer.Verify();
+    end;
+
+    local procedure ResetRows()
+    var
+        Row: Record "LT SubRep Row";
+    begin
+        Row.DeleteAll();
+        Commit();
+    end;
+
+    local procedure CellBoth(CellName: Text; SetName: Code[20]; OId: Integer; PId: Integer; OName: Text; PName: Text)
+    var
+        ErrorText: Text;
+        ErrorCode: Text;
+        Mentions: Text;
+        Returned: Text;
+    begin
+        Seed();
+        Subscriber.Register(OId, PId);
+        Mock.ClearAssignments();
+        if SetName <> '' then
+            Mock.SetExactPermissionSet(SetName);
+        asserterror OpBoth(OId);
+        ErrorText := GetLastErrorText();
+        ErrorCode := GetLastErrorCode();
+        Mock.ClearAssignments();
+        ClearLastError();
+        if ErrorText.Contains(OName) then
+            Mentions += 'O';
+        if ErrorText.Contains(PName) then
+            Mentions += 'P';
+        case true of
+            ResultId = 0:
+                Returned := 'none';
+            ResultId = OId:
+                Returned := 'O';
+            ResultId = PId:
+                Returned := 'P';
+            else
+                Returned := 'other';
+        end;
+        Observer.Observe(CellName + '|code', ErrorCode);
+        Observer.Observe(CellName + '|error names', Mentions);
+        Observer.Observe(CellName + '|OnInitReport', Log.Value());
+        Observer.Observe(CellName + '|returned id', Returned);
+        ResetRows();
+    end;
+
+    local procedure OpBoth(OId: Integer)
+    begin
+        case OId of
+            64132:
+                Report.Run(Report::"LT SubRep Ru Db Sp O");
+            64134:
+                Report.Run(Report::"LT SubRep Ru Db Sb O");
+            64136:
+                Report.Run(Report::"LT SubRep Ru Db Sn O");
+            64138:
+                Report.Run(Report::"LT SubRep Ru Db So O");
+            64140:
+                Report.RunModal(Report::"LT SubRep Mo Db Sp O");
+            64142:
+                Report.RunModal(Report::"LT SubRep Mo Db Sb O");
+            64144:
+                Report.RunModal(Report::"LT SubRep Mo Db Sn O");
+            64146:
+                Report.RunModal(Report::"LT SubRep Mo Db So O");
+            64148:
+                Report.Execute(Report::"LT SubRep Ex Db Sp O", '');
+            64150:
+                Report.Execute(Report::"LT SubRep Ex Db Sb O", '');
+            64152:
+                Report.Execute(Report::"LT SubRep Ex Db Sn O", '');
+            64154:
+                Report.Execute(Report::"LT SubRep Ex Db So O", '');
+            64156:
+                ResultId := Report.GetSubstituteReportId(Report::"LT SubRep Ge Db Sp O");
+            64158:
+                ResultId := Report.GetSubstituteReportId(Report::"LT SubRep Ge Db Sb O");
+            64160:
+                ResultId := Report.GetSubstituteReportId(Report::"LT SubRep Ge Db Sn O");
+            64162:
+                ResultId := Report.GetSubstituteReportId(Report::"LT SubRep Ge Db So O");
+        end;
+        Error('LT SubRep no error');
     end;
 }
