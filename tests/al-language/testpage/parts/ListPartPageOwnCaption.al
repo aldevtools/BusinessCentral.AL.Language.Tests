@@ -9,8 +9,17 @@
 //   with DataCaptionFields = "Doc No." opened with OpenView and filtered to Doc No. R1: no filter, the next row, no
 //   DataCaptionFields, OpenEdit, an empty table, and as a control a List page with the same DataCaptionFields.
 //   Every call that may raise goes through a TryFunction.
-// Fact: (observe round)
-// Result: (observe round)
+// Fact: TestPage.Caption() of a ListPart page opened by itself reads as a Card's does, not as a List's: its caption, " - " and
+//   the primary key of the row it stands on, whatever its DataCaptionFields and the filter on Rec; with no row its caption
+//   alone. A List page with the same DataCaptionFields adds the value the filter names.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell) lines R1/10000, R1/20000 and R2/10000:
+//   - the ListPart with DataCaptionFields = "Doc No.", OpenView filtered to Doc No. R1, on R1/10000: "LT LPC Dcf Lines - R1 ∙
+//     10000"; with no filter: the same; after Next() to R1/20000: "LT LPC Dcf Lines - R1 ∙ 20000"; OpenEdit: as OpenView;
+//     an empty table: "LT LPC Dcf Lines";
+//   - a ListPart without DataCaptionFields, filtered to R1: "LT LPC Plain Lines - R1 ∙ 10000";
+//   - control: a List page with DataCaptionFields = "Doc No.", filtered to R1: "LT LPC Dcf List - R1".
+//   Not measured: a key of one field or of other types, a table with DataCaptionFields, a Caption or CaptionML on the
+//   ListPart, a DataCaptionExpression, a new row, routes other than the test's OpenView and OpenEdit.
 // BC versions: 27-29
 
 table 82073 "LT LPC Line"
@@ -112,7 +121,12 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // No filter: the first row is R1/10000.
@@ -127,7 +141,11 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Filtered to Doc No. R1, then Next() to R1/20000.
@@ -144,7 +162,13 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines - R1 ∙ 20000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // OpenEdit, filtered to Doc No. R1.
@@ -160,7 +184,12 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The table empty (control: no row).
@@ -175,7 +204,11 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryDcf(P, 'Row', Result), Result);
         Note('Caption', TryDcf(P, 'Caption', Result), Result);
         Note('close', TryDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', '/');
+        Observer.Expect('Caption', 'LT LPC Dcf Lines');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart without DataCaptionFields, OpenView, filtered to Doc No. R1.
@@ -191,7 +224,12 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryPlain(P, 'Row', Result), Result);
         Note('Caption', TryPlain(P, 'Caption', Result), Result);
         Note('close', TryPlain(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPC Plain Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A List page with the same DataCaptionFields, OpenView, filtered to Doc No. R1 (control).
@@ -207,7 +245,12 @@ codeunit 82077 "LT LPC Tests"
         Note('Row', TryList(P, 'Row', Result), Result);
         Note('Caption', TryList(P, 'Caption', Result), Result);
         Note('close', TryList(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPC Dcf List - R1');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Lines R1/10000, R1/20000 and R2/10000 (WithRows = false leaves the table empty).
