@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host table's OnInsert and OnModify, the host pages (their type, their part, its link and area, their triggers and
-//   DelayedInsert) and their part are under test (tables 62904, 62905, log codeunit 62906, pages 62907-62927, test codeunits 62928-62931).
+//   DelayedInsert) and their part are under test (tables 62904, 62905, log codeunit 62906, pages 62907-62927, test codeunit 62928: one test
+//   codeunit, as the log codeunit is SingleInstance).
 // Probe (al-runtime-rs issue 10822): a TestPage New() on a ListPlus, Card or Document host, then SetValue of a host field outside the
 //   primary key while the key is blank. NewHostTypedPartCallShapes.al (corpus PR 2213) measures that on a host with one part that has
 //   no link the SetValue inserts the new host with the typed field still blank, and the part's first Visible() saves the edit. This
@@ -629,7 +630,7 @@ page 62927 "NSI Plain Worksheet"
     }
 }
 
-codeunit 62928 "NSI ListPlus Tests"
+codeunit 62928 "NSI Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1171,57 +1172,6 @@ codeunit 62928 "NSI ListPlus Tests"
         Observer.Finish();
     end;
 
-}
-
-codeunit 62929 "NSI Card Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Observer: Codeunit "Probe Observer";
-        Log: Codeunit "NSI Log";
-
-    local procedure Initialize()
-    var
-        Host: Record "NSI Host";
-        Line: Record "NSI Line";
-    begin
-        Host.DeleteAll();
-        Line.DeleteAll();
-        Log.Take();
-    end;
-
-    local procedure AddHost()
-    var
-        Host: Record "NSI Host";
-    begin
-        Host."No." := 'H1';
-        Host.Name := 'Stored';
-        Host.Insert();
-        Log.Take();
-    end;
-
-    local procedure Rows(): Text
-    var
-        Host: Record "NSI Host";
-        Result: Text;
-    begin
-        Result := Format(Host.Count());
-        if Host.FindSet() then
-            repeat
-                Result += '|' + Host.Show();
-            until Host.Next() = 0;
-        exit(Result);
-    end;
-
-    local procedure Answer(Value: Boolean): Text
-    begin
-        if Value then
-            exit('true');
-        exit('false');
-    end;
-
     [Test]
     procedure Card_NoPart_OpenNew_New()
     var
@@ -1715,57 +1665,6 @@ codeunit 62929 "NSI Card Tests"
         Observer.Finish();
     end;
 
-}
-
-codeunit 62930 "NSI Document Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Observer: Codeunit "Probe Observer";
-        Log: Codeunit "NSI Log";
-
-    local procedure Initialize()
-    var
-        Host: Record "NSI Host";
-        Line: Record "NSI Line";
-    begin
-        Host.DeleteAll();
-        Line.DeleteAll();
-        Log.Take();
-    end;
-
-    local procedure AddHost()
-    var
-        Host: Record "NSI Host";
-    begin
-        Host."No." := 'H1';
-        Host.Name := 'Stored';
-        Host.Insert();
-        Log.Take();
-    end;
-
-    local procedure Rows(): Text
-    var
-        Host: Record "NSI Host";
-        Result: Text;
-    begin
-        Result := Format(Host.Count());
-        if Host.FindSet() then
-            repeat
-                Result += '|' + Host.Show();
-            until Host.Next() = 0;
-        exit(Result);
-    end;
-
-    local procedure Answer(Value: Boolean): Text
-    begin
-        if Value then
-            exit('true');
-        exit('false');
-    end;
-
     [Test]
     procedure Document_NoPart_OpenNew_New()
     var
@@ -2257,57 +2156,6 @@ codeunit 62930 "NSI Document Tests"
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
         Observer.Finish();
-    end;
-
-}
-
-codeunit 62931 "NSI Repeater Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Observer: Codeunit "Probe Observer";
-        Log: Codeunit "NSI Log";
-
-    local procedure Initialize()
-    var
-        Host: Record "NSI Host";
-        Line: Record "NSI Line";
-    begin
-        Host.DeleteAll();
-        Line.DeleteAll();
-        Log.Take();
-    end;
-
-    local procedure AddHost()
-    var
-        Host: Record "NSI Host";
-    begin
-        Host."No." := 'H1';
-        Host.Name := 'Stored';
-        Host.Insert();
-        Log.Take();
-    end;
-
-    local procedure Rows(): Text
-    var
-        Host: Record "NSI Host";
-        Result: Text;
-    begin
-        Result := Format(Host.Count());
-        if Host.FindSet() then
-            repeat
-                Result += '|' + Host.Show();
-            until Host.Next() = 0;
-        exit(Result);
-    end;
-
-    local procedure Answer(Value: Boolean): Text
-    begin
-        if Value then
-            exit('true');
-        exit('false');
     end;
 
     [Test]
