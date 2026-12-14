@@ -4713,4 +4713,94 @@ codeunit 74390 "BVR Tests"
         Observe(Observer, Log);
         Observer.Finish();
     end;
+
+    [Test]
+    procedure TempSubsetLocal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+    begin
+        Seed();
+
+        Rep.ValidateTempSubset(1);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempSubsetPreReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+    begin
+        Seed();
+
+        Rep.Setup(21, 1);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempSubsetLocal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+    begin
+        Seed();
+
+        Rep.ValidateTempSubset(2);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempSubsetPreReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+    begin
+        Seed();
+
+        Rep.Setup(21, 2);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempSubsetLocal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+    begin
+        Seed();
+
+        Rep.ValidateTempSubset(3);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempSubsetPreReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+    begin
+        Seed();
+
+        Rep.Setup(21, 3);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
 }

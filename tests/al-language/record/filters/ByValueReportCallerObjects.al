@@ -241,6 +241,7 @@ report 74388 "BVR Report"
     begin
         case CallerKind of
             17: ValidateTemp(ShapeNo);
+            21: ValidateTempSubset(ShapeNo);
             18: ValidateTempGlobal(ShapeNo);
             3: ValidateLocal(ShapeNo);
             8: ValidateLocal(ShapeNo);
@@ -290,6 +291,21 @@ report 74388 "BVR Report"
         Reader: Codeunit "BVR Reader";
     begin
         FillTemp(R);
+        ApplyShape(R, Shape);
+        Reader.Record('caller before', R);
+        R.Validate(Code, 'X');
+        Reader.Record('caller after', R);
+    end;
+
+    procedure ValidateTempSubset(Shape: Integer)
+    var
+        R: Record "BVR Row" temporary;
+        Reader: Codeunit "BVR Reader";
+    begin
+        FillTemp(R);
+        R.SetRange(Id, 1, 2);
+        R.DeleteAll();
+        R.Reset();
         ApplyShape(R, Shape);
         Reader.Record('caller before', R);
         R.Validate(Code, 'X');
