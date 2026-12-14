@@ -18,6 +18,27 @@
 //     a PageHandler of the static Page.Run(Id, Rec), a ModalPageHandler of the static Page.RunModal(Id, Rec);
 //   - a page extension of the ListPart that adds a field.
 //   Every call that may raise goes through a TryFunction; the close after SetValue does not (it saves the row).
+// Fact: on every measured shape TestPage.Caption() of a ListPart page opened by itself reads as a Card's: its caption, " - " and
+//   the primary key of the row it stands on, or the table's DataCaptionFields in place of the key; the page's own
+//   DataCaptionFields and the filter add nothing; on no row (or a blank key) its caption alone; a new row from OpenNew has
+//   "New - " in front, a new row from New() after OpenEdit has not.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell)
+//   - OpenView, OpenEdit, the trapped Page.Run, its PageHandler and the RunModal's ModalPageHandler: "LT LPN Lines - R1 ∙ 10000"
+//     on R1/10000, "LT LPN Lines - R2 ∙ 10000" on R2/10000 (GoToKey, Last, the Page.Run and RunModal routes),
+//     "LT LPN Lines - R1 ∙ 20000" after GoToRecord and after Last then Previous; after SetValue on Description the same as
+//     before it; a filter no row meets: "LT LPN Lines";
+//   - OpenNew: "New - LT LPN Lines - 0"; New() after OpenEdit: "LT LPN Lines - 0";
+//   - the keys: "LT LPN Code Lines - K1", on the blank row "LT LPN Code Lines", "LT LPN Int Lines - 12345",
+//     "LT LPN Text Lines - Alpha";
+//   - the table's DataCaptionFields: "LT LPN Tdcf Lines - D11", beside the page's own and its filter R1
+//     "LT LPN Tdcf Pdcf Lines - D11"; the page's DataCaptionFields = Description filtered to D12: "LT LPN DescDcf Lines -
+//     R1 ∙ 20000"; the DataCaptionExpression: "LT LPN Dce Lines - D11", after Next() "LT LPN Dce Lines - D12";
+//   - "LT LPN Own Caption - R1 ∙ 10000", "LT LPN Ml Caption - R1 ∙ 10000", "LT LPN Set Caption - R1 ∙ 10000";
+//   - "LT LPN View Lines - R2 ∙ 10000", "LT LPN Temp Lines - T1 ∙ 10000", "LT LPN Ext Lines - R1 ∙ 10000".
+//   Not measured: a key or table data caption field of another type (Date, Option, Enum, Decimal, Guid, ...), a table data
+//   caption field of Code or Integer, two table data caption fields, a SetValue on a key field, a caption set anywhere but
+//   OnOpenPage, a page extension that sets a property, the page's DataCaptionFields with a filter and no row, a Page
+//   variable's run, lookup mode, a value read after New() is filled in.
 // BC versions: 27-29
 
 table 82830 "LT LPN Line"
@@ -440,7 +461,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // OpenEdit.
@@ -455,7 +480,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // GoToKey to R2/10000.
@@ -471,7 +500,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // GoToRecord to R1/20000.
@@ -487,7 +521,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('gotorecord', 'Yes');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 20000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Last() to R2/10000.
@@ -503,7 +542,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Last(), then Previous() to R1/20000.
@@ -520,7 +564,13 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 20000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A filter no row meets (Doc No. R9).
@@ -536,7 +586,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', '/');
+        Observer.Expect('Caption', 'LT LPN Lines');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // OpenNew.
@@ -551,7 +606,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'New - LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // OpenEdit, then New().
@@ -567,7 +626,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('new', '');
+        Observer.Expect('Row', '/0');
+        Observer.Expect('Caption', 'LT LPN Lines - 0');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // OpenEdit, then SetValue on Description of R1/10000; the close saves the row, outside a TryFunction.
@@ -584,7 +648,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         P.Close();
         Observer.Observe('close', '');
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('setvalue', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // TestPage.Trap of the static Page.Run(Id, Rec) on R2/10000.
@@ -602,7 +671,10 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryLines(P, 'Row', '', Result), Result);
         Note('Caption', TryLines(P, 'Caption', '', Result), Result);
         Note('close', TryLines(P, 'close', '', Result), Result);
-        Observer.Finish();
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A PageHandler of the static Page.Run(Id, Rec) on R2/10000.
@@ -616,7 +688,10 @@ codeunit 82850 "LT LPN Tests"
         Line.Get('R2', 10000);
         Page.Run(Page::"LT LPN Lines", Line);
         Observer.Observe('after', '');
-        Observer.Finish();
+        Observer.Expect('h Row', 'R2/10000');
+        Observer.Expect('h Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Expect('after', '');
+        Observer.Verify();
     end;
 
     // A ModalPageHandler of the static Page.RunModal(Id, Rec), called as a statement, on R2/10000.
@@ -630,7 +705,10 @@ codeunit 82850 "LT LPN Tests"
         Line.Get('R2', 10000);
         Page.RunModal(Page::"LT LPN Lines", Line);
         Observer.Observe('after', '');
-        Observer.Finish();
+        Observer.Expect('h Row', 'R2/10000');
+        Observer.Expect('h Caption', 'LT LPN Lines - R2 ∙ 10000');
+        Observer.Expect('after', '');
+        Observer.Verify();
     end;
 
     // A key of one Code field: rows K1 and K2.
@@ -645,7 +723,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryCode(P, 'Row', Result), Result);
         Note('Caption', TryCode(P, 'Caption', Result), Result);
         Note('close', TryCode(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'K1');
+        Observer.Expect('Caption', 'LT LPN Code Lines - K1');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A key of one Code field whose first row is blank: rows '', K1 and K2.
@@ -664,7 +746,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryCode(P, 'Row', Result), Result);
         Note('Caption', TryCode(P, 'Caption', Result), Result);
         Note('close', TryCode(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', '');
+        Observer.Expect('Caption', 'LT LPN Code Lines');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A key of one Integer field: rows 12345 and 23456.
@@ -679,7 +765,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryInt(P, 'Row', Result), Result);
         Note('Caption', TryInt(P, 'Caption', Result), Result);
         Note('close', TryInt(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', '12345');
+        Observer.Expect('Caption', 'LT LPN Int Lines - 12345');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A key of one Text field: rows Alpha and Beta.
@@ -694,7 +784,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryText(P, 'Row', Result), Result);
         Note('Caption', TryText(P, 'Caption', Result), Result);
         Note('close', TryText(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'Alpha');
+        Observer.Expect('Caption', 'LT LPN Text Lines - Alpha');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The table's DataCaptionFields = Description, the page none.
@@ -709,7 +803,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryTdcf(P, 'Row', Result), Result);
         Note('Caption', TryTdcf(P, 'Caption', Result), Result);
         Note('close', TryTdcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Tdcf Lines - D11');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The table's DataCaptionFields = Description and the page's = "Doc No.", filtered to Doc No. R1.
@@ -725,7 +823,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryTdcfPdcf(P, 'Row', Result), Result);
         Note('Caption', TryTdcfPdcf(P, 'Caption', Result), Result);
         Note('close', TryTdcfPdcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Tdcf Pdcf Lines - D11');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A Caption property.
@@ -740,7 +843,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryCap(P, 'Row', Result), Result);
         Note('Caption', TryCap(P, 'Caption', Result), Result);
         Note('close', TryCap(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Own Caption - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // CaptionML with an ENU text.
@@ -755,7 +862,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryMl(P, 'Row', Result), Result);
         Note('Caption', TryMl(P, 'Caption', Result), Result);
         Note('close', TryMl(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Ml Caption - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // CurrPage.Caption set in OnOpenPage.
@@ -770,7 +881,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TrySet(P, 'Row', Result), Result);
         Note('Caption', TrySet(P, 'Caption', Result), Result);
         Note('close', TrySet(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Set Caption - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // DataCaptionExpression = Rec.Description, on the first row.
@@ -785,7 +900,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryDce(P, 'Row', Result), Result);
         Note('Caption', TryDce(P, 'Caption', Result), Result);
         Note('close', TryDce(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Dce Lines - D11');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // DataCaptionExpression = Rec.Description, after Next() to R1/20000.
@@ -801,7 +920,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryDce(P, 'Row', Result), Result);
         Note('Caption', TryDce(P, 'Caption', Result), Result);
         Note('close', TryDce(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPN Dce Lines - D12');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The page's DataCaptionFields = Description (outside the key), filtered to Description D12.
@@ -817,7 +941,12 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryDescDcf(P, 'Row', Result), Result);
         Note('Caption', TryDescDcf(P, 'Caption', Result), Result);
         Note('close', TryDescDcf(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('Row', 'R1/20000');
+        Observer.Expect('Caption', 'LT LPN DescDcf Lines - R1 ∙ 20000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // SourceTableView where Doc No. = R2.
@@ -832,7 +961,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryView(P, 'Row', Result), Result);
         Note('Caption', TryView(P, 'Caption', Result), Result);
         Note('close', TryView(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R2/10000');
+        Observer.Expect('Caption', 'LT LPN View Lines - R2 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A temporary source table, filled with T1/10000 and T1/20000 in OnOpenPage.
@@ -847,7 +980,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryTemp(P, 'Row', Result), Result);
         Note('Caption', TryTemp(P, 'Caption', Result), Result);
         Note('close', TryTemp(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'T1/10000');
+        Observer.Expect('Caption', 'LT LPN Temp Lines - T1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A page extension of the ListPart that adds a field.
@@ -862,7 +999,11 @@ codeunit 82850 "LT LPN Tests"
         Note('Row', TryExt(P, 'Row', Result), Result);
         Note('Caption', TryExt(P, 'Caption', Result), Result);
         Note('close', TryExt(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('Row', 'R1/10000');
+        Observer.Expect('Caption', 'LT LPN Ext Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [PageHandler]
