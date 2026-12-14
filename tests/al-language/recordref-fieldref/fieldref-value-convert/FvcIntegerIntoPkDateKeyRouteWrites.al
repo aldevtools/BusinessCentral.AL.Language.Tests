@@ -6,16 +6,16 @@
 //   Date field that is the only field of the primary key. (a) The FieldRef through RR.KeyIndex(1) or a KeyRef variable, for new and
 //   stored rows: corpus pull request 2273 has six of the twelve writes for each of the two routes, and this file has the other six.
 //   (b) Three more shapes: RR.FieldIndex(1), a second write after a failed one, and a FieldRef taken before the read.
-//   Every asserted value is a PREDICTION until this pull request's CI run is green on 27.5, 28.5 and 29.0. Where each one comes from:
-//     (a): the reading of the same write in the same state through RR.Field(1) in pull request 2273, which has all twelve. Where it
-//       has the write through the other key route too, the two readings are equal.
-//     FieldIndex: Open from PrimaryKeyAlone of FvcIntegerIntoPrimaryKeyDate.al (RR.Field(1)), FindFirst from pull request 2273.
-//     Second, weaker: the first and the second write are each predicted from a lone write in pull request 2273. No test in this
-//       corpus writes an Integer into a Date field again after a failed write; RfTValues.al (Value_Truncation_And_Length) writes a
-//       Text field again and succeeds.
-//     Early, weaker: RfTOpen.al (Find_Directions, Next_Steps) shows that Value of a FieldRef taken before the read follows the record.
-//       No test writes an Integer into a Date field through such a FieldRef.
-//   Predicted: every TryFunction returns false (No), the field keeps its value, and
+//   Measured by this pull request's CI run 49417345822 on 27.5, 28.5 and 29.0: all 168 tests pass, so BC gave every predicted value. What
+//   the values were predicted from:
+//     (a): the reading of the same write in the same state through RR.Field(1) in pull request 2273, which has all twelve. So the two key
+//       routes answer as RR.Field(1) does, in all twelve writes.
+//     FieldIndex: PrimaryKeyAlone of FvcIntegerIntoPrimaryKeyDate.al (RR.Field(1)) for Open, and pull request 2273 for FindFirst.
+//     Second: two lone writes in pull request 2273. No other test in this corpus writes an Integer into a Date field again after a failed
+//       write. RfTValues.al (Value_Truncation_And_Length) writes a Text field again and succeeds.
+//     Early: RfTOpen.al (Find_Directions, Next_Steps), where Value of a FieldRef taken before the read follows the record.
+//       No other test writes an Integer into a Date field through such a FieldRef.
+//   Finding: every TryFunction returns false (No), the field keeps its value, and
 //     BC 28.5 and 29.0: 'The format of the Date '<n>' does not match your device's date settings.\\Make sure that the day, month,
 //       and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the
 //       format 'yyyy-mm-dd'.' (Evaluate:Conversion), <n> the value written
