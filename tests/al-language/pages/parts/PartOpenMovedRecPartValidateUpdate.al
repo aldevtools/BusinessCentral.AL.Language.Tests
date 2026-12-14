@@ -1,0 +1,389 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own tables 57920 and 57921, codeunits 57930 (walker) and 57931 (tests), pages 57920 and 57921
+// local object: what a moved-Rec ListPart reads and logs when a value typed into its own field runs an OnValidate that calls CurrPage.Update
+// Probe (al-runner issue 10534, review of runner PR 10543, round 8e): probe PR 2239 measured a validated write on the part's
+//   field whose OnValidate only logs, and a HOST field whose OnValidate calls CurrPage.Update(true). It did not measure the
+//   PART's own field whose OnValidate calls CurrPage.Update. This file measures it, with a ListPart over a temporary source
+//   without a link (rows 1 to N, Seq = No., an editable Note) on a ListPlus host opened by OpenEdit (host rows A, B, C) whose
+//   part's OnOpenPage gets row R (or, in the controls, FindFirst). The part's Note OnValidate logs V<n> (n = Rec's No.) and calls
+//   CurrPage.Update(x). Cells, each one test: (N, R) = (10, 2) with Update(true), Update(false), Update(); (30, 2) with
+//   Update(true), Update(false); (60, 25) with Update(true); controls with the part on row 1, N = 10: Update(true), Update(false).
+//   Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of the part, V<n> for its OnValidate. Each test
+//   opens the host once and closes it (a warm open), then observes the part's row and the log of the second open
+//   ("<part row>|<log>"), the part's row and the log of SetValue on the part's Note (an error is recorded and the test goes on),
+//   and the log of Close.
+// Result: observe round, not yet measured (the tests end with Observer.Finish(); the next commit turns the values BC produced
+//   into assertions).
+// Not measured: a CardPart, a part with a link, a sort order other than the primary key ascending, other host types, OpenView,
+//   other (N, R) than the five and the two controls, Update called after other statements in OnValidate, the part's moves, a page
+//   or table extension, a host with two parts.
+// BC versions: 27-29
+
+// Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
+table 57920 "LT PV Seq Row"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Seq; Integer) { }
+        field(3; Note; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+        key(BySeq; Seq) { }
+    }
+}
+
+// The host's rows.
+table 57921 "LT PV Host Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Code; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+// The log (Add, Take) and the setup a test sets for its parts: Rows (N), Target (R), the Update mode of OnValidate and whether
+// OnOpenPage stays on row 1.
+codeunit 57930 "LT PV Walker"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        RowCount: Integer;
+        TargetNo: Integer;
+        UpdateMode: Integer;
+        StayFirst: Boolean;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+
+    procedure Setup(NewRows: Integer; NewTarget: Integer; NewMode: Integer; NewStay: Boolean)
+    begin
+        RowCount := NewRows;
+        TargetNo := NewTarget;
+        UpdateMode := NewMode;
+        StayFirst := NewStay;
+    end;
+
+    // Fills rows 1 to Rows and gets row Target (or finds the first row); logs Prefix and the row.
+    procedure Fill(var Row: Record "LT PV Seq Row"; Prefix: Text)
+    var
+        No: Integer;
+    begin
+        for No := 1 to RowCount do begin
+            Row.Init();
+            Row."No." := No;
+            Row.Seq := No;
+            Row.Insert();
+        end;
+        if StayFirst then
+            Row.FindFirst()
+        else
+            Row.Get(TargetNo);
+        Add(Prefix + Format(Row."No."));
+    end;
+
+    procedure Mode(): Integer
+    begin
+        exit(UpdateMode);
+    end;
+}
+
+// A ListPart whose OnOpenPage fills rows 1 to Rows and gets row Target; an editable Note whose OnValidate logs V<n> and calls
+// CurrPage.Update.
+page 57920 "LT PV Moving Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT PV Seq Row";
+    SourceTableTemporary = true;
+    Editable = true;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; Editable = false; }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Walker.Add('V' + Format(Rec."No."));
+                        case Walker.Mode() of
+                            0:
+                                CurrPage.Update(true);
+                            1:
+                                CurrPage.Update(false);
+                            2:
+                                CurrPage.Update();
+                        end;
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Walker.Fill(Rec, 'O');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Add('P' + Format(Rec."No."));
+    end;
+
+    var
+        Walker: Codeunit "LT PV Walker";
+}
+
+// A ListPlus host of the moving part.
+page 57921 "LT PV Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT PV Host Row";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Code; Rec.Code) { ApplicationArea = All; }
+            part(Lines; "LT PV Moving Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+codeunit 57931 "LT PV Part Validate Tests"
+{
+    Subtype = Test;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Walker: Codeunit "LT PV Walker";
+
+    // Host rows A, B and C; rows 1 to Rows, the part's OnOpenPage gets row Target (or stays on row 1); an empty log.
+    local procedure Initialize(Rows: Integer; Target: Integer; Mode: Integer; Stay: Integer)
+    var
+        HostRow: Record "LT PV Host Row";
+    begin
+        Cleanup();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        HostRow.Code := 'B';
+        HostRow.Insert();
+        HostRow.Code := 'C';
+        HostRow.Insert();
+        Walker.Setup(Rows, Target, Mode, Stay = 1);
+        Walker.Take();
+    end;
+
+    // No host row stays for other files.
+    local procedure Cleanup()
+    var
+        HostRow: Record "LT PV Host Row";
+    begin
+        HostRow.DeleteAll();
+    end;
+
+    // Types X into the part's Note; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TrySetValue(var Host: TestPage "LT PV Host"; var Result: Text)
+    begin
+        Host.Lines.Note.SetValue('X');
+        Result := Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveSetValue(var Host: TestPage "LT PV Host"; Name: Text)
+    var
+        Result: Text;
+    begin
+        if TrySetValue(Host, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Cell (1): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 10, Rec on row 2; then Close.
+    [Test]
+    procedure OpenEdit_N10R2_UpdateTrue()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(10, 2, 0, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (2): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 10, Rec on row 2; then Close.
+    [Test]
+    procedure OpenEdit_N10R2_UpdateFalse()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(10, 2, 1, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (3): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(), rows 1 to 10, Rec on row 2; then Close.
+    [Test]
+    procedure OpenEdit_N10R2_UpdateDefault()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(10, 2, 2, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (4): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 30, Rec on row 2; then Close.
+    [Test]
+    procedure OpenEdit_N30R2_UpdateTrue()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(30, 2, 0, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (5): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 30, Rec on row 2; then Close.
+    [Test]
+    procedure OpenEdit_N30R2_UpdateFalse()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(30, 2, 1, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (6): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 60, Rec on row 25; then Close.
+    [Test]
+    procedure OpenEdit_N60R25_UpdateTrue()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(60, 25, 0, 0);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (7): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 10, FindFirst (Rec on row 1); then Close.
+    [Test]
+    procedure OpenEdit_N10Row1_UpdateTrue()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(10, 0, 0, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Cell (8): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 10, FindFirst (Rec on row 1); then Close.
+    [Test]
+    procedure OpenEdit_N10Row1_UpdateFalse()
+    var
+        Host: TestPage "LT PV Host";
+    begin
+        Initialize(10, 0, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        ObserveSetValue(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+}
