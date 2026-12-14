@@ -8,8 +8,9 @@
 //        an OutStream created first, Modify, another record variable that modifies the row followed by Get or CalcFields, TransferFields, Init).
 //        Each route runs against four states of the earlier reader: blob empty, blob filled and reader unread, reader partly read (2 characters),
 //        reader read to the end. Per cell: what the earlier reader returns, its EOS, what a reader created afterwards returns, the blob length.
-//        When the earlier reader is read past the end of the new content, BC returns bytes of freed memory; those cells are not asserted (the
-//        reader's EOS is). Reported by an outside user as runner issue 10529 (existing reader read empty after Temp Blob.FromFieldRef).
+//        When the earlier reader is read past the end of the new content, BC returns bytes of freed memory or raises a CLR exception
+//        (ArgumentOutOfRangeException), depending on what ran before in the session; the Temp Blob cells do not read that far and
+//        assert the reader's EOS instead. Reported by an outside user as runner issue 10529 (existing reader read empty after Temp Blob.FromFieldRef).
 // Probe: written against a local BC service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27, 28, 29
 
@@ -48,17 +49,6 @@ codeunit 74827 "LT IB TempBlob"
         end;
     end;
 
-    // Reading past the end of the new content returns bytes of freed memory: report those as 'unspecified'.
-    local procedure Clean(Value: Text): Text
-    var
-        I: Integer;
-    begin
-        for I := 1 to StrLen(Value) do
-            if StrPos('abcdefhlo', Value[I]) = 0 then
-                exit('unspecified');
-        exit(Value);
-    end;
-
     // Mode: 0 blob empty, 1 filled and reader unread, 2 reader partly read, 3 reader read to the end.
     local procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; Mode: Integer)
     var
@@ -73,6 +63,8 @@ codeunit 74827 "LT IB TempBlob"
         Fresh: InStream;
         T: Text;
         P: Text;
+        Pos: Integer;
+        Left: Integer;
     begin
         Src.DeleteAll();
         if Route = 6 then
@@ -86,10 +78,12 @@ codeunit 74827 "LT IB TempBlob"
         if Mode = 2 then begin
             InS.ReadText(P, 2);
             Observer.Observe(Name + '.partial', P);
+            Pos := StrLen(P);
         end;
         if Mode = 3 then begin
             InS.ReadText(P);
             Observer.Observe(Name + '.full', P);
+            Pos := StrLen(P);
         end;
         case Route of
             1:
@@ -138,10 +132,17 @@ codeunit 74827 "LT IB TempBlob"
                     TB.FromFieldRef(FldRef);
                 end;
         end;
-        T := 'unset';
-        InS.ReadText(T);
-        if Clean(T) <> 'unspecified' then
+        // The old reader is read only up to the end of the new content. A read past it returns bytes of freed memory or raises a CLR
+        // exception (ArgumentOutOfRangeException in the blob stream), depending on what ran before in the session: not asserted.
+        Left := TB.Length() - Pos;
+        if Left >= 0 then begin
+            T := 'unset';
+            if Left = 0 then
+                InS.ReadText(T)
+            else
+                InS.ReadText(T, Left);
             Observer.Observe(Name + '.old', T);
+        end;
         Observer.Observe(Name + '.eos', Format(InS.EOS));
         TB.CreateInStream(Fresh);
         T := 'unset';
@@ -349,7 +350,6 @@ codeunit 74827 "LT IB TempBlob"
         Observer.Expect('r7-partial.fresh', 'hello');
         Observer.Expect('r7-partial.len', '5');
         Observer.Expect('r7-full.full', 'abcdef');
-        Observer.Expect('r7-full.old', '');
         Observer.Expect('r7-full.eos', 'Yes');
         Observer.Expect('r7-full.fresh', 'hello');
         Observer.Expect('r7-full.len', '5');
