@@ -7,8 +7,8 @@
 //   the open transaction, except in the cells with a Commit. Question: when does BC write the row, and when does it raise
 //   DB:RecordChanged, if the target row is not the last row that the transaction inserted. Neighbor of
 //   TestRecordFailedInsertMovedKey.al, where no cell inserts a row after the target row.
-// Observe round: every test ends with Observer.Finish(), so it fails on purpose and reports what BC did (OBSERVE messages). The
-//   assertions follow from this pull request's CI run.
+// Measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2275: the same readings on all three, and every test asserts
+//   all of them.
 //
 // A cell is a sequence of steps, run from left to right:
 //   S/10000           inserts the row with Grp S, Line No. 10000 and Body 'S/10000', as the statement Insert(). S rows are the source
@@ -35,83 +35,84 @@
 //   inside one is not allowed (DisableWriteInsideTryFunctions). When the Modify returns, `stored` and `rows` are read inside the
 //   asserterror, before its rollback, so they show what the Modify wrote. When it raises, the rollback takes all rows that were not
 //   committed, and they are read after it: 'no row' and 0 rows, and in the cells with a Commit the committed rows.
-// The two versions are not read before that Modify, because a read of the target row could change the answer (cell H2 measures
-//   that). After the rollback the same steps run a second time, up to the transfer, and the versions are read in place of the Modify.
+// The two versions are not read before that Modify, because a read of the target row could change the answer. After the rollback the
+//   same steps run a second time, up to the transfer, and the versions are read in place of the Modify.
 // One test: each test codeunit has one test, so each cell starts in a transaction of its own under every test isolation. No cell
-//   writes before its first step. After the readings every test empties its tables, the cells with a Commit with one more Commit.
+//   writes before its first step. Every test empties its tables after each of the two runs (the cells with a Commit with one more
+//   Commit) and before it compares, so a test that passes leaves no row. A step that raises outside the asserterror can leave
+//   committed rows in a cell with a Commit. The codeunit isolation of the test runner rolls them back. Without it the next cell fails
+//   at its own Inserts and does not give a wrong reading.
 //
-// PREDICTIONS. "measured": the Modify was measured by hand on BC 28.4 (W1, Linux) for these four shapes, and so was "below" for the
-//   buffer. Nothing else in this file has been measured on any version. "follows": from those cells or from the cells of
-//   TestRecordFailedInsertMovedKey.al. "guess": no cell gives a ground; the reason is below the table.
-//   written = no error, `stored` is the Body of the source row. raised = DB:RecordChanged with 'Sorry, we just updated this page.
-//   Reopen it, and try again.' "long text" = DB:RecordChanged with 'The changes to the REC FailIns Row record cannot be saved
-//   because some information on the page is not up-to-date. ...', the text of the cells P1 to P5, P7, P8, Q3 and R8 of that file.
-//       sequence                                                                            Modify             ground    buffer newest other row
-//   A1  S/10000 T/10000 findset insert(true) transfer modify(true)                          written            measured  below  below
-//   A2  S/10000 S/20000 T/10000 findset insert(true) transfer modify(true)                  written            measured  below  below
-//   A3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                  raised             measured  below  above
-//   A4  S/10000 S/20000 T/10000 T/20000 findset insert(true) transfer modify(true)          raised             measured  below  above
-//   B1  S/10000 T/10000 T/20000 T/30000 findset insert(true) transfer modify(true)          raised             follows   below  above
-//   B2  S/10000 T/10000 T/20000 T/30000 T/40000 findset insert(true) transfer modify(true)  raised             follows   below  above
-//   B3  S/10000 T/10000 T/5000 findset insert(true) transfer modify(true)                   raised             guess     below  above
-//   B4  S/10000 T/5000 T/10000 findset insert(true) transfer modify(true)                   written            guess     below  below
-//   B5  S/10000 T/20000 T/10000 findset insert(true) transfer modify(true)                  written            guess     below  below
-//   B6  S/10000 T/10000 A/10000 findset insert(true) transfer modify(true)                  raised             guess     below  above
-//   B7  S/10000 T/10000 Z/10000 findset insert(true) transfer modify(true)                  raised             guess     below  above
-//   C1  S/10000 T/10000 side findset insert(true) transfer modify(true)                     written            guess     below  below
-//   C2  S/10000 T/10000 T/20000 side findset insert(true) transfer modify(true)             raised             guess     below  above
-//   D1  S/10000 T/10000 T/20000 mod:T/10000 findset insert(true) transfer modify(true)      written            guess     below  below
-//   D2  S/10000 T/10000 T/20000 findset mod:T/10000 insert(true) transfer modify(true)      written            guess     below  below
-//   D3  S/10000 T/10000 T/20000 mod:S/10000 findset insert(true) transfer modify(true)      written            guess     above  above
-//   D4  S/10000 T/10000 T/20000 findset mod:S/10000 insert(true) transfer modify(true)      raised             guess     below  above
-//   D5  S/10000 T/10000 T/20000 mod:T/20000 findset insert(true) transfer modify(true)      raised             guess     below  above
-//   D6  S/10000 T/10000 T/20000 findset mod:T/20000 insert(true) transfer modify(true)      raised             guess     below  above
-//   D7  S/10000 T/10000 T/20000 del:T/20000 findset insert(true) transfer modify(true)      written            guess     below  below
-//   D8  S/10000 T/10000 T/20000 findset del:T/20000 insert(true) transfer modify(true)      written            guess     below  below
-//   D9  S/10000 T/10000 mod:T/10000 T/20000 findset insert(true) transfer modify(true)      raised             guess     below  above
-//   D10 S/10000 T/10000 get:S/10000 T/20000 findset insert(true) transfer modify(true)      raised             guess     below  above
-//   E1  S/10000 T/10000 T/20000 findset insert(false) transfer modify(false)                raised             follows   below  above
-//   E2  S/10000 T/10000 T/20000 findset insert(false) transfer modify(true)                 raised             follows   below  above
-//   E3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(false)                 raised             follows   below  above
-//   E4  S/10000 T/10000 findset insert(false) transfer modify(false)                        written            follows   below  below
-//   F1  T/10000 S/10000 findset insert(true) transfer modify(true)                          written            follows   above  above
-//   F2  T/10000 S/10000 S/20000 findset insert(true) transfer modify(true)                  written            follows   above  above
-//   F3  S/10000 T/10000 S/20000 findset insert(true) transfer modify(true)                  raised             guess     below  above
-//   G1  S/10000 T/10000 T/20000 get insert(true) transfer modify(true)                      raised             guess     below  above
-//   G2  S/10000 T/10000 get insert(true) transfer modify(true)                              written            follows   below  below
-//   G3  S/10000 get T/10000 T/20000 insert(true) transfer modify(true)                      raised             guess     below  above
-//   H1  S/10000 T/10000 T/20000 findset insert(true) find transfer modify(true)             written            follows   equal  above
-//   H2  S/10000 T/10000 T/20000 findset insert(true) get:T/10000 transfer modify(true)      raised             guess     below  above
-//   I1  S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true)           raised, long text  guess     below  above
-//   I2  S/10000 T/10000 commit findset insert(true) transfer modify(true)                   raised, long text  guess     below  below
-//   I3  S/10000 T/10000 T/20000 findset commit insert(true) transfer modify(true)           raised             guess     below  above
-//   I4  S/10000 T/10000 findset commit insert(true) transfer modify(true)                   written            guess     below  below
-//   I5  S/10000 T/10000 commit T/20000 findset insert(true) transfer modify(true)           raised             guess     below  above
-//   I6  S/10000 get commit T/10000 T/20000 insert(true) transfer modify(true)               raised             guess     below  above
-//   I7  S/10000 T/10000 T/20000 commit get insert(true) transfer modify(true)               raised, long text  guess     below  above
-//   I8  S/10000 T/10000 commit T/20000 get insert(true) transfer modify(true)               raised             guess     below  above
-//   J1  S/10000? T/10000? T/20000? findset insert(true) transfer modify(true)               raised             guess     below  above
-//   J2  S/10000? T/10000? findset insert(true) transfer modify(true)                        written            guess     below  below
-//   The guesses, except I1, I2 and I7, take one rule: the Modify is written when no other row of the table that still exists was written
-//   after T/10000, or when the buffer is not older than T/10000. Other rules fit the four measured cells too. The cells are there to
-//   tell them apart:
-//   B3 to B7   insert order against key order: T/10000 is the last one inserted, the last one by key, both or neither
-//   C1, C2     a row of another table after the target; the measured cells have one table
-//   D1 to D10  a later Modify or Delete moves what "last written" means; D10 has only a read between the two inserts
-//   F3         a source row on each side of the target. F1 and F2 follow from S2a of that file: a buffer newer than the target is written
-//   G1, G3     a source row read by Get, after and before the target is inserted. Cell Q1b of that file is G3 without T/20000
-//   H2         the buffer is not read again, another variable reads the target
-//   I1, I2, I7 the source row is read after the Commit, before the new transaction writes; in P1 to P8 of that file this raises,
-//              but there the target row was written after the read
-//   I3 to I6   a Commit after the read (I3, I4, I6) or between the target and the row after it (I5). Q4 of that file is I6 without
-//              T/20000; the file has no cell for I4
-//   I7, I8     I1 and I5 with the source row read by Get
-//   J1, J2     an Insert whose result is not used can be sent later (install-order/UrBlockOrderTests.al); here all are sent at once
-// Not measured: a Rename, ModifyAll, DeleteAll, Truncate or LockTable between the inserts; rows inserted through a RecordRef or with
-//   Insert(true); the copy by Record.Copy, a by-value parameter or
+// READINGS. written = no error, `stored` is the Body of the source row. Both errors have the code DB:RecordChanged:
+//   "raised, Sorry"   'Sorry, we just updated this page. Reopen it, and try again.'
+//   "raised, long"    'The changes to the REC FailIns Row record cannot be saved because some information on the page is not up-to-date.
+//                     ...', the text that TestRecordFailedInsertMovedKey.al has
+//       sequence                                                                            Modify         buffer newest other row
+//   A1  S/10000 T/10000 findset insert(true) transfer modify(true)                          written        below  below
+//   A2  S/10000 S/20000 T/10000 findset insert(true) transfer modify(true)                  written        below  below
+//   A3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
+//   A4  S/10000 S/20000 T/10000 T/20000 findset insert(true) transfer modify(true)          raised, Sorry  below  above
+//   B1  S/10000 T/10000 T/20000 T/30000 findset insert(true) transfer modify(true)          raised, Sorry  below  above
+//   B2  S/10000 T/10000 T/20000 T/30000 T/40000 findset insert(true) transfer modify(true)  raised, Sorry  below  above
+//   B3  S/10000 T/10000 T/5000 findset insert(true) transfer modify(true)                   raised, Sorry  below  above
+//   B4  S/10000 T/5000 T/10000 findset insert(true) transfer modify(true)                   written        below  below
+//   B5  S/10000 T/20000 T/10000 findset insert(true) transfer modify(true)                  written        below  below
+//   B6  S/10000 T/10000 A/10000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
+//   B7  S/10000 T/10000 Z/10000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
+//   C1  S/10000 T/10000 side findset insert(true) transfer modify(true)                     written        below  below
+//   C2  S/10000 T/10000 T/20000 side findset insert(true) transfer modify(true)             raised, Sorry  below  above
+//   D1  S/10000 T/10000 T/20000 mod:T/10000 findset insert(true) transfer modify(true)      written        below  below
+//   D2  S/10000 T/10000 T/20000 findset mod:T/10000 insert(true) transfer modify(true)      written        below  below
+//   D3  S/10000 T/10000 T/20000 mod:S/10000 findset insert(true) transfer modify(true)      written        above  above
+//   D4  S/10000 T/10000 T/20000 findset mod:S/10000 insert(true) transfer modify(true)      raised, Sorry  below  above
+//   D5  S/10000 T/10000 T/20000 mod:T/20000 findset insert(true) transfer modify(true)      raised, Sorry  below  above
+//   D6  S/10000 T/10000 T/20000 findset mod:T/20000 insert(true) transfer modify(true)      raised, Sorry  below  above
+//   D7  S/10000 T/10000 T/20000 del:T/20000 findset insert(true) transfer modify(true)      raised, Sorry  below  below
+//   D8  S/10000 T/10000 T/20000 findset del:T/20000 insert(true) transfer modify(true)      raised, Sorry  below  below
+//   D9  S/10000 T/10000 mod:T/10000 T/20000 findset insert(true) transfer modify(true)      written        below  above
+//   D10 S/10000 T/10000 get:S/10000 T/20000 findset insert(true) transfer modify(true)      written        below  above
+//   E1  S/10000 T/10000 T/20000 findset insert(false) transfer modify(false)                raised, Sorry  below  above
+//   E2  S/10000 T/10000 T/20000 findset insert(false) transfer modify(true)                 raised, Sorry  below  above
+//   E3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(false)                 raised, Sorry  below  above
+//   E4  S/10000 T/10000 findset insert(false) transfer modify(false)                        written        below  below
+//   F1  T/10000 S/10000 findset insert(true) transfer modify(true)                          written        above  above
+//   F2  T/10000 S/10000 S/20000 findset insert(true) transfer modify(true)                  written        above  above
+//   F3  S/10000 T/10000 S/20000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
+//   G1  S/10000 T/10000 T/20000 get insert(true) transfer modify(true)                      raised, Sorry  below  above
+//   G2  S/10000 T/10000 get insert(true) transfer modify(true)                              written        below  below
+//   G3  S/10000 get T/10000 T/20000 insert(true) transfer modify(true)                      raised, Sorry  below  above
+//   H1  S/10000 T/10000 T/20000 findset insert(true) find transfer modify(true)             written        equal  above
+//   H2  S/10000 T/10000 T/20000 findset insert(true) get:T/10000 transfer modify(true)      raised, Sorry  below  above
+//   I1  S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true)           raised, Sorry  below  above
+//   I2  S/10000 T/10000 commit findset insert(true) transfer modify(true)                   raised, long   below  below
+//   I3  S/10000 T/10000 T/20000 findset commit insert(true) transfer modify(true)           raised, Sorry  below  above
+//   I4  S/10000 T/10000 findset commit insert(true) transfer modify(true)                   written        below  below
+//   I5  S/10000 T/10000 commit T/20000 findset insert(true) transfer modify(true)           written        below  above
+//   I6  S/10000 get commit T/10000 T/20000 insert(true) transfer modify(true)               raised, Sorry  below  above
+//   I7  S/10000 T/10000 T/20000 commit get insert(true) transfer modify(true)               raised, Sorry  below  above
+//   I8  S/10000 T/10000 commit T/20000 get insert(true) transfer modify(true)               written        below  above
+//   J1  S/10000? T/10000? T/20000? findset insert(true) transfer modify(true)               written        below  above
+//   J2  S/10000? T/10000? findset insert(true) transfer modify(true)                        written        below  below
+//
+// OUR READING of these cells, not a fact that they prove. BC holds the plain Inserts of a table back and sends them together, as one
+//   batch: at the fifth waiting row (RowVersionBulkFlush.al:39-43), at a read of the table or a Modify of one of its rows
+//   (RowVersionCommitSend.al:40-44 and 49-53), at a Delete (RowVersionWrites.al:14-15), at an Insert whose result is used
+//   (RowVersionSendOrder.al:22-24) and at a Commit (RowVersionCommitSend.al:29-31). When the buffer is older than the target row:
+//   1. the target was sent in one batch with a row inserted after it, and it was not modified since: raised, Sorry. The order of the
+//      writes alone does not decide: D9, D10, I5, I8 and J1 have a row written after the target, but in a later batch, and are
+//      written. D7 and D8 raise although the row after the target is deleted. A Commit does not change it (I1, I3 and I7)
+//   2. otherwise, the source row was read before the transaction wrote to the table or locked it: raised, long (I2, and the cells P1 to
+//      P5, P7, P8, Q3 and, for the lock, R1 of TestRecordFailedInsertMovedKey.al)
+//   3. otherwise: written
+//   A buffer that is not older than the target is written (D3, F1, F2, H1).
+//   Three cells of TestRecordFailedInsertMovedKey.al have a target that was first sent in one batch with a later row, and they fit too:
+//   S2a (the buffer is newer: written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted
+//   again, alone in its batch: written).
+// Not measured: a Rename, ModifyAll, DeleteAll, Truncate or LockTable between the inserts; more than five rows; rows inserted through a
+//   RecordRef or with Insert(true); a buffer that was never read (SystemRowVersion 0); the copy by Record.Copy, a by-value parameter or
 //   RecordRef.GetTable; a version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed
-//   Insert; a Modify whose result is used; tables with triggers, subscribers or more keys; a target row that was committed before
-//   the test; temporary tables.
+//   Insert; a Modify whose result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of
+//   another company; a target row that was committed before the test; temporary tables.
 // BC versions: 27, 28, 29 by CI
 
 table 85724 "REC FailIns Row"
@@ -367,7 +368,14 @@ codeunit 85727 "REC FailIns A1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -383,7 +391,14 @@ codeunit 85728 "REC FailIns A2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 S/20000 T/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -399,7 +414,14 @@ codeunit 85729 "REC FailIns A3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -415,7 +437,14 @@ codeunit 85730 "REC FailIns A4"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 S/20000 T/10000 T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -431,7 +460,14 @@ codeunit 85731 "REC FailIns B1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 T/30000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -447,7 +483,14 @@ codeunit 85732 "REC FailIns B2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 T/30000 T/40000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -463,7 +506,14 @@ codeunit 85733 "REC FailIns B3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/5000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -479,7 +529,14 @@ codeunit 85734 "REC FailIns B4"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/5000 T/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -495,7 +552,14 @@ codeunit 85735 "REC FailIns B5"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/20000 T/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -511,7 +575,14 @@ codeunit 85736 "REC FailIns B6"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 A/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -527,7 +598,14 @@ codeunit 85737 "REC FailIns B7"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 Z/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -543,7 +621,14 @@ codeunit 85738 "REC FailIns C1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 side findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -559,7 +644,14 @@ codeunit 85739 "REC FailIns C2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 side findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -575,7 +667,14 @@ codeunit 85740 "REC FailIns D1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 mod:T/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -591,7 +690,14 @@ codeunit 85741 "REC FailIns D2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset mod:T/10000 insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -607,7 +713,14 @@ codeunit 85742 "REC FailIns D3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 mod:S/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'mod S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'above');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -623,7 +736,14 @@ codeunit 85743 "REC FailIns D4"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset mod:S/10000 insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -639,7 +759,14 @@ codeunit 85744 "REC FailIns D5"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 mod:T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -655,7 +782,14 @@ codeunit 85745 "REC FailIns D6"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset mod:T/20000 insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -671,7 +805,14 @@ codeunit 85746 "REC FailIns D7"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 del:T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -687,7 +828,14 @@ codeunit 85747 "REC FailIns D8"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset del:T/20000 insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -703,7 +851,14 @@ codeunit 85748 "REC FailIns D9"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 mod:T/10000 T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -719,7 +874,14 @@ codeunit 85749 "REC FailIns D10"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 get:S/10000 T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -735,7 +897,14 @@ codeunit 85750 "REC FailIns E1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(false) transfer modify(false)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -751,7 +920,14 @@ codeunit 85751 "REC FailIns E2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(false) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -767,7 +943,14 @@ codeunit 85752 "REC FailIns E3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(true) transfer modify(false)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -783,7 +966,14 @@ codeunit 85753 "REC FailIns E4"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 findset insert(false) transfer modify(false)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -799,7 +989,14 @@ codeunit 85754 "REC FailIns F1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'T/10000 S/10000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'above');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -815,7 +1012,14 @@ codeunit 85755 "REC FailIns F2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'T/10000 S/10000 S/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'above');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -831,7 +1035,14 @@ codeunit 85756 "REC FailIns F3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 S/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -847,7 +1058,14 @@ codeunit 85757 "REC FailIns G1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 get insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -863,7 +1081,14 @@ codeunit 85758 "REC FailIns G2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 get insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -879,7 +1104,14 @@ codeunit 85759 "REC FailIns G3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 get T/10000 T/20000 insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -895,7 +1127,14 @@ codeunit 85760 "REC FailIns H1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(true) find transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'equal');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -911,7 +1150,14 @@ codeunit 85761 "REC FailIns H2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(true) get:T/10000 transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -927,7 +1173,14 @@ codeunit 85762 "REC FailIns I1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -943,7 +1196,14 @@ codeunit 85763 "REC FailIns I2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 commit findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'The changes to the REC FailIns Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Grp=''T'',Line No.=''10000''');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -959,7 +1219,14 @@ codeunit 85764 "REC FailIns I3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset commit insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -975,7 +1242,14 @@ codeunit 85765 "REC FailIns I4"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 findset commit insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
 
@@ -991,7 +1265,14 @@ codeunit 85766 "REC FailIns I5"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 commit T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -1007,7 +1288,14 @@ codeunit 85767 "REC FailIns I6"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 get commit T/10000 T/20000 insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '1');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -1023,7 +1311,14 @@ codeunit 85768 "REC FailIns I7"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit get insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -1039,7 +1334,14 @@ codeunit 85769 "REC FailIns I8"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 commit T/20000 get insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -1055,7 +1357,14 @@ codeunit 85770 "REC FailIns J1"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000? T/10000? T/20000? findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -1071,6 +1380,13 @@ codeunit 85771 "REC FailIns J2"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000? T/10000? findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '2');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'below');
+        Observer.Verify();
     end;
 }
