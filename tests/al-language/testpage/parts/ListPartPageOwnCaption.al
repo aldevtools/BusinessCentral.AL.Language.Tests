@@ -171,6 +171,41 @@ codeunit 82077 "LT LPC Tests"
         Observer.Verify();
     end;
 
+    // No filter, then Next() twice across the Doc No. border onto R2/10000.
+    [Test]
+    procedure OpenView_DcfListPart_NoFilter_NextToR2_Caption()
+    var
+        P: TestPage "LT LPC Dcf Lines";
+        Result: Text;
+    begin
+        Initialize(true);
+        Note('open', TryDcf(P, 'openview', Result), Result);
+        Note('next', TryDcf(P, 'next', Result), Result);
+        Note('next2', TryDcf(P, 'next', Result), Result);
+        Note('Row', TryDcf(P, 'Row', Result), Result);
+        Note('Caption', TryDcf(P, 'Caption', Result), Result);
+        Note('close', TryDcf(P, 'close', Result), Result);
+        Observer.Finish();
+    end;
+
+    // Filtered to Doc No. R1|R2, then Next() twice onto R2/10000.
+    [Test]
+    procedure OpenView_DcfListPart_FilterR1R2_NextToR2_Caption()
+    var
+        P: TestPage "LT LPC Dcf Lines";
+        Result: Text;
+    begin
+        Initialize(true);
+        Note('open', TryDcf(P, 'openview', Result), Result);
+        Note('filter', TryDcf(P, 'filterR1R2', Result), Result);
+        Note('next', TryDcf(P, 'next', Result), Result);
+        Note('next2', TryDcf(P, 'next', Result), Result);
+        Note('Row', TryDcf(P, 'Row', Result), Result);
+        Note('Caption', TryDcf(P, 'Caption', Result), Result);
+        Note('close', TryDcf(P, 'close', Result), Result);
+        Observer.Finish();
+    end;
+
     // OpenEdit, filtered to Doc No. R1.
     [Test]
     procedure OpenEdit_DcfListPart_FilterR1_Caption()
@@ -290,6 +325,8 @@ codeunit 82077 "LT LPC Tests"
                 P.OpenEdit();
             'filter':
                 P.Filter.SetFilter("Doc No.", 'R1');
+            'filterR1R2':
+                P.Filter.SetFilter("Doc No.", 'R1|R2');
             'next':
                 Result := Format(P.Next());
             'Row':
