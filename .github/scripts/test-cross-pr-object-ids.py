@@ -107,6 +107,19 @@ def build(root: Path):
     git("add", "-A", cwd=root)
     git("commit", "-qm", "T", cwd=root)
     git("checkout", "-q", "master", cwd=root)
+    # "I1"/"I2": the same new file, byte-identical, on unrelated branches (neither
+    # contains the other's head). "X": same path as I1 but different content.
+    # "Y": same id as I1 in a different path.
+    for branch, path, body in [
+            ("I1", "Same.al", obj("codeunit", 62000, "Same")),
+            ("I2", "Same.al", obj("codeunit", 62000, "Same")),
+            ("X", "Same.al", obj("codeunit", 62000, "Same Changed")),
+            ("Y", "Other.al", obj("codeunit", 62000, "Same"))]:
+        git("checkout", "-q", "-B", branch, "master", cwd=root)
+        (root / path).write_text(body)
+        git("add", path, cwd=root)
+        git("commit", "-qm", branch, cwd=root)
+    git("checkout", "-q", "master", cwd=root)
 
 
 def run_check(root: Path, refs: dict, pr_number: str) -> tuple[int, str]:
@@ -168,6 +181,14 @@ def main() -> int:
              {1: "A", 2: "T"}, "", 0),
             ("a PR that is NOT contained still collides with the train",
              {1: "B", 2: "T"}, "2", 1),
+            ("identical declaring file in two unrelated PRs is one claim",
+             {1: "I1", 2: "I2"}, "1", 0),
+            ("identical-file exemption holds in the pairwise sweep",
+             {1: "I1", 2: "I2"}, "", 0),
+            ("same path, different content is still a clash",
+             {1: "I1", 2: "X"}, "1", 1),
+            ("same id in a different path is still a clash",
+             {1: "I1", 2: "Y"}, "1", 1),
             ("a lone open PR has nothing to collide with",
              {1: "A"}, "1", 0),
             # The #1132 incident: two PRs on the same old base both still declare

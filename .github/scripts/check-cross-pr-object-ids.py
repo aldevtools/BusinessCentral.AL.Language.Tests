@@ -39,6 +39,14 @@ other's head. Then the other PR already contains the first (a merge train, a
 stacked PR), so the shared ids are the same objects. The check uses
 `git merge-base --is-ancestor` on the pull/N/head refs it already fetches.
 
+Identical declaring files
+-------------------------
+Ancestry is not enough: once an outside PR merges master, a PR stacked on it (or
+a train carrying its files) no longer contains its head, though the objects are
+the same. So two claims of one (kind, id) also count as ONE claim when the
+declaring file has the same path and the same git blob hash in both heads. Any
+difference in path or content is still a clash. Each such pair is printed.
+
 Modes
 -----
   PR_NUMBER set   -- compare that PR against every other open PR (the CI case).
@@ -208,6 +216,19 @@ def is_contained(ref_a, ref_b):
     return anc(ref_a, ref_b) or anc(ref_b, ref_a)
 
 
+def same_declaring_files(ref_a, decls_a, ref_b, decls_b):
+    """True when both PRs declare the id in the same paths with identical blobs."""
+    paths_a = {d[0] for d in decls_a}
+    if paths_a != {d[0] for d in decls_b}:
+        return False
+    for path in paths_a:
+        blobs = [run("git", "rev-parse", "--verify", "--quiet", f"{r}:{path}",
+                     check=False).stdout.strip() for r in (ref_a, ref_b)]
+        if not blobs[0] or blobs[0] != blobs[1]:
+            return False
+    return True
+
+
 def main() -> int:
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not repo:
@@ -265,6 +286,12 @@ def main() -> int:
     collisions = []
     for a, b in pairs:
         for key in sorted(set(claimed[a]) & set(claimed[b])):
+            if same_declaring_files(refs[a], claimed[a][key],
+                                    refs[b], claimed[b][key]):
+                print(f"  PR #{a} and PR #{b}: {key[0]} {key[1]} is declared in "
+                      f"byte-identical file(s) {sorted({d[0] for d in claimed[a][key]})} "
+                      f"— treated as one claim")
+                continue
             collisions.append((a, b, key))
 
     if not collisions:
