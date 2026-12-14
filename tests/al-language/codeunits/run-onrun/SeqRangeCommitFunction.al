@@ -6,8 +6,6 @@
 // Probe (AL Runner issue 10628): what the later tests of a test codeunit read from a number sequence after an earlier test took a
 //   Range, or ran AL Commit() before, between or after its Next calls, under Function isolation. SeqCompanyRange.al (this folder) asks
 //   the Range cells under Codeunit isolation; SeqCompanyBoundaryFunction.al has one Next with one commit kind before or after it.
-// Second observe round: the cells T3 to T7 and U1 to U5 were added after the first one. Their Z tests and Z_CrossAddedCells end with
-//   Observer.Finish() and fail on purpose; the next commit asserts them. Every other test asserts.
 //
 // Shape of a cell: one test codeunit "SQRC <cell> <C|F>".
 //   - C = a company-specific sequence (the overloads without CompanySpecific), F = CompanySpecific = false. Seed 100, increment 1. The
@@ -19,26 +17,32 @@
 //   - Witness: A, B and C each insert one row right after their last draw, so a Commit() at the end of A commits A's row too. The report
 //     has two observations: 'numbers', and 'rows' = the rows of the cell at the start of B, C and Z and at the end of A. When the end of
 //     every test rolls back, they are a=1 b=0 c=0 z=0. When nothing is rolled back between the tests, they are a=1 b=1 c=2 z=3.
-//     In the U cells the codeunit that is run inserts a row and A inserts its own after the last step, so A ends with two rows: b=0 c=0
-//     z=0 when every test end rolls back, b=2 c=3 z=4 when nothing is rolled back.
+//     In U1 to U8 the codeunit that is run, or the subscriber, inserts a row and A inserts its own after the last step, so A ends with
+//     two rows: a=2 b=0 c=0 z=0 when every test end rolls back, a=2 b=2 c=3 z=4 when nothing is rolled back.
 // Cells, test A:
 //   - Range: R1 Range(3). R2 Range(3), Commit(). R3 Commit(), Range(3). R4 as R1, 2nd. R5 Range(1). R6 Range(10). R7 two
 //     Ranges of 3. R8 Next, Range(3). R9 Range(3), Next. R10 Range(3) in A and in B. R11 as R3, 2nd. R12 as R2, 2nd.
 //   - Range(3) through a TryFunction: T1 alone. T2 as T1, 2nd. T3 then Commit(). T4 after Commit(). T5 as T3, 2nd. T6 as T4, 2nd.
 //     T7 Commit() before and after it, 2nd.
 //   - Range(3) and a Codeunit.Run of a codeunit that inserts a row: U1 Range, unguarded run. U2 Range, guarded run (if Codeunit.Run).
-//     U3 guarded run, Range. U4 as U2, 2nd. U5 as U2, with the Range through a TryFunction.
+//     U3 guarded run, Range. U4 as U2, 2nd. U5 as U2, with the Range through a TryFunction. U8 unguarded run, Range.
+//   - Range(3) and other commit kinds: U6 Range, then an Isolated = true integration event whose subscriber inserts a row. U7 the event,
+//     then Range. U9 Range, then a guarded run of a codeunit that writes nothing.
 //   - Commit() and Next: P1 Commit() twice, Next. P2 Commit(), Next, Commit(). P3 Next, Commit(), Next. P4 Commit(), Next, Commit(), Next,
 //     Commit(). P5 Commit(), Next, 2nd. P6 as P4, 2nd. P7 Commit() five times, Next twice, 2nd.
 //   - Controls: K1 Next, Commit(). K2 as K1, 2nd. K3 Commit(), Next.
-//   "SQRC Cross" (86639) reads every sequence and the rows again in the last codeunit.
-// Measured (CI run 49188670447 on 27.5, 28.5 and 29.0; the cells R1 to R12, T1, T2, P1 to P7 and K1 to K3):
+//   "SQRC Cross" (86653) reads every sequence and the rows again in the last codeunit.
+// Measured on 27.5, 28.5 and 29.0 (CI run 49188670447: R1 to R12, T1, T2, P1 to P7, K1 to K3; CI run 49191734703: T3 to T7, U1 to U5):
 //   - The numbers are the same on every version, so under Function and under Codeunit isolation, and for both kinds of sequence. No
 //     Range and no Next is undone: the first draw gives the seed, B reads Current at the last number that A drew (S+2 after a first
 //     Range(3), S+9 after Range(10)) and takes the number after it, and C continues after B. It does not matter whether A is the first or
-//     the second test, whether the Range is in a TryFunction, or how many Commit() calls stand before, between or after the draws.
+//     the second test, whether the Range is in a TryFunction, how many Commit() calls stand before, between or after the draws, or
+//     whether a guarded or unguarded run that inserts a row stands beside the Range. Every guarded run returns true.
 //   - The next codeunit reads Current at the last number that C drew, and no row of any cell, on every version.
-//   - Rows: a=1 b=0 c=0 z=0 on 28.5 and 29.0 (the end of every test rolled back, A's committed row included), a=1 b=1 c=2 z=3 on 27.5.
+//   - Rows: a=1 b=0 c=0 z=0 on 28.5 and 29.0 (the end of every test rolled back, A's committed row included), a=1 b=1 c=2 z=3 on 27.5. With
+//     the second row of U1 to U5: a=2 b=0 c=0 z=0 and a=2 b=2 c=3 z=4.
+// Asserted by the same rule, not measured by those two runs: U6 to U9 and Z_Cross_U6ToU9. Each has the numbers and rows of a measured
+//   cell with the same draws and as many rows. The CI run of the commit that adds them is their first measurement.
 // Which isolation each CI leg gives these codeunits:
 //   - 28.5 and 29.0: Function. A test codeunit with TestPermissions = Disabled, no [HandlerFunctions] and no asserterror runs through
 //     the service tier's TestRunnerHub, which takes the isolation from RequiredTestIsolation.
@@ -53,9 +57,9 @@
 // Values: S = the first number the cell drew, every later number relative to it (S+3). seedoff = S relative to the seed 100; another
 //   value than S+0 means that the sequence was used before, for example by a repeated run. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current. 'missing' = the sequence does not exist, and then no draw and no read is made.
-// Not measured: an isolated event around a Range; a guarded or unguarded run of a codeunit that writes nothing around a Range; a test that
+// Not measured: U6, U7 and U9 in the second test or with a Range through a TryFunction; a commit inside the subscriber; a test that
 //   fails; Restart, Delete and Insert in a test; IsolatedStorage; a sequence made in a test or in OnRun.
-// Object ids 86579, 86581-86639.
+// Object ids 86576-86579, 86581-86638, 86649-86653.
 // BC versions: 27, 28, 29 by CI
 
 table 86581 "SQRC Row"
@@ -132,7 +136,37 @@ codeunit 86582 "SQRC Log"
     end;
 }
 
-// The codeunit that the U cells run: it inserts one row.
+// The isolated event of U6 and U7, and its subscriber: it inserts one row and calls no Commit().
+codeunit 86576 "SQRC Events"
+{
+    [IntegrationEvent(false, false, true)]
+    procedure OnIsolatedWrite(CellName: Code[10]; Id: Integer)
+    begin
+    end;
+}
+
+codeunit 86577 "SQRC Subs"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"SQRC Events", 'OnIsolatedWrite', '', false, false)]
+    local procedure InsertRow(CellName: Code[10]; Id: Integer)
+    var
+        Row: Record "SQRC Row";
+    begin
+        Row.Cell := CellName;
+        Row.Id := Id;
+        Row.Insert();
+    end;
+}
+
+// The codeunit that U9 runs: it writes nothing.
+codeunit 86578 "SQRC Empty"
+{
+    trigger OnRun()
+    begin
+    end;
+}
+
+// The codeunit that U1 to U5 and U8 run: it inserts one row.
 codeunit 86579 "SQRC Row Writer"
 {
     TableNo = "SQRC Row";
@@ -156,21 +190,26 @@ codeunit 86583 "SQRC Cell"
 
     procedure AllCells() Names: List of [Text]
     begin
-        Names.AddRange(MeasuredCells());
-        Names.AddRange(AddedCells());
+        Names.AddRange(FirstCells());
+        Names.AddRange(CellsT3ToU5());
+        Names.AddRange(CellsU6ToU9());
     end;
 
-    procedure MeasuredCells() Names: List of [Text]
+    procedure FirstCells() Names: List of [Text]
     begin
         Names.AddRange('R1C', 'R2C', 'R3C', 'R4C', 'R5C', 'R6C', 'R7C', 'R8C', 'R9C', 'R10C', 'R11C', 'R12C', 'T1C', 'T2C', 'P1C');
         Names.AddRange('P2C', 'P3C', 'P4C', 'P5C', 'P6C', 'P7C', 'K1C', 'K2C', 'K3C', 'R1F', 'R2F', 'R3F', 'R4F', 'R10F', 'R11F');
         Names.AddRange('R12F', 'T1F', 'T2F', 'P1F', 'P2F', 'P4F', 'P5F', 'P6F', 'P7F', 'K1F', 'K2F', 'K3F');
     end;
 
-    // The cells of the second observe round.
-    procedure AddedCells() Names: List of [Text]
+    procedure CellsT3ToU5() Names: List of [Text]
     begin
         Names.AddRange('T3C', 'T4C', 'T5C', 'T6C', 'T7C', 'U1C', 'U2C', 'U3C', 'U4C', 'U5C', 'T3F', 'T4F');
+    end;
+
+    procedure CellsU6ToU9() Names: List of [Text]
+    begin
+        Names.AddRange('U6C', 'U7C', 'U8C', 'U9C');
     end;
 
     procedure Seed(): Integer
@@ -262,6 +301,23 @@ codeunit 86583 "SQRC Cell"
             Line += 'run=Yes;'
         else
             Line += 'run=No:' + GetLastErrorText() + ';';
+    end;
+
+    procedure RunEmptyGuarded()
+    begin
+        if Codeunit.Run(Codeunit::"SQRC Empty") then
+            Line += 'run=Yes;'
+        else
+            Line += 'run=No:' + GetLastErrorText() + ';';
+    end;
+
+    procedure RaiseIsolatedEvent()
+    var
+        Row: Record "SQRC Row";
+        Events: Codeunit "SQRC Events";
+    begin
+        PrepareRow(Row);
+        Events.OnIsolatedWrite(Row.Cell, Row.Id);
     end;
 
     // The end of test A: Current and the rows after the steps.
@@ -2682,7 +2738,13 @@ codeunit 86627 "SQRC T3 C"
         Cell.CloseCell('T3C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2726,7 +2788,13 @@ codeunit 86628 "SQRC T4 C"
         Cell.CloseCell('T4C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2775,7 +2843,13 @@ codeunit 86629 "SQRC T5 C"
         Cell.CloseCell('T5C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2824,7 +2898,13 @@ codeunit 86630 "SQRC T6 C"
         Cell.CloseCell('T6C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2874,7 +2954,13 @@ codeunit 86631 "SQRC T7 C"
         Cell.CloseCell('T7C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2918,7 +3004,13 @@ codeunit 86632 "SQRC U1 C"
         Cell.CloseCell('U1C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2962,7 +3054,13 @@ codeunit 86633 "SQRC U2 C"
         Cell.CloseCell('U2C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -3006,7 +3104,13 @@ codeunit 86634 "SQRC U3 C"
         Cell.CloseCell('U3C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:run=Yes;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -3055,7 +3159,13 @@ codeunit 86635 "SQRC U4 C"
         Cell.CloseCell('U4C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -3099,7 +3209,13 @@ codeunit 86636 "SQRC U5 C"
         Cell.CloseCell('U5C');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -3143,7 +3259,13 @@ codeunit 86637 "SQRC T3 F"
         Cell.CloseCell('T3F');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -3187,11 +3309,217 @@ codeunit 86638 "SQRC T4 F"
         Cell.CloseCell('T4F');
         Observer.Observe('numbers', Cell.Numbers());
         Observer.Observe('rows', Cell.Rows());
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:seedoff=S+0;tryrange(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
     end;
 }
 
-codeunit 86639 "SQRC Cross"
+codeunit 86649 "SQRC U6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then an isolated event whose subscriber inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('U6C', 'a');
+        Cell.TakeRange(3);
+        Cell.RaiseIsolatedEvent();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('U6C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('U6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('U6C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Observe('rows', Cell.Rows());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 86650 "SQRC U7 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An isolated event whose subscriber inserts a row, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('U7C', 'a');
+        Cell.RaiseIsolatedEvent();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('U7C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('U7C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('U7C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Observe('rows', Cell.Rows());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 86651 "SQRC U8 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An unguarded run of a codeunit that inserts a row, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('U8C', 'a');
+        Cell.RunRowWriter();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('U8C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('U8C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('U8C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Observe('rows', Cell.Rows());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 86652 "SQRC U9 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a guarded run of a codeunit that writes nothing.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('U9C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunEmptyGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('U9C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('U9C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('U9C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Observe('rows', Cell.Rows());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 86653 "SQRC Cross"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3204,18 +3532,30 @@ codeunit 86639 "SQRC Cross"
         Cell: Codeunit "SQRC Cell";
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('log', Cell.Cross(Cell.MeasuredCells()));
+        Observer.Observe('log', Cell.Cross(Cell.FirstCells()));
         Observer.Expect('log', 'R1C=S+4/0 R2C=S+4/0 R3C=S+4/0 R4C=S+4/0 R5C=S+2/0 R6C=S+11/0 R7C=S+7/0 R8C=S+5/0 R9C=S+5/0 R10C=S+6/0 R11C=S+4/0 R12C=S+4/0 T1C=S+4/0 T2C=S+4/0 P1C=S+2/0 P2C=S+2/0 P3C=S+3/0 P4C=S+3/0 P5C=S+2/0 P6C=S+3/0 P7C=S+3/0 K1C=S+2/0 K2C=S+2/0 K3C=S+2/0 R1F=S+4/0 R2F=S+4/0 R3F=S+4/0 R4F=S+4/0 R10F=S+6/0 R11F=S+4/0 R12F=S+4/0 T1F=S+4/0 T2F=S+4/0 P1F=S+2/0 P2F=S+2/0 P4F=S+3/0 P5F=S+2/0 P6F=S+3/0 P7F=S+3/0 K1F=S+2/0 K2F=S+2/0 K3F=S+2/0');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Z_CrossAddedCells()
+    procedure Z_Cross_T3ToU5()
     var
         Cell: Codeunit "SQRC Cell";
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('log', Cell.Cross(Cell.AddedCells()));
-        Observer.Finish();
+        Observer.Observe('log', Cell.Cross(Cell.CellsT3ToU5()));
+        Observer.Expect('log', 'T3C=S+4/0 T4C=S+4/0 T5C=S+4/0 T6C=S+4/0 T7C=S+4/0 U1C=S+4/0 U2C=S+4/0 U3C=S+4/0 U4C=S+4/0 U5C=S+4/0 T3F=S+4/0 T4F=S+4/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Cross_U6ToU9()
+    var
+        Cell: Codeunit "SQRC Cell";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Cell.Cross(Cell.CellsU6ToU9()));
+        Observer.Expect('log', 'U6C=S+4/0 U7C=S+4/0 U8C=S+4/0 U9C=S+4/0');
+        Observer.Verify();
     end;
 }
