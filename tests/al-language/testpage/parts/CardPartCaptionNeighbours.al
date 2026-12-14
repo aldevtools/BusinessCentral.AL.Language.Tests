@@ -18,8 +18,28 @@
 //   - as controls: the base cell on this file's host, the ListPart page opened by itself filtered to R1, and the CardPart
 //     over the two-field key opened by itself.
 //   Every call that may raise goes through a TryFunction.
-// Fact: (observe round)
-// Result: (observe round)
+// Fact: TestPart.Caption() of a part never shows its row: it reads the part page's own caption (its Caption, else its CaptionML,
+//   else the page name), on every host route and host page type the cells have, over a one- or two-field key, with or
+//   without a SubPageLink, over a temporary source table, on a CardPart, a ListPart and a List page shown as a part; a Caption
+//   on the host's part control and a CurrPage.Caption the part sets in its OnOpenPage do not change it; a part page with a
+//   DataCaptionExpression reads the expression's value alone. The two part pages opened by themselves show their row.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell) the host on R1 (R2 after GoToKey, Next, Trap or RunModal on R2):
+//   - the CardPart "LT CPN Info" on OpenEdit, OpenView, OpenNew (no row), after GoToKey R2, Trap of Page.Run on R2, a
+//     ModalPageHandler of Page.RunModal on R2, of a Document, a ListPlus and a List host (FactBoxes), without a SubPageLink
+//     (also after the part's own Next() to R2), with a Caption on the host's part control: "LT CPN Info";
+//   - a part control Caption over a page with Caption = 'LT CPN Cap Caption': "LT CPN Cap Caption";
+//   - CaptionML = ENU = 'LT CPN Ml Caption': "LT CPN Ml Caption";
+//   - CurrPage.Caption := 'LT CPN Set Caption' in the part's OnOpenPage, on R1 and after the host's Next(): "LT CPN Set Info";
+//   - the part page's own DataCaptionFields = Name, OpenEdit and OpenView: "LT CPN PageDcf Info";
+//   - DataCaptionExpression = 'X ' + Rec.Name on R1: "X First";
+//   - a two-field key: "LT CPN Key2 Info"; a temporary source table on T1: "LT CPN Temp Info";
+//   - a ListPart and a List page shown as a part, DataCaptionFields naming the linked field: "LT CPN Dcf Lines", "LT CPN List
+//     Lines";
+//   - controls: the ListPart page opened by itself with OpenView, filtered to Doc No. R1: "LT CPN Dcf Lines - R1 ∙ 10000"; the
+//     two-field-key CardPart page opened by itself with OpenEdit: "LT CPN Key2 Info - R1 ∙ 10000".
+//   Not measured: a part below a part, a part after its own CurrPage.Update, a part on a new row or with a changed row, a page
+//   extension of the part page, a host opened by a PageHandler, a Page variable or in lookup mode, a CurrPage.Caption set
+//   later than OnOpenPage, and other part page types.
 // BC versions: 27-29
 
 table 82054 "LT CPN Row"
@@ -440,6 +460,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_CardPart_Caption()
     begin
         HostCell('open', '', 'Info');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The route of the host: OpenView.
@@ -447,6 +473,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenView_Host_CardPart_Caption()
     begin
         HostCell('openview', '', 'Info');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The route of the host: OpenNew (the part has no row: control).
@@ -454,6 +486,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenNew_Host_CardPart_Caption()
     begin
         HostCell('opennew', '', 'Info');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'New - LT CPN Host');
+        Observer.Expect('PartNo', '');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The route of the host: OpenEdit, then GoToKey R2.
@@ -461,6 +499,13 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_HostGoToKeyR2_CardPart_Caption()
     begin
         HostCell('open', 'gotokey', 'Info');
+        Observer.Expect('open', '');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('HostCaption', 'LT CPN Host - R2');
+        Observer.Expect('PartNo', 'R2');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The route of the host: Trap of Page.Run on R2.
@@ -479,7 +524,11 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryHost(P, 'InfoNo', Result), Result);
         Note('PartCaption', TryHost(P, 'InfoCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('HostCaption', 'LT CPN Host - R2');
+        Observer.Expect('PartNo', 'R2');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The route of the host: a ModalPageHandler of Page.RunModal on R2.
@@ -493,7 +542,11 @@ codeunit 82072 "LT CPN Tests"
         Row.Get('R2');
         Page.RunModal(Page::"LT CPN Host", Row);
         Observer.Observe('runmodal', 'returned');
-        Observer.Finish();
+        Observer.Expect('HostCaption', 'LT CPN Host - R2');
+        Observer.Expect('PartNo', 'R2');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('runmodal', 'returned');
+        Observer.Verify();
     end;
 
     // The host's page type: Document.
@@ -509,7 +562,12 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryDoc(P, 'InfoNo', Result), Result);
         Note('PartCaption', TryDoc(P, 'InfoCaption', Result), Result);
         Note('close', TryDoc(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Doc Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host's page type: ListPlus.
@@ -525,7 +583,12 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryListPlus(P, 'InfoNo', Result), Result);
         Note('PartCaption', TryListPlus(P, 'InfoCaption', Result), Result);
         Note('close', TryListPlus(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN ListPlus Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host's page type: a List with the CardPart among its FactBoxes, on its first row R1.
@@ -542,7 +605,13 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryList(P, 'InfoNo', Result), Result);
         Note('PartCaption', TryList(P, 'InfoCaption', Result), Result);
         Note('close', TryList(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostNo', 'R1');
+        Observer.Expect('HostCaption', 'LT CPN List Host');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A Caption on the host's part control, over the part page with no Caption.
@@ -550,6 +619,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_ControlCaptionCardPart_Caption()
     begin
         HostCell('open', '', 'CtlCap');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A Caption on the host's part control, over a part page with a Caption.
@@ -557,6 +632,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_ControlCaptionOverCaptionCardPart_Caption()
     begin
         HostCell('open', '', 'CtlCapCap');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Cap Caption');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part page with CaptionML = ENU = 'LT CPN Ml Caption'.
@@ -564,6 +645,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_CaptionMlCardPart_Caption()
     begin
         HostCell('open', '', 'Ml');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Ml Caption');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part page that sets CurrPage.Caption in its OnOpenPage.
@@ -571,6 +658,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_SetCaptionCardPart_Caption()
     begin
         HostCell('open', '', 'SetCap');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Set Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part page that sets CurrPage.Caption in its OnOpenPage, after the host's Next() to R2.
@@ -578,6 +671,13 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_HostNext_SetCaptionCardPart_Caption()
     begin
         HostCell('open', 'next', 'SetCap');
+        Observer.Expect('open', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('HostCaption', 'LT CPN Host - R2');
+        Observer.Expect('PartNo', 'R2');
+        Observer.Expect('PartCaption', 'LT CPN Set Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part page with its own DataCaptionFields = Name.
@@ -585,6 +685,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_PageDcfCardPart_Caption()
     begin
         HostCell('open', '', 'PageDcf');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN PageDcf Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part page with its own DataCaptionFields = Name, on a host opened with OpenView.
@@ -592,6 +698,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenView_Host_PageDcfCardPart_Caption()
     begin
         HostCell('openview', '', 'PageDcf');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN PageDcf Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part over a table with a two-field key.
@@ -599,6 +711,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_TwoFieldKeyCardPart_Caption()
     begin
         HostCell('open', '', 'Key2');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1/10000');
+        Observer.Expect('PartCaption', 'LT CPN Key2 Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part without a SubPageLink, on its first row R1.
@@ -606,6 +724,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_UnlinkedCardPart_Caption()
     begin
         HostCell('open', '', 'Free');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part without a SubPageLink, after the part's own Next() to R2.
@@ -613,6 +737,13 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_UnlinkedCardPartNext_Caption()
     begin
         HostCell('open', 'freenext', 'Free');
+        Observer.Expect('open', '');
+        Observer.Expect('freenext', 'Yes');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R2');
+        Observer.Expect('PartCaption', 'LT CPN Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart with DataCaptionFields naming the linked field.
@@ -620,6 +751,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_DcfListPart_Caption()
     begin
         HostCell('open', '', 'DcfLines');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1/10000');
+        Observer.Expect('PartCaption', 'LT CPN Dcf Lines');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A List page shown as a part, with DataCaptionFields naming the linked field.
@@ -627,6 +764,12 @@ codeunit 82072 "LT CPN Tests"
     procedure OpenEdit_Host_ListPagePart_Caption()
     begin
         HostCell('open', '', 'ListLines');
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPN Host - R1');
+        Observer.Expect('PartNo', 'R1/10000');
+        Observer.Expect('PartCaption', 'LT CPN List Lines');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part page with DataCaptionExpression = 'X ' + Rec.Name.
@@ -641,7 +784,11 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryDce(P, 'DceNo', Result), Result);
         Note('PartCaption', TryDce(P, 'DceCaption', Result), Result);
         Note('close', TryDce(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'X First');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A part over a temporary source table its OnOpenPage fills with T1.
@@ -656,7 +803,11 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryTemp(P, 'TempNo', Result), Result);
         Note('PartCaption', TryTemp(P, 'TempCaption', Result), Result);
         Note('close', TryTemp(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('PartNo', 'T1');
+        Observer.Expect('PartCaption', 'LT CPN Temp Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The ListPart page opened by itself, filtered to R1 (control).
@@ -672,7 +823,12 @@ codeunit 82072 "LT CPN Tests"
         Note('LineNo', TryDcfLines(P, 'LineNo', Result), Result);
         Note('Caption', TryDcfLines(P, 'Caption', Result), Result);
         Note('close', TryDcfLines(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('filter', '');
+        Observer.Expect('LineNo', 'R1/10000');
+        Observer.Expect('Caption', 'LT CPN Dcf Lines - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The CardPart over the two-field key opened by itself, on R1/10000 (control).
@@ -687,7 +843,11 @@ codeunit 82072 "LT CPN Tests"
         Note('LineNo', TryKey2(P, 'LineNo', Result), Result);
         Note('Caption', TryKey2(P, 'Caption', Result), Result);
         Note('close', TryKey2(P, 'close', Result), Result);
-        Observer.Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('LineNo', 'R1/10000');
+        Observer.Expect('Caption', 'LT CPN Key2 Info - R1 ∙ 10000');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -715,7 +875,6 @@ codeunit 82072 "LT CPN Tests"
         Note('PartNo', TryHost(P, Part + 'No', Result), Result);
         Note('PartCaption', TryHost(P, Part + 'Caption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Observer.Finish();
     end;
 
     // R2, then R1 in the row table, so the first row by key (R1) is not the first one inserted; lines R1/10000, R1/20000 and
