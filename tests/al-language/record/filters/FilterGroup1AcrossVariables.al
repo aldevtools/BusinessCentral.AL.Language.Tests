@@ -254,7 +254,14 @@ codeunit 74399 "BVR G1 Tests"
         Step(Observer, Helper, 'remove_all');
         Step(Observer, Helper, 'g2id');
         Step(Observer, Helper, 'g0id');
-        Observer.Finish();
+        Observer.Expect('start', 'gs={} n=5');
+        Observer.Expect('g1id', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('g1name', 'gs={1:Id: 2..4, Name: <>D;} n=2');
+        Observer.Expect('remove_id', 'gs={1:Name: <>D;} n=4');
+        Observer.Expect('remove_all', 'gs={} n=5');
+        Observer.Expect('g2id', 'gs={} n=5');
+        Observer.Expect('g0id', 'gs={} n=5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -272,7 +279,15 @@ codeunit 74399 "BVR G1 Tests"
         Step(Observer, Helper, 'g1id_then_clear');
         Step(Observer, Helper, 'g1id_standing');
         Step(Observer, Helper, 'remove_all');
-        Observer.Finish();
+        Observer.Expect('g1id', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('reset', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('reset_in_g1', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('clear', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('g1id_then_reset', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('g1id_then_clear', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('g1id_standing', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('remove_all', 'gs={} n=5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -284,7 +299,17 @@ codeunit 74399 "BVR G1 Tests"
         Seed();
         Helper.TwoVariables(Observer);
         Helper.SetOne('remove_all');
-        Observer.Finish();
+        Observer.Expect('r1 fresh', 'gs={} n=5');
+        Observer.Expect('r1 after its own set', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('r2 declared before the set, read after', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('r2 after its own set', 'gs={1:Id: 1;} n=1');
+        Observer.Expect('r1 after the set through r2', 'gs={1:Id: 1;} n=1');
+        Observer.Expect('r3 declared after the sets', 'gs={1:Id: 1;} n=1');
+        Observer.Expect('r1 after a group 0 filter on r3', 'gs={1:Id: 1;} n=1');
+        Observer.Expect('r3 with its group 0 filter', 'gs={0:Status: Posted;1:Id: 1;} n=0');
+        Observer.Expect('r1 after Reset', 'gs={1:Id: 1;} n=1');
+        Observer.Expect('r3 after Reset of r1', 'gs={0:Status: Posted;1:Id: 1;} n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -298,7 +323,9 @@ codeunit 74399 "BVR G1 Tests"
         Observer.Observe('temporary variable', Helper.FreshTemporary());
         Helper.SetOne('remove_all');
         Observer.Observe('temporary variable after removal', Helper.FreshTemporary());
-        Observer.Finish();
+        Observer.Expect('temporary variable', 'gs={1:Id: 2..4;} n=0');
+        Observer.Expect('temporary variable after removal', 'gs={} n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -310,7 +337,9 @@ codeunit 74399 "BVR G1 Tests"
         Seed();
         Helper.OtherTable(Observer);
         Helper.SetOne('remove_all');
-        Observer.Finish();
+        Observer.Expect('other table, group 1 filters', '');
+        Observer.Expect('Microsoft table, second variable, group 1 filters', 'Attribute ID: 5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -330,7 +359,13 @@ codeunit 74399 "BVR G1 Tests"
         Observer.Observe('test procedure local', FreshHere());
         Helper.SetOne('remove_all');
         Observer.Observe('after removal', Rep2.ReadFresh());
-        Observer.Finish();
+        Observer.Expect('report local before', 'gs={} n=5');
+        Observer.Expect('same instance after', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('another instance', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('codeunit local', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('test procedure local', 'gs={1:Id: 2..4;} n=3');
+        Observer.Expect('after removal', 'gs={} n=5');
+        Observer.Verify();
     end;
 
     local procedure FreshHere(): Text

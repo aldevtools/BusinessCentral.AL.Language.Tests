@@ -94,7 +94,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +113,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -122,7 +132,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -136,7 +151,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(4);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -150,7 +170,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(5);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,7 +189,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(6);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -178,7 +208,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(7);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,7 +227,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(8);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -206,7 +246,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(9);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=5 set=4');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -220,7 +265,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -234,7 +284,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(11);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -248,7 +303,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(12);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -262,7 +322,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -276,7 +341,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(14);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -290,7 +360,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(15);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -304,7 +379,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(16);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -318,7 +398,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -332,7 +417,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(18);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -346,7 +436,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(19);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -360,7 +455,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(21);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/false filters={} group=0 count=5 key=Id id=1 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -374,7 +474,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(22);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/false filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=2 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -388,7 +493,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateLocal(20);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -404,7 +514,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -420,7 +535,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +556,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -452,7 +577,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -468,7 +598,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -484,7 +619,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -500,7 +640,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -516,7 +661,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -532,7 +682,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=5 set=4');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -548,7 +703,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -564,7 +724,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -580,7 +745,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -596,7 +766,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -612,7 +787,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -628,7 +808,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -644,7 +829,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -660,7 +850,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -676,7 +871,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -692,7 +892,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -708,7 +913,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/false filters={} group=0 count=5 key=Id id=1 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -724,7 +934,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/false filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=2 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -740,7 +955,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -756,7 +976,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -772,7 +997,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -788,7 +1018,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -804,7 +1039,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -820,7 +1060,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={4:Id: <>5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -836,7 +1081,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={-1:Id: 3|4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -852,7 +1102,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={3:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -868,7 +1123,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={5:Id: <>1;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -884,7 +1144,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=5 set=4');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;2:Name: <>E;} group=0 count=1 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -900,7 +1165,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -916,7 +1186,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -932,7 +1207,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -948,7 +1228,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -964,7 +1249,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -980,7 +1270,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -996,7 +1291,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=2 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1012,7 +1312,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1028,7 +1333,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1044,7 +1354,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Id: 3.., Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1060,7 +1375,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/false filters={} group=0 count=5 key=Id id=1 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=1 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1076,7 +1396,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/false filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=2 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Posted;} group=0 count=2 key=Id id=2 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1092,7 +1417,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={4:Id: <>5;} group=4 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1106,7 +1436,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1120,7 +1455,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1134,7 +1474,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1148,7 +1493,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1162,7 +1512,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(12);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1176,7 +1531,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1190,7 +1550,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(15);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1204,7 +1569,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateGlobal(17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1220,7 +1590,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1236,7 +1611,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1252,7 +1632,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1268,7 +1653,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1284,7 +1674,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1300,7 +1695,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1316,7 +1716,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1332,7 +1737,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1348,7 +1758,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1364,7 +1779,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1380,7 +1800,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1396,7 +1821,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1412,7 +1842,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1428,7 +1863,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1444,7 +1884,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1460,7 +1905,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1476,7 +1926,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1492,7 +1947,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1508,7 +1968,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1524,7 +1989,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1540,7 +2010,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1556,7 +2031,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1572,7 +2052,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1588,7 +2073,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1604,7 +2094,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1620,7 +2115,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1636,7 +2136,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1652,7 +2157,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1668,7 +2178,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1684,7 +2199,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1700,7 +2220,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1716,7 +2241,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1732,7 +2262,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1748,7 +2283,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1764,7 +2304,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1780,7 +2325,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1796,7 +2346,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1812,7 +2367,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1828,7 +2388,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1844,7 +2409,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1860,7 +2430,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1876,7 +2451,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1892,7 +2472,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1908,7 +2493,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1924,7 +2514,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1940,7 +2535,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1956,7 +2556,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1972,7 +2577,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1988,7 +2598,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2004,7 +2619,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2020,7 +2640,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2036,7 +2661,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2052,7 +2682,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2068,7 +2703,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2084,7 +2724,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2100,7 +2745,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2116,7 +2766,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2132,7 +2787,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2148,7 +2808,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2164,7 +2829,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2180,7 +2850,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2196,7 +2871,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2212,7 +2892,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=1 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2228,7 +2913,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2244,7 +2934,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2260,7 +2955,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=false/false filters={} group=0 count=5 key=Id id=0 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=0 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=0 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=0 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2276,7 +2976,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=5 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=5 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=5 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=5 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2294,7 +2999,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2312,7 +3022,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=false/false filters={0:Status: Open;} group=0 count=3 key=Id id=0 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=0 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=0 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=0 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2330,7 +3045,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=5 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=5 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=5 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=5 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2348,7 +3068,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2366,7 +3091,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id descending id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2386,7 +3116,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2406,7 +3141,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=false/false filters={1:Id: 2..4;} group=0 count=3 key=Id id=0 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=0 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=0 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=0 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2426,7 +3166,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=4 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=4 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=4 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=4 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2446,7 +3191,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Name: <>D;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2464,7 +3214,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2485,7 +3240,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..5;} group=0 count=4 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=5 set=4');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;1:Id: 2..5;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2501,7 +3261,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2519,7 +3284,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2539,7 +3309,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2555,7 +3330,12 @@ codeunit 74390 "BVR Tests"
         Rep2.UseRequestPage(false);
         Rep2.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2571,7 +3351,12 @@ codeunit 74390 "BVR Tests"
         Rep2.UseRequestPage(false);
         Rep2.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=false/false filters={2:Status: Open;} group=0 count=3 key=Name id=0 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=0 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=0 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=0 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2587,7 +3372,12 @@ codeunit 74390 "BVR Tests"
         Rep2.UseRequestPage(false);
         Rep2.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=5 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=5 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=5 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={2:Status: Open;} group=0 count=3 key=Name id=5 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2603,7 +3393,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2620,7 +3415,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2637,7 +3437,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2655,7 +3460,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2672,7 +3482,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2688,7 +3503,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2705,7 +3525,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2722,7 +3547,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2740,7 +3570,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2757,7 +3592,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2773,7 +3613,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2790,7 +3635,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2807,7 +3657,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2825,7 +3680,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2842,7 +3702,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2858,7 +3723,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2875,7 +3745,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2892,7 +3767,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2910,7 +3790,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2927,7 +3812,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2943,7 +3833,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2960,7 +3855,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2977,7 +3877,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2995,7 +3900,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3012,7 +3922,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3028,7 +3943,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3045,7 +3965,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3062,7 +3987,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3080,7 +4010,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3097,7 +4032,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3113,7 +4053,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3130,7 +4075,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3147,7 +4097,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3165,7 +4120,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3182,7 +4142,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3198,7 +4163,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3215,7 +4185,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3232,7 +4207,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3250,7 +4230,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3267,7 +4252,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3283,7 +4273,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3300,7 +4295,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3317,7 +4317,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3335,7 +4340,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3352,7 +4362,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3368,7 +4383,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3385,7 +4405,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3402,7 +4427,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3420,7 +4450,12 @@ codeunit 74390 "BVR Tests"
         Blob.CreateOutStream(OutStr);
         Rep3.SaveAs('', ReportFormat::Xml, OutStr);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=false/false filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3437,7 +4472,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(true);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3452,7 +4492,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTemp(1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3467,7 +4512,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempGlobal(1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3484,7 +4534,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3501,7 +4556,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3516,7 +4576,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallLocal(Rep, 1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3531,7 +4596,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallGlobal(Rep, 1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3546,7 +4616,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallOwnLocal(1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3561,7 +4636,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTemp(2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3576,7 +4656,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempGlobal(2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3593,7 +4678,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3610,7 +4700,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3625,7 +4720,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallLocal(Rep, 2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3640,7 +4740,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallGlobal(Rep, 2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3655,7 +4760,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallOwnLocal(2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3670,7 +4780,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTemp(3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3685,7 +4800,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempGlobal(3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3702,7 +4822,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3719,7 +4844,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3734,7 +4864,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallLocal(Rep, 3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3749,7 +4884,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallGlobal(Rep, 3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3764,7 +4904,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallOwnLocal(3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3779,7 +4924,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTemp(10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3794,7 +4944,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempGlobal(10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3811,7 +4966,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3828,7 +4988,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3843,7 +5008,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallLocal(Rep, 10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3858,7 +5028,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallGlobal(Rep, 10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3873,7 +5048,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallOwnLocal(10);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Name id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3888,7 +5068,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTemp(13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3903,7 +5088,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempGlobal(13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3920,7 +5110,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3937,7 +5132,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3952,7 +5152,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallLocal(Rep, 13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3967,7 +5172,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallGlobal(Rep, 13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3982,7 +5192,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallOwnLocal(13);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3997,7 +5212,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTemp(17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4012,7 +5232,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempGlobal(17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4029,7 +5254,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4046,7 +5276,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4061,7 +5296,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallLocal(Rep, 17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4076,7 +5316,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallGlobal(Rep, 17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4091,7 +5336,12 @@ codeunit 74390 "BVR Tests"
 
         Cu.CallOwnLocal(17);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=1 key=Id markedonly id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4107,7 +5357,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 1);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4123,7 +5378,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 1);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4140,7 +5400,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 1);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4156,7 +5421,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 1);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4172,7 +5442,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 1);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4189,7 +5464,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 1);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4205,7 +5485,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 1);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4221,7 +5506,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 1);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4238,7 +5528,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 1);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4254,7 +5549,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 1);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4270,7 +5570,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 1);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4287,7 +5592,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 1);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4303,7 +5613,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 2);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4319,7 +5634,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 2);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4336,7 +5656,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 2);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4352,7 +5677,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 2);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4368,7 +5698,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 2);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4385,7 +5720,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 2);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4401,7 +5741,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 2);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4417,7 +5762,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 2);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4434,7 +5784,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 2);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4450,7 +5805,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 2);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4466,7 +5826,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 2);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4483,7 +5848,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 2);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4499,7 +5869,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 3);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4515,7 +5890,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 3);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4532,7 +5912,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(3, 3);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4548,7 +5933,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 3);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4564,7 +5954,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 3);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4581,7 +5976,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(5, 3);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4597,7 +5997,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 3);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4613,7 +6018,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 3);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4630,7 +6040,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(7, 3);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4646,7 +6061,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 3);
         Report.Run(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4662,7 +6082,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 3);
         Report.RunModal(Report::"BVR Report", false);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4679,7 +6104,12 @@ codeunit 74390 "BVR Tests"
         Log.SetStatic(15, 3);
         Report.Run(Report::"BVR Report", true);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4695,7 +6125,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4711,7 +6146,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4725,7 +6165,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempSubset(1);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4741,7 +6186,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4755,7 +6205,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempSubset(2);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4771,7 +6226,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={0:Status: Open;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4785,7 +6245,12 @@ codeunit 74390 "BVR Tests"
 
         Rep.ValidateTempSubset(3);
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4801,7 +6266,12 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=2 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={1:Id: 2..4;} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=2 last=4 set=3');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={1:Id: 2..4;} group=0 count=2 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4817,6 +6287,11 @@ codeunit 74390 "BVR Tests"
         Rep.UseRequestPage(false);
         Rep.Run();
         Observe(Observer, Log);
-        Observer.Finish();
+        Observer.Expect('caller before', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=');
+        Observer.Expect('copy', 'loaded=true/true filters={} group=0 count=5 key=Id id=3 code=X');
+        Observer.Expect('copy find', 'first=1 last=5 set=5');
+        Observer.Expect('trigger rec', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
+        Observer.Expect('caller after', 'loaded=true/true temporary filters={} group=0 count=3 key=Id id=3 code=X');
+        Observer.Verify();
     end;
 }
