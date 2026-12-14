@@ -21,7 +21,7 @@
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
-table 57920 "LT PV Seq Row"
+table 57920 "LT PVU Seq Row"
 {
     TableType = Temporary;
 
@@ -40,7 +40,7 @@ table 57920 "LT PV Seq Row"
 }
 
 // The host's rows.
-table 57921 "LT PV Host Row"
+table 57921 "LT PVU Host Row"
 {
     DataClassification = SystemMetadata;
 
@@ -57,7 +57,7 @@ table 57921 "LT PV Host Row"
 
 // The log (Add, Take) and the setup a test sets for its parts: Rows (N), Target (R), the Update mode of OnValidate and whether
 // OnOpenPage stays on row 1.
-codeunit 57930 "LT PV Walker"
+codeunit 57930 "LT PVU Walker"
 {
     SingleInstance = true;
 
@@ -88,7 +88,7 @@ codeunit 57930 "LT PV Walker"
     end;
 
     // Fills rows 1 to Rows and gets row Target (or finds the first row); logs Prefix and the row.
-    procedure Fill(var Row: Record "LT PV Seq Row"; Prefix: Text)
+    procedure Fill(var Row: Record "LT PVU Seq Row"; Prefix: Text)
     var
         No: Integer;
     begin
@@ -113,10 +113,10 @@ codeunit 57930 "LT PV Walker"
 
 // A ListPart whose OnOpenPage fills rows 1 to Rows and gets row Target; an editable Note whose OnValidate logs V<n> and calls
 // CurrPage.Update.
-page 57920 "LT PV Moving Part"
+page 57920 "LT PVU Moving Part"
 {
     PageType = ListPart;
-    SourceTable = "LT PV Seq Row";
+    SourceTable = "LT PVU Seq Row";
     SourceTableTemporary = true;
     Editable = true;
     InsertAllowed = false;
@@ -161,14 +161,14 @@ page 57920 "LT PV Moving Part"
     end;
 
     var
-        Walker: Codeunit "LT PV Walker";
+        Walker: Codeunit "LT PVU Walker";
 }
 
 // A ListPlus host of the moving part.
-page 57921 "LT PV Host"
+page 57921 "LT PVU Host"
 {
     PageType = ListPlus;
-    SourceTable = "LT PV Host Row";
+    SourceTable = "LT PVU Host Row";
     InsertAllowed = false;
     DeleteAllowed = false;
     UsageCategory = None;
@@ -178,23 +178,23 @@ page 57921 "LT PV Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "LT PV Moving Part") { ApplicationArea = All; }
+            part(Lines; "LT PVU Moving Part") { ApplicationArea = All; }
         }
     }
 }
 
-codeunit 57931 "LT PV Part Validate Tests"
+codeunit 57931 "LT PVU Part Validate Tests"
 {
     Subtype = Test;
 
     var
         Observer: Codeunit "Probe Observer";
-        Walker: Codeunit "LT PV Walker";
+        Walker: Codeunit "LT PVU Walker";
 
     // Host rows A, B and C; rows 1 to Rows, the part's OnOpenPage gets row Target (or stays on row 1); an empty log.
     local procedure Initialize(Rows: Integer; Target: Integer; Mode: Integer; Stay: Integer)
     var
-        HostRow: Record "LT PV Host Row";
+        HostRow: Record "LT PVU Host Row";
     begin
         Cleanup();
         HostRow.Code := 'A';
@@ -210,20 +210,20 @@ codeunit 57931 "LT PV Part Validate Tests"
     // No host row stays for other files.
     local procedure Cleanup()
     var
-        HostRow: Record "LT PV Host Row";
+        HostRow: Record "LT PVU Host Row";
     begin
         HostRow.DeleteAll();
     end;
 
     // Types X into the part's Note; false when it raises (the test records the error and goes on).
     [TryFunction]
-    local procedure TrySetValue(var Host: TestPage "LT PV Host"; var Result: Text)
+    local procedure TrySetValue(var Host: TestPage "LT PVU Host"; var Result: Text)
     begin
         Host.Lines.Note.SetValue('X');
         Result := Host.Lines."No.".Value();
     end;
 
-    local procedure ObserveSetValue(var Host: TestPage "LT PV Host"; Name: Text)
+    local procedure ObserveSetValue(var Host: TestPage "LT PVU Host"; Name: Text)
     var
         Result: Text;
     begin
@@ -239,7 +239,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N10R2_UpdateTrue()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(10, 2, 0, 0);
         Host.OpenEdit();
@@ -258,7 +258,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N10R2_UpdateFalse()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(10, 2, 1, 0);
         Host.OpenEdit();
@@ -277,7 +277,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N10R2_UpdateDefault()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(10, 2, 2, 0);
         Host.OpenEdit();
@@ -296,7 +296,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N30R2_UpdateTrue()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(30, 2, 0, 0);
         Host.OpenEdit();
@@ -315,7 +315,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N30R2_UpdateFalse()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(30, 2, 1, 0);
         Host.OpenEdit();
@@ -334,7 +334,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N60R25_UpdateTrue()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(60, 25, 0, 0);
         Host.OpenEdit();
@@ -353,7 +353,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N10Row1_UpdateTrue()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(10, 0, 0, 1);
         Host.OpenEdit();
@@ -372,7 +372,7 @@ codeunit 57931 "LT PV Part Validate Tests"
     [Test]
     procedure OpenEdit_N10Row1_UpdateFalse()
     var
-        Host: TestPage "LT PV Host";
+        Host: TestPage "LT PVU Host";
     begin
         Initialize(10, 0, 1, 1);
         Host.OpenEdit();
