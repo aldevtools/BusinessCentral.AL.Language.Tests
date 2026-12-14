@@ -60,6 +60,7 @@ namespace ALLanguage.IsolationProbe;
 //   same run, so it reads here what its header says for runner 61300: the web-service session does not change the readings.
 // Object ids 64404-64499 and 64504-64534: the helpers first, then the cells from 64416 in the order R, T, U, P, K, V, W, X, Y (C before F).
 //   Run 49313547539 measured the cells under their first ids, 64900-65000 and 65003-65028. The objects and their order are the same.
+//   Run 49355175034 measured them again under the ids they have now, with the same readings.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 table 64404 "LT SQRC Row"
@@ -5792,8 +5793,8 @@ codeunit 64534 "LT SQRC Cross"
 //   - Commit() and a guarded run that inserts a row, in one test: Q16 Commit(), Range(3), the run. Q17 Commit(), the run, Range(3). Q18
 //     Commit(), Next, the run. Q19 Commit(), the run, Next. Q22 Range(3), the run, Commit().
 //   - The guarded run between two draws: Q20 Next, the run, Next. Q21 Range(3), the run, Range(3).
-// PREDICTED, not measured yet: every expected value of Q1 to Q22 and of "LT SQRC Cross Q". They say that no draw is undone and that every
-//   test end rolls the rows back, as the cells above.
+// Measured on 27.5, 28.5 and 29.0 (CI run 49355175034, job "BC WebService"): Q1 to Q22 and "LT SQRC Cross Q", identical on all three. No draw is
+//   undone, and every test end rolls the rows back. No prediction changed.
 // In Q15 the OnRun first makes the sequence when it is missing. The discovery of the test tool does that, so the OnRun of the test run only
 //   finds the sequence and then does the guarded run.
 // Rows: a=1 b=0 c=0 z=0 where test A writes one row. A has a second row in the cells with a run or an event that inserts one. In Q13 the rows
