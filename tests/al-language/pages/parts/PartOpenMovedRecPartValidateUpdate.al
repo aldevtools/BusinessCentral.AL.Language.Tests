@@ -13,8 +13,11 @@
 //   opens the host once and closes it (a warm open), then observes the part's row and the log of the second open
 //   ("<part row>|<log>"), the part's row and the log of SetValue on the part's Note (an error is recorded and the test goes on),
 //   and the log of Close.
-// Result: observe round, not yet measured (the tests end with Observer.Finish(); the next commit turns the values BC produced
-//   into assertions).
+// Result (the same on 27.5, 28.5 and 29.0): with the part on its moved Rec (row R), a SetValue on the part's Note reads P<R>,
+//   runs the OnValidate (V<R>), then reads the part's window again as the open did (from R on to R + 19 or the last row, then R
+//   and back to R - 20 or row 1), for CurrPage.Update(true), CurrPage.Update(false) and CurrPage.Update() alike, at (N, R) =
+//   (10, 2), (30, 2) and (60, 25); the part stays on row R and the close reads P<R>. With the part on row 1 the SetValue runs
+//   the OnValidate (V1) without reading the row first, then reads the window again; the close reads nothing.
 // Not measured: a CardPart, a part with a link, a sort order other than the primary key ascending, other host types, OpenView,
 //   other (N, R) than the five and the two controls, Update called after other statements in OnValidate, the part's moves, a page
 //   or table extension, a host with two parts.
@@ -251,7 +254,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell (2): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 10, Rec on row 2; then Close.
@@ -270,7 +276,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell (3): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(), rows 1 to 10, Rec on row 2; then Close.
@@ -289,7 +298,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell (4): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 30, Rec on row 2; then Close.
@@ -308,7 +320,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell (5): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 30, Rec on row 2; then Close.
@@ -327,7 +342,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell (6): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 60, Rec on row 25; then Close.
@@ -346,7 +364,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('call', '25|P25;V25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('close', 'P25;');
+        Observer.Verify();
     end;
 
     // Cell (7): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 10, FindFirst (Rec on row 1); then Close.
@@ -365,7 +386,10 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('call', '1|V1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell (8): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 10, FindFirst (Rec on row 1); then Close.
@@ -384,6 +408,22 @@ codeunit 57931 "LT PVU Part Validate Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('call', '1|V1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }
