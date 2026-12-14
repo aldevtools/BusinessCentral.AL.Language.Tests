@@ -46,7 +46,7 @@ namespace ALLanguage.IsolationProbe;
 //     draw, a run of a report with TransactionType = Update. 4 the draw, an XMLport import. 5 the import, the draw. 6 the draw, a guarded
 //     import (if Xmlport.Import). 7 the draw, an XMLport export. 8 the export, the draw.
 //     'report ran' and 'xmlport ran' come from a trigger of the object.
-//   "LT SQRC Cross" (65028) reads every sequence and the rows of every cell again in a later codeunit.
+//   "LT SQRC Cross" (64534) reads every sequence and the rows of every cell again in a later codeunit.
 // Measured on 27.5, 28.5 and 29.0 under runner 61300, in a web-service session (CI run 49313547539, job "BC WebService"), identical on all
 //   three, and equal to the readings of SeqRangeCommitFunction.al on 28.5 and 29.0 (TestRunnerHub):
 //   - No draw is undone in any cell: not by a Commit() before, between or after the draws, not by a run, an isolated event, a report or an
@@ -58,10 +58,11 @@ namespace ALLanguage.IsolationProbe;
 // Not measured: as in SeqRangeCommitFunction.al, its list "Not measured".
 // Control: SqCommitKindFunction.al runs in the same call, with its asserts unchanged. All of its 169 tests pass on the three versions in the
 //   same run, so it reads here what its header says for runner 61300: the web-service session does not change the readings.
-// Object ids 64900-65000 and 65003-65028: the helpers first, then the cells from 64912 in the order R, T, U, P, K, V, W, X, Y (C before F).
+// Object ids 64404-64499 and 64504-64534: the helpers first, then the cells from 64416 in the order R, T, U, P, K, V, W, X, Y (C before F).
+//   Run 49313547539 measured the cells under their first ids, 64900-65000 and 65003-65028. The objects and their order are the same.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
-table 64900 "LT SQRC Row"
+table 64404 "LT SQRC Row"
 {
     DataClassification = SystemMetadata;
 
@@ -78,7 +79,7 @@ table 64900 "LT SQRC Row"
 }
 
 // The stream of the XMLport cells, only used as a temporary record.
-table 64901 "LT SQRC Document"
+table 64405 "LT SQRC Document"
 {
     DataClassification = SystemMetadata;
     TableType = Temporary;
@@ -97,7 +98,7 @@ table 64901 "LT SQRC Document"
 
 // singleinstance-shared-on-purpose: the log of every cell codeunit of this file. The end of a test rolls tables back, not this log. Each
 // cell codeunit writes and reads only the entry of its own cell, and its test A clears that entry; "LT SQRC Cross" reads the first numbers.
-codeunit 64902 "LT SQRC Log"
+codeunit 64406 "LT SQRC Log"
 {
     SingleInstance = true;
 
@@ -193,7 +194,7 @@ codeunit 64902 "LT SQRC Log"
 }
 
 // The steps of the cells. The sequence of cell R1C is 'LTSQRC-R1C'; the last letter is its kind (C or F).
-codeunit 64903 "LT SQRC Cell"
+codeunit 64407 "LT SQRC Cell"
 {
     var
         Log: Codeunit "LT SQRC Log";
@@ -554,7 +555,7 @@ codeunit 64903 "LT SQRC Cell"
 }
 
 // The isolated event of U6 and U7, and its subscriber: it inserts one row and calls no Commit().
-codeunit 64904 "LT SQRC Events"
+codeunit 64408 "LT SQRC Events"
 {
     [IntegrationEvent(false, false, true)]
     procedure OnIsolatedWrite(CellName: Code[10]; Id: Integer)
@@ -562,7 +563,7 @@ codeunit 64904 "LT SQRC Events"
     end;
 }
 
-codeunit 64905 "LT SQRC Subs"
+codeunit 64409 "LT SQRC Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT SQRC Events", 'OnIsolatedWrite', '', false, false)]
     local procedure InsertRow(CellName: Code[10]; Id: Integer)
@@ -576,7 +577,7 @@ codeunit 64905 "LT SQRC Subs"
 }
 
 // The codeunit that U9 runs: it writes nothing.
-codeunit 64906 "LT SQRC Empty"
+codeunit 64410 "LT SQRC Empty"
 {
     trigger OnRun()
     begin
@@ -584,7 +585,7 @@ codeunit 64906 "LT SQRC Empty"
 }
 
 // The codeunit that U1 to U5 and U8 run: it inserts one row.
-codeunit 64907 "LT SQRC Row Writer"
+codeunit 64411 "LT SQRC Row Writer"
 {
     TableNo = "LT SQRC Row";
 
@@ -595,7 +596,7 @@ codeunit 64907 "LT SQRC Row Writer"
 }
 
 // V and W: the codeunit of the guarded run. It does the steps of the cell; its own error is 'stop'.
-codeunit 64908 "LT SQRC Draw Run"
+codeunit 64412 "LT SQRC Draw Run"
 {
     trigger OnRun()
     var
@@ -627,7 +628,7 @@ codeunit 64908 "LT SQRC Draw Run"
 }
 
 // X and Y 1, 2: a report that shows no request page, declares no TransactionType and writes nothing.
-report 64909 "LT SQRC Quiet Report"
+report 64413 "LT SQRC Quiet Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -641,7 +642,7 @@ report 64909 "LT SQRC Quiet Report"
 }
 
 // X and Y 3: the same report with a TransactionType of its own, so its run begins a transaction (TestTxModelReportRun.al).
-report 64910 "LT SQRC Update Report"
+report 64414 "LT SQRC Update Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -656,7 +657,7 @@ report 64910 "LT SQRC Update Report"
 }
 
 // X and Y 4 to 8: an XMLport without a table.
-xmlport 64911 "LT SQRC Quiet XmlPort"
+xmlport 64415 "LT SQRC Quiet XmlPort"
 {
     Direction = Both;
     Format = Xml;
@@ -680,7 +681,7 @@ xmlport 64911 "LT SQRC Quiet XmlPort"
     end;
 }
 
-codeunit 64912 "LT SQRC R1 C"
+codeunit 64416 "LT SQRC R1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -722,7 +723,7 @@ codeunit 64912 "LT SQRC R1 C"
     end;
 }
 
-codeunit 64913 "LT SQRC R1 F"
+codeunit 64417 "LT SQRC R1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -764,7 +765,7 @@ codeunit 64913 "LT SQRC R1 F"
     end;
 }
 
-codeunit 64914 "LT SQRC R2 C"
+codeunit 64418 "LT SQRC R2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -807,7 +808,7 @@ codeunit 64914 "LT SQRC R2 C"
     end;
 }
 
-codeunit 64915 "LT SQRC R2 F"
+codeunit 64419 "LT SQRC R2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -850,7 +851,7 @@ codeunit 64915 "LT SQRC R2 F"
     end;
 }
 
-codeunit 64916 "LT SQRC R3 C"
+codeunit 64420 "LT SQRC R3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -893,7 +894,7 @@ codeunit 64916 "LT SQRC R3 C"
     end;
 }
 
-codeunit 64917 "LT SQRC R3 F"
+codeunit 64421 "LT SQRC R3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -936,7 +937,7 @@ codeunit 64917 "LT SQRC R3 F"
     end;
 }
 
-codeunit 64918 "LT SQRC R4 C"
+codeunit 64422 "LT SQRC R4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -983,7 +984,7 @@ codeunit 64918 "LT SQRC R4 C"
     end;
 }
 
-codeunit 64919 "LT SQRC R4 F"
+codeunit 64423 "LT SQRC R4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1030,7 +1031,7 @@ codeunit 64919 "LT SQRC R4 F"
     end;
 }
 
-codeunit 64920 "LT SQRC R5 C"
+codeunit 64424 "LT SQRC R5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1072,7 +1073,7 @@ codeunit 64920 "LT SQRC R5 C"
     end;
 }
 
-codeunit 64921 "LT SQRC R6 C"
+codeunit 64425 "LT SQRC R6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1114,7 +1115,7 @@ codeunit 64921 "LT SQRC R6 C"
     end;
 }
 
-codeunit 64922 "LT SQRC R7 C"
+codeunit 64426 "LT SQRC R7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1157,7 +1158,7 @@ codeunit 64922 "LT SQRC R7 C"
     end;
 }
 
-codeunit 64923 "LT SQRC R8 C"
+codeunit 64427 "LT SQRC R8 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1200,7 +1201,7 @@ codeunit 64923 "LT SQRC R8 C"
     end;
 }
 
-codeunit 64924 "LT SQRC R9 C"
+codeunit 64428 "LT SQRC R9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1243,7 +1244,7 @@ codeunit 64924 "LT SQRC R9 C"
     end;
 }
 
-codeunit 64925 "LT SQRC R10 C"
+codeunit 64429 "LT SQRC R10 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1285,7 +1286,7 @@ codeunit 64925 "LT SQRC R10 C"
     end;
 }
 
-codeunit 64926 "LT SQRC R10 F"
+codeunit 64430 "LT SQRC R10 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1327,7 +1328,7 @@ codeunit 64926 "LT SQRC R10 F"
     end;
 }
 
-codeunit 64927 "LT SQRC R11 C"
+codeunit 64431 "LT SQRC R11 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1375,7 +1376,7 @@ codeunit 64927 "LT SQRC R11 C"
     end;
 }
 
-codeunit 64928 "LT SQRC R11 F"
+codeunit 64432 "LT SQRC R11 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1423,7 +1424,7 @@ codeunit 64928 "LT SQRC R11 F"
     end;
 }
 
-codeunit 64929 "LT SQRC R12 C"
+codeunit 64433 "LT SQRC R12 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1471,7 +1472,7 @@ codeunit 64929 "LT SQRC R12 C"
     end;
 }
 
-codeunit 64930 "LT SQRC R12 F"
+codeunit 64434 "LT SQRC R12 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1519,7 +1520,7 @@ codeunit 64930 "LT SQRC R12 F"
     end;
 }
 
-codeunit 64931 "LT SQRC T1 C"
+codeunit 64435 "LT SQRC T1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1561,7 +1562,7 @@ codeunit 64931 "LT SQRC T1 C"
     end;
 }
 
-codeunit 64932 "LT SQRC T1 F"
+codeunit 64436 "LT SQRC T1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1603,7 +1604,7 @@ codeunit 64932 "LT SQRC T1 F"
     end;
 }
 
-codeunit 64933 "LT SQRC T2 C"
+codeunit 64437 "LT SQRC T2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1650,7 +1651,7 @@ codeunit 64933 "LT SQRC T2 C"
     end;
 }
 
-codeunit 64934 "LT SQRC T2 F"
+codeunit 64438 "LT SQRC T2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1697,7 +1698,7 @@ codeunit 64934 "LT SQRC T2 F"
     end;
 }
 
-codeunit 64935 "LT SQRC T3 C"
+codeunit 64439 "LT SQRC T3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1740,7 +1741,7 @@ codeunit 64935 "LT SQRC T3 C"
     end;
 }
 
-codeunit 64936 "LT SQRC T3 F"
+codeunit 64440 "LT SQRC T3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1783,7 +1784,7 @@ codeunit 64936 "LT SQRC T3 F"
     end;
 }
 
-codeunit 64937 "LT SQRC T4 C"
+codeunit 64441 "LT SQRC T4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1826,7 +1827,7 @@ codeunit 64937 "LT SQRC T4 C"
     end;
 }
 
-codeunit 64938 "LT SQRC T4 F"
+codeunit 64442 "LT SQRC T4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1869,7 +1870,7 @@ codeunit 64938 "LT SQRC T4 F"
     end;
 }
 
-codeunit 64939 "LT SQRC T5 C"
+codeunit 64443 "LT SQRC T5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1917,7 +1918,7 @@ codeunit 64939 "LT SQRC T5 C"
     end;
 }
 
-codeunit 64940 "LT SQRC T6 C"
+codeunit 64444 "LT SQRC T6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1965,7 +1966,7 @@ codeunit 64940 "LT SQRC T6 C"
     end;
 }
 
-codeunit 64941 "LT SQRC T7 C"
+codeunit 64445 "LT SQRC T7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2014,7 +2015,7 @@ codeunit 64941 "LT SQRC T7 C"
     end;
 }
 
-codeunit 64942 "LT SQRC U1 C"
+codeunit 64446 "LT SQRC U1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2057,7 +2058,7 @@ codeunit 64942 "LT SQRC U1 C"
     end;
 }
 
-codeunit 64943 "LT SQRC U2 C"
+codeunit 64447 "LT SQRC U2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2100,7 +2101,7 @@ codeunit 64943 "LT SQRC U2 C"
     end;
 }
 
-codeunit 64944 "LT SQRC U3 C"
+codeunit 64448 "LT SQRC U3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2143,7 +2144,7 @@ codeunit 64944 "LT SQRC U3 C"
     end;
 }
 
-codeunit 64945 "LT SQRC U4 C"
+codeunit 64449 "LT SQRC U4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2191,7 +2192,7 @@ codeunit 64945 "LT SQRC U4 C"
     end;
 }
 
-codeunit 64946 "LT SQRC U5 C"
+codeunit 64450 "LT SQRC U5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2234,7 +2235,7 @@ codeunit 64946 "LT SQRC U5 C"
     end;
 }
 
-codeunit 64947 "LT SQRC U6 C"
+codeunit 64451 "LT SQRC U6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2277,7 +2278,7 @@ codeunit 64947 "LT SQRC U6 C"
     end;
 }
 
-codeunit 64948 "LT SQRC U7 C"
+codeunit 64452 "LT SQRC U7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2320,7 +2321,7 @@ codeunit 64948 "LT SQRC U7 C"
     end;
 }
 
-codeunit 64949 "LT SQRC U8 C"
+codeunit 64453 "LT SQRC U8 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2363,7 +2364,7 @@ codeunit 64949 "LT SQRC U8 C"
     end;
 }
 
-codeunit 64950 "LT SQRC U9 C"
+codeunit 64454 "LT SQRC U9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2406,7 +2407,7 @@ codeunit 64950 "LT SQRC U9 C"
     end;
 }
 
-codeunit 64951 "LT SQRC P1 C"
+codeunit 64455 "LT SQRC P1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2450,7 +2451,7 @@ codeunit 64951 "LT SQRC P1 C"
     end;
 }
 
-codeunit 64952 "LT SQRC P1 F"
+codeunit 64456 "LT SQRC P1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2494,7 +2495,7 @@ codeunit 64952 "LT SQRC P1 F"
     end;
 }
 
-codeunit 64953 "LT SQRC P2 C"
+codeunit 64457 "LT SQRC P2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2538,7 +2539,7 @@ codeunit 64953 "LT SQRC P2 C"
     end;
 }
 
-codeunit 64954 "LT SQRC P2 F"
+codeunit 64458 "LT SQRC P2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2582,7 +2583,7 @@ codeunit 64954 "LT SQRC P2 F"
     end;
 }
 
-codeunit 64955 "LT SQRC P3 C"
+codeunit 64459 "LT SQRC P3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2626,7 +2627,7 @@ codeunit 64955 "LT SQRC P3 C"
     end;
 }
 
-codeunit 64956 "LT SQRC P4 C"
+codeunit 64460 "LT SQRC P4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2672,7 +2673,7 @@ codeunit 64956 "LT SQRC P4 C"
     end;
 }
 
-codeunit 64957 "LT SQRC P4 F"
+codeunit 64461 "LT SQRC P4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2718,7 +2719,7 @@ codeunit 64957 "LT SQRC P4 F"
     end;
 }
 
-codeunit 64958 "LT SQRC P5 C"
+codeunit 64462 "LT SQRC P5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2766,7 +2767,7 @@ codeunit 64958 "LT SQRC P5 C"
     end;
 }
 
-codeunit 64959 "LT SQRC P5 F"
+codeunit 64463 "LT SQRC P5 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2814,7 +2815,7 @@ codeunit 64959 "LT SQRC P5 F"
     end;
 }
 
-codeunit 64960 "LT SQRC P6 C"
+codeunit 64464 "LT SQRC P6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2865,7 +2866,7 @@ codeunit 64960 "LT SQRC P6 C"
     end;
 }
 
-codeunit 64961 "LT SQRC P6 F"
+codeunit 64465 "LT SQRC P6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2916,7 +2917,7 @@ codeunit 64961 "LT SQRC P6 F"
     end;
 }
 
-codeunit 64962 "LT SQRC P7 C"
+codeunit 64466 "LT SQRC P7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2969,7 +2970,7 @@ codeunit 64962 "LT SQRC P7 C"
     end;
 }
 
-codeunit 64963 "LT SQRC P7 F"
+codeunit 64467 "LT SQRC P7 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3022,7 +3023,7 @@ codeunit 64963 "LT SQRC P7 F"
     end;
 }
 
-codeunit 64964 "LT SQRC K1 C"
+codeunit 64468 "LT SQRC K1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3065,7 +3066,7 @@ codeunit 64964 "LT SQRC K1 C"
     end;
 }
 
-codeunit 64965 "LT SQRC K1 F"
+codeunit 64469 "LT SQRC K1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3108,7 +3109,7 @@ codeunit 64965 "LT SQRC K1 F"
     end;
 }
 
-codeunit 64966 "LT SQRC K2 C"
+codeunit 64470 "LT SQRC K2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3156,7 +3157,7 @@ codeunit 64966 "LT SQRC K2 C"
     end;
 }
 
-codeunit 64967 "LT SQRC K2 F"
+codeunit 64471 "LT SQRC K2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3204,7 +3205,7 @@ codeunit 64967 "LT SQRC K2 F"
     end;
 }
 
-codeunit 64968 "LT SQRC K3 C"
+codeunit 64472 "LT SQRC K3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3247,7 +3248,7 @@ codeunit 64968 "LT SQRC K3 C"
     end;
 }
 
-codeunit 64969 "LT SQRC K3 F"
+codeunit 64473 "LT SQRC K3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3290,7 +3291,7 @@ codeunit 64969 "LT SQRC K3 F"
     end;
 }
 
-codeunit 64970 "LT SQRC V1 C"
+codeunit 64474 "LT SQRC V1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3332,7 +3333,7 @@ codeunit 64970 "LT SQRC V1 C"
     end;
 }
 
-codeunit 64971 "LT SQRC V1 F"
+codeunit 64475 "LT SQRC V1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3374,7 +3375,7 @@ codeunit 64971 "LT SQRC V1 F"
     end;
 }
 
-codeunit 64972 "LT SQRC V2 C"
+codeunit 64476 "LT SQRC V2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3416,7 +3417,7 @@ codeunit 64972 "LT SQRC V2 C"
     end;
 }
 
-codeunit 64973 "LT SQRC V2 F"
+codeunit 64477 "LT SQRC V2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3458,7 +3459,7 @@ codeunit 64973 "LT SQRC V2 F"
     end;
 }
 
-codeunit 64974 "LT SQRC V3 C"
+codeunit 64478 "LT SQRC V3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3500,7 +3501,7 @@ codeunit 64974 "LT SQRC V3 C"
     end;
 }
 
-codeunit 64975 "LT SQRC V3 F"
+codeunit 64479 "LT SQRC V3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3542,7 +3543,7 @@ codeunit 64975 "LT SQRC V3 F"
     end;
 }
 
-codeunit 64976 "LT SQRC V4 C"
+codeunit 64480 "LT SQRC V4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3584,7 +3585,7 @@ codeunit 64976 "LT SQRC V4 C"
     end;
 }
 
-codeunit 64977 "LT SQRC V4 F"
+codeunit 64481 "LT SQRC V4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3626,7 +3627,7 @@ codeunit 64977 "LT SQRC V4 F"
     end;
 }
 
-codeunit 64978 "LT SQRC V5 C"
+codeunit 64482 "LT SQRC V5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3668,7 +3669,7 @@ codeunit 64978 "LT SQRC V5 C"
     end;
 }
 
-codeunit 64979 "LT SQRC V5 F"
+codeunit 64483 "LT SQRC V5 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3710,7 +3711,7 @@ codeunit 64979 "LT SQRC V5 F"
     end;
 }
 
-codeunit 64980 "LT SQRC V6 C"
+codeunit 64484 "LT SQRC V6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3752,7 +3753,7 @@ codeunit 64980 "LT SQRC V6 C"
     end;
 }
 
-codeunit 64981 "LT SQRC V6 F"
+codeunit 64485 "LT SQRC V6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3794,7 +3795,7 @@ codeunit 64981 "LT SQRC V6 F"
     end;
 }
 
-codeunit 64982 "LT SQRC W1 C"
+codeunit 64486 "LT SQRC W1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3836,7 +3837,7 @@ codeunit 64982 "LT SQRC W1 C"
     end;
 }
 
-codeunit 64983 "LT SQRC W1 F"
+codeunit 64487 "LT SQRC W1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3878,7 +3879,7 @@ codeunit 64983 "LT SQRC W1 F"
     end;
 }
 
-codeunit 64984 "LT SQRC W2 C"
+codeunit 64488 "LT SQRC W2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3920,7 +3921,7 @@ codeunit 64984 "LT SQRC W2 C"
     end;
 }
 
-codeunit 64985 "LT SQRC W2 F"
+codeunit 64489 "LT SQRC W2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3962,7 +3963,7 @@ codeunit 64985 "LT SQRC W2 F"
     end;
 }
 
-codeunit 64986 "LT SQRC W3 C"
+codeunit 64490 "LT SQRC W3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4004,7 +4005,7 @@ codeunit 64986 "LT SQRC W3 C"
     end;
 }
 
-codeunit 64987 "LT SQRC W3 F"
+codeunit 64491 "LT SQRC W3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4046,7 +4047,7 @@ codeunit 64987 "LT SQRC W3 F"
     end;
 }
 
-codeunit 64988 "LT SQRC W4 C"
+codeunit 64492 "LT SQRC W4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4088,7 +4089,7 @@ codeunit 64988 "LT SQRC W4 C"
     end;
 }
 
-codeunit 64989 "LT SQRC W4 F"
+codeunit 64493 "LT SQRC W4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4130,7 +4131,7 @@ codeunit 64989 "LT SQRC W4 F"
     end;
 }
 
-codeunit 64990 "LT SQRC W5 C"
+codeunit 64494 "LT SQRC W5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4172,7 +4173,7 @@ codeunit 64990 "LT SQRC W5 C"
     end;
 }
 
-codeunit 64991 "LT SQRC W5 F"
+codeunit 64495 "LT SQRC W5 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4214,7 +4215,7 @@ codeunit 64991 "LT SQRC W5 F"
     end;
 }
 
-codeunit 64992 "LT SQRC W6 C"
+codeunit 64496 "LT SQRC W6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4256,7 +4257,7 @@ codeunit 64992 "LT SQRC W6 C"
     end;
 }
 
-codeunit 64993 "LT SQRC W6 F"
+codeunit 64497 "LT SQRC W6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4298,7 +4299,7 @@ codeunit 64993 "LT SQRC W6 F"
     end;
 }
 
-codeunit 64994 "LT SQRC X1 C"
+codeunit 64498 "LT SQRC X1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4341,7 +4342,7 @@ codeunit 64994 "LT SQRC X1 C"
     end;
 }
 
-codeunit 64995 "LT SQRC X1 F"
+codeunit 64499 "LT SQRC X1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4384,7 +4385,7 @@ codeunit 64995 "LT SQRC X1 F"
     end;
 }
 
-codeunit 64996 "LT SQRC X2 C"
+codeunit 64504 "LT SQRC X2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4427,7 +4428,7 @@ codeunit 64996 "LT SQRC X2 C"
     end;
 }
 
-codeunit 64997 "LT SQRC X2 F"
+codeunit 64505 "LT SQRC X2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4470,7 +4471,7 @@ codeunit 64997 "LT SQRC X2 F"
     end;
 }
 
-codeunit 64998 "LT SQRC X3 C"
+codeunit 64506 "LT SQRC X3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4513,7 +4514,7 @@ codeunit 64998 "LT SQRC X3 C"
     end;
 }
 
-codeunit 64999 "LT SQRC X3 F"
+codeunit 64507 "LT SQRC X3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4556,7 +4557,7 @@ codeunit 64999 "LT SQRC X3 F"
     end;
 }
 
-codeunit 65000 "LT SQRC X4 C"
+codeunit 64508 "LT SQRC X4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4599,7 +4600,7 @@ codeunit 65000 "LT SQRC X4 C"
     end;
 }
 
-codeunit 65003 "LT SQRC X4 F"
+codeunit 64509 "LT SQRC X4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4642,7 +4643,7 @@ codeunit 65003 "LT SQRC X4 F"
     end;
 }
 
-codeunit 65004 "LT SQRC X5 C"
+codeunit 64510 "LT SQRC X5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4685,7 +4686,7 @@ codeunit 65004 "LT SQRC X5 C"
     end;
 }
 
-codeunit 65005 "LT SQRC X5 F"
+codeunit 64511 "LT SQRC X5 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4728,7 +4729,7 @@ codeunit 65005 "LT SQRC X5 F"
     end;
 }
 
-codeunit 65006 "LT SQRC X6 C"
+codeunit 64512 "LT SQRC X6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4771,7 +4772,7 @@ codeunit 65006 "LT SQRC X6 C"
     end;
 }
 
-codeunit 65007 "LT SQRC X6 F"
+codeunit 64513 "LT SQRC X6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4814,7 +4815,7 @@ codeunit 65007 "LT SQRC X6 F"
     end;
 }
 
-codeunit 65008 "LT SQRC X7 C"
+codeunit 64514 "LT SQRC X7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4857,7 +4858,7 @@ codeunit 65008 "LT SQRC X7 C"
     end;
 }
 
-codeunit 65009 "LT SQRC X7 F"
+codeunit 64515 "LT SQRC X7 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4900,7 +4901,7 @@ codeunit 65009 "LT SQRC X7 F"
     end;
 }
 
-codeunit 65010 "LT SQRC X8 C"
+codeunit 64516 "LT SQRC X8 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4943,7 +4944,7 @@ codeunit 65010 "LT SQRC X8 C"
     end;
 }
 
-codeunit 65011 "LT SQRC X8 F"
+codeunit 64517 "LT SQRC X8 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -4986,7 +4987,7 @@ codeunit 65011 "LT SQRC X8 F"
     end;
 }
 
-codeunit 65012 "LT SQRC Y1 C"
+codeunit 64518 "LT SQRC Y1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5029,7 +5030,7 @@ codeunit 65012 "LT SQRC Y1 C"
     end;
 }
 
-codeunit 65013 "LT SQRC Y1 F"
+codeunit 64519 "LT SQRC Y1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5072,7 +5073,7 @@ codeunit 65013 "LT SQRC Y1 F"
     end;
 }
 
-codeunit 65014 "LT SQRC Y2 C"
+codeunit 64520 "LT SQRC Y2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5115,7 +5116,7 @@ codeunit 65014 "LT SQRC Y2 C"
     end;
 }
 
-codeunit 65015 "LT SQRC Y2 F"
+codeunit 64521 "LT SQRC Y2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5158,7 +5159,7 @@ codeunit 65015 "LT SQRC Y2 F"
     end;
 }
 
-codeunit 65016 "LT SQRC Y3 C"
+codeunit 64522 "LT SQRC Y3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5201,7 +5202,7 @@ codeunit 65016 "LT SQRC Y3 C"
     end;
 }
 
-codeunit 65017 "LT SQRC Y3 F"
+codeunit 64523 "LT SQRC Y3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5244,7 +5245,7 @@ codeunit 65017 "LT SQRC Y3 F"
     end;
 }
 
-codeunit 65018 "LT SQRC Y4 C"
+codeunit 64524 "LT SQRC Y4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5287,7 +5288,7 @@ codeunit 65018 "LT SQRC Y4 C"
     end;
 }
 
-codeunit 65019 "LT SQRC Y4 F"
+codeunit 64525 "LT SQRC Y4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5330,7 +5331,7 @@ codeunit 65019 "LT SQRC Y4 F"
     end;
 }
 
-codeunit 65020 "LT SQRC Y5 C"
+codeunit 64526 "LT SQRC Y5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5373,7 +5374,7 @@ codeunit 65020 "LT SQRC Y5 C"
     end;
 }
 
-codeunit 65021 "LT SQRC Y5 F"
+codeunit 64527 "LT SQRC Y5 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5416,7 +5417,7 @@ codeunit 65021 "LT SQRC Y5 F"
     end;
 }
 
-codeunit 65022 "LT SQRC Y6 C"
+codeunit 64528 "LT SQRC Y6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5459,7 +5460,7 @@ codeunit 65022 "LT SQRC Y6 C"
     end;
 }
 
-codeunit 65023 "LT SQRC Y6 F"
+codeunit 64529 "LT SQRC Y6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5502,7 +5503,7 @@ codeunit 65023 "LT SQRC Y6 F"
     end;
 }
 
-codeunit 65024 "LT SQRC Y7 C"
+codeunit 64530 "LT SQRC Y7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5545,7 +5546,7 @@ codeunit 65024 "LT SQRC Y7 C"
     end;
 }
 
-codeunit 65025 "LT SQRC Y7 F"
+codeunit 64531 "LT SQRC Y7 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5588,7 +5589,7 @@ codeunit 65025 "LT SQRC Y7 F"
     end;
 }
 
-codeunit 65026 "LT SQRC Y8 C"
+codeunit 64532 "LT SQRC Y8 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5631,7 +5632,7 @@ codeunit 65026 "LT SQRC Y8 C"
     end;
 }
 
-codeunit 65027 "LT SQRC Y8 F"
+codeunit 64533 "LT SQRC Y8 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5676,7 +5677,7 @@ codeunit 65027 "LT SQRC Y8 F"
 
 // Runs after every cell (the highest id): Current of every sequence, and the rows of its cell. At most 12 cells in a test, so that each
 // failure message stays short.
-codeunit 65028 "LT SQRC Cross"
+codeunit 64534 "LT SQRC Cross"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5786,11 +5787,11 @@ codeunit 65028 "LT SQRC Cross"
 // Rows: a=1 b=0 c=0 z=0 where test A writes one row. A has a second row in the cells with a run or an event that inserts one. In Q13 the rows
 //   of B are counted at its end.
 // Not measured: as in the Q block of SeqRangeCommitFunction.al.
-// Object ids 65029-65075. "LT SQRC Cross Q" (65075) runs last.
+// Object ids 64535-64581. "LT SQRC Cross Q" (64581) runs last.
 // ------------------------------------------------------------------------------------------------------------------------------------
 
 // The isolated event of Q12, and its subscriber: it inserts one row and calls Commit().
-codeunit 65029 "LT SQRC Q Events"
+codeunit 64535 "LT SQRC Q Events"
 {
     [IntegrationEvent(false, false, true)]
     procedure OnIsolatedCommit(CellName: Code[10]; Id: Integer)
@@ -5798,7 +5799,7 @@ codeunit 65029 "LT SQRC Q Events"
     end;
 }
 
-codeunit 65030 "LT SQRC Q Subs"
+codeunit 64536 "LT SQRC Q Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT SQRC Q Events", 'OnIsolatedCommit', '', false, false)]
     local procedure InsertRowAndCommit(CellName: Code[10]; Id: Integer)
@@ -5812,7 +5813,7 @@ codeunit 65030 "LT SQRC Q Subs"
     end;
 }
 
-codeunit 65031 "LT SQRC Q1 C"
+codeunit 64537 "LT SQRC Q1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5856,7 +5857,7 @@ codeunit 65031 "LT SQRC Q1 C"
     end;
 }
 
-codeunit 65032 "LT SQRC Q2 C"
+codeunit 64538 "LT SQRC Q2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5900,7 +5901,7 @@ codeunit 65032 "LT SQRC Q2 C"
     end;
 }
 
-codeunit 65033 "LT SQRC Q3 C"
+codeunit 64539 "LT SQRC Q3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5948,7 +5949,7 @@ codeunit 65033 "LT SQRC Q3 C"
     end;
 }
 
-codeunit 65034 "LT SQRC Q4 C"
+codeunit 64540 "LT SQRC Q4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5996,7 +5997,7 @@ codeunit 65034 "LT SQRC Q4 C"
     end;
 }
 
-codeunit 65035 "LT SQRC Q5 C"
+codeunit 64541 "LT SQRC Q5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6048,7 +6049,7 @@ codeunit 65035 "LT SQRC Q5 C"
     end;
 }
 
-codeunit 65036 "LT SQRC Q6 C"
+codeunit 64542 "LT SQRC Q6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6101,7 +6102,7 @@ codeunit 65036 "LT SQRC Q6 C"
     end;
 }
 
-codeunit 65037 "LT SQRC Q7 C"
+codeunit 64543 "LT SQRC Q7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6154,7 +6155,7 @@ codeunit 65037 "LT SQRC Q7 C"
     end;
 }
 
-codeunit 65038 "LT SQRC Q8 C"
+codeunit 64544 "LT SQRC Q8 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6202,7 +6203,7 @@ codeunit 65038 "LT SQRC Q8 C"
     end;
 }
 
-codeunit 65039 "LT SQRC Q9 C"
+codeunit 64545 "LT SQRC Q9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6250,7 +6251,7 @@ codeunit 65039 "LT SQRC Q9 C"
     end;
 }
 
-codeunit 65040 "LT SQRC Q10 C"
+codeunit 64546 "LT SQRC Q10 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6293,7 +6294,7 @@ codeunit 65040 "LT SQRC Q10 C"
     end;
 }
 
-codeunit 65041 "LT SQRC Q11 C"
+codeunit 64547 "LT SQRC Q11 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6336,7 +6337,7 @@ codeunit 65041 "LT SQRC Q11 C"
     end;
 }
 
-codeunit 65042 "LT SQRC Q12 C"
+codeunit 64548 "LT SQRC Q12 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6381,7 +6382,7 @@ codeunit 65042 "LT SQRC Q12 C"
     end;
 }
 
-codeunit 65043 "LT SQRC Q13 C"
+codeunit 64549 "LT SQRC Q13 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6427,7 +6428,7 @@ codeunit 65043 "LT SQRC Q13 C"
     end;
 }
 
-codeunit 65044 "LT SQRC Q14 C"
+codeunit 64550 "LT SQRC Q14 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6475,7 +6476,7 @@ codeunit 65044 "LT SQRC Q14 C"
     end;
 }
 
-codeunit 65045 "LT SQRC Q15 C"
+codeunit 64551 "LT SQRC Q15 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6530,7 +6531,7 @@ codeunit 65045 "LT SQRC Q15 C"
     end;
 }
 
-codeunit 65046 "LT SQRC Q16 C"
+codeunit 64552 "LT SQRC Q16 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6574,7 +6575,7 @@ codeunit 65046 "LT SQRC Q16 C"
     end;
 }
 
-codeunit 65047 "LT SQRC Q17 C"
+codeunit 64553 "LT SQRC Q17 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6618,7 +6619,7 @@ codeunit 65047 "LT SQRC Q17 C"
     end;
 }
 
-codeunit 65048 "LT SQRC Q18 C"
+codeunit 64554 "LT SQRC Q18 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6662,7 +6663,7 @@ codeunit 65048 "LT SQRC Q18 C"
     end;
 }
 
-codeunit 65049 "LT SQRC Q19 C"
+codeunit 64555 "LT SQRC Q19 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6706,7 +6707,7 @@ codeunit 65049 "LT SQRC Q19 C"
     end;
 }
 
-codeunit 65050 "LT SQRC Q20 C"
+codeunit 64556 "LT SQRC Q20 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6750,7 +6751,7 @@ codeunit 65050 "LT SQRC Q20 C"
     end;
 }
 
-codeunit 65051 "LT SQRC Q21 C"
+codeunit 64557 "LT SQRC Q21 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6794,7 +6795,7 @@ codeunit 65051 "LT SQRC Q21 C"
     end;
 }
 
-codeunit 65052 "LT SQRC Q22 C"
+codeunit 64558 "LT SQRC Q22 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6838,7 +6839,7 @@ codeunit 65052 "LT SQRC Q22 C"
     end;
 }
 
-codeunit 65053 "LT SQRC Q1 F"
+codeunit 64559 "LT SQRC Q1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6882,7 +6883,7 @@ codeunit 65053 "LT SQRC Q1 F"
     end;
 }
 
-codeunit 65054 "LT SQRC Q2 F"
+codeunit 64560 "LT SQRC Q2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6926,7 +6927,7 @@ codeunit 65054 "LT SQRC Q2 F"
     end;
 }
 
-codeunit 65055 "LT SQRC Q3 F"
+codeunit 64561 "LT SQRC Q3 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6974,7 +6975,7 @@ codeunit 65055 "LT SQRC Q3 F"
     end;
 }
 
-codeunit 65056 "LT SQRC Q4 F"
+codeunit 64562 "LT SQRC Q4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7022,7 +7023,7 @@ codeunit 65056 "LT SQRC Q4 F"
     end;
 }
 
-codeunit 65057 "LT SQRC Q5 F"
+codeunit 64563 "LT SQRC Q5 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7074,7 +7075,7 @@ codeunit 65057 "LT SQRC Q5 F"
     end;
 }
 
-codeunit 65058 "LT SQRC Q6 F"
+codeunit 64564 "LT SQRC Q6 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7127,7 +7128,7 @@ codeunit 65058 "LT SQRC Q6 F"
     end;
 }
 
-codeunit 65059 "LT SQRC Q7 F"
+codeunit 64565 "LT SQRC Q7 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7180,7 +7181,7 @@ codeunit 65059 "LT SQRC Q7 F"
     end;
 }
 
-codeunit 65060 "LT SQRC Q8 F"
+codeunit 64566 "LT SQRC Q8 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7228,7 +7229,7 @@ codeunit 65060 "LT SQRC Q8 F"
     end;
 }
 
-codeunit 65061 "LT SQRC Q9 F"
+codeunit 64567 "LT SQRC Q9 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7276,7 +7277,7 @@ codeunit 65061 "LT SQRC Q9 F"
     end;
 }
 
-codeunit 65062 "LT SQRC Q10 F"
+codeunit 64568 "LT SQRC Q10 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7319,7 +7320,7 @@ codeunit 65062 "LT SQRC Q10 F"
     end;
 }
 
-codeunit 65063 "LT SQRC Q11 F"
+codeunit 64569 "LT SQRC Q11 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7362,7 +7363,7 @@ codeunit 65063 "LT SQRC Q11 F"
     end;
 }
 
-codeunit 65064 "LT SQRC Q12 F"
+codeunit 64570 "LT SQRC Q12 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7407,7 +7408,7 @@ codeunit 65064 "LT SQRC Q12 F"
     end;
 }
 
-codeunit 65065 "LT SQRC Q13 F"
+codeunit 64571 "LT SQRC Q13 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7453,7 +7454,7 @@ codeunit 65065 "LT SQRC Q13 F"
     end;
 }
 
-codeunit 65066 "LT SQRC Q14 F"
+codeunit 64572 "LT SQRC Q14 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7501,7 +7502,7 @@ codeunit 65066 "LT SQRC Q14 F"
     end;
 }
 
-codeunit 65067 "LT SQRC Q15 F"
+codeunit 64573 "LT SQRC Q15 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7556,7 +7557,7 @@ codeunit 65067 "LT SQRC Q15 F"
     end;
 }
 
-codeunit 65068 "LT SQRC Q16 F"
+codeunit 64574 "LT SQRC Q16 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7600,7 +7601,7 @@ codeunit 65068 "LT SQRC Q16 F"
     end;
 }
 
-codeunit 65069 "LT SQRC Q17 F"
+codeunit 64575 "LT SQRC Q17 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7644,7 +7645,7 @@ codeunit 65069 "LT SQRC Q17 F"
     end;
 }
 
-codeunit 65070 "LT SQRC Q18 F"
+codeunit 64576 "LT SQRC Q18 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7688,7 +7689,7 @@ codeunit 65070 "LT SQRC Q18 F"
     end;
 }
 
-codeunit 65071 "LT SQRC Q19 F"
+codeunit 64577 "LT SQRC Q19 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7732,7 +7733,7 @@ codeunit 65071 "LT SQRC Q19 F"
     end;
 }
 
-codeunit 65072 "LT SQRC Q20 F"
+codeunit 64578 "LT SQRC Q20 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7776,7 +7777,7 @@ codeunit 65072 "LT SQRC Q20 F"
     end;
 }
 
-codeunit 65073 "LT SQRC Q21 F"
+codeunit 64579 "LT SQRC Q21 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7820,7 +7821,7 @@ codeunit 65073 "LT SQRC Q21 F"
     end;
 }
 
-codeunit 65074 "LT SQRC Q22 F"
+codeunit 64580 "LT SQRC Q22 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7865,7 +7866,7 @@ codeunit 65074 "LT SQRC Q22 F"
 }
 
 // Runs after every Q cell: Current of their sequences relative to the first number of the cell, and the rows of each cell.
-codeunit 65075 "LT SQRC Cross Q"
+codeunit 64581 "LT SQRC Cross Q"
 {
     Subtype = Test;
     TestPermissions = Disabled;
