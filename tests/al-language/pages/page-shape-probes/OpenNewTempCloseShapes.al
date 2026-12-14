@@ -1776,7 +1776,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1801,7 +1809,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'Validation error for Field: ,  Message = ''The record in table PSP ON Int Row already exists. Identification fields and values: Id=''0''''');
+        Observer.Expect('set|code', 'TestValidation');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1826,7 +1842,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '5');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1851,7 +1875,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1876,7 +1908,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'Validation error for Field: ,  Message = ''The record in table PSP ON Code Row already exists. Identification fields and values: Id=''''''');
+        Observer.Expect('set|code', 'TestValidation');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1901,7 +1941,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', 'K1');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1928,7 +1976,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('idBlank', 'Yes');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1955,7 +2011,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('idBlank', 'Yes');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'Validation error for Field: ,  Message = ''The record in table PSP ON Guid Row already exists. Identification fields and values: Id=''{00000000-0000-0000-0000-000000000000}''''');
+        Observer.Expect('set|code', 'TestValidation');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1982,7 +2046,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('idBlank', 'No');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2007,7 +2079,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2032,7 +2112,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'Validation error for Field: ,  Message = ''The record in table PSP ON Int Row already exists. Identification fields and values: Id=''0''''');
+        Observer.Expect('set|code', 'TestValidation');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2057,7 +2145,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '5');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2082,7 +2178,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2107,7 +2211,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'Validation error for Field: ,  Message = ''The record in table PSP ON Code Row already exists. Identification fields and values: Id=''''''');
+        Observer.Expect('set|code', 'TestValidation');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2132,7 +2244,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', 'K1');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2159,7 +2279,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('idBlank', 'Yes');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2186,7 +2314,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('idBlank', 'Yes');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'Validation error for Field: ,  Message = ''The record in table PSP ON Guid Row already exists. Identification fields and values: Id=''{00000000-0000-0000-0000-000000000000}''''');
+        Observer.Expect('set|code', 'TestValidation');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2213,7 +2349,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('idBlank', 'No');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2238,7 +2382,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2263,7 +2415,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '5');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2288,7 +2448,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2313,7 +2481,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '5');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2338,7 +2514,15 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('id', '0');
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', 'I;');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'M;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2362,7 +2546,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'I;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2386,7 +2577,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'The record in table PSP ON Int Row already exists. Identification fields and values: Id=''0''');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('logClose', 'I;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2410,7 +2608,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'I;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2434,7 +2639,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'I;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2458,7 +2670,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'The record in table PSP ON Code Row already exists. Identification fields and values: Id=''''');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('logClose', 'I;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2482,7 +2701,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'I;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2506,7 +2732,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'I;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2530,7 +2763,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'The record in table PSP ON Guid Row already exists. Identification fields and values: Id=''{00000000-0000-0000-0000-000000000000}''');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('logClose', 'I;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2554,7 +2794,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', 'I;Q;C;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2578,7 +2825,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2602,7 +2856,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'The record in table PSP ON Int Row already exists. Identification fields and values: Id=''0''');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2626,7 +2887,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2650,7 +2918,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2674,7 +2949,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'The record in table PSP ON Code Row already exists. Identification fields and values: Id=''''');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2698,7 +2980,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2722,7 +3011,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2746,7 +3042,14 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'O;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'The record in table PSP ON Guid Row already exists. Identification fields and values: Id=''{00000000-0000-0000-0000-000000000000}''');
+        Observer.Expect('close|code', 'TestWrapped');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2770,6 +3073,13 @@ codeunit 57975 "PSP ON Close Tests"
         end;
         Observer.ObserveError('close');
         Observer.Observe('logClose', Log.Take());
-        Observer.Finish();
+        Observer.Expect('logOpen', 'N;');
+        Observer.Expect('set|text', 'PSP_NO_ERROR');
+        Observer.Expect('set|code', 'Dialog');
+        Observer.Expect('logSet', '');
+        Observer.Expect('close|text', 'PSP_NO_ERROR');
+        Observer.Expect('close|code', 'Dialog');
+        Observer.Expect('logClose', '');
+        Observer.Verify();
     end;
 }

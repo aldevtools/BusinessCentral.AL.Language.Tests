@@ -298,7 +298,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +332,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -340,7 +366,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '0');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -361,7 +400,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -382,7 +434,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -403,7 +468,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;');
+        Observer.Expect('F', '0');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +502,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -445,7 +536,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -466,7 +570,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'O;');
+        Observer.Expect('F', '0');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -487,7 +604,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', 'Q;C;');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -508,7 +638,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', 'Q;C;');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -529,7 +672,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '0');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', 'Q;C;');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -550,7 +706,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -571,7 +740,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -592,7 +774,16 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('end|text', 'Sorry, the current permissions prevented the action. (Page 57906 PSP RP NoSrc Insert: AL Language Coverage Tests)');
+        Observer.Expect('end|code', 'DB:ClientInsertDenied');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -613,7 +804,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -634,7 +838,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -655,7 +872,16 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('end|text', 'Sorry, the current permissions prevented the action. (Page 57907 PSP RP NoSrcInitOpen Insert: AL Language Coverage Tests)');
+        Observer.Expect('end|code', 'DB:ClientInsertDenied');
+        Observer.Expect('logEnd', 'I;O;');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -676,7 +902,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -697,7 +936,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -718,7 +970,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', '');
+        Observer.Expect('F', '0');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', '');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -739,7 +1004,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -760,7 +1038,20 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -781,6 +1072,19 @@ codeunit 57911 "PSP RP Open Tests"
         end;
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
-        Observer.Finish();
+#if BC29PLUS
+        Observer.Expect('opened', 'yes');
+        Observer.Expect('log', 'I;O;');
+        Observer.Expect('F', '0');
+        Observer.Expect('closed', 'yes');
+        Observer.Expect('end|text', 'PSP_NO_ERROR');
+        Observer.Expect('end|code', 'Dialog');
+        Observer.Expect('logEnd', '');
+#else
+        Observer.Expect('end|text', 'The identifier ''ReportLayoutFormat'' could not be found.');
+        Observer.Expect('end|code', 'Expression');
+        Observer.Expect('logEnd', 'I;O;');
+#endif
+        Observer.Verify();
     end;
 }
