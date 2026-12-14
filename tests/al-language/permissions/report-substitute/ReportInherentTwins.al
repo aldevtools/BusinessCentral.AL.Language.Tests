@@ -4258,5 +4258,1154 @@ codeunit 64105 "LT RIT Twin Tests"
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
+
+    // ---- Round 4: ProcessingOnly reports. LT RIT PO N/X/E/B have a dataset, a request page and OnInitReport, OnPreReport, OnAfterGetRecord and OnPostReport logs;
+    // LT RIT Pin N/X/E/B have no dataset, no request page and an OnPreReport log only (the shape of Report_InherentPermissions_Runs,
+    // Report_InherentEntitlements_Runs and Report_Both_RunModal of the runner neighbor 8080). N declares nothing, X InherentPermissions = X,
+    // E InherentEntitlements = X, B both. Unrestricted session. Outcome3, Twin3 and Dispatch3 repeat Outcome, Twin and Dispatch so that no line above moves.
+
+    local procedure Outcome3(OpName: Text; V: Text) Result: Text
+    var
+        Verdict: Text;
+    begin
+        Log.Take();
+        OpResult := '';
+        ClearLastError();
+        asserterror Dispatch3(OpName, V);
+        if GetLastErrorText() = 'LT RIT no error' then
+            Verdict := 'ok'
+        else
+            Verdict := 'error ' + GetLastErrorCode();
+        ClearLastError();
+        Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
+    end;
+
+    local procedure Twin3(OpName: Text; A: Text; B: Text)
+    var
+        OutcomeA: Text;
+        OutcomeB: Text;
+    begin
+        OutcomeA := Outcome3(OpName, A);
+        OutcomeB := Outcome3(OpName, B);
+        Observer.Observe('twin N', OutcomeA);
+        Observer.Observe('declaring ' + B, OutcomeB);
+        Observer.Observe('equal', Format(OutcomeA = OutcomeB));
+    end;
+
+    local procedure Dispatch3(OpName: Text; V: Text)
+    begin
+        case OpName of
+            'PoRunReq':
+                OpPoRunReq(V);
+            'PoRunModalReq':
+                OpPoRunModalReq(V);
+            'PoRunIdFalse':
+                OpPoRunIdFalse(V);
+            'PoRunIdFalseRec':
+                OpPoRunIdFalseRec(V);
+            'PoRunModalIdFalse':
+                OpPoRunModalIdFalse(V);
+            'PoRunModalIdFalseRec':
+                OpPoRunModalIdFalseRec(V);
+            'PoVarRun':
+                OpPoVarRun(V);
+            'PoVarRunModal':
+                OpPoVarRunModal(V);
+            'PoExecute':
+                OpPoExecute(V);
+            'PinRun':
+                OpPinRun(V);
+            'PinRunModal':
+                OpPinRunModal(V);
+        end;
+    end;
+
+    local procedure OpPoRunReq(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT PO N");
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT PO X");
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT PO E");
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT PO B");
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoRunModalReq(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.RunModal(Report::"LT RIT PO N");
+                end;
+            'X':
+                begin
+                    Report.RunModal(Report::"LT RIT PO X");
+                end;
+            'E':
+                begin
+                    Report.RunModal(Report::"LT RIT PO E");
+                end;
+            'B':
+                begin
+                    Report.RunModal(Report::"LT RIT PO B");
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoRunIdFalse(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT PO N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT PO X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT PO E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT PO B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoRunIdFalseRec(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT PO N", false, false, IntRec);
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT PO X", false, false, IntRec);
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT PO E", false, false, IntRec);
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.Run(Report::"LT RIT PO B", false, false, IntRec);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoRunModalIdFalse(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.RunModal(Report::"LT RIT PO N", false);
+                end;
+            'X':
+                begin
+                    Report.RunModal(Report::"LT RIT PO X", false);
+                end;
+            'E':
+                begin
+                    Report.RunModal(Report::"LT RIT PO E", false);
+                end;
+            'B':
+                begin
+                    Report.RunModal(Report::"LT RIT PO B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoRunModalIdFalseRec(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT PO N", false, false, IntRec);
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT PO X", false, false, IntRec);
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT PO E", false, false, IntRec);
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    Report.RunModal(Report::"LT RIT PO B", false, false, IntRec);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoVarRun(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepN.SetTableView(IntRec);
+                    RepN.UseRequestPage(false);
+                    RepN.Run();
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepX.SetTableView(IntRec);
+                    RepX.UseRequestPage(false);
+                    RepX.Run();
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepE.SetTableView(IntRec);
+                    RepE.UseRequestPage(false);
+                    RepE.Run();
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepB.SetTableView(IntRec);
+                    RepB.UseRequestPage(false);
+                    RepB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoVarRunModal(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepN.SetTableView(IntRec);
+                    RepN.UseRequestPage(false);
+                    RepN.RunModal();
+                end;
+            'X':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepX.SetTableView(IntRec);
+                    RepX.UseRequestPage(false);
+                    RepX.RunModal();
+                end;
+            'E':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepE.SetTableView(IntRec);
+                    RepE.UseRequestPage(false);
+                    RepE.RunModal();
+                end;
+            'B':
+                begin
+                    IntRec.SetRange(Number, 2);
+                    RepB.SetTableView(IntRec);
+                    RepB.UseRequestPage(false);
+                    RepB.RunModal();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPoExecute(V: Text)
+    var
+        RepN: Report "LT RIT PO N";
+        RepX: Report "LT RIT PO X";
+        RepE: Report "LT RIT PO E";
+        RepB: Report "LT RIT PO B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Execute(Report::"LT RIT PO N", ParamsXml('LT RIT PO N', 64164));
+                end;
+            'X':
+                begin
+                    Report.Execute(Report::"LT RIT PO X", ParamsXml('LT RIT PO X', 64165));
+                end;
+            'E':
+                begin
+                    Report.Execute(Report::"LT RIT PO E", ParamsXml('LT RIT PO E', 64166));
+                end;
+            'B':
+                begin
+                    Report.Execute(Report::"LT RIT PO B", ParamsXml('LT RIT PO B', 64167));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPinRun(V: Text)
+    var
+        RepN: Report "LT RIT Pin N";
+        RepX: Report "LT RIT Pin X";
+        RepE: Report "LT RIT Pin E";
+        RepB: Report "LT RIT Pin B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT Pin N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT Pin X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT Pin E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT Pin B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpPinRunModal(V: Text)
+    var
+        RepN: Report "LT RIT Pin N";
+        RepX: Report "LT RIT Pin X";
+        RepE: Report "LT RIT Pin E";
+        RepB: Report "LT RIT Pin B";
+        Out: OutStream;
+        IntRec: Record Integer;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.RunModal(Report::"LT RIT Pin N", false);
+                end;
+            'X':
+                begin
+                    Report.RunModal(Report::"LT RIT Pin X", false);
+                end;
+            'E':
+                begin
+                    Report.RunModal(Report::"LT RIT Pin E", false);
+                end;
+            'B':
+                begin
+                    Report.RunModal(Report::"LT RIT Pin B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    [RequestPageHandler]
+    procedure PoOkN(var Req: TestRequestPage "LT RIT PO N")
+    begin
+        Log.Add('request page');
+        Req.ReqText.SetValue('H');
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoCanN(var Req: TestRequestPage "LT RIT PO N")
+    begin
+        Log.Add('request page cancel');
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoOkX(var Req: TestRequestPage "LT RIT PO X")
+    begin
+        Log.Add('request page');
+        Req.ReqText.SetValue('H');
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoCanX(var Req: TestRequestPage "LT RIT PO X")
+    begin
+        Log.Add('request page cancel');
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoOkE(var Req: TestRequestPage "LT RIT PO E")
+    begin
+        Log.Add('request page');
+        Req.ReqText.SetValue('H');
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoCanE(var Req: TestRequestPage "LT RIT PO E")
+    begin
+        Log.Add('request page cancel');
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoOkB(var Req: TestRequestPage "LT RIT PO B")
+    begin
+        Log.Add('request page');
+        Req.ReqText.SetValue('H');
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PoCanB(var Req: TestRequestPage "LT RIT PO B")
+    begin
+        Log.Add('request page cancel');
+        Req.Cancel().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoOkN,PoOkX')]
+    procedure PoRunStatic_RequestPageOk_X_vs_N()
+    begin
+        Twin3('PoRunReq', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoOkN,PoOkE')]
+    procedure PoRunStatic_RequestPageOk_E_vs_N()
+    begin
+        Twin3('PoRunReq', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoOkN,PoOkB')]
+    procedure PoRunStatic_RequestPageOk_B_vs_N()
+    begin
+        Twin3('PoRunReq', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoCanN,PoCanX')]
+    procedure PoRunStatic_RequestPageCancel_X_vs_N()
+    begin
+        Twin3('PoRunReq', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('declaring X', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoCanN,PoCanE')]
+    procedure PoRunStatic_RequestPageCancel_E_vs_N()
+    begin
+        Twin3('PoRunReq', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('declaring E', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoCanN,PoCanB')]
+    procedure PoRunStatic_RequestPageCancel_B_vs_N()
+    begin
+        Twin3('PoRunReq', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('declaring B', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoOkN,PoOkX')]
+    procedure PoRunModalStatic_RequestPageOk_X_vs_N()
+    begin
+        Twin3('PoRunModalReq', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoOkN,PoOkE')]
+    procedure PoRunModalStatic_RequestPageOk_E_vs_N()
+    begin
+        Twin3('PoRunModalReq', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoOkN,PoOkB')]
+    procedure PoRunModalStatic_RequestPageOk_B_vs_N()
+    begin
+        Twin3('PoRunModalReq', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;request page;pre H;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoCanN,PoCanX')]
+    procedure PoRunModalStatic_RequestPageCancel_X_vs_N()
+    begin
+        Twin3('PoRunModalReq', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('declaring X', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoCanN,PoCanE')]
+    procedure PoRunModalStatic_RequestPageCancel_E_vs_N()
+    begin
+        Twin3('PoRunModalReq', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('declaring E', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PoCanN,PoCanB')]
+    procedure PoRunModalStatic_RequestPageCancel_B_vs_N()
+    begin
+        Twin3('PoRunModalReq', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('declaring B', 'ok | log=init;request page cancel; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Static_IdFalse_X_vs_N()
+    begin
+        Twin3('PoRunIdFalse', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Static_IdFalse_E_vs_N()
+    begin
+        Twin3('PoRunIdFalse', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Static_IdFalse_B_vs_N()
+    begin
+        Twin3('PoRunIdFalse', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Static_IdFalseFalseRecord_X_vs_N()
+    begin
+        Twin3('PoRunIdFalseRec', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Static_IdFalseFalseRecord_E_vs_N()
+    begin
+        Twin3('PoRunIdFalseRec', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Static_IdFalseFalseRecord_B_vs_N()
+    begin
+        Twin3('PoRunIdFalseRec', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Static_IdFalse_X_vs_N()
+    begin
+        Twin3('PoRunModalIdFalse', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Static_IdFalse_E_vs_N()
+    begin
+        Twin3('PoRunModalIdFalse', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Static_IdFalse_B_vs_N()
+    begin
+        Twin3('PoRunModalIdFalse', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Static_IdFalseFalseRecord_X_vs_N()
+    begin
+        Twin3('PoRunModalIdFalseRec', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Static_IdFalseFalseRecord_E_vs_N()
+    begin
+        Twin3('PoRunModalIdFalseRec', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Static_IdFalseFalseRecord_B_vs_N()
+    begin
+        Twin3('PoRunModalIdFalseRec', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Var_SetTableView_NoRequestPage_X_vs_N()
+    begin
+        Twin3('PoVarRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Var_SetTableView_NoRequestPage_E_vs_N()
+    begin
+        Twin3('PoVarRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRun_Var_SetTableView_NoRequestPage_B_vs_N()
+    begin
+        Twin3('PoVarRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Var_SetTableView_NoRequestPage_X_vs_N()
+    begin
+        Twin3('PoVarRunModal', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Var_SetTableView_NoRequestPage_E_vs_N()
+    begin
+        Twin3('PoVarRunModal', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoRunModal_Var_SetTableView_NoRequestPage_B_vs_N()
+    begin
+        Twin3('PoVarRunModal', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoExecute_Static_Parameters_X_vs_N()
+    begin
+        Twin3('PoExecute', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoExecute_Static_Parameters_E_vs_N()
+    begin
+        Twin3('PoExecute', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PoExecute_Static_Parameters_B_vs_N()
+    begin
+        Twin3('PoExecute', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PinRun_Static_IdFalse_X_vs_N()
+    begin
+        Twin3('PinRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | ');
+        Observer.Expect('declaring X', 'ok | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PinRun_Static_IdFalse_E_vs_N()
+    begin
+        Twin3('PinRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | ');
+        Observer.Expect('declaring E', 'ok | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PinRun_Static_IdFalse_B_vs_N()
+    begin
+        Twin3('PinRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | ');
+        Observer.Expect('declaring B', 'ok | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PinRunModal_Static_IdFalse_X_vs_N()
+    begin
+        Twin3('PinRunModal', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | ');
+        Observer.Expect('declaring X', 'ok | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PinRunModal_Static_IdFalse_E_vs_N()
+    begin
+        Twin3('PinRunModal', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | ');
+        Observer.Expect('declaring E', 'ok | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PinRunModal_Static_IdFalse_B_vs_N()
+    begin
+        Twin3('PinRunModal', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | ');
+        Observer.Expect('declaring B', 'ok | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
 }
 #pragma warning restore AL0667
+
+// local object: ProcessingOnly report with a dataset and a request page; the twin without Inherent properties
+report 64164 "LT RIT PO N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqText; ReqText) { ApplicationArea = All; Caption = 'Request text'; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqText);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        ReqText: Text[50];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: ProcessingOnly report with a dataset and a request page; InherentPermissions = X
+report 64165 "LT RIT PO X"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqText; ReqText) { ApplicationArea = All; Caption = 'Request text'; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqText);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        ReqText: Text[50];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: ProcessingOnly report with a dataset and a request page; InherentEntitlements = X
+report 64166 "LT RIT PO E"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqText; ReqText) { ApplicationArea = All; Caption = 'Request text'; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqText);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        ReqText: Text[50];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: ProcessingOnly report with a dataset and a request page; both properties
+report 64167 "LT RIT PO B"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(AmRow; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqText; ReqText) { ApplicationArea = All; Caption = 'Request text'; }
+            }
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqText);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        ReqText: Text[50];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: ProcessingOnly report without dataset and request page, OnPreReport log only; the twin without Inherent properties
+report 64168 "LT RIT Pin N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT RIT Log";
+    begin
+        Log.Add('pre');
+    end;
+}
+
+// local object: ProcessingOnly report without dataset and request page, OnPreReport log only; InherentPermissions = X
+report 64169 "LT RIT Pin X"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT RIT Log";
+    begin
+        Log.Add('pre');
+    end;
+}
+
+// local object: ProcessingOnly report without dataset and request page, OnPreReport log only; InherentEntitlements = X
+report 64170 "LT RIT Pin E"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT RIT Log";
+    begin
+        Log.Add('pre');
+    end;
+}
+
+// local object: ProcessingOnly report without dataset and request page, OnPreReport log only; both properties
+report 64171 "LT RIT Pin B"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "LT RIT Log";
+    begin
+        Log.Add('pre');
+    end;
+}
