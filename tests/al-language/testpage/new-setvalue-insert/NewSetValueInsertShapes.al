@@ -1,0 +1,2391 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160)
+// local object: the host table's OnInsert and OnModify, the host pages (their type, their part, its link and area, their triggers and
+//   DelayedInsert) and their part are under test (tables 62204, 62205, log codeunit 62206, pages 62207-62227, test codeunits 62228-62231).
+// Probe (al-runtime-rs issue 10822): a TestPage New() on a ListPlus, Card or Document host, then SetValue of a host field outside the
+//   primary key while the key is blank. NewHostTypedPartCallShapes.al (corpus PR 2213) measures that on a host with one part that has
+//   no link the SetValue inserts the new host with the typed field still blank, and the part's first Visible() saves the edit. This
+//   file measures the neighbourhood of that insert, one fact at a time on each of the three host types:
+//   - the part: none, one with no link, one linked by SubPageLink on the host key, one with no link in the FactBoxes;
+//   - the route: OpenNew + New(), OpenEdit on a stored host + New(), OpenEdit on an empty table + New();
+//   - the typed field: a Text field (Name), a Code field, an Integer field, the key;
+//   - what came before New(): an edit of the stored row in the control typed after New(), or in another control; a second New();
+//   - after the first SetValue: a SetValue of another field; the part's first Visible() (linked part, FactBox part);
+//   - the page: OnNewRecord, OnInsertRecord and OnModifyRecord declared (they log); DelayedInsert = true;
+//   - controls: the same steps without New() (OpenNew, SetValue, Close), and a List and a Worksheet page (a repeater, no part).
+//   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
+// BC versions: 27-29
+
+table 62204 "NSI Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+        field(3; Code2; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; Qty; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('H.OnInsert:' + Show());
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('H.OnModify:' + Show());
+    end;
+
+    trigger OnRename()
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
+    end;
+
+    procedure Show(): Text
+    begin
+        exit("No." + '/' + Name + '/' + Code2 + '/' + Format(Qty));
+    end;
+}
+
+table 62205 "NSI Line"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Doc No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
+        field(3; Note; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Doc No.", "Line No.") { Clustered = true; }
+    }
+}
+
+codeunit 62206 "NSI Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit('[' + Result + ']');
+    end;
+}
+
+page 62207 "NSI Lines"
+{
+    PageType = ListPart;
+    SourceTable = "NSI Line";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62208 "NSI NoPart ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62209 "NSI Unlinked ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "NSI Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 62210 "NSI Linked ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "NSI Lines") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }
+        }
+    }
+}
+
+page 62211 "NSI FactBox ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "NSI Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 62212 "NSI Traced ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnNewRecord:' + Rec.Show());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnInsertRecord:' + Rec.Show());
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnModifyRecord:' + Rec.Show());
+        exit(true);
+    end;
+}
+
+page 62213 "NSI Delayed ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62214 "NSI NoPart Card"
+{
+    PageType = Card;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62215 "NSI Unlinked Card"
+{
+    PageType = Card;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "NSI Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 62216 "NSI Linked Card"
+{
+    PageType = Card;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "NSI Lines") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }
+        }
+    }
+}
+
+page 62217 "NSI FactBox Card"
+{
+    PageType = Card;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "NSI Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 62218 "NSI Traced Card"
+{
+    PageType = Card;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnNewRecord:' + Rec.Show());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnInsertRecord:' + Rec.Show());
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnModifyRecord:' + Rec.Show());
+        exit(true);
+    end;
+}
+
+page 62219 "NSI Delayed Card"
+{
+    PageType = Card;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62220 "NSI NoPart Document"
+{
+    PageType = Document;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62221 "NSI Unlinked Document"
+{
+    PageType = Document;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "NSI Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 62222 "NSI Linked Document"
+{
+    PageType = Document;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+            part(Lines; "NSI Lines") { ApplicationArea = All; SubPageLink = "Doc No." = field("No."); }
+        }
+    }
+}
+
+page 62223 "NSI FactBox Document"
+{
+    PageType = Document;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "NSI Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 62224 "NSI Traced Document"
+{
+    PageType = Document;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnNewRecord:' + Rec.Show());
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnInsertRecord:' + Rec.Show());
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "NSI Log";
+    begin
+        Log.Add('P.OnModifyRecord:' + Rec.Show());
+        exit(true);
+    end;
+}
+
+page 62225 "NSI Delayed Document"
+{
+    PageType = Document;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62226 "NSI Plain List"
+{
+    PageType = List;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 62227 "NSI Plain Worksheet"
+{
+    PageType = Worksheet;
+    SourceTable = "NSI Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Code2; Rec.Code2) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+codeunit 62228 "NSI ListPlus Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "NSI Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "NSI Host";
+        Line: Record "NSI Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Log.Take();
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "NSI Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Host: Record "NSI Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host.Show();
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew_New()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Unlinked_OpenNew_New()
+    var
+        P: TestPage "NSI Unlinked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Unlinked_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Unlinked ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Unlinked_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI Unlinked ListPlus";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New()
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_FactBox_OpenNew_New()
+    var
+        P: TestPage "NSI FactBox ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_FactBox_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI FactBox ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_FactBox_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI FactBox ListPlus";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew_New_Code2Typed()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew_New_QtyTyped()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Qty.SetValue(7);
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew_New_KeyTyped()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P."No.".SetValue('K1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenEdit_HostRow_NameThenNew()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.Name.SetValue('E');
+        Observer.Observe('edit_log', Log.Take());
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenEdit_HostRow_Code2ThenNew()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.Code2.SetValue('E');
+        Observer.Observe('edit_log', Log.Take());
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew_NewTwice()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew_New_SecondSetValue()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('second_log', Log.Take());
+        Observer.Observe('second_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Traced_OpenNew_New()
+    var
+        P: TestPage "NSI Traced ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Delayed_OpenNew_New()
+    var
+        P: TestPage "NSI Delayed ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_NoPart_OpenNew()
+    var
+        P: TestPage "NSI NoPart ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew()
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_New_PartVisible()
+    var
+        P: TestPage "NSI Linked ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_FactBox_OpenNew_New_PartVisible()
+    var
+        P: TestPage "NSI FactBox ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+}
+
+codeunit 62229 "NSI Card Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "NSI Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "NSI Host";
+        Line: Record "NSI Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Log.Take();
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "NSI Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Host: Record "NSI Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host.Show();
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew_New()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Unlinked_OpenNew_New()
+    var
+        P: TestPage "NSI Unlinked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Unlinked_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Unlinked Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Unlinked_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI Unlinked Card";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New()
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_FactBox_OpenNew_New()
+    var
+        P: TestPage "NSI FactBox Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_FactBox_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI FactBox Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_FactBox_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI FactBox Card";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew_New_Code2Typed()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew_New_QtyTyped()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Qty.SetValue(7);
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew_New_KeyTyped()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P."No.".SetValue('K1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenEdit_HostRow_NameThenNew()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.Name.SetValue('E');
+        Observer.Observe('edit_log', Log.Take());
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenEdit_HostRow_Code2ThenNew()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.Code2.SetValue('E');
+        Observer.Observe('edit_log', Log.Take());
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew_NewTwice()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew_New_SecondSetValue()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('second_log', Log.Take());
+        Observer.Observe('second_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Traced_OpenNew_New()
+    var
+        P: TestPage "NSI Traced Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Delayed_OpenNew_New()
+    var
+        P: TestPage "NSI Delayed Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_NoPart_OpenNew()
+    var
+        P: TestPage "NSI NoPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew()
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_New_PartVisible()
+    var
+        P: TestPage "NSI Linked Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_FactBox_OpenNew_New_PartVisible()
+    var
+        P: TestPage "NSI FactBox Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+}
+
+codeunit 62230 "NSI Document Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "NSI Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "NSI Host";
+        Line: Record "NSI Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Log.Take();
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "NSI Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Host: Record "NSI Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host.Show();
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew_New()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Unlinked_OpenNew_New()
+    var
+        P: TestPage "NSI Unlinked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Unlinked_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Unlinked Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Unlinked_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI Unlinked Document";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New()
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_FactBox_OpenNew_New()
+    var
+        P: TestPage "NSI FactBox Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_FactBox_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI FactBox Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_FactBox_OpenEdit_Empty_New()
+    var
+        P: TestPage "NSI FactBox Document";
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew_New_Code2Typed()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew_New_QtyTyped()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Qty.SetValue(7);
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew_New_KeyTyped()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P."No.".SetValue('K1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenEdit_HostRow_NameThenNew()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.Name.SetValue('E');
+        Observer.Observe('edit_log', Log.Take());
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenEdit_HostRow_Code2ThenNew()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.Code2.SetValue('E');
+        Observer.Observe('edit_log', Log.Take());
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew_NewTwice()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew_New_SecondSetValue()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Code2.SetValue('C1');
+        Observer.Observe('second_log', Log.Take());
+        Observer.Observe('second_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Traced_OpenNew_New()
+    var
+        P: TestPage "NSI Traced Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Delayed_OpenNew_New()
+    var
+        P: TestPage "NSI Delayed Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_NoPart_OpenNew()
+    var
+        P: TestPage "NSI NoPart Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew()
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_New_PartVisible()
+    var
+        P: TestPage "NSI Linked Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_FactBox_OpenNew_New_PartVisible()
+    var
+        P: TestPage "NSI FactBox Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+}
+
+codeunit 62231 "NSI Repeater Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "NSI Log";
+
+    local procedure Initialize()
+    var
+        Host: Record "NSI Host";
+        Line: Record "NSI Line";
+    begin
+        Host.DeleteAll();
+        Line.DeleteAll();
+        Log.Take();
+    end;
+
+    local procedure AddHost()
+    var
+        Host: Record "NSI Host";
+    begin
+        Host."No." := 'H1';
+        Host.Name := 'Stored';
+        Host.Insert();
+        Log.Take();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Host: Record "NSI Host";
+        Result: Text;
+    begin
+        Result := Format(Host.Count());
+        if Host.FindSet() then
+            repeat
+                Result += '|' + Host.Show();
+            until Host.Next() = 0;
+        exit(Result);
+    end;
+
+    local procedure Answer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    [Test]
+    procedure List_OpenNew_New()
+    var
+        P: TestPage "NSI Plain List";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Plain List";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Worksheet_OpenNew_New()
+    var
+        P: TestPage "NSI Plain Worksheet";
+    begin
+        Initialize();
+        P.OpenNew();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Worksheet_OpenEdit_HostRow_New()
+    var
+        P: TestPage "NSI Plain Worksheet";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenEdit();
+        P.New();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+}
