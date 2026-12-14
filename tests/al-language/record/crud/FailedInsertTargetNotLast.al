@@ -8,9 +8,8 @@
 //   the open transaction, except in the cells with a Commit. Question: when does BC write the row, and when does it raise
 //   DB:RecordChanged, if the target row is not the last row that the transaction inserted. Neighbor of
 //   TestRecordFailedInsertMovedKey.al, where no cell inserts a row after the target row.
-// Cells A1 to O4 (68) are measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2275: the same readings on all three,
-//   and their tests assert all of them. Cells M10 to M13 are an observe round: their tests end with Observer.Finish(), so they fail
-//   on purpose and report what BC did. Their values below are PREDICTIONS.
+// Measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2275: the same readings on all three, and every test asserts
+//   all of them.
 //
 // A cell is a sequence of steps, run from left to right:
 //   S/10000           inserts the row with Grp S, Line No. 10000 and Body 'S/10000', as the statement Insert(). S rows are the source
@@ -124,44 +123,46 @@
 //   O2  S/10000 T/10000 fresh insert(true) modify(true)                                                     written        below  below
 //   O3  S/10000 T/10000 T/20000 commit fresh insert(true) modify(true)                                      written        below  above
 //   O4  S/10000 T/10000 T/20000 fresh insert(false) modify(false)                                           written        below  above
+//   M10 locktable S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                        written        below  above
+//   M11 S/10000 T/10000 T/20000 locktable findset insert(true) transfer modify(true)                        written        below  above
+//   M12 S/10000 T/10000 locktable T/20000 commit findset insert(true) transfer modify(true)                 raised, Sorry  below  above
+//   M13 S/10000 T/10000 T/20000 commit locktable findset insert(true) transfer modify(true)                 written        below  above
 //
 // OUR READING of these cells, not a fact that they prove. BC holds the plain Inserts of a table back and sends them together, as one
 //   batch: at the fifth waiting row (RowVersionBulkFlush.al:39-43), at a read of the table or a Modify of one of its rows
 //   (RowVersionCommitSend.al:40-44 and 49-53), at a Delete (RowVersionWrites.al:14-15), at an Insert whose result is used
 //   (RowVersionSendOrder.al:22-24) and at a Commit (RowVersionCommitSend.al:29-31). A buffer that is not older than the target row is
-//   written (D3, F1, F2, H1), and so is a buffer that was never read and has no version (O1 to O4). When the buffer is older:
+//   written (D3, F1, F2, H1), and so is a buffer that was never read and has no version (O1 to O4). When the buffer is older,
+//   the first step that applies decides:
+//   0. the source row was read after a LockTable of the table in the same transaction: written (M4, M10, M11, M13). A Commit ends this
+//      (M12). The LockTable does not split a batch: M12 raises although it is between the target and the row after it, and
+//      RowVersionBulkFlush.al:23 has that a LockTable sends nothing. A write before the read does not do what the lock does: A3 is
+//      raised and M11 is written
 //   1. the target was sent in one batch with a row inserted after it, and it was not modified since: raised, Sorry. The order of the
 //      writes alone does not decide: D9, D10, I5, I8 and J1 have a row written after the target, but in a later batch, and are
 //      written. D7 and D8 raise although the row after the target is deleted. A Commit does not change it (I1, I3, I7, L1 and L3)
-//   2. otherwise, the source row was read before the transaction wrote to the table or locked it: raised, long (I2, and the cells P1 to
-//      P5, P7, P8, Q3 and, for the lock, R1 of TestRecordFailedInsertMovedKey.al)
+//   2. the source row was read before the transaction wrote to the table: raised, long (I2, and the cells P1 to P5, P7, P8 and Q3 of
+//      TestRecordFailedInsertMovedKey.al)
 //   3. otherwise: written
 //   What splits a batch, with the target and the row after it on two sides:
 //   K1 to K4   the fifth waiting row: the target is the last row of the first batch (K1), its fourth (K2), or in the second (K3, K4)
 //   M1 to M3   a read of the table between the two rows; M8 and M9: a Modify or Delete of another row
 //   N1, N2     an Insert with its result used, for the target or the row after it. N3, for the source row, leaves the two together
 //   M5 to M7   an Insert, a read or a Modify of another table does not split it
-//   Three cells of TestRecordFailedInsertMovedKey.al have a target that was first sent in one batch with a later row, and they fit too:
-//   S2a (the buffer is newer: written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted
-//   again, alone in its batch: written).
+//   Step 0 says what these cells have: the LockTable is before the read of the source row, and so also before the Modify. They do not
+//   tell which of the two counts. StaleRuleMatrix.al:634 (lk_ki) has a LockTable after the buffer got its version, without a failed
+//   Insert, and is written. R1 and R1b of TestRecordFailedInsertMovedKey.al, a LockTable and then a Get, fit step 0 too.
+//   Three cells of that file have a target that was first sent in one batch with a later row, and they fit: S2a (the buffer is newer:
+//   written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted again, alone in its batch:
+//   written).
 //
-// OPEN: M4, a LockTable between the target and the row after it. It is written, and steps 1 to 3 alone say raised, Sorry. The cells
-//   above do not say why. RowVersionBulkFlush.al:23 has that a LockTable sends nothing. At least three explanations fit all 68 cells:
-//   (a) the rows inserted before a LockTable are not in one batch with the rows inserted after it
-//   (b) a source row read after a LockTable is not checked; the batch is not split
-//   (c) the rows inserted after a LockTable are sent one at a time
-// PREDICTIONS for the cells M10 to M13, which tell the three apart. In all four the buffer version is predicted below, and the newest
-//   other row above:
-//       sequence                                                                             (a)            (b)            (c)
-//   M10 locktable S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)         raised, Sorry  written        written
-//   M11 S/10000 T/10000 T/20000 locktable findset insert(true) transfer modify(true)         raised, Sorry  written        raised, Sorry
-//   M12 S/10000 T/10000 locktable T/20000 commit findset insert(true) transfer modify(true)  raised, long   raised, Sorry  raised, long
-//   M13 S/10000 T/10000 T/20000 commit locktable findset insert(true) transfer modify(true)  raised, Sorry  written        raised, Sorry
 // Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a
-//   RecordRef or with Insert(true); the copy by Record.Copy, a by-value parameter or
-//   RecordRef.GetTable; a version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed
-//   Insert; a Modify whose result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of
-//   another company; a target row that was committed before the test; temporary tables.
+//   RecordRef or with Insert(true); for a target sent with a later row: a LockTable between the read and the Modify, a read under
+//   the lock and then a Commit before the Modify, a lock by ReadIsolation or FindSet(true), a LockTable through the same variable or
+//   a RecordRef, a LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a version from
+//   the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed Insert; a Modify whose result is used;
+//   tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of another company; a target row that was
+//   committed before the test; temporary tables.
 // BC versions: 27, 28, 29 by CI
 
 table 85724 "REC FailIns Row"
@@ -2021,7 +2022,14 @@ codeunit 85813 "REC FailIns M10"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'locktable S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -2037,7 +2045,14 @@ codeunit 85814 "REC FailIns M11"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 locktable findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -2053,7 +2068,14 @@ codeunit 85815 "REC FailIns M12"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 locktable T/20000 commit findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
 
@@ -2069,6 +2091,13 @@ codeunit 85816 "REC FailIns M13"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit locktable findset insert(true) transfer modify(true)');
-        Observer.Finish();
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
     end;
 }
