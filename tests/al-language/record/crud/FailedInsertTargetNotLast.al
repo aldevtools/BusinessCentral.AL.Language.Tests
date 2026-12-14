@@ -1,15 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 85724 and 85725, helper codeunit 85726, test codeunits 85727 to 85779 and
-//   85783 to 85793
-// local object: the tests commit (cells I1 to I8 and L1 to L3), and each cell needs a test codeunit of its own (see "One test" below)
+//   85783 to 85797
+// local object: the tests commit (cells I1 to I8, L1 to L3 and O3), and each cell needs a test codeunit of its own (see "One test" below)
 // Probe (AL Runner issue 10598): a buffer takes a source row (`NewRow := Row`), its key is moved to a row that exists (T/10000), its
 //   guarded Insert fails, and it is modified without a Find (`TransferFields(Row, false)`, `Modify(true)`). All rows are inserted in
 //   the open transaction, except in the cells with a Commit. Question: when does BC write the row, and when does it raise
 //   DB:RecordChanged, if the target row is not the last row that the transaction inserted. Neighbor of
 //   TestRecordFailedInsertMovedKey.al, where no cell inserts a row after the target row.
 // Cells A1 to J2 are measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2275: the same readings on all three, and
-//   their tests assert all of them. Cells K1 to L3 are an observe round: their tests end with Observer.Finish(), so they fail on
+//   their tests assert all of them. Cells K1 to O4 are an observe round: their tests end with Observer.Finish(), so they fail on
 //   purpose and report what BC did. Their values below are PREDICTIONS.
 //
 // A cell is a sequence of steps, run from left to right:
@@ -25,6 +25,8 @@
 //   locktable         LockTable() by another variable
 //   commit            Commit()
 //   findset, get      reads S/10000 into Row (SetRange on Grp and FindSet, or Get), then NewRow := Row and NewRow.Grp := 'T'
+//   fresh             clears NewRow and sets Grp 'T', Line No. 10000 and Body 'fresh': a buffer that was never read. It takes the place of
+//                     findset and transfer
 //   insert(true)      NewRow.Insert(true), its result used; insert(false) is Insert(false)
 //   find              NewRow.Find()
 //   transfer          NewRow.TransferFields(Row, false)
@@ -115,7 +117,7 @@
 //   S2a (the buffer is newer: written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted
 //   again, alone in its batch: written).
 //
-// PREDICTIONS for the cells K1 to L3, by that reading. They are there to break it:
+// PREDICTIONS for the cells K1 to O4. K1 to L3 follow that reading and are there to break it. O1 to O4 do not follow from it:
 //       sequence                                                                                            Modify         buffer newest other row
 //   K1  S/10000 S/20000 S/30000 S/40000 T/10000 T/20000 findset insert(true) transfer modify(true)          written        below  above
 //   K2  S/10000 S/20000 S/30000 T/10000 T/20000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
@@ -136,6 +138,10 @@
 //   L1  S/10000 T/10000 T/20000 commit A/10000 findset insert(true) transfer modify(true)                   raised, Sorry  below  above
 //   L2  S/10000 T/10000 commit A/10000 findset insert(true) transfer modify(true)                           written        below  above
 //   L3  S/10000 T/10000 T/20000 commit A/10000 commit findset insert(true) transfer modify(true)            raised, Sorry  below  above
+//   O1  S/10000 T/10000 T/20000 fresh insert(true) modify(true)                                             written        below  above
+//   O2  S/10000 T/10000 fresh insert(true) modify(true)                                                     written        below  below
+//   O3  S/10000 T/10000 T/20000 commit fresh insert(true) modify(true)                                      written        below  above
+//   O4  S/10000 T/10000 T/20000 fresh insert(false) modify(false)                                           written        below  above
 //   K1 to K4   the fifth waiting row sends the batch: the target is its last row (K1), its fourth (K2), or in the second batch (K3, K4)
 //   M1 to M3   a read between the target and the row after it splits the batch; M8 and M9 do it with a Modify or Delete of another row
 //   M4 to M7   a LockTable, and an Insert, a read or a Modify of another table, do not split it (RowVersionBulkFlush.al:23,
@@ -143,8 +149,12 @@
 //   N1 to N3   one Insert with its result used: the target, the row after it, the source row
 //   L1, L3     the batch was committed, and the table was written again before the source row is read; L3 has one more Commit
 //   L2         the same as L1 without a row after the target
+//   O1 to O4   a buffer that was never read. `stored` is predicted 'fresh'. The reading does not decide these cells: with version 0 as
+//              "older", its step 1 alone would say raised, Sorry, in O1, O3 and O4. The ground for "written" is
+//              Y71FailedInsertModify.al:402-411 (FailedInsert_ThenModify_FreshBuffer): a never-read buffer writes a row that another
+//              variable changed. That row was not sent in one batch with a later row, so that test does not decide them either
 // Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a
-//   RecordRef or with Insert(true); a buffer that was never read (SystemRowVersion 0); the copy by Record.Copy, a by-value parameter or
+//   RecordRef or with Insert(true); the copy by Record.Copy, a by-value parameter or
 //   RecordRef.GetTable; a version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed
 //   Insert; a Modify whose result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of
 //   another company; a target row that was committed before the test; temporary tables.
@@ -299,6 +309,12 @@ codeunit 85726 "REC FailIns Cells"
                         Row.Get('S', 10000);
                         NewRow := Row;
                         NewRow.Grp := 'T';
+                    end;
+                Step = 'fresh':
+                    begin
+                        Clear(NewRow);
+                        SetRow(NewRow, 'T/10000');
+                        NewRow.Body := 'fresh';
                     end;
                 Step = 'insert(true)':
                     if NewRow.Insert(true) then
@@ -1760,6 +1776,70 @@ codeunit 85793 "REC FailIns L3"
         Cells: Codeunit "REC FailIns Cells";
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit A/10000 commit findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85794 "REC FailIns O1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_O1_RowAfter_NeverReadBuffer()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 fresh insert(true) modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85795 "REC FailIns O2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_O2_TargetLast_NeverReadBuffer()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 fresh insert(true) modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85796 "REC FailIns O3"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_O3_RowAfter_Commit_NeverReadBuffer()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit fresh insert(true) modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85797 "REC FailIns O4"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_O4_RowAfter_NeverReadBuffer_InsertFalse_ModifyFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 fresh insert(false) modify(false)');
         Observer.Finish();
     end;
 }
