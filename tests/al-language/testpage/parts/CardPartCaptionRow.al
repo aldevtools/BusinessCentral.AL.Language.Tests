@@ -9,8 +9,17 @@
 //   R2 and R1: the host moved to R2, a Caption property, a table with DataCaptionFields, no row in the part, and as controls a
 //   ListPart of the same host, the host's own Caption() and the CardPart page opened by itself.
 //   Every call that may raise goes through a TryFunction.
-// Fact: (observe round)
-// Result: (observe round)
+// Fact: TestPart.Caption() of a part reads the part page's caption alone, without " - " and a data caption, whatever row the
+//   part shows and whatever caption source it has; the same page opened by itself adds the row's data caption.
+// Result: (BC 27.5, 28.5 and 29.0 the same, every cell) the host on R1 reads "LT CPC Host - R1", its CardPart shows R1:
+//   - the CardPart: "LT CPC Info"; after the host's Next() to R2 (the part on R2): "LT CPC Info";
+//   - a CardPart with Caption = 'LT CPC Other Caption': "LT CPC Other Caption";
+//   - a CardPart over a table with DataCaptionFields = Name, on R1: "LT CPC Dcf Info"; with no row: "LT CPC Dcf Info";
+//   - a ListPart: "LT CPC Lines";
+//   - the CardPart page opened by itself with OpenEdit on R1: "LT CPC Info - R1".
+//   Not measured: a part of a host opened with OpenView or by another route, a part below a part, a CaptionML or a caption set
+//   with CurrPage.Caption on the part, a DataCaptionExpression on the part, a part after its own CurrPage.Update, and other
+//   part page types.
 // BC versions: 27-29
 
 table 81937 "LT CPC Row"
@@ -174,7 +183,6 @@ codeunit 81945 "LT CPC Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Text;
 
     // The base cell: the CardPart of a Card on R1.
     [Test]
@@ -189,7 +197,12 @@ codeunit 81945 "LT CPC Tests"
         Note('PartNo', TryHost(P, 'InfoNo', Result), Result);
         Note('PartCaption', TryHost(P, 'InfoCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('HostCaption', 'LT CPC Host - R1');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPC Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The host moved to R2 by Next().
@@ -206,7 +219,13 @@ codeunit 81945 "LT CPC Tests"
         Note('PartNo', TryHost(P, 'InfoNo', Result), Result);
         Note('PartCaption', TryHost(P, 'InfoCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('HostCaption', 'LT CPC Host - R2');
+        Observer.Expect('PartNo', 'R2');
+        Observer.Expect('PartCaption', 'LT CPC Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart with a Caption property.
@@ -221,7 +240,11 @@ codeunit 81945 "LT CPC Tests"
         Note('PartNo', TryHost(P, 'OtherNo', Result), Result);
         Note('PartCaption', TryHost(P, 'OtherCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPC Other Caption');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over a table with DataCaptionFields = Name.
@@ -236,7 +259,11 @@ codeunit 81945 "LT CPC Tests"
         Note('PartNo', TryHost(P, 'DcfNo', Result), Result);
         Note('PartCaption', TryHost(P, 'DcfCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('PartNo', 'R1');
+        Observer.Expect('PartCaption', 'LT CPC Dcf Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A CardPart over a table with DataCaptionFields = Name, with no row for R1 (control).
@@ -251,7 +278,11 @@ codeunit 81945 "LT CPC Tests"
         Note('PartNo', TryHost(P, 'DcfNo', Result), Result);
         Note('PartCaption', TryHost(P, 'DcfCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('PartNo', '');
+        Observer.Expect('PartCaption', 'LT CPC Dcf Info');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // A ListPart of the same host (control).
@@ -266,7 +297,11 @@ codeunit 81945 "LT CPC Tests"
         Note('PartLineNo', TryHost(P, 'LinesLineNo', Result), Result);
         Note('PartCaption', TryHost(P, 'LinesCaption', Result), Result);
         Note('close', TryHost(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('PartLineNo', '10000');
+        Observer.Expect('PartCaption', 'LT CPC Lines');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The CardPart page opened by itself with OpenEdit, on R1 (control).
@@ -281,7 +316,11 @@ codeunit 81945 "LT CPC Tests"
         Note('No', TryInfo(P, 'No', Result), Result);
         Note('Caption', TryInfo(P, 'Caption', Result), Result);
         Note('close', TryInfo(P, 'close', Result), Result);
-        Finish();
+        Observer.Expect('open', '');
+        Observer.Expect('No', 'R1');
+        Observer.Expect('Caption', 'LT CPC Info - R1');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // R2, then R1 in the row tables, so the first row by key (R1) is not the first one inserted; lines 10000 and 20000 of R1.
@@ -295,7 +334,6 @@ codeunit 81945 "LT CPC Tests"
         Row.DeleteAll();
         Dcf.DeleteAll();
         Line.DeleteAll();
-        Log := '';
         Row."No." := 'R2';
         Row.Name := 'Second';
         Row.Insert();
@@ -319,19 +357,10 @@ codeunit 81945 "LT CPC Tests"
 
     local procedure Note(ObservedName: Text; Read: Boolean; var Result: Text)
     begin
-        if Read then begin
-            Log += ObservedName + '=' + Result + ' ;; ';
-            Observer.Observe(ObservedName, Result);
-        end else begin
-            Log += ObservedName + '|text=' + GetLastErrorText() + ' ;; ' + ObservedName + '|code=' + GetLastErrorCode() + ' ;; ';
+        if Read then
+            Observer.Observe(ObservedName, Result)
+        else
             Observer.ObserveError(ObservedName);
-        end;
-    end;
-
-    // Observe round: every value in the failure message.
-    local procedure Finish()
-    begin
-        Error('OBSERVE %1', Log);
     end;
 
     [TryFunction]
