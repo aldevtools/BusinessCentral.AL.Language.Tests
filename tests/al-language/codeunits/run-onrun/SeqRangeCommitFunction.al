@@ -7867,10 +7867,10 @@ codeunit 88747 "SQRC Cross V To Y"
 //   - Commit() and a guarded run that inserts a row, in one test: Q16 Commit(), Range(3), the run. Q17 Commit(), the run, Range(3). Q18
 //     Commit(), Next, the run. Q19 Commit(), the run, Next. Q22 Range(3), the run, Commit().
 //   - The guarded run between two draws: Q20 Next, the run, Next. Q21 Range(3), the run, Range(3).
-// Measured on 28.5 and 29.0 (CI run 49343992902): Q1 to Q22 and "SQRC Cross Q". No draw is undone, and every test end rolls the rows back
-//   under Function isolation, as in the cells above. No prediction changed.
-// PREDICTED on 27.5, not measured yet: no test of this file ran there in that run. The expected values are the same numbers, and the rows
-//   of Codeunit isolation, which the cells above read on 27.5.
+// Measured: Q1 to Q22 and "SQRC Cross Q" on 28.5 and 29.0 (CI runs 49343992902 and 49366535411) and on 27.5 (CI run 49366535411). No draw
+//   is undone on any version, and no prediction changed.
+//   Under Function isolation (28.5 and 29.0) every test end rolls the rows back. Under Codeunit isolation (27.5) the rows stay between the
+//   tests. Both are as in the cells above, so the 27.5 reading is no Function-isolation reading here either.
 // Rows: a=1 b=0 c=0 z=0 where test A writes one row and every test end rolls back. A has a second row in the cells with a run or an event
 //   that inserts one. In Q13 the rows of B are counted at its end.
 // Not measured: the Q cells with another number of draws, or with an unguarded run where they have a guarded one (Q23 to Q28
