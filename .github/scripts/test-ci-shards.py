@@ -89,13 +89,35 @@ def main():
                              (50030, '2026-11-01T04:00:05Z', 1, [('a', False)]),
                              (50020, '2026-11-01T04:00:20Z', 3, [('a', False)]),
                              (50040, '2026-11-01T04:00:25Z', 4, [('a', False)])])
-        cost = cs.wall_costs(ps, cs.shard_spans([50000, 50030]))
+        cost = cs.wall_costs(ps, cs.containers([50000, 50030], None, set()))
         check('measure: a sharded run is timed per shard', cost == {50010: 20, 50020: 3, 50030: 20, 50040: 4}, cost)
+        # company codeunits ran in containers of their own at the same time as the normal shards, so they are timed
+        # apart from the normal codeunits of their id range (the normal shard 50000.. ran 50010, then 50040)
+        cost = cs.wall_costs(ps, cs.containers([50000], [0], {50020, 50030}))
+        check('measure: company codeunits are timed in their own container', cost == {50010: 25, 50040: 4, 50030: 15, 50020: 3}, cost)
         conf = os.path.join(d, 'c.json')
         cs.main(['measure', '--junit', '27=' + p, '--junit', '29=' + p, '--shards', '2', '--shards-for', '27=3',
                  '--app', 'tests/main', '--file', conf])
         got = json.load(open(conf))['apps']['tests/main']
         check('measure: --shards-for gives one major its own shard count', got == {'27': [50000, 50030, 50040], '29': [50000, 50040]}, got)
+        cs.main(['measure', '--junit', '27=' + p, '--max-minutes', str(31 / 60), '--app', 'tests/main', '--file', conf])
+        got = json.load(open(conf))['apps']['tests/main']['27']
+        check('measure: --max-minutes adds shards until each one fits the budget', got == [50000, 50030, 50040], got)
+        cs.main(['measure', '--junit', '27=' + p, '--max-minutes', str(1 / 60), '--app', 'tests/main', '--file', conf])
+        got = json.load(open(conf))['apps']['tests/main']['27']
+        check('measure: a budget below one codeunit adds no shard that does not lower the largest', got == [50000, 50030, 50040], got)
+
+    # ---- cut: never between two neighbour test codeunits of one file (they may share state, e.g. a setup codeunit) ----
+    files = {50010: 'a.al', 50020: 'b.al', 50025: 'b.al', 50030: 'b.al', 50040: 'c.al'}
+    joined = cs.joined(files)
+    check('joined: an id whose neighbour below is in the same file', joined == {50025, 50030}, joined)
+    cost = {50010: 10, 50020: 10, 50030: 10, 50040: 10}
+    check('cut: without the rule the even cut is inside b.al', cs.cut(cost, 2, 50000) == [50000, 50030])
+    starts = cs.cut(cost, 2, 50000, joined)
+    check('cut: the boundary moves to an id that starts a file run', starts == [50000, 50040], starts)
+    check('cut: no allowed boundary left, fewer shards', cs.cut({50020: 1, 50030: 1}, 2, 50000, joined) == [50000])
+    check('boundary_ok: inside a file run is not', not cs.boundary_ok(50030, files) and not cs.boundary_ok(50026, files), files)
+    check('boundary_ok: between files is', cs.boundary_ok(50020, files) and cs.boundary_ok(50031, files), files)
 
     # ---- spans ----
     check('spans: intersect', cs.fmt(cs.intersect(cs.spans('50000..50099|50200..50299'), [(50050, 50249)]))
@@ -230,6 +252,15 @@ codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin Copy
     known = {68392, 68394, 80287, 80288, 80289, 80290, 80291, 92173, 92177, 92179, 92180}  # failed at random in CI (issue 1919)
     check('real: the company codeunits that failed at random are found', known <= company.get('tests/al-language', set()),
           sorted(known - company.get('tests/al-language', set())))
+    for app, majors in conf['apps'].items():
+        app_dirs = next(j['test_app_dirs'] for j in real if j['key'] == app)
+        files = cs.test_files([str(root / a) for a in app_dirs], str(root / 'tests'))
+        normal = {i: f for i, f in files.items() if i not in company[app]}
+        only_c = {i: f for i, f in files.items() if i in company[app]}
+        bad = ['%s %s normal %d' % (app, m, b) for m, starts in majors.items() for b in starts[1:] if not cs.boundary_ok(b, normal)]
+        bad += ['%s %s company %d' % (app, m, b) for m, starts in conf.get('company', {}).get(app, {}).items()
+                for b in starts[1:] if not cs.boundary_ok(b, only_c)]
+        check('real ci-shards.json: no boundary splits neighbour test codeunits of one file', not bad, bad)
     out = cs.plan({'mode': 'full', 'apps': {}}, real, {'include': [{'bc_version': '27.5'}, {'bc_version': '28.5'},
                                                                     {'bc_version': '29.0'}]}, conf, 'push', company=company)
     check('real: a full run puts each company codeunit in a company shard only',
