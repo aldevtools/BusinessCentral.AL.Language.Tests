@@ -1,0 +1,112 @@
+{
+  "id": "b0b0c0de-4e1a-4d2b-8a10-0000000000ff",
+  "name": "AL Language Coverage Tests (Subscriber Cells)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Subscriber order cells (al-runner PR 10138)",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "05b0c0de-4e1a-4d2b-8a10-000000000000",
+      "name": "OB Anchor",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
+      "name": "AL Language Coverage Tests Support",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "10b0c0de-4e1a-4d2b-8a10-000000000001",
+      "name": "OB Z1",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "20b0c0de-4e1a-4d2b-8a10-000000000005",
+      "name": "OB P1",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "50b0c0de-4e1a-4d2b-8a10-000000000002",
+      "name": "OB Z2",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "70b0c0de-4e1a-4d2b-8a10-000000000007",
+      "name": "OB E1",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "a0b0c0de-4e1a-4d2b-8a10-000000000003",
+      "name": "OB Z3",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "e0b0c0de-4e1a-4d2b-8a10-000000000006",
+      "name": "OB P2",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "f8b0c0de-4e1a-4d2b-8a10-000000000004",
+      "name": "OB Z4",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "30b0c0de-4e1a-4d2b-8a10-000000000011",
+      "name": "OB MA",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "80b0c0de-4e1a-4d2b-8a10-000000000012",
+      "name": "OB MB",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "c0b0c0de-4e1a-4d2b-8a10-000000000013",
+      "name": "OB MC",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "fcb0c0de-4e1a-4d2b-8a10-000000000014",
+      "name": "OB MD",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 64940,
+      "to": 64949
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

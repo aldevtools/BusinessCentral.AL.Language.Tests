@@ -1121,6 +1121,70 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-subcell-test, in a job of its own: the order of event subscribers for combined sets of Microsoft apps
+  # and corpus apps, for corpus apps with an empty dependency list, and for manual subscribers (al-runner issue 10149, review of
+  # al-runner PR 10138, round 4). Its fixture apps tests/al-language-subcell-* hold global subscribers, so only this job publishes
+  # them. The xapp apps below subscribe to the Upgrade Tag events too; the test app ignores their tags. Objects in 64900..64949
+  # (fixtures 64900..64914, test app 64940..64949).
+  #
+  # Not a required status check: its checks are named "BC Subscriber Cells <ver> / test".
+  test-subscriber-cells:
+    name: BC Subscriber Cells ${{ matrix.bc_version }}
+    # Second wave, like test-subscriber-order: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subcell-test']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here. The
+      # fixture apps follow in the order the probe's standalone runs published them.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language-subcell-anchor
+        tests/al-language-subcell-z1
+        tests/al-language-subcell-p1
+        tests/al-language-subcell-ma
+        tests/al-language-subcell-z2
+        tests/al-language-subcell-e1
+        tests/al-language-subcell-mb
+        tests/al-language-subcell-z3
+        tests/al-language-subcell-mc
+        tests/al-language-subcell-p2
+        tests/al-language-subcell-z4
+        tests/al-language-subcell-md
+      test_app_dirs:        "tests/al-language-subcell-test"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-subcell-test'] || '64940..64949' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The results manifest of a green full master run (scheduled, or by hand without inputs) (CONTRIBUTING.md, "BC build and result provenance"): one JSON
   # file, the artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits
   # of each leg. al-runtime-rs reads it when it takes this run's JUnit files as its oracle. It runs only when every leg
@@ -1131,7 +1195,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app, test-subscriber-order]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app, test-subscriber-order, test-subscriber-cells]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
