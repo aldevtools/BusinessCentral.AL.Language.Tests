@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 87960-87964, table extensions 87965-87966 on Sales Invoice Header and
+// Fixtures used: Probe Observer (codeunit 69160); own tables 87960-87964, table extensions 87965-87966 on Sales Shipment Header and
 //   Sales Header, codeunit 87967; round 2: own tables 87968-87972, table extensions 87973-87974 on Customer and Contact (field 87990), codeunit 87975;
 //   round 3: own table 87976, codeunit 87977; round 4: own table 87978 "TFX Live Src Text30", codeunit 87979 "TFX TransferFields Narrow"; round 5: codeunit 87980 "TFX TransferFields Other Var"
 // local object: the facts are about fields declared ObsoleteState = Removed, which only a table's or table extension's own definition can declare
@@ -13,7 +13,7 @@
 //   for each call form (default, InitPrimaryKeyFields true or false, SkipFieldsNotMatchingType true) and from a temporary source record.
 //   Every target field is seeded to a non-blank value before the call and keeps it; nothing raises; the live fields are copied, the
 //   primary key unless InitPrimaryKeyFields is false. The same for table extension fields of one app on two Base Application tables
-//   (a removed Code[20] field on Sales Invoice Header into a live Code[20] field on Sales Header). Round 5: the row is inserted by another variable and only Get, or SetRange and FindFirst, is called on the source; the Commit cells insert and commit by a helper variable, read with Get after the Commit, and remove and commit the rows again in Cleanup().
+//   (a removed Code[20] field on Sales Shipment Header into a live Code[20] field on Sales Header). Round 5: the row is inserted by another variable and only Get, or SetRange and FindFirst, is called on the source; the Commit cells insert and commit by a helper variable, read with Get after the Commit, and remove and commit the rows again in Cleanup().
 //   Round 3: the same default call from a source buffer that is never inserted, inserted and modified, read back with Get (all three
 //   temporary), or stored and filled by TransferFields from a second record; a live Code[10] source field into a live Code[20] field is the control. Round 4: three live controls into the live Code[5] field of table TFX Db Tgt Code5: a live Text[30] with 8 characters raises DB:TypeMisMatch and keeps Keep=3; a live Text[30] with 2 characters copies; a live Code[10] with 10 characters raises DB:TypeMisMatch.
 // Results: see the Expect lines of each test.
@@ -129,7 +129,7 @@ table 87964 "TFX Tgt Text2048"
     }
 }
 
-tableextension 87965 "TFX Sales Inv Header" extends "Sales Invoice Header"
+tableextension 87965 "TFX Sales Shpt Header" extends "Sales Shipment Header"
 {
     fields
     {
@@ -219,26 +219,26 @@ codeunit 87967 "TFX TransferFields Text Code"
     end;
 
     [TryFunction]
-    local procedure TrySalesHeader(var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesHeader: Record "Sales Header"; Mode: Integer)
+    local procedure TrySalesHeader(var SalesShipmentHeader: Record "Sales Shipment Header"; var SalesHeader: Record "Sales Header"; Mode: Integer)
     begin
         case Mode of
             0:
-                SalesHeader.TransferFields(SalesInvoiceHeader);
+                SalesHeader.TransferFields(SalesShipmentHeader);
             1:
-                SalesHeader.TransferFields(SalesInvoiceHeader, true);
+                SalesHeader.TransferFields(SalesShipmentHeader, true);
             2:
-                SalesHeader.TransferFields(SalesInvoiceHeader, false);
+                SalesHeader.TransferFields(SalesShipmentHeader, false);
             3:
-                SalesHeader.TransferFields(SalesInvoiceHeader, true, true);
+                SalesHeader.TransferFields(SalesShipmentHeader, true, true);
             4:
-                SalesHeader.TransferFields(SalesInvoiceHeader, false, true);
+                SalesHeader.TransferFields(SalesShipmentHeader, false, true);
         end;
     end;
 
     local procedure Initialize()
     var
         Src: Record "TFX Src Removed";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
         SalesHeader: Record "Sales Header";
         TgtCode5: Record "TFX Tgt Code5";
         TgtCode250: Record "TFX Tgt Code250";
@@ -246,7 +246,7 @@ codeunit 87967 "TFX TransferFields Text Code"
         TgtText2048: Record "TFX Tgt Text2048";
     begin
         Src.DeleteAll();
-        SalesInvoiceHeader.DeleteAll();
+        SalesShipmentHeader.DeleteAll();
         SalesHeader.DeleteAll();
         TgtCode5.DeleteAll();
         TgtCode250.DeleteAll();
@@ -1222,21 +1222,21 @@ codeunit 87967 "TFX TransferFields Text Code"
         Observer.Verify();
     end;
 
-    // a removed Code[20] table extension field on Sales Invoice Header into the live Code[20] table extension field of the same number on
+    // a removed Code[20] table extension field on Sales Shipment Header into the live Code[20] table extension field of the same number on
     // Sales Header, seeded to KEEP, default arguments.
     [Test]
     procedure TransferFields_RemovedExtensionCodeIntoSalesHeader_Default()
     var
         Observer: Codeunit "Probe Observer";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
         SalesHeader: Record "Sales Header";
     begin
         Initialize();
-        SalesInvoiceHeader."No." := 'INV1';
-        SalesInvoiceHeader."Sell-to Customer Name" := 'Probe';
+        SalesShipmentHeader."No." := 'INV1';
+        SalesShipmentHeader."Sell-to Customer Name" := 'Probe';
         SalesHeader."No." := 'SH1';
         SalesHeader."TFX Ticket" := 'KEEP';
-        Report(Observer, TrySalesHeader(SalesInvoiceHeader, SalesHeader, 0));
+        Report(Observer, TrySalesHeader(SalesShipmentHeader, SalesHeader, 0));
         Observer.Observe('no', SalesHeader."No.");
         Observer.Observe('name', SalesHeader."Sell-to Customer Name");
         Observer.Observe('ticket', SalesHeader."TFX Ticket");
@@ -1247,21 +1247,21 @@ codeunit 87967 "TFX TransferFields Text Code"
         Observer.Verify();
     end;
 
-    // a removed Code[20] table extension field on Sales Invoice Header into the live Code[20] table extension field of the same number on
+    // a removed Code[20] table extension field on Sales Shipment Header into the live Code[20] table extension field of the same number on
     // Sales Header, seeded to KEEP, InitPrimaryKeyFields true.
     [Test]
     procedure TransferFields_RemovedExtensionCodeIntoSalesHeader_InitPkTrue()
     var
         Observer: Codeunit "Probe Observer";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
         SalesHeader: Record "Sales Header";
     begin
         Initialize();
-        SalesInvoiceHeader."No." := 'INV1';
-        SalesInvoiceHeader."Sell-to Customer Name" := 'Probe';
+        SalesShipmentHeader."No." := 'INV1';
+        SalesShipmentHeader."Sell-to Customer Name" := 'Probe';
         SalesHeader."No." := 'SH1';
         SalesHeader."TFX Ticket" := 'KEEP';
-        Report(Observer, TrySalesHeader(SalesInvoiceHeader, SalesHeader, 1));
+        Report(Observer, TrySalesHeader(SalesShipmentHeader, SalesHeader, 1));
         Observer.Observe('no', SalesHeader."No.");
         Observer.Observe('name', SalesHeader."Sell-to Customer Name");
         Observer.Observe('ticket', SalesHeader."TFX Ticket");
@@ -1272,21 +1272,21 @@ codeunit 87967 "TFX TransferFields Text Code"
         Observer.Verify();
     end;
 
-    // a removed Code[20] table extension field on Sales Invoice Header into the live Code[20] table extension field of the same number on
+    // a removed Code[20] table extension field on Sales Shipment Header into the live Code[20] table extension field of the same number on
     // Sales Header, seeded to KEEP, InitPrimaryKeyFields false.
     [Test]
     procedure TransferFields_RemovedExtensionCodeIntoSalesHeader_InitPkFalse()
     var
         Observer: Codeunit "Probe Observer";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
         SalesHeader: Record "Sales Header";
     begin
         Initialize();
-        SalesInvoiceHeader."No." := 'INV1';
-        SalesInvoiceHeader."Sell-to Customer Name" := 'Probe';
+        SalesShipmentHeader."No." := 'INV1';
+        SalesShipmentHeader."Sell-to Customer Name" := 'Probe';
         SalesHeader."No." := 'SH1';
         SalesHeader."TFX Ticket" := 'KEEP';
-        Report(Observer, TrySalesHeader(SalesInvoiceHeader, SalesHeader, 2));
+        Report(Observer, TrySalesHeader(SalesShipmentHeader, SalesHeader, 2));
         Observer.Observe('no', SalesHeader."No.");
         Observer.Observe('name', SalesHeader."Sell-to Customer Name");
         Observer.Observe('ticket', SalesHeader."TFX Ticket");
@@ -1297,21 +1297,21 @@ codeunit 87967 "TFX TransferFields Text Code"
         Observer.Verify();
     end;
 
-    // a removed Code[20] table extension field on Sales Invoice Header into the live Code[20] table extension field of the same number on
+    // a removed Code[20] table extension field on Sales Shipment Header into the live Code[20] table extension field of the same number on
     // Sales Header, seeded to KEEP, SkipFieldsNotMatchingType true.
     [Test]
     procedure TransferFields_RemovedExtensionCodeIntoSalesHeader_SkipMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
         SalesHeader: Record "Sales Header";
     begin
         Initialize();
-        SalesInvoiceHeader."No." := 'INV1';
-        SalesInvoiceHeader."Sell-to Customer Name" := 'Probe';
+        SalesShipmentHeader."No." := 'INV1';
+        SalesShipmentHeader."Sell-to Customer Name" := 'Probe';
         SalesHeader."No." := 'SH1';
         SalesHeader."TFX Ticket" := 'KEEP';
-        Report(Observer, TrySalesHeader(SalesInvoiceHeader, SalesHeader, 3));
+        Report(Observer, TrySalesHeader(SalesShipmentHeader, SalesHeader, 3));
         Observer.Observe('no', SalesHeader."No.");
         Observer.Observe('name', SalesHeader."Sell-to Customer Name");
         Observer.Observe('ticket', SalesHeader."TFX Ticket");
@@ -1322,21 +1322,21 @@ codeunit 87967 "TFX TransferFields Text Code"
         Observer.Verify();
     end;
 
-    // a removed Code[20] table extension field on Sales Invoice Header into the live Code[20] table extension field of the same number on
+    // a removed Code[20] table extension field on Sales Shipment Header into the live Code[20] table extension field of the same number on
     // Sales Header, seeded to KEEP, InitPrimaryKeyFields false and SkipFieldsNotMatchingType true.
     [Test]
     procedure TransferFields_RemovedExtensionCodeIntoSalesHeader_InitPkFalseSkipMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
         SalesHeader: Record "Sales Header";
     begin
         Initialize();
-        SalesInvoiceHeader."No." := 'INV1';
-        SalesInvoiceHeader."Sell-to Customer Name" := 'Probe';
+        SalesShipmentHeader."No." := 'INV1';
+        SalesShipmentHeader."Sell-to Customer Name" := 'Probe';
         SalesHeader."No." := 'SH1';
         SalesHeader."TFX Ticket" := 'KEEP';
-        Report(Observer, TrySalesHeader(SalesInvoiceHeader, SalesHeader, 4));
+        Report(Observer, TrySalesHeader(SalesShipmentHeader, SalesHeader, 4));
         Observer.Observe('no', SalesHeader."No.");
         Observer.Observe('name', SalesHeader."Sell-to Customer Name");
         Observer.Observe('ticket', SalesHeader."TFX Ticket");
