@@ -1,3 +1,5 @@
+// Scope: fixture table and its tableextension, both in namespace TlCap.Ns, used by TlCaptionExtendedTable.al (codeunit 76037).
+
 namespace TlCap.Ns;
 
 table 76036 "TlCap Ns Ext"
