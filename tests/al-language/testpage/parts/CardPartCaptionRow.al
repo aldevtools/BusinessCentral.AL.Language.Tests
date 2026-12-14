@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-caption-method
 // Scope: in-scope (Cloud). TestPart.Caption of a CardPart that shows a row.
-// Fixtures used: Probe Observer (69160); own tables 81828 to 81830, pages 81831 to 81835, codeunit 81836
+// Fixtures used: Probe Observer (69160); own tables 81937 to 81939, pages 81940 to 81944, codeunit 81945
 // local object: the parts under test (their page types, captions and source tables are what the cells measure) and the tables
 //   they show, one with DataCaptionFields.
 // Probe (found while measuring al-runner issue 10821, corpus PR 2237 OpenEdit_Host_CardPart_New): the caption TestPart.Caption()
@@ -13,7 +13,7 @@
 // Result: (observe round)
 // BC versions: 27-29
 
-table 81828 "LT CPC Row"
+table 81937 "LT CPC Row"
 {
     DataClassification = SystemMetadata;
 
@@ -29,7 +29,7 @@ table 81828 "LT CPC Row"
     }
 }
 
-table 81829 "LT CPC Dcf Row"
+table 81938 "LT CPC Dcf Row"
 {
     DataClassification = SystemMetadata;
     DataCaptionFields = Name;
@@ -46,7 +46,7 @@ table 81829 "LT CPC Dcf Row"
     }
 }
 
-table 81830 "LT CPC Line"
+table 81939 "LT CPC Line"
 {
     DataClassification = SystemMetadata;
 
@@ -62,7 +62,7 @@ table 81830 "LT CPC Line"
     }
 }
 
-page 81831 "LT CPC Host"
+page 81940 "LT CPC Host"
 {
     PageType = Card;
     SourceTable = "LT CPC Row";
@@ -97,7 +97,7 @@ page 81831 "LT CPC Host"
     }
 }
 
-page 81832 "LT CPC Info"
+page 81941 "LT CPC Info"
 {
     PageType = CardPart;
     SourceTable = "LT CPC Row";
@@ -114,7 +114,7 @@ page 81832 "LT CPC Info"
     }
 }
 
-page 81833 "LT CPC Other Info"
+page 81942 "LT CPC Other Info"
 {
     PageType = CardPart;
     SourceTable = "LT CPC Row";
@@ -132,7 +132,7 @@ page 81833 "LT CPC Other Info"
     }
 }
 
-page 81834 "LT CPC Dcf Info"
+page 81943 "LT CPC Dcf Info"
 {
     PageType = CardPart;
     SourceTable = "LT CPC Dcf Row";
@@ -149,7 +149,7 @@ page 81834 "LT CPC Dcf Info"
     }
 }
 
-page 81835 "LT CPC Lines"
+page 81944 "LT CPC Lines"
 {
     PageType = ListPart;
     SourceTable = "LT CPC Line";
@@ -168,7 +168,7 @@ page 81835 "LT CPC Lines"
     }
 }
 
-codeunit 81836 "LT CPC Tests"
+codeunit 81945 "LT CPC Tests"
 {
     Subtype = Test;
 
