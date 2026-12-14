@@ -10725,8 +10725,9 @@ codeunit 89489 "SQRC Cross Q"
 //   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
 //   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
 //   - Q30 Range(3), then two runs of the report with TransactionType = Update.
-// PREDICTED, not measured yet: every expected value of Q23 to Q30 and of "SQRC Cross Q 2", on every version. They say that no draw is
-//   undone, and that every test end rolls the rows back under Function isolation (28.5 and 29.0).
+// Measured: Q23 to Q30 and "SQRC Cross Q 2" on 27.5, 28.5 and 29.0 (CI run 49399299805). No draw is undone on any version, and no
+//   prediction changed. Every test end rolls the rows back under Function isolation (28.5 and 29.0). The 27.5 reading is one of Codeunit
+//   isolation, as in the cells above.
 // Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so under Function isolation
 //   every count is 0. Under Codeunit isolation (27.5) they count up from t1=0 to z=12.
 // Values: 'nostart;cur-seed=S+0' in 't1' of Q26 and Q27 is Current before the first draw, relative to the seed: nothing was drawn yet.
