@@ -418,7 +418,7 @@ Every test codeunit runs when one of these is true:
   - a permission set, permission set extension or entitlement;
   - a shared fixture file that the base branch already has: an edit, a deletion or a move (standing rule 3);
   - more than 50 files in the test apps;
-  - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no CI job builds (the isolation probe).
+  - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no job with a test selection builds (the isolation probe, which only the job `BC WebService` builds).
 - The selection is uncertain: a changed object that no test codeunit uses (a test can still reach it through metadata, for example `AllObj` filtered on an id range), an AL file with no object the script can read, or a changed non-AL file that no object names.
 - Nothing is selected, for example when a pull request changes only documentation.
 - The selection script fails. It never fails the build.
