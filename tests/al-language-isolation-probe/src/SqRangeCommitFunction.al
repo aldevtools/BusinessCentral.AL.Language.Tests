@@ -5762,3 +5762,2138 @@ codeunit 65028 "LT SQRC Cross"
         Cell.VerifyCross('Y1F=S+2/0 Y2F=S+2/0 Y3F=S+2/0 Y4F=S+2/0 Y5F=S+2/0 Y6F=S+2/0 Y7F=S+2/0 Y8F=S+2/0');
     end;
 }
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+// The Q cells (AL Runner PR 10827): the cells Q1 to Q22 of SeqRangeCommitFunction.al, with the same steps, under runner 61300. They have the
+//   same helpers, the same readings and the same witness rows as the cells above, and both kinds of sequence (C and F).
+//   - One Commit() more: Q1 Range(3), Commit(), Range(3). Q2 Commit(), Range(3), Commit(). Q3 Commit() six times, Range(3). Q4 Commit() six
+//     times, Next.
+//   - The draw in the third test, after two empty tests: Q5 Range(3). Q6 Commit(), Next. Q7 Range(3), Commit().
+//   - In the second test, after an empty test: Q8 Range(3), an isolated event whose subscriber inserts a row. Q9 Next, a run of the report
+//     with TransactionType = Update. Q14 a guarded run that inserts a row, Next.
+//   - Before a Next: Q10 a run of the report with TransactionType = Update. Q11 a guarded XMLport import. Q12 an isolated event whose
+//     subscriber inserts a row and calls Commit(). Y3 and Y6 have the report and the import after the Next.
+//   - Q13: test A takes a Next, and test B does a guarded run that inserts a row and then takes a Next. C and Z read.
+//   - Q15: OnRun does a guarded run that inserts a row, and test A takes a Next. 'onrun:' has the result of that run. Its row is in the
+//     table under another cell name, so the rows of the cell do not count it.
+//   - Commit() and a guarded run that inserts a row, in one test: Q16 Commit(), Range(3), the run. Q17 Commit(), the run, Range(3). Q18
+//     Commit(), Next, the run. Q19 Commit(), the run, Next. Q22 Range(3), the run, Commit().
+//   - The guarded run between two draws: Q20 Next, the run, Next. Q21 Range(3), the run, Range(3).
+// PREDICTED, not measured yet: every expected value of Q1 to Q22 and of "LT SQRC Cross Q". They say that no draw is undone and that every
+//   test end rolls the rows back, as the cells above.
+// In Q15 the OnRun first makes the sequence when it is missing. The discovery of the test tool does that, so the OnRun of the test run only
+//   finds the sequence and then does the guarded run.
+// Rows: a=1 b=0 c=0 z=0 where test A writes one row. A has a second row in the cells with a run or an event that inserts one. In Q13 the rows
+//   of B are counted at its end.
+// Not measured: as in the Q block of SeqRangeCommitFunction.al.
+// Object ids 65029-65075. "LT SQRC Cross Q" (65075) runs last.
+// ------------------------------------------------------------------------------------------------------------------------------------
+
+// The isolated event of Q12, and its subscriber: it inserts one row and calls Commit().
+codeunit 65029 "LT SQRC Q Events"
+{
+    [IntegrationEvent(false, false, true)]
+    procedure OnIsolatedCommit(CellName: Code[10]; Id: Integer)
+    begin
+    end;
+}
+
+codeunit 65030 "LT SQRC Q Subs"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT SQRC Q Events", 'OnIsolatedCommit', '', false, false)]
+    local procedure InsertRowAndCommit(CellName: Code[10]; Id: Integer)
+    var
+        Row: Record "LT SQRC Row";
+    begin
+        Row.Cell := CellName;
+        Row.Id := Id;
+        Row.Insert();
+        Commit();
+    end;
+}
+
+codeunit 65031 "LT SQRC Q1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q1C');
+    end;
+
+    // Range(3), Commit(), Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q1C', 'a');
+        Cell.TakeRange(3);
+        Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q1C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q1C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q1C', 'a:range(3)=S+0;range(3)=S+3;cur=S+5; | b:cur=S+5;next=S+6; | c:cur=S+6;next=S+7; | z:cur=S+7; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65032 "LT SQRC Q2 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q2C');
+    end;
+
+    // Commit(), Range(3), Commit().
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q2C', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q2C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q2C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q2C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65033 "LT SQRC Q3 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q3C');
+    end;
+
+    // Commit() six times, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q3C', 'a');
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q3C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q3C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q3C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65034 "LT SQRC Q4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q4C');
+    end;
+
+    // Commit() six times, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q4C', 'a');
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q4C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q4C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q4C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65035 "LT SQRC Q5 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q5C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    [Test]
+    procedure Second_DoesNothing()
+    begin
+    end;
+
+    // The third test of the codeunit: Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q5C', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q5C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q5C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q5C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65036 "LT SQRC Q6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q6C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    [Test]
+    procedure Second_DoesNothing()
+    begin
+    end;
+
+    // The third test of the codeunit: Commit(), then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q6C', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q6C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q6C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65037 "LT SQRC Q7 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q7C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    [Test]
+    procedure Second_DoesNothing()
+    begin
+    end;
+
+    // The third test of the codeunit: Range(3), then Commit().
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q7C', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q7C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q7C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q7C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65038 "LT SQRC Q8 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q8C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Range(3), then an isolated event whose subscriber inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q8C', 'a');
+        Cell.TakeRange(3);
+        Cell.RaiseIsolatedEvent();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q8C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q8C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q8C', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65039 "LT SQRC Q9 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q9C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Next, then a run of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q9C', 'a');
+        Cell.TakeNext();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q9C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q9C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q9C', 'a:next=S+0;report ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65040 "LT SQRC Q10 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q10C');
+    end;
+
+    // A run of a report with TransactionType = Update, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q10C', 'a');
+        Cell.RunUpdateReport();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q10C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q10C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q10C', 'a:report ran;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65041 "LT SQRC Q11 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q11C');
+    end;
+
+    // A guarded XMLport import, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q11C', 'a');
+        Cell.ImportXmlPortGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q11C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q11C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q11C', 'a:xmlport ran;import=Yes;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65042 "LT SQRC Q12 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q12C');
+    end;
+
+    // An isolated event whose subscriber inserts a row and runs Commit(), then Next.
+    [Test]
+    procedure A_Draw()
+    var
+        Events: Codeunit "LT SQRC Q Events";
+    begin
+        Cell.Open('Q12C', 'a');
+        Events.OnIsolatedCommit('Q12C', 1);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q12C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q12C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q12C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65043 "LT SQRC Q13 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q13C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q13C', 'a');
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    // The second test of the codeunit, after a first test that took a Next: a guarded run that inserts a row, then Next.
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.Open('Q13C', 'b');
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q13C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q13C', 'a:next=S+0;cur=S+0; | b:run=Yes;next=S+1;cur=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=2 c=0 z=0');
+    end;
+}
+
+codeunit 65044 "LT SQRC Q14 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q14C');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit, after an empty test: a guarded run that inserts a row, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q14C', 'a');
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q14C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q14C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q14C', 'a:run=Yes;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65045 "LT SQRC Q15 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+        Log: Codeunit "LT SQRC Log";
+
+    // The guarded run inserts a row that the rows of the cell do not count: its cell is 'Q15C-O'.
+    trigger OnRun()
+    var
+        Row: Record "LT SQRC Row";
+    begin
+        Cell.Make('Q15C');
+        Row.SetRange(Cell, 'Q15C-O');
+        Row.Id := Row.Count() + 1;
+        Row.Cell := 'Q15C-O';
+        Log.StartMarks('Q15C', '');
+        if Codeunit.Run(Codeunit::"LT SQRC Row Writer", Row) then
+            Log.Mark('run=Yes;')
+        else
+            Log.Mark('run=No:' + CopyStr(GetLastErrorText(), 1, 120) + ';');
+    end;
+
+    // Next. The guarded run is in OnRun.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q15C', 'a');
+        Log.Add('Q15C', 'onrun:' + Log.Marked(), 'onrun');
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q15C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q15C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q15C', 'onrun:run=Yes; | a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # onrun a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65046 "LT SQRC Q16 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q16C');
+    end;
+
+    // Commit(), Range(3), then a guarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q16C', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.RunRowWriterGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q16C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q16C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q16C', 'a:range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65047 "LT SQRC Q17 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q17C');
+    end;
+
+    // Commit(), a guarded run that inserts a row, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q17C', 'a');
+        Commit();
+        Cell.RunRowWriterGuarded();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q17C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q17C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q17C', 'a:run=Yes;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65048 "LT SQRC Q18 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q18C');
+    end;
+
+    // Commit(), Next, then a guarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q18C', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.RunRowWriterGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q18C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q18C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q18C', 'a:next=S+0;run=Yes;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65049 "LT SQRC Q19 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q19C');
+    end;
+
+    // Commit(), a guarded run that inserts a row, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q19C', 'a');
+        Commit();
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q19C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q19C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q19C', 'a:run=Yes;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65050 "LT SQRC Q20 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q20C');
+    end;
+
+    // Next, a guarded run that inserts a row, Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q20C', 'a');
+        Cell.TakeNext();
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q20C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q20C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q20C', 'a:next=S+0;run=Yes;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65051 "LT SQRC Q21 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q21C');
+    end;
+
+    // Range(3), a guarded run that inserts a row, Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q21C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriterGuarded();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q21C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q21C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q21C', 'a:range(3)=S+0;run=Yes;range(3)=S+3;cur=S+5; | b:cur=S+5;next=S+6; | c:cur=S+6;next=S+7; | z:cur=S+7; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65052 "LT SQRC Q22 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q22C');
+    end;
+
+    // Range(3), a guarded run that inserts a row, then Commit().
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q22C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriterGuarded();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q22C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q22C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q22C', 'a:range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65053 "LT SQRC Q1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q1F');
+    end;
+
+    // Range(3), Commit(), Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q1F', 'a');
+        Cell.TakeRange(3);
+        Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q1F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q1F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q1F', 'a:range(3)=S+0;range(3)=S+3;cur=S+5; | b:cur=S+5;next=S+6; | c:cur=S+6;next=S+7; | z:cur=S+7; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65054 "LT SQRC Q2 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q2F');
+    end;
+
+    // Commit(), Range(3), Commit().
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q2F', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q2F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q2F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q2F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65055 "LT SQRC Q3 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q3F');
+    end;
+
+    // Commit() six times, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q3F', 'a');
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q3F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q3F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q3F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65056 "LT SQRC Q4 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q4F');
+    end;
+
+    // Commit() six times, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q4F', 'a');
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q4F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q4F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q4F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65057 "LT SQRC Q5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q5F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    [Test]
+    procedure Second_DoesNothing()
+    begin
+    end;
+
+    // The third test of the codeunit: Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q5F', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q5F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q5F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q5F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65058 "LT SQRC Q6 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q6F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    [Test]
+    procedure Second_DoesNothing()
+    begin
+    end;
+
+    // The third test of the codeunit: Commit(), then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q6F', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q6F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q6F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q6F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65059 "LT SQRC Q7 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q7F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    [Test]
+    procedure Second_DoesNothing()
+    begin
+    end;
+
+    // The third test of the codeunit: Range(3), then Commit().
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q7F', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q7F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q7F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q7F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65060 "LT SQRC Q8 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q8F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Range(3), then an isolated event whose subscriber inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q8F', 'a');
+        Cell.TakeRange(3);
+        Cell.RaiseIsolatedEvent();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q8F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q8F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q8F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65061 "LT SQRC Q9 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q9F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Next, then a run of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q9F', 'a');
+        Cell.TakeNext();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q9F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q9F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q9F', 'a:next=S+0;report ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65062 "LT SQRC Q10 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q10F');
+    end;
+
+    // A run of a report with TransactionType = Update, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q10F', 'a');
+        Cell.RunUpdateReport();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q10F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q10F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q10F', 'a:report ran;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65063 "LT SQRC Q11 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q11F');
+    end;
+
+    // A guarded XMLport import, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q11F', 'a');
+        Cell.ImportXmlPortGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q11F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q11F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q11F', 'a:xmlport ran;import=Yes;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65064 "LT SQRC Q12 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q12F');
+    end;
+
+    // An isolated event whose subscriber inserts a row and runs Commit(), then Next.
+    [Test]
+    procedure A_Draw()
+    var
+        Events: Codeunit "LT SQRC Q Events";
+    begin
+        Cell.Open('Q12F', 'a');
+        Events.OnIsolatedCommit('Q12F', 1);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q12F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q12F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q12F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65065 "LT SQRC Q13 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q13F');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q13F', 'a');
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    // The second test of the codeunit, after a first test that took a Next: a guarded run that inserts a row, then Next.
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.Open('Q13F', 'b');
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q13F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q13F', 'a:next=S+0;cur=S+0; | b:run=Yes;next=S+1;cur=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=1 b=2 c=0 z=0');
+    end;
+}
+
+codeunit 65066 "LT SQRC Q14 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q14F');
+    end;
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit, after an empty test: a guarded run that inserts a row, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q14F', 'a');
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q14F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q14F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q14F', 'a:run=Yes;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65067 "LT SQRC Q15 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+        Log: Codeunit "LT SQRC Log";
+
+    // The guarded run inserts a row that the rows of the cell do not count: its cell is 'Q15F-O'.
+    trigger OnRun()
+    var
+        Row: Record "LT SQRC Row";
+    begin
+        Cell.Make('Q15F');
+        Row.SetRange(Cell, 'Q15F-O');
+        Row.Id := Row.Count() + 1;
+        Row.Cell := 'Q15F-O';
+        Log.StartMarks('Q15F', '');
+        if Codeunit.Run(Codeunit::"LT SQRC Row Writer", Row) then
+            Log.Mark('run=Yes;')
+        else
+            Log.Mark('run=No:' + CopyStr(GetLastErrorText(), 1, 120) + ';');
+    end;
+
+    // Next. The guarded run is in OnRun.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q15F', 'a');
+        Log.Add('Q15F', 'onrun:' + Log.Marked(), 'onrun');
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q15F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q15F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q15F', 'onrun:run=Yes; | a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # onrun a=1 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65068 "LT SQRC Q16 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q16F');
+    end;
+
+    // Commit(), Range(3), then a guarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q16F', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.RunRowWriterGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q16F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q16F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q16F', 'a:range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65069 "LT SQRC Q17 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q17F');
+    end;
+
+    // Commit(), a guarded run that inserts a row, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q17F', 'a');
+        Commit();
+        Cell.RunRowWriterGuarded();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q17F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q17F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q17F', 'a:run=Yes;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65070 "LT SQRC Q18 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q18F');
+    end;
+
+    // Commit(), Next, then a guarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q18F', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.RunRowWriterGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q18F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q18F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q18F', 'a:next=S+0;run=Yes;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65071 "LT SQRC Q19 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q19F');
+    end;
+
+    // Commit(), a guarded run that inserts a row, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q19F', 'a');
+        Commit();
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q19F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q19F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q19F', 'a:run=Yes;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65072 "LT SQRC Q20 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q20F');
+    end;
+
+    // Next, a guarded run that inserts a row, Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q20F', 'a');
+        Cell.TakeNext();
+        Cell.RunRowWriterGuarded();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q20F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q20F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q20F', 'a:next=S+0;run=Yes;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65073 "LT SQRC Q21 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q21F');
+    end;
+
+    // Range(3), a guarded run that inserts a row, Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q21F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriterGuarded();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q21F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q21F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q21F', 'a:range(3)=S+0;run=Yes;range(3)=S+3;cur=S+5; | b:cur=S+5;next=S+6; | c:cur=S+6;next=S+7; | z:cur=S+7; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+codeunit 65074 "LT SQRC Q22 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('Q22F');
+    end;
+
+    // Range(3), a guarded run that inserts a row, then Commit().
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q22F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriterGuarded();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q22F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q22F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('Q22F', 'a:range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
+    end;
+}
+
+// Runs after every Q cell: Current of their sequences relative to the first number of the cell, and the rows of each cell.
+codeunit 65075 "LT SQRC Cross Q"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRC Cell";
+
+    [Test]
+    procedure Z_Cross_Q1ToQ11_C()
+    begin
+        Cell.VerifyCross('Q1C=S+7/0 Q2C=S+4/0 Q3C=S+4/0 Q4C=S+2/0 Q5C=S+4/0 Q6C=S+2/0 Q7C=S+4/0 Q8C=S+4/0 Q9C=S+2/0 Q10C=S+2/0 Q11C=S+2/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Q12ToQ22_C()
+    begin
+        Cell.VerifyCross('Q12C=S+2/0 Q13C=S+2/0 Q14C=S+2/0 Q15C=S+2/0 Q16C=S+4/0 Q17C=S+4/0 Q18C=S+2/0 Q19C=S+2/0 Q20C=S+3/0 Q21C=S+7/0 Q22C=S+4/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Q1ToQ11_F()
+    begin
+        Cell.VerifyCross('Q1F=S+7/0 Q2F=S+4/0 Q3F=S+4/0 Q4F=S+2/0 Q5F=S+4/0 Q6F=S+2/0 Q7F=S+4/0 Q8F=S+4/0 Q9F=S+2/0 Q10F=S+2/0 Q11F=S+2/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Q12ToQ22_F()
+    begin
+        Cell.VerifyCross('Q12F=S+2/0 Q13F=S+2/0 Q14F=S+2/0 Q15F=S+2/0 Q16F=S+4/0 Q17F=S+4/0 Q18F=S+2/0 Q19F=S+2/0 Q20F=S+3/0 Q21F=S+7/0 Q22F=S+4/0');
+    end;
+}
