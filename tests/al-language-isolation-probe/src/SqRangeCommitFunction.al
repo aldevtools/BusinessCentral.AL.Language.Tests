@@ -7923,8 +7923,8 @@ codeunit 64581 "LT SQRC Cross Q"
 //   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
 //   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
 //   - Q30 Range(3), then two runs of the report with TransactionType = Update.
-// PREDICTED, not measured yet: every expected value of Q23 to Q30 and of "LT SQRC Cross Q 2", on every version. They say that no draw is
-//   undone and that every test end rolls the rows back.
+// Measured on 27.5, 28.5 and 29.0 (CI run 49399252979, job "BC WebService"): Q23 to Q30 and "LT SQRC Cross Q 2", identical on all three. No
+//   draw is undone, and every test end rolls the rows back. No prediction changed.
 // Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so every count is 0 when
 //   every test end rolls back. When nothing is rolled back between the tests they count up from t1=0 to z=12.
 // Values: 'nostart;cur=seed+0' in 't1' of Q26 and Q27 is Current before the first draw, relative to the seed. It is the one reading that
