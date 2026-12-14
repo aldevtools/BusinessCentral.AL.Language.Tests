@@ -74,7 +74,8 @@
 // Not measured: U6, U7 and U9 in the second test or with a Range through a TryFunction; a commit inside the subscriber; a test that
 //   fails; Restart, Delete and Insert in a test; IsolatedStorage; a sequence made in a test or in OnRun. Of V to Y: the second test; an
 //   unguarded run that fails; a draw inside the report, the XMLport or the page; an operation that writes rows (but for 11); a request page.
-// Object ids 86576-86579, 86581-86638, 86649-86653, 88666-88717, 88725-88747, and 89442-89489 (the Q cells, with a header of their own at the end of this file).
+// Object ids 86576-86579, 86581-86638, 86649-86653, 88666-88717, 88725-88747, 89442-89489 (the cells Q1 to Q22) and 89501-89518
+//   (the cells Q23 to Q30). The Q cells have headers of their own at the end of this file.
 // BC versions: 27, 28, 29 by CI
 
 table 86581 "SQRC Row"
@@ -514,6 +515,31 @@ codeunit 86583 "SQRC Cell"
         TakeRange("Count");
         InsertRow();
         Log.Add(CellName, Line, RowCountText);
+    end;
+
+    // Q27: the rows and Current before the steps of a test that draws, and the log line after them.
+    procedure OpenAndRead(NewCellName: Text; NewTestName: Text)
+    begin
+        Open(NewCellName, NewTestName);
+        ReadState();
+    end;
+
+    procedure AddToLog()
+    begin
+        Log.Add(CellName, Line, RowCountText);
+    end;
+
+    // Q26 to Q28: some of the steps of a long log ('cur=S+2;' is one step), so that a failure message shows all of them.
+    procedure NumbersPart(LoggedCellName: Text; First: Integer; HowMany: Integer) Part: Text
+    var
+        Steps: List of [Text];
+        Index: Integer;
+    begin
+        Steps := Log.Numbers(LoggedCellName).Split(';');
+        // The log ends with ';', so the last item is empty.
+        for Index := First to First + HowMany - 1 do
+            if Index < Steps.Count() then
+                Part += Steps.Get(Index) + ';';
     end;
 
     // Test Z: the state after test C. Numbers and Rows then return the log of the cell.
@@ -7847,7 +7873,8 @@ codeunit 88747 "SQRC Cross V To Y"
 //   of Codeunit isolation, which the cells above read on 27.5.
 // Rows: a=1 b=0 c=0 z=0 where test A writes one row and every test end rolls back. A has a second row in the cells with a run or an event
 //   that inserts one. In Q13 the rows of B are counted at its end.
-// Not measured: the Q cells with another number of draws, or with an unguarded run where they have a guarded one; a commit of a run inside
+// Not measured: the Q cells with another number of draws, or with an unguarded run where they have a guarded one (Q23 to Q28
+//   below have larger numbers, U1 and Q29 have an unguarded run after a Range); a commit of a run inside
 //   an event subscriber; OnRun with an isolated event, a report or an XMLport; a Range after the report or the import (X3 and X6 have the
 //   Range before it).
 // Object ids 89442-89489. "SQRC Q Setup" (89442) makes the sequences, "SQRC Cross Q" (89489) runs last.
@@ -10682,6 +10709,1430 @@ codeunit 89489 "SQRC Cross Q"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('log', Cell.Cross(Setup.AllCells().GetRange(First, 11)));
+        Observer.Expect('log', Expected);
+        Observer.Verify();
+    end;
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------
+// The cells Q23 to Q30 (AL Runner PR 10827): larger numbers of commits, tests and draws than in the cells above, and two shapes that they do
+//   not have. They have the same helpers, the same readings and the same witness rows, and both kinds of sequence (C and F).
+//   - Many commits beside one draw, in the first test: Q23 Commit() twenty times, Range(3). Q24 Commit() twenty times, Next. Q25 Range(3),
+//     Commit() twenty times.
+//   - Many tests that draw: Q26 ten tests, each with a Range(3). Q27 ten tests, each with Commit(), Next. They are 't1' to 't10' in the log,
+//     and B, C and Z come after them. Each of the ten first reads the rows and Current, so that an undone draw shows at the test where it
+//     happens. In Q27 that reading is before the Commit(), so nothing stands between the Commit() and the Next.
+//   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
+//   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
+//   - Q30 Range(3), then two runs of the report with TransactionType = Update.
+// PREDICTED, not measured yet: every expected value of Q23 to Q30 and of "SQRC Cross Q 2", on every version. They say that no draw is
+//   undone, and that every test end rolls the rows back under Function isolation (28.5 and 29.0).
+// Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so under Function isolation
+//   every count is 0. Under Codeunit isolation (27.5) they count up from t1=0 to z=12.
+// Values: 'nostart;cur-seed=S+0' in 't1' of Q26 and Q27 is Current before the first draw, relative to the seed: nothing was drawn yet.
+//   The numbers of Q26, Q27 and Q28 are compared in parts, one test for each, so that each failure message shows its whole text.
+// Not measured: more than 20 commits, 10 tests or 50 draws; Q30 in the second test (U1 is Q29 in the first test).
+// Object ids 89501-89518. "SQRC Q Setup 2" (89501) makes the sequences, "SQRC Cross Q 2" (89518) runs last.
+// ------------------------------------------------------------------------------------------------------------------------------------
+
+// Makes the sequences of Q23 to Q30, as "SQRC Q Setup" does for Q1 to Q22.
+codeunit 89501 "SQRC Q Setup 2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Disabled;
+
+    trigger OnRun()
+    begin
+        MakeAll();
+        Commit();
+    end;
+
+    procedure AllCells() Names: List of [Text]
+    begin
+        Names.AddRange('Q23C', 'Q24C', 'Q25C', 'Q26C', 'Q27C', 'Q28C', 'Q29C', 'Q30C');
+        Names.AddRange('Q23F', 'Q24F', 'Q25F', 'Q26F', 'Q27F', 'Q28F', 'Q29F', 'Q30F');
+    end;
+
+    local procedure MakeAll()
+    var
+        Cell: Codeunit "SQRC Cell";
+        Name: Text;
+    begin
+        foreach Name in AllCells() do
+            Cell.Make(Name);
+    end;
+
+    [Test]
+    procedure Setup_SequencesExist()
+    var
+        Cell: Codeunit "SQRC Cell";
+        Observer: Codeunit "Probe Observer";
+        Name: Text;
+        Missing: Text;
+    begin
+        MakeAll();
+        foreach Name in AllCells() do
+            if not Cell.ExistsNow(Name) then
+                Missing += Name + ' ';
+        Observer.Observe('missing', Missing);
+        Observer.Expect('missing', '');
+        Observer.Verify();
+    end;
+}
+
+codeunit 89502 "SQRC Q23 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Commit() twenty times, then Range(3).
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q23C', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q23C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q23C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q23C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q23C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89503 "SQRC Q24 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Commit() twenty times, then Next.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q24C', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q24C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q24C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q24C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q24C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89504 "SQRC Q25 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then Commit() twenty times.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q25C', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        for Index := 1 to 20 do
+            Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q25C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q25C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q25C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q25C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89505 "SQRC Q26 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Ten tests, each with a Range(3). Each reads the rows and Current before its draw.
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't1', 3);
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't2', 3);
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't3', 3);
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't4', 3);
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't5', 3);
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't6', 3);
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't7', 3);
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't8', 3);
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't9', 3);
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.ReadThenRange('Q26C', 't10', 3);
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q26C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q26C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q26C');
+        Observer.Observe('numbers', Cell.NumbersPart('Q26C', 1, 14));
+        Observer.Expect('numbers', 't1:nostart;cur-seed=S+0;seedoff=S+0;range(3)=S+0; | t2:cur=S+2;range(3)=S+3; | t3:cur=S+5;range(3)=S+6; | t4:cur=S+8;range(3)=S+9; | t5:cur=S+11;range(3)=S+12; | t6:cur=S+14;range(3)=S+15;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q26C', 15, 100));
+        Observer.Expect('numbers', ' | t7:cur=S+17;range(3)=S+18; | t8:cur=S+20;range(3)=S+21; | t9:cur=S+23;range(3)=S+24; | t10:cur=S+26;range(3)=S+27; | b:cur=S+29;next=S+30; | c:cur=S+30;next=S+31; | z:cur=S+31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q26C'));
+#if BC28PLUS
+        Observer.Expect('rows', 't1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 't1=0 t2=1 t3=2 t4=3 t5=4 t6=5 t7=6 t8=7 t9=8 t10=9 b=10 c=11 z=12');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89506 "SQRC Q27 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Ten tests, each with Commit(), then Next. Each reads the rows and Current before its Commit().
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't1');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't2');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't3');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't4');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't5');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't6');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't7');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't8');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't9');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.OpenAndRead('Q27C', 't10');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q27C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q27C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q27C');
+        Observer.Observe('numbers', Cell.NumbersPart('Q27C', 1, 14));
+        Observer.Expect('numbers', 't1:nostart;cur-seed=S+0;seedoff=S+0;next=S+0; | t2:cur=S+0;next=S+1; | t3:cur=S+1;next=S+2; | t4:cur=S+2;next=S+3; | t5:cur=S+3;next=S+4; | t6:cur=S+4;next=S+5;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q27C', 15, 100));
+        Observer.Expect('numbers', ' | t7:cur=S+5;next=S+6; | t8:cur=S+6;next=S+7; | t9:cur=S+7;next=S+8; | t10:cur=S+8;next=S+9; | b:cur=S+9;next=S+10; | c:cur=S+10;next=S+11; | z:cur=S+11;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q27C'));
+#if BC28PLUS
+        Observer.Expect('rows', 't1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 't1=0 t2=1 t3=2 t4=3 t5=4 t6=5 t7=6 t8=7 t9=8 t10=9 b=10 c=11 z=12');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89507 "SQRC Q28 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3) and Next in turn, 25 times each.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q28C', 'a');
+        for Index := 1 to 25 do begin
+            Cell.TakeRange(3);
+            Cell.TakeNext();
+        end;
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q28C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q28C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q28C');
+        Observer.Observe('numbers', Cell.NumbersPart('Q28C', 1, 21));
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;next=S+3;range(3)=S+4;next=S+7;range(3)=S+8;next=S+11;range(3)=S+12;next=S+15;range(3)=S+16;next=S+19;range(3)=S+20;next=S+23;range(3)=S+24;next=S+27;range(3)=S+28;next=S+31;range(3)=S+32;next=S+35;range(3)=S+36;next=S+39;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q28C', 22, 20));
+        Observer.Expect('numbers', 'range(3)=S+40;next=S+43;range(3)=S+44;next=S+47;range(3)=S+48;next=S+51;range(3)=S+52;next=S+55;range(3)=S+56;next=S+59;range(3)=S+60;next=S+63;range(3)=S+64;next=S+67;range(3)=S+68;next=S+71;range(3)=S+72;next=S+75;range(3)=S+76;next=S+79;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q28C', 42, 100));
+        Observer.Expect('numbers', 'range(3)=S+80;next=S+83;range(3)=S+84;next=S+87;range(3)=S+88;next=S+91;range(3)=S+92;next=S+95;range(3)=S+96;next=S+99;cur=S+99; | b:cur=S+99;next=S+100; | c:cur=S+100;next=S+101; | z:cur=S+101;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q28C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89508 "SQRC Q29 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Range(3), then an unguarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q29C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriter();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q29C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q29C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q29C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q29C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89509 "SQRC Q30 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then two runs of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q30C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunUpdateReport();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q30C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q30C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q30C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;report ran;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q30C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89510 "SQRC Q23 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Commit() twenty times, then Range(3).
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q23F', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q23F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q23F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q23F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q23F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89511 "SQRC Q24 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Commit() twenty times, then Next.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q24F', 'a');
+        for Index := 1 to 20 do
+            Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q24F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q24F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q24F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q24F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89512 "SQRC Q25 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then Commit() twenty times.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q25F', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        for Index := 1 to 20 do
+            Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q25F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q25F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q25F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q25F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89513 "SQRC Q26 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Ten tests, each with a Range(3). Each reads the rows and Current before its draw.
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't1', 3);
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't2', 3);
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't3', 3);
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't4', 3);
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't5', 3);
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't6', 3);
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't7', 3);
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't8', 3);
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't9', 3);
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.ReadThenRange('Q26F', 't10', 3);
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q26F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q26F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q26F');
+        Observer.Observe('numbers', Cell.NumbersPart('Q26F', 1, 14));
+        Observer.Expect('numbers', 't1:nostart;cur-seed=S+0;seedoff=S+0;range(3)=S+0; | t2:cur=S+2;range(3)=S+3; | t3:cur=S+5;range(3)=S+6; | t4:cur=S+8;range(3)=S+9; | t5:cur=S+11;range(3)=S+12; | t6:cur=S+14;range(3)=S+15;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q26F', 15, 100));
+        Observer.Expect('numbers', ' | t7:cur=S+17;range(3)=S+18; | t8:cur=S+20;range(3)=S+21; | t9:cur=S+23;range(3)=S+24; | t10:cur=S+26;range(3)=S+27; | b:cur=S+29;next=S+30; | c:cur=S+30;next=S+31; | z:cur=S+31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q26F'));
+#if BC28PLUS
+        Observer.Expect('rows', 't1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 't1=0 t2=1 t3=2 t4=3 t5=4 t6=5 t7=6 t8=7 t9=8 t10=9 b=10 c=11 z=12');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89514 "SQRC Q27 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Ten tests, each with Commit(), then Next. Each reads the rows and Current before its Commit().
+    [Test]
+    procedure T1_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't1');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T2_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't2');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T3_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't3');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T4_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't4');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T5_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't5');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T6_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't6');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T7_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't7');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T8_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't8');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T9_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't9');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure T10_Draw()
+    begin
+        Cell.OpenAndRead('Q27F', 't10');
+        Commit();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.AddToLog();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q27F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q27F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q27F');
+        Observer.Observe('numbers', Cell.NumbersPart('Q27F', 1, 14));
+        Observer.Expect('numbers', 't1:nostart;cur-seed=S+0;seedoff=S+0;next=S+0; | t2:cur=S+0;next=S+1; | t3:cur=S+1;next=S+2; | t4:cur=S+2;next=S+3; | t5:cur=S+3;next=S+4; | t6:cur=S+4;next=S+5;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q27F', 15, 100));
+        Observer.Expect('numbers', ' | t7:cur=S+5;next=S+6; | t8:cur=S+6;next=S+7; | t9:cur=S+7;next=S+8; | t10:cur=S+8;next=S+9; | b:cur=S+9;next=S+10; | c:cur=S+10;next=S+11; | z:cur=S+11;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q27F'));
+#if BC28PLUS
+        Observer.Expect('rows', 't1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0 t8=0 t9=0 t10=0 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 't1=0 t2=1 t3=2 t4=3 t5=4 t6=5 t7=6 t8=7 t9=8 t10=9 b=10 c=11 z=12');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89515 "SQRC Q28 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3) and Next in turn, 25 times each.
+    [Test]
+    procedure A_Draw()
+    var
+        Index: Integer;
+    begin
+        Cell.Open('Q28F', 'a');
+        for Index := 1 to 25 do begin
+            Cell.TakeRange(3);
+            Cell.TakeNext();
+        end;
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q28F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q28F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q28F');
+        Observer.Observe('numbers', Cell.NumbersPart('Q28F', 1, 21));
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;next=S+3;range(3)=S+4;next=S+7;range(3)=S+8;next=S+11;range(3)=S+12;next=S+15;range(3)=S+16;next=S+19;range(3)=S+20;next=S+23;range(3)=S+24;next=S+27;range(3)=S+28;next=S+31;range(3)=S+32;next=S+35;range(3)=S+36;next=S+39;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q28F', 22, 20));
+        Observer.Expect('numbers', 'range(3)=S+40;next=S+43;range(3)=S+44;next=S+47;range(3)=S+48;next=S+51;range(3)=S+52;next=S+55;range(3)=S+56;next=S+59;range(3)=S+60;next=S+63;range(3)=S+64;next=S+67;range(3)=S+68;next=S+71;range(3)=S+72;next=S+75;range(3)=S+76;next=S+79;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Numbers_3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('numbers', Cell.NumbersPart('Q28F', 42, 100));
+        Observer.Expect('numbers', 'range(3)=S+80;next=S+83;range(3)=S+84;next=S+87;range(3)=S+88;next=S+91;range(3)=S+92;next=S+95;range(3)=S+96;next=S+99;cur=S+99; | b:cur=S+99;next=S+100; | c:cur=S+100;next=S+101; | z:cur=S+101;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q28F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89516 "SQRC Q29 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    [Test]
+    procedure First_DoesNothing()
+    begin
+    end;
+
+    // The second test of the codeunit: Range(3), then an unguarded run that inserts a row.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q29F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunRowWriter();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q29F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q29F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q29F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q29F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 89517 "SQRC Q30 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then two runs of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Q30F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunUpdateReport();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Q30F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Q30F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Q30F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;report ran;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Q30F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+// Runs after Q23 to Q30: Current of their sequences relative to the seed, and the rows of each cell.
+codeunit 89518 "SQRC Cross Q 2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    [Test]
+    procedure Z_Cross_Q23ToQ30_C()
+    begin
+        CrossOf(1, 'Q23C=S+4/0 Q24C=S+2/0 Q25C=S+4/0 Q26C=S+31/0 Q27C=S+11/0 Q28C=S+101/0 Q29C=S+4/0 Q30C=S+4/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Q23ToQ30_F()
+    begin
+        CrossOf(9, 'Q23F=S+4/0 Q24F=S+2/0 Q25F=S+4/0 Q26F=S+31/0 Q27F=S+11/0 Q28F=S+101/0 Q29F=S+4/0 Q30F=S+4/0');
+    end;
+
+    local procedure CrossOf(First: Integer; Expected: Text)
+    var
+        Cell: Codeunit "SQRC Cell";
+        Setup: Codeunit "SQRC Q Setup 2";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Cell.Cross(Setup.AllCells().GetRange(First, 8)));
         Observer.Expect('log', Expected);
         Observer.Verify();
     end;
