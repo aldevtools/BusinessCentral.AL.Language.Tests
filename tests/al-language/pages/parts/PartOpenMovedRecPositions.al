@@ -20,8 +20,15 @@
 //   the part's action, V<n> for the part's OnValidate, U(G) when the host asks the part's Update. Each test opens the host
 //   once and closes it (a warm open), then observes the part's row and the log of the second open, the part's row and the log
 //   of each call ("<part row>|<log>"; the host's moves add their result and the host's row), and the log of Close.
-// Result: observe round, not yet measured (the tests end with Observer.Finish(); the next commit turns the values BC produced
-//   into assertions).
+// Result (the same on 27.5, 28.5 and 29.0): the open reads the part's window from R on to R + 19 (or the last row), then R and
+//   back to R - 20 (or row 1), at each of (N, R) = (10, 2), (60, 25) and (60, 58). A host action that only logs reads P<R>, runs
+//   (A), then reads the window again as the open did; the same with CurrPage.Update(false) after the log. A part action reads
+//   P<R> twice, runs (B), reads P<R>, then the window again. The close reads P<R> after each action. A validated write on the
+//   part's field reads P<R>, runs OnValidate (V<R>), and the close reads nothing. With the stored linked part on the asking host
+//   (lines 3 or 8 of host A, Rec on line 2 or 7), the open reads the ask, A's lines from Rec's on and back to the first, then
+//   Rec's line and the same lines again; the host's Next reads the ask
+//   and B's lines from the first, then the first again; the host's Previous reads the ask and A's lines from the last down to
+//   the first, and the part stays on A's last line, which the close reads.
 // Not measured: a CardPart, a part with a link over a temporary source, a sort order other than the primary key ascending, other
 //   host types, OpenView, other (N, R) or (L, K) than the six and three above, the part's own moves, a page or table extension,
 //   a host with two parts.
@@ -429,7 +436,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;A;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell A2: an action of the part that only logs B, rows 1 to 10, Rec on row 2; then Close.
@@ -448,7 +458,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;P2;B;P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell A3: a host action that logs A and calls CurrPage.Update(false), rows 1 to 10, Rec on row 2; then Close.
@@ -467,7 +480,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;A;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell A4: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 10, Rec on row 2; then Close.
@@ -487,7 +503,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell A1: a host action that only logs A, rows 1 to 60, Rec on row 25; then Close.
@@ -506,7 +525,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('call', '25|P25;A;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('close', 'P25;');
+        Observer.Verify();
     end;
 
     // Cell A2: an action of the part that only logs B, rows 1 to 60, Rec on row 25; then Close.
@@ -525,7 +547,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('call', '25|P25;P25;B;P25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('close', 'P25;');
+        Observer.Verify();
     end;
 
     // Cell A3: a host action that logs A and calls CurrPage.Update(false), rows 1 to 60, Rec on row 25; then Close.
@@ -544,7 +569,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('call', '25|P25;A;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('close', 'P25;');
+        Observer.Verify();
     end;
 
     // Cell A4: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 25; then Close.
@@ -564,7 +592,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '25|O25;' + Reads('P', 25, 44) + Reads('P', 25, 5));
+        Observer.Expect('call', '25|P25;V25;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell A1: a host action that only logs A, rows 1 to 60, Rec on row 58; then Close.
@@ -583,7 +614,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('call', '58|P58;A;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('close', 'P58;');
+        Observer.Verify();
     end;
 
     // Cell A2: an action of the part that only logs B, rows 1 to 60, Rec on row 58; then Close.
@@ -602,7 +636,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('call', '58|P58;P58;B;P58;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('close', 'P58;');
+        Observer.Verify();
     end;
 
     // Cell A3: a host action that logs A and calls CurrPage.Update(false), rows 1 to 60, Rec on row 58; then Close.
@@ -621,7 +658,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('call', '58|P58;A;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('close', 'P58;');
+        Observer.Verify();
     end;
 
     // Cell A4: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 58; then Close.
@@ -641,7 +681,10 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('call', '58|P58;V58;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell B1: the stored linked part over 3 lines of A, Rec on line 12 (the line 2); the asking host's Next, then its Previous; then Close.
@@ -661,7 +704,11 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);P12;P13;P12;P11;P12;P12;P13;P12;P11;');
+        Observer.Expect('hostnext', 'Yes|B|21|U(G);P21;P22;P23;P21;');
+        Observer.Expect('hostprevious', 'Yes|A|13|U(G);P13;P12;P11;');
+        Observer.Expect('close', 'P13;');
+        Observer.Verify();
     end;
 
     // Cell B2: the stored linked part over 8 lines of A, Rec on line 12 (the line 2); the asking host's Next, then its Previous; then Close.
@@ -681,7 +728,11 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '12|O12;U(G);' + Reads('P', 12, 18) + 'P12;P11;P12;' + Reads('P', 12, 18) + 'P12;P11;');
+        Observer.Expect('hostnext', 'Yes|B|21|U(G);' + Reads('P', 21, 28) + 'P21;');
+        Observer.Expect('hostprevious', 'Yes|A|18|U(G);' + Reads('P', 18, 11));
+        Observer.Expect('close', 'P18;');
+        Observer.Verify();
     end;
 
     // Cell B3: the stored linked part over 8 lines of A, Rec on line 17 (the line 7); the asking host's Next, then its Previous; then Close.
@@ -701,6 +752,23 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '17|O17;U(G);P17;' + Reads('P', 18, 11) + 'P17;P17;' + Reads('P', 18, 11));
+        Observer.Expect('hostnext', 'Yes|B|21|U(G);' + Reads('P', 21, 28) + 'P21;');
+        Observer.Expect('hostprevious', 'Yes|A|18|U(G);' + Reads('P', 18, 11));
+        Observer.Expect('close', 'P18;');
+        Observer.Verify();
+    end;
+
+    // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }

@@ -16,8 +16,12 @@
 //   of Rec at the start of the part's OnOpenPage, E(<key>,<ascending>) its order after the find, K when the host's code sets
 //   the order. Each test opens the host once and closes it (a warm open), then observes the part's row and the log of the second
 //   open, the result, the part's row and the log of each move, and the log of Close.
-// Result: observe round, not yet measured (the tests end with Observer.Finish(); the next commit turns the values BC produced
-//   into assertions).
+// Result (the same on 27.5, 28.5 and 29.0): with 100 rows and Rec on row 40, the open reads rows 40 to 59, then 40 back to 20.
+//   The part's First reads P40, then rows 20 down to 1; its Last reads P40, then rows 59 to 100. After a First, a Last reads
+//   rows 59 to 100 without P1; after a Last, a First reads rows 20 down to 1 without P100. The close reads nothing. When the host
+//   sets Seq descending before the part opens and the part's OnOpenPage finds a row with FindFirst or Find('-') without a Get,
+//   the OnOpenPage starts in the primary key ascending order (S(No.,Yes)), lands on row 1 and keeps that order; the open reads
+//   rows 1 to 7, then 1, and the close reads nothing.
 // Not measured: a CardPart, a part with a link or a stored source, other row counts or targets, a sort order other than Seq
 //   descending set by the host, other host types, OpenView, the host's code setting the primary key descending, a page or table
 //   extension, a find with a filter on Rec.
@@ -331,7 +335,10 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '40|O40;' + Reads('P', 40, 59) + Reads('P', 40, 20));
+        Observer.Expect('first', 'Yes|1|P40;' + Reads('P', 20, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell E2: the part's Last (rows 1 to 100, Rec on row 40); then Close.
@@ -350,7 +357,10 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '40|O40;' + Reads('P', 40, 59) + Reads('P', 40, 20));
+        Observer.Expect('last', 'Yes|100|P40;' + Reads('P', 59, 100));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell E3: the part's First, then its Last (rows 1 to 100, Rec on row 40); then Close.
@@ -370,7 +380,11 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '40|O40;' + Reads('P', 40, 59) + Reads('P', 40, 20));
+        Observer.Expect('first', 'Yes|1|P40;' + Reads('P', 20, 1));
+        Observer.Expect('last', 'Yes|100|' + Reads('P', 59, 100));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell E4: the part's Last, then its First (rows 1 to 100, Rec on row 40); then Close.
@@ -390,7 +404,11 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '40|O40;' + Reads('P', 40, 59) + Reads('P', 40, 20));
+        Observer.Expect('last', 'Yes|100|P40;' + Reads('P', 59, 100));
+        Observer.Expect('first', 'Yes|1|' + Reads('P', 20, 1));
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell G1: the host's OnOpenPage sets the part's order to Seq descending; the part's OnOpenPage logs its order and does FindFirst without a Get (rows 1 to 7); then Close.
@@ -408,7 +426,9 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Cell G2: the host's OnOpenPage sets the part's order to Seq descending; the part's OnOpenPage logs its order and does Find('-') without a Get (rows 1 to 7); then Close.
@@ -426,6 +446,21 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }

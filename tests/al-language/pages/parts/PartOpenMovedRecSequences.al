@@ -21,8 +21,14 @@
 //   Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of the part, A for the host's action, U(G)
 //   for the host's ask. Each test opens the host once and closes it (a warm open), then observes the part's row and the log of
 //   the second open, the result, the host's row, the part's row and the log of each call, and the log of Close.
-// Result: observe round, not yet measured (the tests end with Observer.Finish(); the next commit turns the values BC produced
-//   into assertions).
+// Result (the same on 27.5, 28.5 and 29.0): on the plain host the host's moves read nothing of the part, a part Next moves it
+//   to row 3 and reads nothing, and the close reads the part's row (P2, or P3 after the part's Next). On the asking host each
+//   host move reads the ask, P<row>, then the part's window again from its row (P2 to P21 and back to P1, or from P3 after the
+//   part's Next, which itself reads nothing); the close reads the part's row. A host action on the asking host with
+//   CurrPage.Update(true) or CurrPage.Update() logs P2;U(G);A;U(G);P2;U(G); then the window again from row 2, as with
+//   Update(false); the close reads P2. With 10 rows and Rec on row 2, a host field whose OnValidate calls CurrPage.Update(true)
+//   reads P2, then the window again (P2 to P10, then P2, P1), for the stored linked part and for the temporary unlinked part
+//   alike; a host action that calls CurrPage.Update(false) twice reads P2, A, then the window once. The close reads P2.
 // Not measured: a CardPart, a part with a link over a temporary source, other row counts or targets, a sort order other than the
 //   primary key ascending, other host types, OpenView, a host with two parts, a host field with an OnValidate that calls
 //   CurrPage.Update(false), a page or table extension.
@@ -515,7 +521,12 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next1', 'Yes|B|2|');
+        Observer.Expect('next2', 'Yes|C|2|');
+        Observer.Expect('previous', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell C2: the plain host: the part's Next, then the host's Next (rows 1 to 30, Rec on row 2); then Close.
@@ -535,7 +546,11 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('partnext', 'Yes|A|3|');
+        Observer.Expect('hostnext', 'Yes|B|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // Cell C3: the asking host's Next twice, then its Previous (rows 1 to 30, Rec on row 2); then Close.
@@ -556,7 +571,12 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next1', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('next2', 'Yes|C|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('previous', 'Yes|B|2|U(G);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell C4: the asking host: the part's Next, then the host's Next (rows 1 to 30, Rec on row 2); then Close.
@@ -576,7 +596,11 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('partnext', 'Yes|A|3|');
+        Observer.Expect('hostnext', 'Yes|B|3|U(G);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // Cell D1: the asking host's action that logs A and calls CurrPage.Update(true) (rows 1 to 30, Rec on row 2); then Close.
@@ -595,7 +619,10 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell D2: the asking host's action that logs A and calls CurrPage.Update() (rows 1 to 30, Rec on row 2); then Close.
@@ -614,7 +641,10 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell F1: the stored linked ListPart (lines 1 to 10 of A, Rec on line 2) under a host whose Note's OnValidate calls CurrPage.Update(true): a value typed into the Note; then Close.
@@ -634,7 +664,10 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell F2: the temporary unlinked ListPart (rows 1 to 10, Rec on row 2) under a host whose Note's OnValidate calls CurrPage.Update(true): a value typed into the Note; then Close.
@@ -654,7 +687,10 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     // Cell F3: the temporary unlinked ListPart (rows 1 to 10, Rec on row 2) on a host whose action logs A and calls CurrPage.Update(false) twice; then Close.
@@ -673,6 +709,22 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('action', 'A|2|P2;A;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
+    end;
+
+    // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
+    local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
+    var
+        No: Integer;
+    begin
+        if FromNo <= ToNo then
+            for No := FromNo to ToNo do
+                Log += Prefix + Format(No) + ';'
+        else
+            for No := FromNo downto ToNo do
+                Log += Prefix + Format(No) + ';';
     end;
 }
