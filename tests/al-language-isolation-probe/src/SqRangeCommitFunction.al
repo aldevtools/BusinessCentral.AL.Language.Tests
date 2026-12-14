@@ -47,16 +47,17 @@ namespace ALLanguage.IsolationProbe;
 //     import (if Xmlport.Import). 7 the draw, an XMLport export. 8 the export, the draw.
 //     'report ran' and 'xmlport ran' come from a trigger of the object.
 //   "LT SQRC Cross" (65028) reads every sequence and the rows of every cell again in a later codeunit.
-// PREDICTED, not measured: every expected value of this file. They are the readings that SeqRangeCommitFunction.al has for 28.5 and 29.0:
-//   no draw is undone, and the end of every test rolls the rows back. Its cells R to U, P and K are measured there (CI runs
-//   49188670447, 49191734703, 49194067609); its cells V to Y were predictions too when this file was written. A wrong prediction fails
-//   the Z_Report of its cell, and the message has every reading of the cell.
+// Measured on 27.5, 28.5 and 29.0 under runner 61300, in a web-service session (CI run 49313547539, job "BC WebService"), identical on all
+//   three, and equal to the readings of SeqRangeCommitFunction.al on 28.5 and 29.0 (TestRunnerHub):
+//   - No draw is undone in any cell: not by a Commit() before, between or after the draws, not by a run, an isolated event, a report or an
+//     XMLport beside it, and not when the guarded run that made the draw fails, with or without a Commit() after it.
+//   - The rows are a=1 b=0 c=0 z=0 (a=2 b=0 c=0 z=0 with a second row) on every version: the end of every test rolled back. So 27.5 has Function
+//     isolation here, which SeqRangeCommitFunction.al cannot give on 27.5.
 // Values: S = the first number the cell drew in this run, every later number relative to it (S+3). range(3) = the first number of the
 //   block; next = the number Next returned; cur = Current. 'missing' = the sequence does not exist, and then no draw and no read is made.
 // Not measured: as in SeqRangeCommitFunction.al, its list "Not measured".
-// Control: SqCommitKindFunction.al runs in the same call. Its readings under runner 61300 are known (see its header, and the Windows nightly,
-//   whose tests run in a session with a client). If it reads differently here, the web-service session changes the readings, and the new
-//   readings of this file do not stand for runner 61300.
+// Control: SqCommitKindFunction.al runs in the same call, with its asserts unchanged. All of its 169 tests pass on the three versions in the
+//   same run, so it reads here what its header says for runner 61300: the web-service session does not change the readings.
 // Object ids 64900-65000 and 65003-65028: the helpers first, then the cells from 64912 in the order R, T, U, P, K, V, W, X, Y (C before F).
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
