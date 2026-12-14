@@ -17,15 +17,17 @@
 //     XySecond = the text XY, which is not a Guid, and A. SameTwice = A and A. Variables = A and B, for GuidGuid only. In the Null, Xy, SameTwice
 //     and Variables cells the values have no braces, and A and B are in lower case.
 //     A Code[50] variable keeps its text in upper case, so CodeCode has the same values in NoBracesUpper and NoBracesLower.
-// The expected values are a PREDICTION, not a measurement. They come from: the one reading in the issue (BC 28.4, LitLit, no braces,
-//   lower case: one row remains, the third); SrcFilterConvertKinds.al (this folder, the tests Gsf_*) for '<>%1' with a Text or Code value;
-//   and pull request 1985 for '%1|%2' with two values and for XY in a pair. GetFilter of the '&' text is predicted from the same two. The CI
-//   run of this file is the first measurement.
+// Measured (CI run 49288540789, BC 27.5, 28.5 and 29.0, the same in all 88 cells on the three versions, and the same for Rec and Fr):
+//   - Both texts are read as Guids, from every source and in every spelling. The rows with either Guid are left out.
+//   - GetFilter gives '<>{A}&<>{B}': both Guids with braces and in upper case, in the order of the call. The null Guid is written out, and the
+//     same Guid twice stays there twice.
+//   - XY in either position raises the error of an invalid Guid (InvalidGuidFormat).
+//   The issue has one more reading, the same: BC 28.4, LitLit, no braces, lower case, one row remains, the third.
 // Not measured: the '|' form (pull request 1985); other operators with '&', more than two values, '&' together with '|'; a Guid variable beside
 //   a text value; a Code variable beside a literal or a Text variable; a Label; the empty text and blanks at the ends of a value; braces with
 //   lower case; braces in the null Guid, XY and SameTwice cells; both values the null Guid or both XY; a filter text with the Guids written
 //   in it; a Text variable as the filter text; SetFilter through a page, a query or a FilterPageBuilder.
-// BC versions: 27, 28, 29 by CI (not measured yet)
+// BC versions: 27, 28, 29 by CI
 
 table 94015 "GSA Row"
 {
