@@ -16,6 +16,24 @@
 //   - the page: OnNewRecord, OnInsertRecord and OnModifyRecord declared (they log); DelayedInsert = true;
 //   - controls: the same steps without New() (OpenNew, SetValue, Close), and a List and a Worksheet page (a repeater, no part).
 //   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
+// Result: asserted; the values of the observe run 49187161879 (head 5a6f356f6), the same on 27.5, 28.5 and 29.0; no call raised but
+//   OpenNew of the Worksheet ("The view mode 'Create' is not supported by the page ID ..."), whose cell is dropped.
+//   - On a ListPlus, Card or Document page, a SetValue after New() of a field outside the blank key inserts the new row with the field
+//     still blank (`typed_log` = `[H.OnInsert:///0;]`) and keeps the typed value as an edit that the next save stores (Close:
+//     `[H.OnModify:/N1//0;]`). The same with no part, a part with no link, a part linked by SubPageLink and a part in the FactBoxes;
+//     on all three routes; for a Code and an Integer field; with OnNewRecord, OnInsertRecord and OnModifyRecord declared
+//     (`[P.OnInsertRecord:///0;H.OnInsert:///0;]`, Close `[P.OnModifyRecord:/N1//0;H.OnModify:/N1//0;]`); after a second New(); and
+//     after an edit of the stored row in another control than the one typed next (*_Code2ThenNew: New() saves the edit first,
+//     `open` = `[H.OnModify:H1/Stored/E/0;]`). The same steps without New() (*_NoPart_OpenNew, *_Linked_OpenNew) insert the same way.
+//   - No insert at the SetValue (`typed_log` = `[]`, Close inserts `[H.OnInsert:/N1//0;]`): when the control typed after New() is the
+//     one the test typed into on the stored row before New() (*_NameThenNew); when the key is typed (*_KeyTyped, Close inserts
+//     `K1///0`); on a DelayedInsert page; on a List and a Worksheet page (repeater, no part).
+//   - A second SetValue (another field) after the insert runs nothing (`second_log` = `[]`); Close stores both values.
+//   - The part's first Visible() after the insert saves the edit when the part is linked by SubPageLink (`read_log` =
+//     `[H.OnModify:/N1//0;]`, Close `[]`); a part in the FactBoxes saves nothing at the call, and Close saves the edit.
+// Not measured: more than one part; a part with a Provider; host page types other than ListPlus, Card and Document; a host opened in
+//   another way (OpenView, Page.Run under Trap, RunModal); a host page whose first field is not the key; page extensions and
+//   subscribers; a host table with another key or with field triggers; OpenEdit + New() then a SetValue of the first field.
 // BC versions: 27-29
 
 table 62904 "NSI Host"
@@ -695,7 +713,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -715,7 +739,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -734,7 +764,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -753,7 +789,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -773,7 +815,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -792,7 +840,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -811,7 +865,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -831,7 +891,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -850,7 +916,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -869,7 +941,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -889,7 +967,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -908,7 +992,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -927,7 +1017,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify://C1/0;]');
+        Observer.Expect('close_rows', '1|//C1/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -946,7 +1042,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:///7;]');
+        Observer.Expect('close_rows', '1|///7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -965,7 +1067,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:K1///0;]');
+        Observer.Expect('close_rows', '1|K1///0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -987,7 +1095,14 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('edit_log', '[]');
+        Observer.Expect('open', '[H.OnModify:H1/E//0;]');
+        Observer.Expect('open_rows', '1|H1/E//0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/E//0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/E//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1009,7 +1124,14 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('edit_log', '[]');
+        Observer.Expect('open', '[H.OnModify:H1/Stored/E/0;]');
+        Observer.Expect('open_rows', '1|H1/Stored/E/0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored/E/0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored/E/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1029,7 +1151,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1051,7 +1179,15 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('second_log', '[]');
+        Observer.Expect('second_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1070,7 +1206,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[P.OnNewRecord:///0;P.OnNewRecord:///0;]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[P.OnInsertRecord:///0;H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[P.OnModifyRecord:/N1//0;H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1089,7 +1231,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1107,7 +1255,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1125,7 +1279,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1147,7 +1307,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1169,7 +1338,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1188,7 +1366,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1208,7 +1392,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1227,7 +1417,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1246,7 +1442,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1266,7 +1468,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1285,7 +1493,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1304,7 +1518,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1324,7 +1544,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1343,7 +1569,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1362,7 +1594,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1382,7 +1620,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1401,7 +1645,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1420,7 +1670,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify://C1/0;]');
+        Observer.Expect('close_rows', '1|//C1/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1439,7 +1695,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:///7;]');
+        Observer.Expect('close_rows', '1|///7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1458,7 +1720,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:K1///0;]');
+        Observer.Expect('close_rows', '1|K1///0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1480,7 +1748,14 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('edit_log', '[]');
+        Observer.Expect('open', '[H.OnModify:H1/E//0;]');
+        Observer.Expect('open_rows', '1|H1/E//0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/E//0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/E//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1502,7 +1777,14 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('edit_log', '[]');
+        Observer.Expect('open', '[H.OnModify:H1/Stored/E/0;]');
+        Observer.Expect('open_rows', '1|H1/Stored/E/0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored/E/0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored/E/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1522,7 +1804,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1544,7 +1832,15 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('second_log', '[]');
+        Observer.Expect('second_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1563,7 +1859,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[P.OnNewRecord:///0;P.OnNewRecord:///0;]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[P.OnInsertRecord:///0;H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[P.OnModifyRecord:/N1//0;H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1582,7 +1884,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1600,7 +1908,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1618,7 +1932,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1640,7 +1960,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1662,7 +1991,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1681,7 +2019,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1701,7 +2045,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1720,7 +2070,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1739,7 +2095,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1759,7 +2121,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1778,7 +2146,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1797,7 +2171,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1817,7 +2197,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1836,7 +2222,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1855,7 +2247,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1875,7 +2273,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1894,7 +2298,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1913,7 +2323,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify://C1/0;]');
+        Observer.Expect('close_rows', '1|//C1/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1932,7 +2348,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:///7;]');
+        Observer.Expect('close_rows', '1|///7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1951,7 +2373,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:K1///0;]');
+        Observer.Expect('close_rows', '1|K1///0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1973,7 +2401,14 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('edit_log', '[]');
+        Observer.Expect('open', '[H.OnModify:H1/E//0;]');
+        Observer.Expect('open_rows', '1|H1/E//0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/E//0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/E//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1995,7 +2430,14 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('edit_log', '[]');
+        Observer.Expect('open', '[H.OnModify:H1/Stored/E/0;]');
+        Observer.Expect('open_rows', '1|H1/Stored/E/0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '2|///0|H1/Stored/E/0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored/E/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2015,7 +2457,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2037,7 +2485,15 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('second_log', '[]');
+        Observer.Expect('second_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1/C1/0;]');
+        Observer.Expect('close_rows', '1|/N1/C1/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2056,7 +2512,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[P.OnNewRecord:///0;P.OnNewRecord:///0;]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[P.OnInsertRecord:///0;H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[P.OnModifyRecord:/N1//0;H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2075,7 +2537,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2093,7 +2561,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2111,7 +2585,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2133,7 +2613,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('read_rows', '1|/N1//0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2155,7 +2644,16 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
+        Observer.Expect('typed_rows', '1|///0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|///0');
+        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2174,7 +2672,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '1|/N1//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2194,26 +2698,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Worksheet_OpenNew_New()
-    var
-        P: TestPage "NSI Plain Worksheet";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2233,7 +2724,13 @@ codeunit 62928 "NSI Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('open_rows', '1|H1/Stored//0');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|H1/Stored//0');
+        Observer.Expect('close_log', '[H.OnInsert:/N1//0;]');
+        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
+        Observer.Verify();
     end;
 
 }
