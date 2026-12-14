@@ -447,8 +447,8 @@ jobs:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
       # Publish once (bc-leg.yml, jobs publish_plan and publish): one job per version publishes al-language and its dependencies and
-      # backs up the database; the shards restore it. Needs the bc-linux workflow and image of the pin pull request that moves
-      # every leg to bc-linux with MsDyn365Bc.On.Linux #187 and #284.
+      # backs up the database; the shards restore it. Needs the bc-linux workflow and image with MsDyn365Bc.On.Linux #187 and #284,
+      # which the pinned commit has.
       publish_once:         "al-language"
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
