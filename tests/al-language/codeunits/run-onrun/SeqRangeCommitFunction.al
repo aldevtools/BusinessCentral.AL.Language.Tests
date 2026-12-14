@@ -53,8 +53,10 @@
 //   - Rows: a=1 b=0 c=0 z=0 on 28.5 and 29.0 (the end of every test rolled back, A's committed row included), a=1 b=1 c=2 z=3 on 27.5. With
 //     the second row of U1 to U5: a=2 b=0 c=0 z=0 and a=2 b=2 c=3 z=4.
 //   - U6 to U9 (CI run 49194067609) read the same as the cells with the same draws and as many rows.
-// PREDICTED, not measured yet: V1 to V6, W1 to W6, X1 to X11, Y1 to Y11 and "SQRC Cross V To Y". The expected values say that no draw is
-//   undone, as in the measured cells. The CI run of the commit that adds them is their first measurement.
+//   - V1 to V6, W1 to W6, X1 to X11, Y1 to Y11 and "SQRC Cross V To Y" (CI run 49307651796): no draw is undone here either. A guarded run
+//     that fails keeps its draw, with or without a Commit() after it and with or without a row (V1 to V3, V5, V6 and the same W cells).
+//     A report, an XMLport or a TestPage beside the draw changes nothing, with or without a transaction of its own. The rows are as above,
+//     with a second row in V5 and W5.
 // Which isolation each CI leg gives these codeunits:
 //   - 28.5 and 29.0: Function. A test codeunit with TestPermissions = Disabled, no [HandlerFunctions] and no asserterror runs through
 //     the service tier's TestRunnerHub, which takes the isolation from RequiredTestIsolation.
