@@ -5,8 +5,6 @@
 // Fixtures used: Probe Observer (69160)
 // Probe (AL Runner issue 10628): what a LATER test codeunit reads of a number sequence after a passing test restarted, deleted or
 //   inserted it, with and without draws, and after a codeunit whose OnRun writes rows, under Function isolation.
-// OBSERVE ROUND: no reading of these cells exists yet. The second reader of a cell ends in Observer.Finish(), so it fails and prints what
-//   BC did. Only the two Setup tests assert something.
 //
 // Shape of a cell: a writer and two readers, three test codeunits with ids in that order: "SQLR <cell> <C|F> Writer", "Reader 1",
 //   "Reader 2". C = a company-specific sequence (the overloads without CompanySpecific), F = CompanySpecific = false.
@@ -16,8 +14,8 @@
 //     closing Commit(), so that Commit() commits the row too. Then it notes Exists, Current and the rows. After a closing Commit() it
 //     does not count the rows ('a=not read'), so that no table access follows the Commit().
 //   - Reader 1 reads the rows, Exists and Current, then takes one Next. Reader 2, a later codeunit, reads the same before its own Next and
-//     then takes one. Their reading tests pass and write no row. Z_Report of reader 2 prints the cell. It is the only failing test of
-//     a cell, it runs after the last reading, and it makes no NumberSequence call and reads no table.
+//     then takes one. Their reading tests pass and write no row. Z_Report of reader 2 asserts the readings of the cell;
+//     it runs after the last reading, and it makes no NumberSequence call and reads no table.
 //   - Every reading and draw checks Exists first. 'missing' = the sequence does not exist, and then there is no draw.
 // Cells, test A:
 //   K1 Next, Next. The control: SeqNextLaterCodeunit.al (pull request 1957) and SeqRangeCommitFunction.al (pull request 2242) have it.
@@ -35,6 +33,21 @@
 //   'rows' has the rows of the cell at the end of A and at the start of B and of the readers. In O1 to O3 the rows of OnRun are counted
 //   apart (test=, onrun=), and 'onrun: found N' is the number of OnRun rows of the cell that OnRun found when it started. It is
 //   more than 0 when OnRun ran before and its row stayed, for example in the discovery pass of 27.5. Each OnRun row gets the next free key.
+// Measured (CI run 49220013729, the observe round of pull request 2247, head 1c9d8351; 28.5 and 29.0 agree in every cell, and so do the
+//   two kinds of sequence):
+//   - Function isolation, 28.5 and 29.0. The numbers that a test drew before it changed the sequence stay taken for the later codeunits
+//     (K1, S2, S4, D2, D4, O3: the reader finds 101). Restart and Delete are undone (S1, D1), with every number drawn after them (S3, S4,
+//     D3, D4) and the Insert that followed a Delete. A sequence that a test inserted under a new name is missing (I1, I2). A closing
+//     Commit() changes none of it (S4, D4, I2).
+//   - W1: the undo comes at the end of the test. Test B of the same codeunit finds 101 and takes 102, and the readers continue after it.
+//   - O1 to O3: rows that OnRun inserts, committed or not, change no number.
+//   - No undo comes later: reader 2 finds the number that reader 1 took, in every cell.
+//   - No row of a test or of OnRun reaches a reader.
+//   - 27.5 (130450, Codeunit isolation) has the same numbers in every cell but W1: there the undo comes at the end of the codeunit, so B
+//     finds 500 and takes 500, and the readers find 101. In O1 to O3 OnRun finds one row of an earlier run of OnRun (the discovery pass
+//     of that leg, see SeqNextHubFunction.al), and that row stays for the readers.
+//   - The BC28PLUS guards (W1, and the rows of O1 to O3) mark the test runner route, not a difference between BC versions. The Windows
+//     nightly runs the corpus under 130450 and defines BC28PLUS too, so these cells are expected to fail there (issue 1776).
 // Which isolation each CI leg gives these codeunits:
 //   - 28.5 and 29.0: Function. A test codeunit with TestPermissions = Disabled, no test handlers and no expected-error statement runs
 //     through the service tier's TestRunnerHub, which takes the isolation from RequiredTestIsolation. SeqCompanyBoundaryFunction.al
@@ -44,11 +57,12 @@
 // Neighbours: SeqNextHubFunction.al E4, E5 (Restart and Delete read by the next test of the SAME codeunit, on the hub). SeqCarry.al
 //   (Restart, Delete and Insert read by later codeunits, under 130450). SeqRestartRollback.al (pull request 2065: a rollback inside the
 //   test after Restart or Delete, under 130450). SqCommitFail.al B1 to B6 and SqFailedRoutes.al of the isolation probe app (failed
-//   tests). SeqLaterCodeunitFailedFunction.al (this folder, for this observe round only) has the failed draws on this route.
+//   tests).
 // Not measured: Restart without a seed; a row inserted before the sequence step; a Commit() between the steps; Restart, Delete or Insert
-//   in OnRun; an OnRun that draws; a reader on the other test runner route than the writer; IsolatedStorage.
+//   in OnRun; an OnRun that draws; a reader on the other test runner route than the writer; IsolatedStorage; a
+//   test that fails (such a test cannot be part of this corpus).
 // Object ids 66158-66251.
-// BC versions: 27, 28, 29 by CI (not measured yet)
+// BC versions: 27, 28, 29 by CI
 
 // local object: the rows that the cells write; the tests commit and the probe counts what each codeunit leaves.
 table 66158 "SQLR Row"
@@ -68,7 +82,7 @@ table 66158 "SQLR Row"
     }
 }
 
-// singleinstance-shared-on-purpose: the log of every cell of this file and of SeqLaterCodeunitFailedFunction.al. The writer and the readers of a cell are different test codeunits, and the end of a test rolls tables back, not this log. Each cell writes and reads only its own entry.
+// singleinstance-shared-on-purpose: the log of every cell of this file. The writer and the readers of a cell are different test codeunits, and the end of a test rolls tables back, not this log. Each cell writes and reads only its own entry.
 codeunit 66159 "SQLR Log"
 {
     SingleInstance = true;
@@ -159,11 +173,6 @@ codeunit 66160 "SQLR Cell"
             Line += 'missing;';
     end;
 
-    procedure HasSequence(): Boolean
-    begin
-        exit(SequenceExists);
-    end;
-
     procedure TakeNext()
     begin
         if not SequenceExists then
@@ -211,7 +220,7 @@ codeunit 66160 "SQLR Cell"
         Line += 'insert(' + Format(Seed) + ');';
     end;
 
-    procedure Note(What: Text; Value: BigInteger)
+    local procedure Note(What: Text; Value: BigInteger)
     begin
         Line += What + '=' + Format(Value) + ';';
     end;
@@ -276,12 +285,12 @@ codeunit 66160 "SQLR Cell"
             SequenceExists := NumberSequence.Exists(SequenceName(), false);
     end;
 
-    procedure SequenceName(): Text
+    local procedure SequenceName(): Text
     begin
         exit('SQLR-' + CellName);
     end;
 
-    procedure CompanySpecificDefault(): Boolean
+    local procedure CompanySpecificDefault(): Boolean
     begin
         exit(CellName.EndsWith('C'));
     end;
@@ -427,7 +436,9 @@ codeunit 66164 "SQLR K1 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('K1C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;cur=101; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -488,7 +499,9 @@ codeunit 66167 "SQLR S1 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S1C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:restart(500);cur=500; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -551,7 +564,9 @@ codeunit 66170 "SQLR S2 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S2C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -614,7 +629,9 @@ codeunit 66173 "SQLR S3 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S3C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:restart(500);next=500;next=501;cur=501; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -679,7 +696,9 @@ codeunit 66176 "SQLR S4 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S4C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);next=500;cur=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=not read | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -740,7 +759,9 @@ codeunit 66179 "SQLR D1 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D1C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:delete;missing; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -803,7 +824,9 @@ codeunit 66182 "SQLR D2 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D2C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;delete;missing; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -867,7 +890,9 @@ codeunit 66185 "SQLR D3 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D3C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:delete;insert(900);next=900;next=901;cur=901; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -933,7 +958,9 @@ codeunit 66188 "SQLR D4 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D4C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;delete;insert(900);next=900;cur=900; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=not read | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -996,7 +1023,9 @@ codeunit 66191 "SQLR I1 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('I1C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:missing;insert(100);next=100;next=101;cur=101; | r1:missing; | r2:missing;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1060,7 +1089,9 @@ codeunit 66194 "SQLR I2 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('I2C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:missing;insert(100);next=100;next=101;cur=101; | r1:missing; | r2:missing;');
+        Observer.Expect('rows', 'a=not read | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1129,7 +1160,17 @@ codeunit 66197 "SQLR W1 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('W1C', Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | b:cur=101;next=102; | r1:cur=102;next=103; | r2:cur=103;next=104;');
+#else
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | b:cur=500;next=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#endif
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 | b=0 | r1=0 | r2=0');
+#else
+        Observer.Expect('rows', 'a=1 | b=1 | r1=0 | r2=0');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -1198,7 +1239,13 @@ codeunit 66200 "SQLR O1 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('O1C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;cur=101; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#if BC28PLUS
+        Observer.Expect('rows', 'onrun: found 0 | a: test=1 onrun=1 | r1: test=0 onrun=0 | r2: test=0 onrun=0');
+#else
+        Observer.Expect('rows', 'onrun: found 1 | a: test=1 onrun=2 | r1: test=0 onrun=1 | r2: test=0 onrun=1');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -1268,7 +1315,13 @@ codeunit 66203 "SQLR O2 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('O2C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;cur=101; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#if BC28PLUS
+        Observer.Expect('rows', 'onrun: found 0 | a: test=1 onrun=1 | r1: test=0 onrun=0 | r2: test=0 onrun=0');
+#else
+        Observer.Expect('rows', 'onrun: found 1 | a: test=1 onrun=2 | r1: test=0 onrun=1 | r2: test=0 onrun=1');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -1338,7 +1391,13 @@ codeunit 66206 "SQLR O3 C Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('O3C', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#if BC28PLUS
+        Observer.Expect('rows', 'onrun: found 0 | a: test=1 onrun=1 | r1: test=0 onrun=0 | r2: test=0 onrun=0');
+#else
+        Observer.Expect('rows', 'onrun: found 1 | a: test=1 onrun=2 | r1: test=0 onrun=1 | r2: test=0 onrun=1');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -1400,7 +1459,9 @@ codeunit 66209 "SQLR K1 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('K1F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;cur=101; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1461,7 +1522,9 @@ codeunit 66212 "SQLR S1 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S1F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:restart(500);cur=500; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1524,7 +1587,9 @@ codeunit 66215 "SQLR S2 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S2F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1587,7 +1652,9 @@ codeunit 66218 "SQLR S3 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S3F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:restart(500);next=500;next=501;cur=501; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1652,7 +1719,9 @@ codeunit 66221 "SQLR S4 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('S4F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);next=500;cur=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=not read | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1713,7 +1782,9 @@ codeunit 66224 "SQLR D1 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D1F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:delete;missing; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1776,7 +1847,9 @@ codeunit 66227 "SQLR D2 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D2F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;delete;missing; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1840,7 +1913,9 @@ codeunit 66230 "SQLR D3 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D3F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:delete;insert(900);next=900;next=901;cur=901; | r1:cur=100;next=100; | r2:cur=100;next=101;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1906,7 +1981,9 @@ codeunit 66233 "SQLR D4 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('D4F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;delete;insert(900);next=900;cur=900; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+        Observer.Expect('rows', 'a=not read | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -1969,7 +2046,9 @@ codeunit 66236 "SQLR I1 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('I1F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:missing;insert(100);next=100;next=101;cur=101; | r1:missing; | r2:missing;');
+        Observer.Expect('rows', 'a=1 | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -2033,7 +2112,9 @@ codeunit 66239 "SQLR I2 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('I2F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:missing;insert(100);next=100;next=101;cur=101; | r1:missing; | r2:missing;');
+        Observer.Expect('rows', 'a=not read | r1=0 | r2=0');
+        Observer.Verify();
     end;
 }
 
@@ -2102,7 +2183,17 @@ codeunit 66242 "SQLR W1 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('W1F', Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | b:cur=101;next=102; | r1:cur=102;next=103; | r2:cur=103;next=104;');
+#else
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | b:cur=500;next=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#endif
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 | b=0 | r1=0 | r2=0');
+#else
+        Observer.Expect('rows', 'a=1 | b=1 | r1=0 | r2=0');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2171,7 +2262,13 @@ codeunit 66245 "SQLR O1 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('O1F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;cur=101; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#if BC28PLUS
+        Observer.Expect('rows', 'onrun: found 0 | a: test=1 onrun=1 | r1: test=0 onrun=0 | r2: test=0 onrun=0');
+#else
+        Observer.Expect('rows', 'onrun: found 1 | a: test=1 onrun=2 | r1: test=0 onrun=1 | r2: test=0 onrun=1');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2241,7 +2338,13 @@ codeunit 66248 "SQLR O2 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('O2F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;cur=101; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#if BC28PLUS
+        Observer.Expect('rows', 'onrun: found 0 | a: test=1 onrun=1 | r1: test=0 onrun=0 | r2: test=0 onrun=0');
+#else
+        Observer.Expect('rows', 'onrun: found 1 | a: test=1 onrun=2 | r1: test=0 onrun=1 | r2: test=0 onrun=1');
+#endif
+        Observer.Verify();
     end;
 }
 
@@ -2311,6 +2414,12 @@ codeunit 66251 "SQLR O3 F Reader 2"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Report('O3F', Observer);
-        Observer.Finish();
+        Observer.Expect('numbers', 'a:next=100;next=101;restart(500);cur=500; | r1:cur=101;next=102; | r2:cur=102;next=103;');
+#if BC28PLUS
+        Observer.Expect('rows', 'onrun: found 0 | a: test=1 onrun=1 | r1: test=0 onrun=0 | r2: test=0 onrun=0');
+#else
+        Observer.Expect('rows', 'onrun: found 1 | a: test=1 onrun=2 | r1: test=0 onrun=1 | r2: test=0 onrun=1');
+#endif
+        Observer.Verify();
     end;
 }
