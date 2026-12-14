@@ -1,22 +1,28 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 85724 and 85725, helper codeunit 85726, test codeunits 85727 to 85771
-// local object: the tests commit (cells I1 to I8), and each cell needs a test codeunit of its own (see "One test" below)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 85724 and 85725, helper codeunit 85726, test codeunits 85727 to 85779 and
+//   85783 to 85793
+// local object: the tests commit (cells I1 to I8 and L1 to L3), and each cell needs a test codeunit of its own (see "One test" below)
 // Probe (AL Runner issue 10598): a buffer takes a source row (`NewRow := Row`), its key is moved to a row that exists (T/10000), its
 //   guarded Insert fails, and it is modified without a Find (`TransferFields(Row, false)`, `Modify(true)`). All rows are inserted in
 //   the open transaction, except in the cells with a Commit. Question: when does BC write the row, and when does it raise
 //   DB:RecordChanged, if the target row is not the last row that the transaction inserted. Neighbor of
 //   TestRecordFailedInsertMovedKey.al, where no cell inserts a row after the target row.
-// Measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2275: the same readings on all three, and every test asserts
-//   all of them.
+// Cells A1 to J2 are measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2275: the same readings on all three, and
+//   their tests assert all of them. Cells K1 to L3 are an observe round: their tests end with Observer.Finish(), so they fail on
+//   purpose and report what BC did. Their values below are PREDICTIONS.
 //
 // A cell is a sequence of steps, run from left to right:
 //   S/10000           inserts the row with Grp S, Line No. 10000 and Body 'S/10000', as the statement Insert(). S rows are the source
 //                     rows, T/10000 is the target row. All these steps use one record variable
 //   S/10000?          the same with the result of the Insert used
 //   side              inserts a row of another table
+//   getside, modside  gets that row; gets it and modifies it
 //   mod:X, del:X      another variable gets row X and modifies it (Body 'mod X') or deletes it
 //   get:X             another variable gets row X
+//   isempty, count    IsEmpty() or Count() of the table by another variable
+//   findall           FindSet() and Next() to the end of the table by another variable
+//   locktable         LockTable() by another variable
 //   commit            Commit()
 //   findset, get      reads S/10000 into Row (SetRange on Grp and FindSet, or Get), then NewRow := Row and NewRow.Grp := 'T'
 //   insert(true)      NewRow.Insert(true), its result used; insert(false) is Insert(false)
@@ -47,52 +53,52 @@
 //   "raised, Sorry"   'Sorry, we just updated this page. Reopen it, and try again.'
 //   "raised, long"    'The changes to the REC FailIns Row record cannot be saved because some information on the page is not up-to-date.
 //                     ...', the text that TestRecordFailedInsertMovedKey.al has
-//       sequence                                                                            Modify         buffer newest other row
-//   A1  S/10000 T/10000 findset insert(true) transfer modify(true)                          written        below  below
-//   A2  S/10000 S/20000 T/10000 findset insert(true) transfer modify(true)                  written        below  below
-//   A3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
-//   A4  S/10000 S/20000 T/10000 T/20000 findset insert(true) transfer modify(true)          raised, Sorry  below  above
-//   B1  S/10000 T/10000 T/20000 T/30000 findset insert(true) transfer modify(true)          raised, Sorry  below  above
-//   B2  S/10000 T/10000 T/20000 T/30000 T/40000 findset insert(true) transfer modify(true)  raised, Sorry  below  above
-//   B3  S/10000 T/10000 T/5000 findset insert(true) transfer modify(true)                   raised, Sorry  below  above
-//   B4  S/10000 T/5000 T/10000 findset insert(true) transfer modify(true)                   written        below  below
-//   B5  S/10000 T/20000 T/10000 findset insert(true) transfer modify(true)                  written        below  below
-//   B6  S/10000 T/10000 A/10000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
-//   B7  S/10000 T/10000 Z/10000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
-//   C1  S/10000 T/10000 side findset insert(true) transfer modify(true)                     written        below  below
-//   C2  S/10000 T/10000 T/20000 side findset insert(true) transfer modify(true)             raised, Sorry  below  above
-//   D1  S/10000 T/10000 T/20000 mod:T/10000 findset insert(true) transfer modify(true)      written        below  below
-//   D2  S/10000 T/10000 T/20000 findset mod:T/10000 insert(true) transfer modify(true)      written        below  below
-//   D3  S/10000 T/10000 T/20000 mod:S/10000 findset insert(true) transfer modify(true)      written        above  above
-//   D4  S/10000 T/10000 T/20000 findset mod:S/10000 insert(true) transfer modify(true)      raised, Sorry  below  above
-//   D5  S/10000 T/10000 T/20000 mod:T/20000 findset insert(true) transfer modify(true)      raised, Sorry  below  above
-//   D6  S/10000 T/10000 T/20000 findset mod:T/20000 insert(true) transfer modify(true)      raised, Sorry  below  above
-//   D7  S/10000 T/10000 T/20000 del:T/20000 findset insert(true) transfer modify(true)      raised, Sorry  below  below
-//   D8  S/10000 T/10000 T/20000 findset del:T/20000 insert(true) transfer modify(true)      raised, Sorry  below  below
-//   D9  S/10000 T/10000 mod:T/10000 T/20000 findset insert(true) transfer modify(true)      written        below  above
-//   D10 S/10000 T/10000 get:S/10000 T/20000 findset insert(true) transfer modify(true)      written        below  above
-//   E1  S/10000 T/10000 T/20000 findset insert(false) transfer modify(false)                raised, Sorry  below  above
-//   E2  S/10000 T/10000 T/20000 findset insert(false) transfer modify(true)                 raised, Sorry  below  above
-//   E3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(false)                 raised, Sorry  below  above
-//   E4  S/10000 T/10000 findset insert(false) transfer modify(false)                        written        below  below
-//   F1  T/10000 S/10000 findset insert(true) transfer modify(true)                          written        above  above
-//   F2  T/10000 S/10000 S/20000 findset insert(true) transfer modify(true)                  written        above  above
-//   F3  S/10000 T/10000 S/20000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
-//   G1  S/10000 T/10000 T/20000 get insert(true) transfer modify(true)                      raised, Sorry  below  above
-//   G2  S/10000 T/10000 get insert(true) transfer modify(true)                              written        below  below
-//   G3  S/10000 get T/10000 T/20000 insert(true) transfer modify(true)                      raised, Sorry  below  above
-//   H1  S/10000 T/10000 T/20000 findset insert(true) find transfer modify(true)             written        equal  above
-//   H2  S/10000 T/10000 T/20000 findset insert(true) get:T/10000 transfer modify(true)      raised, Sorry  below  above
-//   I1  S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true)           raised, Sorry  below  above
-//   I2  S/10000 T/10000 commit findset insert(true) transfer modify(true)                   raised, long   below  below
-//   I3  S/10000 T/10000 T/20000 findset commit insert(true) transfer modify(true)           raised, Sorry  below  above
-//   I4  S/10000 T/10000 findset commit insert(true) transfer modify(true)                   written        below  below
-//   I5  S/10000 T/10000 commit T/20000 findset insert(true) transfer modify(true)           written        below  above
-//   I6  S/10000 get commit T/10000 T/20000 insert(true) transfer modify(true)               raised, Sorry  below  above
-//   I7  S/10000 T/10000 T/20000 commit get insert(true) transfer modify(true)               raised, Sorry  below  above
-//   I8  S/10000 T/10000 commit T/20000 get insert(true) transfer modify(true)               written        below  above
-//   J1  S/10000? T/10000? T/20000? findset insert(true) transfer modify(true)               written        below  above
-//   J2  S/10000? T/10000? findset insert(true) transfer modify(true)                        written        below  below
+//       sequence                                                                                            Modify         buffer newest other row
+//   A1  S/10000 T/10000 findset insert(true) transfer modify(true)                                          written        below  below
+//   A2  S/10000 S/20000 T/10000 findset insert(true) transfer modify(true)                                  written        below  below
+//   A3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                                  raised, Sorry  below  above
+//   A4  S/10000 S/20000 T/10000 T/20000 findset insert(true) transfer modify(true)                          raised, Sorry  below  above
+//   B1  S/10000 T/10000 T/20000 T/30000 findset insert(true) transfer modify(true)                          raised, Sorry  below  above
+//   B2  S/10000 T/10000 T/20000 T/30000 T/40000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
+//   B3  S/10000 T/10000 T/5000 findset insert(true) transfer modify(true)                                   raised, Sorry  below  above
+//   B4  S/10000 T/5000 T/10000 findset insert(true) transfer modify(true)                                   written        below  below
+//   B5  S/10000 T/20000 T/10000 findset insert(true) transfer modify(true)                                  written        below  below
+//   B6  S/10000 T/10000 A/10000 findset insert(true) transfer modify(true)                                  raised, Sorry  below  above
+//   B7  S/10000 T/10000 Z/10000 findset insert(true) transfer modify(true)                                  raised, Sorry  below  above
+//   C1  S/10000 T/10000 side findset insert(true) transfer modify(true)                                     written        below  below
+//   C2  S/10000 T/10000 T/20000 side findset insert(true) transfer modify(true)                             raised, Sorry  below  above
+//   D1  S/10000 T/10000 T/20000 mod:T/10000 findset insert(true) transfer modify(true)                      written        below  below
+//   D2  S/10000 T/10000 T/20000 findset mod:T/10000 insert(true) transfer modify(true)                      written        below  below
+//   D3  S/10000 T/10000 T/20000 mod:S/10000 findset insert(true) transfer modify(true)                      written        above  above
+//   D4  S/10000 T/10000 T/20000 findset mod:S/10000 insert(true) transfer modify(true)                      raised, Sorry  below  above
+//   D5  S/10000 T/10000 T/20000 mod:T/20000 findset insert(true) transfer modify(true)                      raised, Sorry  below  above
+//   D6  S/10000 T/10000 T/20000 findset mod:T/20000 insert(true) transfer modify(true)                      raised, Sorry  below  above
+//   D7  S/10000 T/10000 T/20000 del:T/20000 findset insert(true) transfer modify(true)                      raised, Sorry  below  below
+//   D8  S/10000 T/10000 T/20000 findset del:T/20000 insert(true) transfer modify(true)                      raised, Sorry  below  below
+//   D9  S/10000 T/10000 mod:T/10000 T/20000 findset insert(true) transfer modify(true)                      written        below  above
+//   D10 S/10000 T/10000 get:S/10000 T/20000 findset insert(true) transfer modify(true)                      written        below  above
+//   E1  S/10000 T/10000 T/20000 findset insert(false) transfer modify(false)                                raised, Sorry  below  above
+//   E2  S/10000 T/10000 T/20000 findset insert(false) transfer modify(true)                                 raised, Sorry  below  above
+//   E3  S/10000 T/10000 T/20000 findset insert(true) transfer modify(false)                                 raised, Sorry  below  above
+//   E4  S/10000 T/10000 findset insert(false) transfer modify(false)                                        written        below  below
+//   F1  T/10000 S/10000 findset insert(true) transfer modify(true)                                          written        above  above
+//   F2  T/10000 S/10000 S/20000 findset insert(true) transfer modify(true)                                  written        above  above
+//   F3  S/10000 T/10000 S/20000 findset insert(true) transfer modify(true)                                  raised, Sorry  below  above
+//   G1  S/10000 T/10000 T/20000 get insert(true) transfer modify(true)                                      raised, Sorry  below  above
+//   G2  S/10000 T/10000 get insert(true) transfer modify(true)                                              written        below  below
+//   G3  S/10000 get T/10000 T/20000 insert(true) transfer modify(true)                                      raised, Sorry  below  above
+//   H1  S/10000 T/10000 T/20000 findset insert(true) find transfer modify(true)                             written        equal  above
+//   H2  S/10000 T/10000 T/20000 findset insert(true) get:T/10000 transfer modify(true)                      raised, Sorry  below  above
+//   I1  S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true)                           raised, Sorry  below  above
+//   I2  S/10000 T/10000 commit findset insert(true) transfer modify(true)                                   raised, long   below  below
+//   I3  S/10000 T/10000 T/20000 findset commit insert(true) transfer modify(true)                           raised, Sorry  below  above
+//   I4  S/10000 T/10000 findset commit insert(true) transfer modify(true)                                   written        below  below
+//   I5  S/10000 T/10000 commit T/20000 findset insert(true) transfer modify(true)                           written        below  above
+//   I6  S/10000 get commit T/10000 T/20000 insert(true) transfer modify(true)                               raised, Sorry  below  above
+//   I7  S/10000 T/10000 T/20000 commit get insert(true) transfer modify(true)                               raised, Sorry  below  above
+//   I8  S/10000 T/10000 commit T/20000 get insert(true) transfer modify(true)                               written        below  above
+//   J1  S/10000? T/10000? T/20000? findset insert(true) transfer modify(true)                               written        below  above
+//   J2  S/10000? T/10000? findset insert(true) transfer modify(true)                                        written        below  below
 //
 // OUR READING of these cells, not a fact that they prove. BC holds the plain Inserts of a table back and sends them together, as one
 //   batch: at the fifth waiting row (RowVersionBulkFlush.al:39-43), at a read of the table or a Modify of one of its rows
@@ -108,7 +114,36 @@
 //   Three cells of TestRecordFailedInsertMovedKey.al have a target that was first sent in one batch with a later row, and they fit too:
 //   S2a (the buffer is newer: written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted
 //   again, alone in its batch: written).
-// Not measured: a Rename, ModifyAll, DeleteAll, Truncate or LockTable between the inserts; more than five rows; rows inserted through a
+//
+// PREDICTIONS for the cells K1 to L3, by that reading. They are there to break it:
+//       sequence                                                                                            Modify         buffer newest other row
+//   K1  S/10000 S/20000 S/30000 S/40000 T/10000 T/20000 findset insert(true) transfer modify(true)          written        below  above
+//   K2  S/10000 S/20000 S/30000 T/10000 T/20000 findset insert(true) transfer modify(true)                  raised, Sorry  below  above
+//   K3  S/10000 S/20000 S/30000 S/40000 S/50000 T/10000 T/20000 findset insert(true) transfer modify(true)  raised, Sorry  below  above
+//   K4  S/10000 S/20000 S/30000 S/40000 S/50000 T/10000 findset insert(true) transfer modify(true)          written        below  below
+//   M1  S/10000 T/10000 isempty T/20000 findset insert(true) transfer modify(true)                          written        below  above
+//   M2  S/10000 T/10000 count T/20000 findset insert(true) transfer modify(true)                            written        below  above
+//   M3  S/10000 T/10000 findall T/20000 findset insert(true) transfer modify(true)                          written        below  above
+//   M4  S/10000 T/10000 locktable T/20000 findset insert(true) transfer modify(true)                        raised, Sorry  below  above
+//   M5  S/10000 T/10000 side T/20000 findset insert(true) transfer modify(true)                             raised, Sorry  below  above
+//   M6  side S/10000 T/10000 getside T/20000 findset insert(true) transfer modify(true)                     raised, Sorry  below  above
+//   M7  side S/10000 T/10000 modside T/20000 findset insert(true) transfer modify(true)                     raised, Sorry  below  above
+//   M8  S/10000 S/20000 T/10000 mod:S/20000 T/20000 findset insert(true) transfer modify(true)              written        below  above
+//   M9  S/10000 S/20000 T/10000 del:S/20000 T/20000 findset insert(true) transfer modify(true)              written        below  above
+//   N1  S/10000 T/10000? T/20000 findset insert(true) transfer modify(true)                                 written        below  above
+//   N2  S/10000 T/10000 T/20000? findset insert(true) transfer modify(true)                                 written        below  above
+//   N3  S/10000? T/10000 T/20000 findset insert(true) transfer modify(true)                                 raised, Sorry  below  above
+//   L1  S/10000 T/10000 T/20000 commit A/10000 findset insert(true) transfer modify(true)                   raised, Sorry  below  above
+//   L2  S/10000 T/10000 commit A/10000 findset insert(true) transfer modify(true)                           written        below  above
+//   L3  S/10000 T/10000 T/20000 commit A/10000 commit findset insert(true) transfer modify(true)            raised, Sorry  below  above
+//   K1 to K4   the fifth waiting row sends the batch: the target is its last row (K1), its fourth (K2), or in the second batch (K3, K4)
+//   M1 to M3   a read between the target and the row after it splits the batch; M8 and M9 do it with a Modify or Delete of another row
+//   M4 to M7   a LockTable, and an Insert, a read or a Modify of another table, do not split it (RowVersionBulkFlush.al:23,
+//              RowVersionSendOrder.al:27)
+//   N1 to N3   one Insert with its result used: the target, the row after it, the source row
+//   L1, L3     the batch was committed, and the table was written again before the source row is read; L3 has one more Commit
+//   L2         the same as L1 without a row after the target
+// Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a
 //   RecordRef or with Insert(true); a buffer that was never read (SystemRowVersion 0); the copy by Record.Copy, a by-value parameter or
 //   RecordRef.GetTable; a version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed
 //   Insert; a Modify whose result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of
@@ -132,7 +167,7 @@ table 85724 "REC FailIns Row"
     }
 }
 
-// The other table of the step `side`.
+// The other table of the steps `side`, `getside` and `modside`.
 table 85725 "REC FailIns Side"
 {
     DataClassification = SystemMetadata;
@@ -140,6 +175,7 @@ table 85725 "REC FailIns Side"
     fields
     {
         field(1; "Code"; Code[10]) { }
+        field(2; Body; Text[30]) { }
     }
 
     keys
@@ -239,8 +275,18 @@ codeunit 85726 "REC FailIns Cells"
                         Side.Code := 'SIDE';
                         Side.Insert();
                     end;
+                Step = 'getside':
+                    Side.Get('SIDE');
+                Step = 'modside':
+                    begin
+                        Side.Get('SIDE');
+                        Side.Body := 'mod';
+                        Side.Modify();
+                    end;
                 Step = 'commit':
                     Commit();
+                Step in ['isempty', 'count', 'findall', 'locktable']:
+                    RunTableStep(Step);
                 Step = 'findset':
                     begin
                         Row.SetRange(Grp, 'S');
@@ -308,6 +354,29 @@ codeunit 85726 "REC FailIns Cells"
                 end;
             'del':
                 Other.Delete();
+        end;
+    end;
+
+    // The steps of another variable on the whole table.
+    local procedure RunTableStep(Step: Text)
+    var
+        Other: Record "REC FailIns Row";
+    begin
+        case Step of
+            'isempty':
+                if Other.IsEmpty() then
+                    Error('The table is empty at step %1.', Step);
+            'count':
+                if Other.Count() = 0 then
+                    Error('The table is empty at step %1.', Step);
+            'findall':
+                begin
+                    Other.FindSet();
+                    repeat
+                    until Other.Next() = 0;
+                end;
+            'locktable':
+                Other.LockTable();
         end;
     end;
 
@@ -1388,5 +1457,309 @@ codeunit 85771 "REC FailIns J2"
         Observer.Expect('buffer version', 'below');
         Observer.Expect('newest other row', 'below');
         Observer.Verify();
+    end;
+}
+
+codeunit 85772 "REC FailIns K1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_K1_TargetFifthRow_OneRowAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 S/20000 S/30000 S/40000 T/10000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85773 "REC FailIns K2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_K2_TargetFourthRow_OneRowAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 S/20000 S/30000 T/10000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85774 "REC FailIns K3"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_K3_TargetSixthRow_OneRowAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 S/20000 S/30000 S/40000 S/50000 T/10000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85775 "REC FailIns K4"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_K4_TargetSixthRow_TargetLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 S/20000 S/30000 S/40000 S/50000 T/10000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85776 "REC FailIns M1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M1_IsEmptyBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 isempty T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85777 "REC FailIns M2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M2_CountBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 count T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85778 "REC FailIns M3"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M3_FindSetBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 findall T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85779 "REC FailIns M4"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M4_LockTableBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 locktable T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85783 "REC FailIns M5"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M5_OtherTableInsertBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 side T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85784 "REC FailIns M6"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M6_OtherTableReadBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'side S/10000 T/10000 getside T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85785 "REC FailIns M7"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M7_OtherTableModifyBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'side S/10000 T/10000 modside T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85786 "REC FailIns M8"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M8_OtherRowModifiedBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 S/20000 T/10000 mod:S/20000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85787 "REC FailIns M9"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_M9_OtherRowDeletedBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 S/20000 T/10000 del:S/20000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85788 "REC FailIns N1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_N1_TargetInsertResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000? T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85789 "REC FailIns N2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_N2_RowAfterInsertResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000? findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85790 "REC FailIns N3"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_N3_SourceInsertResultUsed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000? T/10000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85791 "REC FailIns L1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_L1_RowAfter_Commit_ThenTableWritten()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit A/10000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85792 "REC FailIns L2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_L2_TargetLast_Commit_ThenTableWritten()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 commit A/10000 findset insert(true) transfer modify(true)');
+        Observer.Finish();
+    end;
+}
+
+codeunit 85793 "REC FailIns L3"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_L3_RowAfter_TwoCommits()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit A/10000 commit findset insert(true) transfer modify(true)');
+        Observer.Finish();
     end;
 }
