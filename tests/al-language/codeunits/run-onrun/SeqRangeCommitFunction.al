@@ -2,14 +2,14 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-requiredtestisolation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160), ALT Blob (60008, temporary records for the XMLport streams)
 // Probe (AL Runner issue 10628): what the later tests of a test codeunit read from a number sequence after an earlier test took a
 //   Range, or ran AL Commit() before, between or after its Next calls, under Function isolation. SeqCompanyRange.al (this folder) asks
 //   the Range cells under Codeunit isolation; SeqCompanyBoundaryFunction.al has one Next with one commit kind before or after it.
 //
 // Shape of a cell: one test codeunit "SQRC <cell> <C|F>".
 //   - C = a company-specific sequence (the overloads without CompanySpecific), F = CompanySpecific = false. Seed 100, increment 1. The
-//     F kind leaves out R5 to R9, P3, T5 to T7 and the U cells.
+//     F kind leaves out R5 to R9, P3, T5 to T7 and the U cells. V, W, X and Y have both kinds in every cell.
 //   - "SQRC Setup" (86584) makes every sequence with RequiredTestIsolation = Disabled and commits, so it exists before the codeunit of
 //     the cell begins (the way of "SQFI Setup F" in SeqCompanyBoundaryFunction.al).
 //   - Test A does the steps of the cell. Tests B and C each read the rows, Exists and Current, then take one Next (R10: B takes a
@@ -18,7 +18,8 @@
 //     has two observations: 'numbers', and 'rows' = the rows of the cell at the start of B, C and Z and at the end of A. When the end of
 //     every test rolls back, they are a=1 b=0 c=0 z=0. When nothing is rolled back between the tests, they are a=1 b=1 c=2 z=3.
 //     In U1 to U8 the codeunit that is run, or the subscriber, inserts a row and A inserts its own after the last step, so A ends with
-//     two rows: a=2 b=0 c=0 z=0 when every test end rolls back, a=2 b=2 c=3 z=4 when nothing is rolled back.
+//     two rows: a=2 b=0 c=0 z=0 when every test end rolls back, a=2 b=2 c=3 z=4 when nothing is rolled back. In V5 and W5 too.
+//   - V, W, X and Y report in two tests, Z_Numbers and Z_Rows, so that each failure message shows its whole text.
 // Cells, test A:
 //   - Range: R1 Range(3). R2 Range(3), Commit(). R3 Commit(), Range(3). R4 as R1, 2nd. R5 Range(1). R6 Range(10). R7 two
 //     Ranges of 3. R8 Next, Range(3). R9 Range(3), Next. R10 Range(3) in A and in B. R11 as R3, 2nd. R12 as R2, 2nd.
@@ -31,7 +32,17 @@
 //   - Commit() and Next: P1 Commit() twice, Next. P2 Commit(), Next, Commit(). P3 Next, Commit(), Next. P4 Commit(), Next, Commit(), Next,
 //     Commit(). P5 Commit(), Next, 2nd. P6 as P4, 2nd. P7 Commit() five times, Next twice, 2nd.
 //   - Controls: K1 Next, Commit(). K2 as K1, 2nd. K3 Commit(), Next.
-//   "SQRC Cross" (86653) reads every sequence and the rows again in the last codeunit.
+//   - The draw inside a guarded run (if Codeunit.Run) of "SQRC Draw Run"; V with Range(3), W with Next. The run does: 1 the draw,
+//     Commit(), an error. 2 the draw, an error. 3 Commit(), the draw, an error. 4 the draw, Commit(), and it succeeds. 5 the draw, a
+//     row, Commit(), an error. 6 the draw, a row, an error. 'run=No:' has the error text of the run.
+//   - The draw in the test, beside an operation; X with Range(3), Y with Next. Without a transaction of its own: 1 the draw, a report run.
+//     2 the report run, the draw. 4 the draw, an XMLport import. 5 the import, the draw. 7 the draw, an XMLport export. 8 the export,
+//     the draw. 9 the draw, a TestPage open and close. 10 the open and close, the draw. None of them writes a row.
+//     With a transaction of its own, the contrast: 3 the draw, a run of a report with TransactionType = Update. 6 the draw, a guarded
+//     import (if Xmlport.Import). 11 the draw, a TestPage open and close in a test with TransactionModel None; the page inserts the
+//     row of A there, because the test cannot (TestWriteTxTestBoundary.al).
+//     'report ran', 'xmlport ran' and 'page opened' come from a trigger of the object, so they show that it ran.
+//   "SQRC Cross" (86653) reads every sequence of R to U and the rows again in a later codeunit, "SQRC Cross V To Y" (88747) those of V to Y.
 // Measured on 27.5, 28.5 and 29.0 (CI run 49188670447: R1 to R12, T1, T2, P1 to P7, K1 to K3; CI run 49191734703: T3 to T7, U1 to U5):
 //   - The numbers are the same on every version, so under Function and under Codeunit isolation, and for both kinds of sequence. No
 //     Range and no Next is undone: the first draw gives the seed, B reads Current at the last number that A drew (S+2 after a first
@@ -41,8 +52,9 @@
 //   - The next codeunit reads Current at the last number that C drew, and no row of any cell, on every version.
 //   - Rows: a=1 b=0 c=0 z=0 on 28.5 and 29.0 (the end of every test rolled back, A's committed row included), a=1 b=1 c=2 z=3 on 27.5. With
 //     the second row of U1 to U5: a=2 b=0 c=0 z=0 and a=2 b=2 c=3 z=4.
-// Asserted by the same rule, not measured by those two runs: U6 to U9 and Z_Cross_U6ToU9. Each has the numbers and rows of a measured
-//   cell with the same draws and as many rows. The CI run of the commit that adds them is their first measurement.
+//   - U6 to U9 (CI run 49194067609) read the same as the cells with the same draws and as many rows.
+// PREDICTED, not measured yet: V1 to V6, W1 to W6, X1 to X11, Y1 to Y11 and "SQRC Cross V To Y". The expected values say that no draw is
+//   undone, as in the measured cells. The CI run of the commit that adds them is their first measurement.
 // Which isolation each CI leg gives these codeunits:
 //   - 28.5 and 29.0: Function. A test codeunit with TestPermissions = Disabled, no [HandlerFunctions] and no asserterror runs through
 //     the service tier's TestRunnerHub, which takes the isolation from RequiredTestIsolation.
@@ -58,8 +70,9 @@
 //   value than S+0 means that the sequence was used before, for example by a repeated run. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current. 'missing' = the sequence does not exist, and then no draw and no read is made.
 // Not measured: U6, U7 and U9 in the second test or with a Range through a TryFunction; a commit inside the subscriber; a test that
-//   fails; Restart, Delete and Insert in a test; IsolatedStorage; a sequence made in a test or in OnRun.
-// Object ids 86576-86579, 86581-86638, 86649-86653.
+//   fails; Restart, Delete and Insert in a test; IsolatedStorage; a sequence made in a test or in OnRun. Of V to Y: the second test; an
+//   unguarded run that fails; a draw inside the report, the XMLport or the page; an operation that writes rows (but for 11); a request page.
+// Object ids 86576-86579, 86581-86638, 86649-86653, 88666-88717, 88725-88747.
 // BC versions: 27, 28, 29 by CI
 
 table 86581 "SQRC Row"
@@ -88,6 +101,37 @@ codeunit 86582 "SQRC Log"
         Lines: Dictionary of [Text, Text];
         RowCounts: Dictionary of [Text, Text];
         Starts: Dictionary of [Text, BigInteger];
+        CurrentCell: Text;
+        RunSteps: Text;
+        Marks: Text;
+
+    // For the V to Y cells: what the run, report, XMLport or page below belongs to, and what it did. It stays when the run fails.
+    procedure StartMarks(CellName: Text; Steps: Text)
+    begin
+        CurrentCell := CellName;
+        RunSteps := Steps;
+        Marks := '';
+    end;
+
+    procedure Cell(): Text
+    begin
+        exit(CurrentCell);
+    end;
+
+    procedure Steps(): Text
+    begin
+        exit(RunSteps);
+    end;
+
+    procedure Mark(Value: Text)
+    begin
+        Marks += Value;
+    end;
+
+    procedure Marked(): Text
+    begin
+        exit(Marks);
+    end;
 
     procedure Add(CellName: Text; Line: Text; RowCountText: Text)
     begin
@@ -193,6 +237,7 @@ codeunit 86583 "SQRC Cell"
         Names.AddRange(FirstCells());
         Names.AddRange(CellsT3ToU5());
         Names.AddRange(CellsU6ToU9());
+        Names.AddRange(CellsV1ToY11());
     end;
 
     procedure FirstCells() Names: List of [Text]
@@ -210,6 +255,15 @@ codeunit 86583 "SQRC Cell"
     procedure CellsU6ToU9() Names: List of [Text]
     begin
         Names.AddRange('U6C', 'U7C', 'U8C', 'U9C');
+    end;
+
+    procedure CellsV1ToY11() Names: List of [Text]
+    begin
+        Names.AddRange('V1C', 'V2C', 'V3C', 'V4C', 'V5C', 'V6C', 'W1C', 'W2C', 'W3C', 'W4C', 'W5C', 'W6C', 'V1F', 'V2F', 'V3F');
+        Names.AddRange('V4F', 'V5F', 'V6F', 'W1F', 'W2F', 'W3F', 'W4F', 'W5F', 'W6F', 'X1C', 'X2C', 'X3C', 'X4C', 'X5C', 'X6C');
+        Names.AddRange('X7C', 'X8C', 'X9C', 'X10C', 'X11C', 'Y1C', 'Y2C', 'Y3C', 'Y4C', 'Y5C', 'Y6C', 'Y7C', 'Y8C', 'Y9C', 'Y10C');
+        Names.AddRange('Y11C', 'X1F', 'X2F', 'X3F', 'X4F', 'X5F', 'X6F', 'X7F', 'X8F', 'X9F', 'X10F', 'X11F', 'Y1F', 'Y2F', 'Y3F');
+        Names.AddRange('Y4F', 'Y5F', 'Y6F', 'Y7F', 'Y8F', 'Y9F', 'Y10F', 'Y11F');
     end;
 
     procedure Seed(): Integer
@@ -318,6 +372,121 @@ codeunit 86583 "SQRC Cell"
     begin
         PrepareRow(Row);
         Events.OnIsolatedWrite(Row.Cell, Row.Id);
+    end;
+
+    // V and W: a guarded run of "SQRC Draw Run", which does the steps in their order: range, next, row, commit, fail.
+    procedure DrawInGuardedRun(Steps: Text)
+    var
+        Done: Boolean;
+    begin
+        Log.StartMarks(CellName, Steps);
+        Done := Codeunit.Run(Codeunit::"SQRC Draw Run");
+        Line += Log.Marked();
+        if Done then
+            Line += 'run=Yes;'
+        else
+            Line += 'run=No:' + CopyStr(GetLastErrorText(), 1, 120) + ';';
+    end;
+
+    // Inside that run: what it drew goes to the log at once, so that it stays when the run fails.
+    procedure OpenInRun(NewCellName: Text)
+    begin
+        Use(NewCellName);
+        Line := '';
+    end;
+
+    procedure HandOver()
+    begin
+        Log.Mark(Line);
+        Line := '';
+    end;
+
+    procedure RunReport()
+    begin
+        Log.StartMarks(CellName, '');
+        Report.Run(Report::"SQRC Quiet Report", false);
+        Line += Log.Marked();
+    end;
+
+    procedure RunUpdateReport()
+    begin
+        Log.StartMarks(CellName, '');
+        Report.Run(Report::"SQRC Update Report", false);
+        Line += Log.Marked();
+    end;
+
+    procedure ImportXmlPort()
+    var
+        Document: Record "ALT Blob" temporary;
+        InStr: InStream;
+    begin
+        Log.StartMarks(CellName, '');
+        WriteDocument(Document);
+        Document.Data.CreateInStream(InStr);
+        Xmlport.Import(Xmlport::"SQRC Quiet XmlPort", InStr);
+        Line += Log.Marked();
+    end;
+
+    procedure ImportXmlPortGuarded()
+    var
+        Document: Record "ALT Blob" temporary;
+        InStr: InStream;
+        Done: Boolean;
+    begin
+        Log.StartMarks(CellName, '');
+        WriteDocument(Document);
+        Document.Data.CreateInStream(InStr);
+        Done := Xmlport.Import(Xmlport::"SQRC Quiet XmlPort", InStr);
+        Line += Log.Marked();
+        if Done then
+            Line += 'import=Yes;'
+        else
+            Line += 'import=No:' + CopyStr(GetLastErrorText(), 1, 120) + ';';
+    end;
+
+    procedure ExportXmlPort()
+    var
+        Document: Record "ALT Blob" temporary;
+        OutStr: OutStream;
+    begin
+        Log.StartMarks(CellName, '');
+        Document.Data.CreateOutStream(OutStr);
+        Xmlport.Export(Xmlport::"SQRC Quiet XmlPort", OutStr);
+        Line += Log.Marked();
+    end;
+
+    local procedure WriteDocument(var Document: Record "ALT Blob" temporary)
+    var
+        OutStr: OutStream;
+    begin
+        Document.Data.CreateOutStream(OutStr);
+        OutStr.WriteText('<?xml version="1.0" encoding="UTF-8"?><Root><Item>1</Item></Root>');
+    end;
+
+    procedure OpenAndClosePage()
+    var
+        QuietPage: TestPage "SQRC Quiet Page";
+    begin
+        Log.StartMarks(CellName, '');
+        QuietPage.OpenView();
+        QuietPage.Close();
+        Line += Log.Marked();
+    end;
+
+    procedure OpenAndCloseWritingPage()
+    var
+        WritingPage: TestPage "SQRC Writing Page";
+    begin
+        Log.StartMarks(CellName, '');
+        WritingPage.OpenView();
+        WritingPage.Close();
+        Line += Log.Marked();
+    end;
+
+    // The rows of a cell from the log, without reading anything again.
+    procedure RowsOf(LoggedCellName: Text): Text
+    begin
+        exit(Log.Rows(LoggedCellName));
     end;
 
     // The end of test A: Current and the rows after the steps.
@@ -3556,6 +3725,4100 @@ codeunit 86653 "SQRC Cross"
     begin
         Observer.Observe('log', Cell.Cross(Cell.CellsU6ToU9()));
         Observer.Expect('log', 'U6C=S+4/0 U7C=S+4/0 U8C=S+4/0 U9C=S+4/0');
+        Observer.Verify();
+    end;
+}
+
+// V and W: the codeunit of the guarded run. It does the steps of the cell; its own error is 'stop'.
+codeunit 88666 "SQRC Draw Run"
+{
+    trigger OnRun()
+    var
+        Cell: Codeunit "SQRC Cell";
+        Log: Codeunit "SQRC Log";
+        StepName: Text;
+    begin
+        Cell.OpenInRun(Log.Cell());
+        foreach StepName in Log.Steps().Split(',') do
+            case StepName of
+                'range':
+                    begin
+                        Cell.TakeRange(3);
+                        Cell.HandOver();
+                    end;
+                'next':
+                    begin
+                        Cell.TakeNext();
+                        Cell.HandOver();
+                    end;
+                'row':
+                    Cell.InsertRow();
+                'commit':
+                    Commit();
+                'fail':
+                    Error('stop');
+            end;
+    end;
+}
+
+// X and Y 1, 2: a report that shows no request page, declares no TransactionType and writes nothing.
+report 88667 "SQRC Quiet Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "SQRC Log";
+    begin
+        Log.Mark('report ran;');
+    end;
+}
+
+// X and Y 3: the same report with a TransactionType of its own, so its run begins a transaction (TestTxModelReportRun.al).
+report 88668 "SQRC Update Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    TransactionType = Update;
+
+    trigger OnPreReport()
+    var
+        Log: Codeunit "SQRC Log";
+    begin
+        Log.Mark('report ran;');
+    end;
+}
+
+// X and Y 4 to 8: an XMLport without a table.
+xmlport 88669 "SQRC Quiet XmlPort"
+{
+    Direction = Both;
+    Format = Xml;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            textelement(Item)
+            {
+            }
+        }
+    }
+
+    trigger OnPreXmlPort()
+    var
+        Log: Codeunit "SQRC Log";
+    begin
+        Log.Mark('xmlport ran;');
+    end;
+}
+
+// X and Y 9, 10: a page that writes nothing.
+page 88670 "SQRC Quiet Page"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    Editable = false;
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "SQRC Log";
+    begin
+        Log.Mark('page opened;');
+    end;
+}
+
+// X and Y 11: a page that inserts the row of test A, because a test with TransactionModel None cannot (TestWriteTxTestBoundary.al).
+page 88671 "SQRC Writing Page"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    Editable = false;
+
+    trigger OnOpenPage()
+    var
+        Cell: Codeunit "SQRC Cell";
+        Log: Codeunit "SQRC Log";
+    begin
+        Cell.OpenInRun(Log.Cell());
+        Cell.InsertRow();
+        Log.Mark('page opened;');
+    end;
+}
+
+codeunit 88672 "SQRC V1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V1C', 'a');
+        Cell.DrawInGuardedRun('range,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V1C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V1C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V1C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V1C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88673 "SQRC V2 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V2C', 'a');
+        Cell.DrawInGuardedRun('range,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V2C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V2C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V2C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V2C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88674 "SQRC V3 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Commit(), Range(3), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V3C', 'a');
+        Cell.DrawInGuardedRun('commit,range,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V3C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V3C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V3C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V3C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88675 "SQRC V4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), then Commit(). The run succeeds.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V4C', 'a');
+        Cell.DrawInGuardedRun('range,commit');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V4C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V4C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V4C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V4C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88676 "SQRC V5 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), a row, Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V5C', 'a');
+        Cell.DrawInGuardedRun('range,row,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V5C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V5C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V5C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V5C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88677 "SQRC V6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), a row, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V6C', 'a');
+        Cell.DrawInGuardedRun('range,row,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V6C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V6C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V6C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88678 "SQRC W1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W1C', 'a');
+        Cell.DrawInGuardedRun('next,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W1C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W1C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W1C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W1C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88679 "SQRC W2 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W2C', 'a');
+        Cell.DrawInGuardedRun('next,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W2C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W2C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W2C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W2C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88680 "SQRC W3 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Commit(), Next, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W3C', 'a');
+        Cell.DrawInGuardedRun('commit,next,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W3C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W3C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W3C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W3C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88681 "SQRC W4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, then Commit(). The run succeeds.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W4C', 'a');
+        Cell.DrawInGuardedRun('next,commit');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W4C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W4C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W4C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=Yes;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W4C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88682 "SQRC W5 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, a row, Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W5C', 'a');
+        Cell.DrawInGuardedRun('next,row,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W5C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W5C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W5C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W5C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88683 "SQRC W6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, a row, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W6C', 'a');
+        Cell.DrawInGuardedRun('next,row,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W6C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W6C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W6C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88684 "SQRC V1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V1F', 'a');
+        Cell.DrawInGuardedRun('range,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V1F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V1F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V1F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V1F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88685 "SQRC V2 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V2F', 'a');
+        Cell.DrawInGuardedRun('range,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V2F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V2F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V2F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V2F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88686 "SQRC V3 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Commit(), Range(3), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V3F', 'a');
+        Cell.DrawInGuardedRun('commit,range,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V3F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V3F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V3F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V3F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88687 "SQRC V4 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), then Commit(). The run succeeds.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V4F', 'a');
+        Cell.DrawInGuardedRun('range,commit');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V4F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V4F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V4F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V4F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88688 "SQRC V5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), a row, Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V5F', 'a');
+        Cell.DrawInGuardedRun('range,row,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V5F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V5F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V5F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V5F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88689 "SQRC V6 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Range(3), a row, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('V6F', 'a');
+        Cell.DrawInGuardedRun('range,row,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('V6F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('V6F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('V6F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;run=No:stop;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('V6F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88690 "SQRC W1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W1F', 'a');
+        Cell.DrawInGuardedRun('next,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W1F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W1F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W1F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W1F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88691 "SQRC W2 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W2F', 'a');
+        Cell.DrawInGuardedRun('next,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W2F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W2F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W2F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W2F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88692 "SQRC W3 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Commit(), Next, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W3F', 'a');
+        Cell.DrawInGuardedRun('commit,next,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W3F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W3F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W3F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W3F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88693 "SQRC W4 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, then Commit(). The run succeeds.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W4F', 'a');
+        Cell.DrawInGuardedRun('next,commit');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W4F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W4F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W4F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=Yes;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W4F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88694 "SQRC W5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, a row, Commit(), then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W5F', 'a');
+        Cell.DrawInGuardedRun('next,row,commit,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W5F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W5F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W5F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W5F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=2 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=2 b=2 c=3 z=4');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88695 "SQRC W6 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // In the guarded run: Next, a row, then an error.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('W6F', 'a');
+        Cell.DrawInGuardedRun('next,row,fail');
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('W6F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('W6F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('W6F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;run=No:stop;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('W6F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88696 "SQRC X1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a report run.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X1C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X1C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X1C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X1C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X1C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88697 "SQRC X2 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A report run, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X2C', 'a');
+        Cell.RunReport();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X2C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X2C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X2C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:report ran;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X2C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88698 "SQRC X3 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a run of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X3C', 'a');
+        Cell.TakeRange(3);
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X3C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X3C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X3C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X3C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88699 "SQRC X4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then an XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X4C', 'a');
+        Cell.TakeRange(3);
+        Cell.ImportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X4C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X4C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X4C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;xmlport ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X4C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88700 "SQRC X5 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport import, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X5C', 'a');
+        Cell.ImportXmlPort();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X5C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X5C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X5C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X5C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88701 "SQRC X6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a guarded XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X6C', 'a');
+        Cell.TakeRange(3);
+        Cell.ImportXmlPortGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X6C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X6C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;xmlport ran;import=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X6C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88702 "SQRC X7 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then an XMLport export.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X7C', 'a');
+        Cell.TakeRange(3);
+        Cell.ExportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X7C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X7C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X7C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;xmlport ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X7C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88703 "SQRC X8 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport export, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X8C', 'a');
+        Cell.ExportXmlPort();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X8C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X8C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X8C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X8C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88704 "SQRC X9 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a TestPage open and close.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X9C', 'a');
+        Cell.TakeRange(3);
+        Cell.OpenAndClosePage();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X9C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X9C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X9C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;page opened;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X9C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88705 "SQRC X10 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A TestPage open and close, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X10C', 'a');
+        Cell.OpenAndClosePage();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X10C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X10C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X10C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:page opened;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X10C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88706 "SQRC X11 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a TestPage open and close of a page that inserts the row of A, in a test with TransactionModel None.
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure A_Draw()
+    begin
+        Cell.Open('X11C', 'a');
+        Cell.TakeRange(3);
+        Cell.OpenAndCloseWritingPage();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X11C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X11C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X11C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;page opened;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X11C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88707 "SQRC Y1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a report run.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y1C', 'a');
+        Cell.TakeNext();
+        Cell.RunReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y1C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y1C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y1C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;report ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y1C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88708 "SQRC Y2 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A report run, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y2C', 'a');
+        Cell.RunReport();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y2C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y2C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y2C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:report ran;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y2C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88709 "SQRC Y3 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a run of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y3C', 'a');
+        Cell.TakeNext();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y3C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y3C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y3C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;report ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y3C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88710 "SQRC Y4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then an XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y4C', 'a');
+        Cell.TakeNext();
+        Cell.ImportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y4C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y4C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y4C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;xmlport ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y4C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88711 "SQRC Y5 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport import, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y5C', 'a');
+        Cell.ImportXmlPort();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y5C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y5C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y5C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y5C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88712 "SQRC Y6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a guarded XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y6C', 'a');
+        Cell.TakeNext();
+        Cell.ImportXmlPortGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y6C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y6C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;xmlport ran;import=Yes;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y6C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88713 "SQRC Y7 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then an XMLport export.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y7C', 'a');
+        Cell.TakeNext();
+        Cell.ExportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y7C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y7C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y7C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;xmlport ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y7C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88714 "SQRC Y8 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport export, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y8C', 'a');
+        Cell.ExportXmlPort();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y8C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y8C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y8C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y8C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88715 "SQRC Y9 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a TestPage open and close.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y9C', 'a');
+        Cell.TakeNext();
+        Cell.OpenAndClosePage();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y9C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y9C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y9C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;page opened;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y9C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88716 "SQRC Y10 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A TestPage open and close, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y10C', 'a');
+        Cell.OpenAndClosePage();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y10C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y10C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y10C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:page opened;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y10C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88717 "SQRC Y11 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a TestPage open and close of a page that inserts the row of A, in a test with TransactionModel None.
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y11C', 'a');
+        Cell.TakeNext();
+        Cell.OpenAndCloseWritingPage();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y11C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y11C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y11C');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;page opened;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y11C'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88725 "SQRC X1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a report run.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X1F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X1F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X1F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X1F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X1F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88726 "SQRC X2 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A report run, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X2F', 'a');
+        Cell.RunReport();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X2F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X2F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X2F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:report ran;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X2F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88727 "SQRC X3 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a run of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X3F', 'a');
+        Cell.TakeRange(3);
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X3F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X3F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X3F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;report ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X3F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88728 "SQRC X4 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then an XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X4F', 'a');
+        Cell.TakeRange(3);
+        Cell.ImportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X4F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X4F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X4F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;xmlport ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X4F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88729 "SQRC X5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport import, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X5F', 'a');
+        Cell.ImportXmlPort();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X5F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X5F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X5F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X5F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88730 "SQRC X6 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a guarded XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X6F', 'a');
+        Cell.TakeRange(3);
+        Cell.ImportXmlPortGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X6F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X6F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X6F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;xmlport ran;import=Yes;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X6F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88731 "SQRC X7 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then an XMLport export.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X7F', 'a');
+        Cell.TakeRange(3);
+        Cell.ExportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X7F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X7F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X7F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;xmlport ran;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X7F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88732 "SQRC X8 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport export, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X8F', 'a');
+        Cell.ExportXmlPort();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X8F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X8F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X8F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X8F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88733 "SQRC X9 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a TestPage open and close.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X9F', 'a');
+        Cell.TakeRange(3);
+        Cell.OpenAndClosePage();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X9F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X9F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X9F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;page opened;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X9F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88734 "SQRC X10 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A TestPage open and close, then Range(3).
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('X10F', 'a');
+        Cell.OpenAndClosePage();
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X10F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X10F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X10F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:page opened;seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X10F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88735 "SQRC X11 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Range(3), then a TestPage open and close of a page that inserts the row of A, in a test with TransactionModel None.
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure A_Draw()
+    begin
+        Cell.Open('X11F', 'a');
+        Cell.TakeRange(3);
+        Cell.OpenAndCloseWritingPage();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('X11F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('X11F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('X11F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;page opened;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('X11F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88736 "SQRC Y1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a report run.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y1F', 'a');
+        Cell.TakeNext();
+        Cell.RunReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y1F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y1F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y1F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;report ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y1F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88737 "SQRC Y2 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A report run, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y2F', 'a');
+        Cell.RunReport();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y2F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y2F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y2F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:report ran;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y2F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88738 "SQRC Y3 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a run of a report with TransactionType = Update.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y3F', 'a');
+        Cell.TakeNext();
+        Cell.RunUpdateReport();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y3F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y3F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y3F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;report ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y3F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88739 "SQRC Y4 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then an XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y4F', 'a');
+        Cell.TakeNext();
+        Cell.ImportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y4F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y4F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y4F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;xmlport ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y4F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88740 "SQRC Y5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport import, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y5F', 'a');
+        Cell.ImportXmlPort();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y5F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y5F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y5F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y5F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88741 "SQRC Y6 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a guarded XMLport import.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y6F', 'a');
+        Cell.TakeNext();
+        Cell.ImportXmlPortGuarded();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y6F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y6F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y6F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;xmlport ran;import=Yes;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y6F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88742 "SQRC Y7 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then an XMLport export.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y7F', 'a');
+        Cell.TakeNext();
+        Cell.ExportXmlPort();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y7F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y7F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y7F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;xmlport ran;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y7F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88743 "SQRC Y8 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // An XMLport export, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y8F', 'a');
+        Cell.ExportXmlPort();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y8F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y8F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y8F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:xmlport ran;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y8F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88744 "SQRC Y9 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a TestPage open and close.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y9F', 'a');
+        Cell.TakeNext();
+        Cell.OpenAndClosePage();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y9F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y9F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y9F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;page opened;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y9F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88745 "SQRC Y10 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // A TestPage open and close, then Next.
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y10F', 'a');
+        Cell.OpenAndClosePage();
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y10F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y10F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y10F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:page opened;seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y10F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88746 "SQRC Y11 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Cell: Codeunit "SQRC Cell";
+
+    // Next, then a TestPage open and close of a page that inserts the row of A, in a test with TransactionModel None.
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure A_Draw()
+    begin
+        Cell.Open('Y11F', 'a');
+        Cell.TakeNext();
+        Cell.OpenAndCloseWritingPage();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('Y11F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('Y11F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Numbers()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.CloseCell('Y11F');
+        Observer.Observe('numbers', Cell.Numbers());
+        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;page opened;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Z_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('rows', Cell.RowsOf('Y11F'));
+#if BC28PLUS
+        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
+#else
+        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 88747 "SQRC Cross V To Y"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    // Runs after every V to Y cell: Current of their sequences relative to the seed, and the rows of each cell. At most 12 cells in
+    // a test, so that a failure message shows all of them.
+    [Test]
+    procedure Z_Cross_V1ToV6_W1ToW6_C()
+    begin
+        CrossOf(1, 12, 'V1C=S+4/0 V2C=S+4/0 V3C=S+4/0 V4C=S+4/0 V5C=S+4/0 V6C=S+4/0 W1C=S+2/0 W2C=S+2/0 W3C=S+2/0 W4C=S+2/0 W5C=S+2/0 W6C=S+2/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_V1ToV6_W1ToW6_F()
+    begin
+        CrossOf(13, 12, 'V1F=S+4/0 V2F=S+4/0 V3F=S+4/0 V4F=S+4/0 V5F=S+4/0 V6F=S+4/0 W1F=S+2/0 W2F=S+2/0 W3F=S+2/0 W4F=S+2/0 W5F=S+2/0 W6F=S+2/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_X_C()
+    begin
+        CrossOf(25, 11, 'X1C=S+4/0 X2C=S+4/0 X3C=S+4/0 X4C=S+4/0 X5C=S+4/0 X6C=S+4/0 X7C=S+4/0 X8C=S+4/0 X9C=S+4/0 X10C=S+4/0 X11C=S+4/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Y_C()
+    begin
+        CrossOf(36, 11, 'Y1C=S+2/0 Y2C=S+2/0 Y3C=S+2/0 Y4C=S+2/0 Y5C=S+2/0 Y6C=S+2/0 Y7C=S+2/0 Y8C=S+2/0 Y9C=S+2/0 Y10C=S+2/0 Y11C=S+2/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_X_F()
+    begin
+        CrossOf(47, 11, 'X1F=S+4/0 X2F=S+4/0 X3F=S+4/0 X4F=S+4/0 X5F=S+4/0 X6F=S+4/0 X7F=S+4/0 X8F=S+4/0 X9F=S+4/0 X10F=S+4/0 X11F=S+4/0');
+    end;
+
+    [Test]
+    procedure Z_Cross_Y_F()
+    begin
+        CrossOf(58, 11, 'Y1F=S+2/0 Y2F=S+2/0 Y3F=S+2/0 Y4F=S+2/0 Y5F=S+2/0 Y6F=S+2/0 Y7F=S+2/0 Y8F=S+2/0 Y9F=S+2/0 Y10F=S+2/0 Y11F=S+2/0');
+    end;
+
+    local procedure CrossOf(First: Integer; HowMany: Integer; Expected: Text)
+    var
+        Cell: Codeunit "SQRC Cell";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Cell.Cross(Cell.CellsV1ToY11().GetRange(First, HowMany)));
+        Observer.Expect('log', Expected);
         Observer.Verify();
     end;
 }
