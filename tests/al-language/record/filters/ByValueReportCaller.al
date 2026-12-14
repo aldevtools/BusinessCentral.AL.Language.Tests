@@ -3439,4 +3439,1278 @@ codeunit 74390 "BVR Tests"
         Observe(Observer, Log);
         Observer.Finish();
     end;
+
+    [Test]
+    procedure TempLocal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTemp(1);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTempGlobal(1);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocalPreReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(17, 1);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobalGetRec_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(20, 1);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitLocal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallLocal(Rep, 1);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitGlobal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallGlobal(Rep, 1);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitOwnLocal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallOwnLocal(1);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTemp(2);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTempGlobal(2);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocalPreReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(17, 2);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobalGetRec_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(20, 2);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitLocal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallLocal(Rep, 2);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitGlobal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallGlobal(Rep, 2);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitOwnLocal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallOwnLocal(2);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTemp(3);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTempGlobal(3);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocalPreReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(17, 3);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobalGetRec_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(20, 3);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitLocal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallLocal(Rep, 3);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitGlobal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallGlobal(Rep, 3);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitOwnLocal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallOwnLocal(3);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocal_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTemp(10);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobal_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTempGlobal(10);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocalPreReport_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(17, 10);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobalGetRec_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(20, 10);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitLocal_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallLocal(Rep, 10);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitGlobal_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallGlobal(Rep, 10);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitOwnLocal_S10_KeyName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallOwnLocal(10);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocal_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTemp(13);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobal_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTempGlobal(13);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocalPreReport_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(17, 13);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobalGetRec_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(20, 13);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitLocal_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallLocal(Rep, 13);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitGlobal_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallGlobal(Rep, 13);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitOwnLocal_S13_LoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallOwnLocal(13);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocal_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTemp(17);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobal_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.ValidateTempGlobal(17);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempLocalPreReport_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(17, 17);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempGlobalGetRec_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Rep.Setup(20, 17);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitLocal_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallLocal(Rep, 17);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitGlobal_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallGlobal(Rep, 17);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FromCodeunitOwnLocal_S17_Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Cu.CallOwnLocal(17);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PreReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 1);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PreReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 1);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PreReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 1);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_GetRec_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 1);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_GetRec_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 1);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_GetRec_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 1);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PostReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 1);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PostReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 1);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PostReport_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 1);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PreReportGlobal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 1);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PreReportGlobal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 1);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PreReportGlobal_S01_Get3()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 1);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PreReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 2);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PreReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 2);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PreReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 2);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_GetRec_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 2);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_GetRec_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 2);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_GetRec_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 2);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PostReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 2);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PostReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 2);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PostReport_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 2);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PreReportGlobal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 2);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PreReportGlobal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 2);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PreReportGlobal_S02_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 2);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PreReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 3);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PreReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 3);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PreReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(3, 3);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_GetRec_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 3);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_GetRec_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 3);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_GetRec_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(5, 3);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PostReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 3);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PostReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 3);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PostReport_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(7, 3);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRun_PreReportGlobal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 3);
+        Report.Run(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure StaticRunModal_PreReportGlobal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 3);
+        Report.RunModal(Report::"BVR Report", false);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReqHandler')]
+    procedure StaticRunReqPage_PreReportGlobal_S03_G1Id()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report";
+        Cu: Codeunit "BVR Caller";
+    begin
+        Seed();
+
+        Log.SetStatic(15, 3);
+        Report.Run(Report::"BVR Report", true);
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempDataItem_GetRecRow_NoView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report Temp";
+    begin
+        Seed();
+
+        Rep.Setup(1);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TempDataItem_GetRecRow_G0Status()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report Temp";
+    begin
+        Seed();
+
+        Rep.Setup(2);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
 }

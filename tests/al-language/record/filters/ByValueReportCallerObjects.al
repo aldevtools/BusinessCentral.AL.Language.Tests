@@ -55,6 +55,20 @@ codeunit 74386 "BVR Log"
 
     var
         Entries: Dictionary of [Text, Text];
+        StaticCaller: Integer;
+        StaticShape: Integer;
+
+    procedure SetStatic(Caller: Integer; Shape: Integer)
+    begin
+        StaticCaller := Caller;
+        StaticShape := Shape;
+    end;
+
+    procedure GetStatic(var Caller: Integer; var Shape: Integer)
+    begin
+        Caller := StaticCaller;
+        Shape := StaticShape;
+    end;
 
     procedure Put(Slot: Text; Value: Text)
     var
@@ -79,6 +93,8 @@ codeunit 74386 "BVR Log"
     procedure Reset()
     begin
         Clear(Entries);
+        StaticCaller := 0;
+        StaticShape := 0;
     end;
 }
 
@@ -185,6 +201,8 @@ report 74388 "BVR Report"
                     10: ValidateRow();
                     14: ValidateGlobal(ShapeNo);
                     16: ValidateRowInProc();
+                    19: ValidateTemp(ShapeNo);
+                    20: ValidateTempGlobal(ShapeNo);
                 end;
             end;
 
@@ -207,12 +225,23 @@ report 74388 "BVR Report"
 
     var
         G: Record "BVR Row";
+        TempG: Record "BVR Row" temporary;
         CallerKind: Integer;
         ShapeNo: Integer;
+
+    trigger OnInitReport()
+    var
+        Log: Codeunit "BVR Log";
+    begin
+        if CallerKind = 0 then
+            Log.GetStatic(CallerKind, ShapeNo);
+    end;
 
     trigger OnPreReport()
     begin
         case CallerKind of
+            17: ValidateTemp(ShapeNo);
+            18: ValidateTempGlobal(ShapeNo);
             3: ValidateLocal(ShapeNo);
             8: ValidateLocal(ShapeNo);
             15: ValidateGlobal(ShapeNo);
@@ -253,6 +282,43 @@ report 74388 "BVR Report"
         Reader.Record('caller before', G);
         G.Validate(Code, 'X');
         Reader.Record('caller after', G);
+    end;
+
+    procedure ValidateTemp(Shape: Integer)
+    var
+        R: Record "BVR Row" temporary;
+        Reader: Codeunit "BVR Reader";
+    begin
+        FillTemp(R);
+        ApplyShape(R, Shape);
+        Reader.Record('caller before', R);
+        R.Validate(Code, 'X');
+        Reader.Record('caller after', R);
+    end;
+
+    procedure ValidateTempGlobal(Shape: Integer)
+    var
+        Reader: Codeunit "BVR Reader";
+    begin
+        FillTemp(TempG);
+        ApplyShape(TempG, Shape);
+        Reader.Record('caller before', TempG);
+        TempG.Validate(Code, 'X');
+        Reader.Record('caller after', TempG);
+    end;
+
+    local procedure FillTemp(var T: Record "BVR Row" temporary)
+    var
+        Real: Record "BVR Row";
+    begin
+        T.Reset();
+        T.DeleteAll();
+        Real.Reset();
+        Real.FindSet();
+        repeat
+            T := Real;
+            T.Insert();
+        until Real.Next() = 0;
     end;
 
     procedure ValidateRowInProc()
@@ -920,5 +986,83 @@ report 74391 "BVR Report Dataset"
                     R.Get(3);
                 end;
         end;
+    end;
+}
+
+report 74392 "BVR Report Temp"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "BVR Row")
+        {
+            UseTemporary = true;
+
+            trigger OnPreDataItem()
+            begin
+                if ShapeNo = 2 then
+                    Row.SetRange(Status, Row.Status::Open);
+            end;
+
+            trigger OnAfterGetRecord()
+            var
+                Reader: Codeunit "BVR Reader";
+            begin
+                if Row.Id <> 3 then
+                    exit;
+                Reader.Record('caller before', Row);
+                Row.Validate(Code, 'X');
+                Reader.Record('caller after', Row);
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+        }
+    }
+
+    var
+        ShapeNo: Integer;
+
+    trigger OnPreReport()
+    var
+        Real: Record "BVR Row";
+    begin
+        Real.Reset();
+        Real.FindSet();
+        repeat
+            Row := Real;
+            Row.Insert();
+        until Real.Next() = 0;
+    end;
+
+    procedure Setup(Shape: Integer)
+    begin
+        ShapeNo := Shape;
+    end;
+}
+
+codeunit 74393 "BVR Caller"
+{
+    procedure CallLocal(var Rep: Report "BVR Report"; Shape: Integer)
+    begin
+        Rep.ValidateLocal(Shape);
+    end;
+
+    procedure CallGlobal(var Rep: Report "BVR Report"; Shape: Integer)
+    begin
+        Rep.ValidateGlobal(Shape);
+    end;
+
+    procedure CallOwnLocal(Shape: Integer)
+    var
+        Rep: Report "BVR Report";
+    begin
+        Rep.ValidateLocal(Shape);
     end;
 }
