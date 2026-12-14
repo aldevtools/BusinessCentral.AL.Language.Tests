@@ -1052,8 +1052,10 @@ report 74392 "BVR Report Temp"
         Real.Reset();
         Real.FindSet();
         repeat
-            Row := Real;
-            Row.Insert();
+            if (ShapeNo <> 3) or (Real.Id >= 3) then begin
+                Row := Real;
+                Row.Insert();
+            end;
         until Real.Next() = 0;
     end;
 

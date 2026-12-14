@@ -4803,4 +4803,20 @@ codeunit 74390 "BVR Tests"
         Observe(Observer, Log);
         Observer.Finish();
     end;
+
+    [Test]
+    procedure TempDataItem_GetRecRow_OnlyRows3To5()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "BVR Log";
+        Rep: Report "BVR Report Temp";
+    begin
+        Seed();
+
+        Rep.Setup(3);
+        Rep.UseRequestPage(false);
+        Rep.Run();
+        Observe(Observer, Log);
+        Observer.Finish();
+    end;
 }
