@@ -30,6 +30,12 @@
 // Not measured (kept fixed by every cell): hosts other than the Card host with no row; a linked part; opens other than OpenView; the
 //   first open of a page in the session; a Close or OK with no earlier open and close; the end of a test that leaves the host open;
 //   calls other than these; part types other than ListPart; stored tables with other rows.
+// Result (27.5, 28.5, 29.0 alike): the host's Close and its OK action answer ok and log the same in every cell, at most one
+//   R:<No.> with no find and no step. The four self-filled parts read the same: R:R2; after the part filter 'R2..R3' then First and
+//   after Next then the part filter, R:R1; after SetCurrentKey then First, R:R3; after Ascending(false) then First, nothing after
+//   the filter 'R2' then First and after the host's filter then First. The three stored parts read the same: nothing after First,
+//   R:R2; after First, Next, R:R3; after First, Next, Last, and R:R2; after each longer sequence. The part with an
+//   OnAfterGetCurrRecord reads nothing at the Close or the OK in its four cells.
 // BC versions: 27, 28, 29
 
 table 82110 "LT NCQ OFR Row"
@@ -1577,7 +1583,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1598,7 +1615,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1619,7 +1647,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1640,7 +1679,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1661,7 +1711,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1682,7 +1743,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1703,7 +1775,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1724,7 +1807,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1745,7 +1839,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1766,7 +1871,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('first', H, Act::First, '');
         Read82122('first_cur', H, Act::Current);
         Call82122('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1787,7 +1903,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82122('filter_cur', H, Act::Current);
         Call82122('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1808,7 +1935,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82122('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82122('filter_cur', H, Act::Current);
         Call82122('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1829,7 +1967,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1850,7 +1999,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1871,7 +2031,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1892,7 +2063,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1913,7 +2095,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1934,7 +2127,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1955,7 +2159,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1976,7 +2191,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1997,7 +2223,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2018,7 +2255,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('first', H, Act::First, '');
         Read82123('first_cur', H, Act::Current);
         Call82123('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2039,7 +2287,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82123('filter_cur', H, Act::Current);
         Call82123('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2060,7 +2319,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82123('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82123('filter_cur', H, Act::Current);
         Call82123('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2081,7 +2351,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2102,7 +2383,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2123,7 +2415,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2144,7 +2447,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2165,7 +2479,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2186,7 +2511,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2207,7 +2543,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2228,7 +2575,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2249,7 +2607,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2270,7 +2639,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('first', H, Act::First, '');
         Read82124('first_cur', H, Act::Current);
         Call82124('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2291,7 +2671,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82124('filter_cur', H, Act::Current);
         Call82124('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2312,7 +2703,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82124('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82124('filter_cur', H, Act::Current);
         Call82124('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2333,7 +2735,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2354,7 +2767,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2375,7 +2799,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2396,7 +2831,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2417,7 +2863,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2438,7 +2895,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('key', 'ok');
+        Observer.Expect('key_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('key_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2459,7 +2927,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2480,7 +2959,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('descending', 'ok');
+        Observer.Expect('descending_log', 'F:-=Yes;R:R3;N:1=1;R:R2;N:1=1;R:R1;N:1=0;');
+        Observer.Expect('descending_cur', 'R3');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2501,7 +2991,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2522,7 +3023,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('first', H, Act::First, '');
         Read82125('first_cur', H, Act::Current);
         Call82125('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('hostfilter', 'ok');
+        Observer.Expect('hostfilter_log', '');
+        Observer.Expect('hostfilter_cur', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2543,7 +3055,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82125('filter_cur', H, Act::Current);
         Call82125('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2564,7 +3087,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82125('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82125('filter_cur', H, Act::Current);
         Call82125('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2584,7 +3118,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('first', H, Act::First, '');
         Read82127('first_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2604,7 +3146,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('first', H, Act::First, '');
         Read82127('first_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2626,7 +3176,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('next', H, Act::Next, '');
         Read82127('next_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2648,7 +3209,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('next', H, Act::Next, '');
         Read82127('next_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2672,7 +3244,21 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('last', H, Act::Last, '');
         Read82127('last_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2696,7 +3282,21 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('last', H, Act::Last, '');
         Read82127('last_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2722,7 +3322,24 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('previous', H, Act::Previous, '');
         Read82127('previous_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2748,7 +3365,24 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('previous', H, Act::Previous, '');
         Read82127('previous_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2776,7 +3410,27 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('gotokey', H, Act::GoToKey, 'R2');
         Read82127('gotokey_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2804,7 +3458,27 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('gotokey', H, Act::GoToKey, 'R2');
         Read82127('gotokey_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2834,7 +3508,30 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82127('filter_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2864,7 +3561,30 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82127('filter_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2896,7 +3616,33 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('first2', H, Act::First, '');
         Read82127('first2_cur', H, Act::Current);
         Call82127('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2928,7 +3674,33 @@ codeunit 82109 "LT NCQ Tests"
         Call82127('first2', H, Act::First, '');
         Read82127('first2_cur', H, Act::Current);
         Call82127('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2948,7 +3720,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('first', H, Act::First, '');
         Read82129('first_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2968,7 +3748,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('first', H, Act::First, '');
         Read82129('first_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2990,7 +3778,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('next', H, Act::Next, '');
         Read82129('next_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3012,7 +3811,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('next', H, Act::Next, '');
         Read82129('next_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3036,7 +3846,21 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('last', H, Act::Last, '');
         Read82129('last_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3060,7 +3884,21 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('last', H, Act::Last, '');
         Read82129('last_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3086,7 +3924,24 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('previous', H, Act::Previous, '');
         Read82129('previous_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3112,7 +3967,24 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('previous', H, Act::Previous, '');
         Read82129('previous_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3140,7 +4012,27 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('gotokey', H, Act::GoToKey, 'R2');
         Read82129('gotokey_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3168,7 +4060,27 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('gotokey', H, Act::GoToKey, 'R2');
         Read82129('gotokey_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3198,7 +4110,30 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82129('filter_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3228,7 +4163,30 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82129('filter_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3260,7 +4218,33 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('first2', H, Act::First, '');
         Read82129('first2_cur', H, Act::Current);
         Call82129('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3292,7 +4276,33 @@ codeunit 82109 "LT NCQ Tests"
         Call82129('first2', H, Act::First, '');
         Read82129('first2_cur', H, Act::Current);
         Call82129('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3312,7 +4322,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('first', H, Act::First, '');
         Read82131('first_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3332,7 +4350,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('first', H, Act::First, '');
         Read82131('first_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3354,7 +4380,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('next', H, Act::Next, '');
         Read82131('next_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3376,7 +4413,18 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('next', H, Act::Next, '');
         Read82131('next_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3400,7 +4448,21 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('last', H, Act::Last, '');
         Read82131('last_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3424,7 +4486,21 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('last', H, Act::Last, '');
         Read82131('last_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3450,7 +4526,24 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('previous', H, Act::Previous, '');
         Read82131('previous_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3476,7 +4569,24 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('previous', H, Act::Previous, '');
         Read82131('previous_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3504,7 +4614,27 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('gotokey', H, Act::GoToKey, 'R2');
         Read82131('gotokey_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3532,7 +4662,27 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('gotokey', H, Act::GoToKey, 'R2');
         Read82131('gotokey_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3562,7 +4712,30 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82131('filter_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3592,7 +4765,30 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82131('filter_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3624,7 +4820,33 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('first2', H, Act::First, '');
         Read82131('first2_cur', H, Act::Current);
         Call82131('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3656,7 +4878,33 @@ codeunit 82109 "LT NCQ Tests"
         Call82131('first2', H, Act::First, '');
         Read82131('first2_cur', H, Act::Current);
         Call82131('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'F:=><=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', '');
+        Observer.Expect('first_cur', 'R1');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('next_log', '');
+        Observer.Expect('next_cur', 'R2');
+        Observer.Expect('last', 'Yes');
+        Observer.Expect('last_log', '');
+        Observer.Expect('last_cur', 'R3');
+        Observer.Expect('previous', 'Yes');
+        Observer.Expect('previous_log', '');
+        Observer.Expect('previous_cur', 'R2');
+        Observer.Expect('gotokey', 'Yes');
+        Observer.Expect('gotokey_log', '');
+        Observer.Expect('gotokey_cur', 'R2');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('first2', 'Yes');
+        Observer.Expect('first2_log', '');
+        Observer.Expect('first2_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', 'R:R2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3673,7 +4921,12 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Observe('open', NrxLog.Take());
         Read82133('current', H, Act::Current);
         Call82133('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3690,7 +4943,12 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Observe('open', NrxLog.Take());
         Read82133('current', H, Act::Current);
         Call82133('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3709,7 +4967,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82133('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82133('filter_cur', H, Act::Current);
         Call82133('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;F:==Yes;R:R2;C:R2;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3728,7 +4994,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82133('filter', H, Act::PartFilterNo, 'R2..R3');
         Read82133('filter_cur', H, Act::Current);
         Call82133('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;F:==Yes;R:R2;C:R2;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3747,7 +5021,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82133('filter', H, Act::PartFilterNo, 'R1|R2');
         Read82133('filter_cur', H, Act::Current);
         Call82133('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;R:R1;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('filter_cur', 'R1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3766,7 +5048,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82133('filter', H, Act::PartFilterNo, 'R1|R2');
         Read82133('filter_cur', H, Act::Current);
         Call82133('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R1;N:1=1;R:R2;N:1=0;R:R1;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('filter_cur', 'R1');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3785,7 +5075,15 @@ codeunit 82109 "LT NCQ Tests"
         Call82133('filter', H, Act::PartFilterName, 'bravo|charlie');
         Read82133('filter_cur', H, Act::Current);
         Call82133('close', H, Act::Close, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;F:==Yes;R:R2;C:R2;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('close_log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3804,6 +5102,14 @@ codeunit 82109 "LT NCQ Tests"
         Call82133('filter', H, Act::PartFilterName, 'bravo|charlie');
         Read82133('filter_cur', H, Act::Current);
         Call82133('ok', H, Act::OKAction, '');
-        Observer.Finish();
+        Observer.Expect('pre', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:==Yes;R:R1;C:R1;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('filter', 'ok');
+        Observer.Expect('filter_log', 'F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;F:==Yes;R:R2;C:R2;');
+        Observer.Expect('filter_cur', 'R2');
+        Observer.Expect('ok', 'ok');
+        Observer.Expect('ok_log', '');
+        Observer.Verify();
     end;
 }
