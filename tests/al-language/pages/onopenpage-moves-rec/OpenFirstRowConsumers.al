@@ -25,14 +25,15 @@
 //   Review round 16 (HIGH 3): the pages 67462 - 67465 are the same four with the two branches swapped: when the Which is '=>', a
 //   nonzero Lines or LinesAlt answers false without a find and an assigned SystemId reads the last row; in the modes CalcLines,
 //   SetLines and SetSystemId.
-// Result (27.5, 28.5 alike, 67455 - 67458): the first OnFindRecord of the open gets '=>' in every cell, and reads Rec as OnOpenPage
+// Result (27.5, 28.5 and 29.0 alike): the first OnFindRecord of the open gets '=>' in every cell, and reads Rec as OnOpenPage
 //   left it: V:1/0 after CalcFields(Lines), V:0/2 after CalcFields(LinesAlt), 7 where assigned, the assigned SystemId ('assigned'),
 //   through the helper and in the page's own OnOpenPage alike. A nonzero value reads the last row: F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;
 //   R:R2;N:-1=-1;R:R1;N:-1=0; and the page shows R3. With the assigned SystemId OnFindRecord answers false to '=>' and is asked
 //   again with '=><': F:=>=No:R1;V:0/0/assigned;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0; and the page shows R1.
 //   With nothing changed the open reads R1, R2, R3 and back up to R1. SystemId reads 'other' on the normal table and 'null' on the
-//   temporary one before it is assigned.
-//   67462 - 67465: not measured yet (observe round).
+//   temporary one before it is assigned. With the branches swapped (67462 - 67465) the Which is '=>' too: a nonzero count answers
+//   false and is asked again with '=><' (F:=>=No:R1;V:1/0/other;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;, the
+//   page on R1), and an assigned SystemId reads the last row (F:=>=Yes:R3;..., the page on R3).
 // BC versions: 27, 28, 29
 
 table 67452 "LT OFY Row"
@@ -1323,7 +1324,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealListB(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/other;F:=>=No:R1;V:1/0/other;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1331,7 +1334,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealListB(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/other;F:=>=No:R1;V:7/0/other;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1339,7 +1344,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealListB(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1347,7 +1354,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectListB(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/other;F:=>=No:R1;V:1/0/other;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1355,7 +1364,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectListB(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/other;F:=>=No:R1;V:7/0/other;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1363,7 +1374,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveRealDirectListB(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1371,7 +1384,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveListB(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/null;F:=>=No:R1;V:1/0/null;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1379,7 +1394,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveListB(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/null;F:=>=No:R1;V:7/0/null;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1387,7 +1404,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveListB(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1395,7 +1414,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectListB(Mode::CalcLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:1/0/null;F:=>=No:R1;V:1/0/null;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1403,7 +1424,9 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectListB(Mode::SetLines);
-        Observer.Finish();
+        Observer.Expect('open', 'V:7/0/null;F:=>=No:R1;V:7/0/null;F:=><=Yes:R1;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1411,6 +1434,8 @@ codeunit 67459 "LT OFY Tests"
     begin
         Initialize();
         ObserveDirectListB(Mode::SetSystemId);
-        Observer.Finish();
+        Observer.Expect('open', 'V:0/0/assigned;F:=>=Yes:R3;R:R3;N:1=0;N:-1=-1;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 }
