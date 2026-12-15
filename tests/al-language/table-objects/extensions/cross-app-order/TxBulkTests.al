@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); cross-app fixtures tests/al-language-tx-* (T holds the tables, S1 and S2 extend them,
 //   R, Q, V, W extend two of them, E extends the bulk tables, SUB subscribes to them, Z depends on S2 and extends nothing)
-// Probe: written against a local BC 29.0 service tier (al-runner pull request 10793); 27 and 28 by the corpus CI matrix.
+// Probe: measured on a local BC 27.5, 28.5 and 29.0 service tier (al-runner pull request 10793).
 // Facts: what a table extension trigger and a subscriber of another app see when ModifyAll or DeleteAll runs over a table with the current key set to
 //   a secondary key and a filter: the row key (CurrentKey of Rec and xRec) is the primary key, the filters stay, and the stored rows are the same
 //   whether the extensions sit in the table's own app or in a second app and whether a subscriber app exists. This app depends on T only.
@@ -37,7 +37,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -64,7 +66,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -91,7 +95,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -118,7 +124,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -140,7 +148,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -162,7 +172,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +196,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -206,7 +220,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -233,7 +249,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -260,7 +278,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -287,7 +307,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;5/;5/;5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -314,7 +336,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -341,7 +365,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -368,7 +394,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;5/;5/;5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -390,7 +418,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -412,7 +442,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -434,7 +466,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -456,7 +490,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -478,7 +514,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -500,7 +538,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -527,7 +567,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/rk=No.|xk=No.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -554,7 +596,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/rk=No.|xk=No.;5/rk=No.|xk=No.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -581,7 +625,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes T.OM rk=No. xk=No. E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/rk=No.|xk=No.;5/rk=No.|xk=No.;5/rk=No.|xk=No.;5/rk=No.|xk=No.;5/rk=No.|xk=No.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -608,7 +654,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/rk=No.|xk=No.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -635,7 +683,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/rk=No.|xk=No.;5/rk=No.|xk=No.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -662,7 +712,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/rk=No.|xk=No.;5/rk=No.|xk=No.;5/rk=No.|xk=No.;5/rk=No.|xk=No.;5/rk=No.|xk=No.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -684,7 +736,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -706,7 +760,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -728,7 +784,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -750,7 +808,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -772,7 +832,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -794,7 +856,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -821,7 +885,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'T.OM rk=No. xk=No. E.OM rk=No. xk=No.');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -848,7 +914,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'T.OM rk=No. xk=No. E.OM rk=No. xk=No. T.OM rk=No. xk=No. E.OM rk=No. xk=No.');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -875,7 +943,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', '');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -902,7 +972,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', '');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -924,7 +996,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'T.OD rf=No.: 1..100 E.OD rf=No.: 1..100');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -946,7 +1020,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'T.OD rf=No.: 1..100 E.OD rf=No.: 1..100 T.OD rf=No.: 1..100 E.OD rf=No.: 1..100');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -968,7 +1044,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', '');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -990,7 +1068,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', '');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1017,7 +1097,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1044,7 +1126,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1071,7 +1155,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1098,7 +1184,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1120,7 +1208,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1142,7 +1232,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1164,7 +1256,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1186,7 +1280,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1213,7 +1309,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1240,7 +1338,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=Yes E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes SUB.BM rk=No. xk=No. rt=Yes E.OM rk=No. xk=No. SUB.AM rk=No. xk=No. rt=Yes');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1267,7 +1367,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1294,7 +1396,9 @@ codeunit 79652 "LT TX Bulk Tests"
                 Rows += Format(Row.Qty) + '/' + Row.Note + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No SUB.BM rk=No. xk=No. rt=No SUB.AM rk=No. xk=No. rt=No');
+        Observer.Expect('rows', '5/;5/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1316,7 +1420,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1338,7 +1444,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=Yes E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes SUB.BD rf=No.: 1..100 rt=Yes E.OD rf=No.: 1..100 SUB.AD rf=No.: 1..100 rt=Yes');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1360,7 +1468,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1382,7 +1492,9 @@ codeunit 79652 "LT TX Bulk Tests"
         Observer.Observe('log', Log.Take());
         Row.Reset();
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('log', 'SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No SUB.BD rf=No.: 1..100 rt=No SUB.AD rf=No.: 1..100 rt=No');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
 }
