@@ -123,6 +123,10 @@ ALLOWED = {
     # app's reader 75901); nothing else, nothing that can raise. Published on fresh local BC 27.5, 28.5 and 29.0 stacks before the
     # pull request. (LmLoginAskCacheInstallTests.al)
     'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
+    # al-runner PR 10804 (ListResources filter matrix): install code reads NavApp.ListResources inside a TryFunction and writes only
+    # `if Insert() then;` rows into a per-company log of the app; published on fresh local BC 27.5, 28.5 and 29.0 stacks first.
+    # (NavAppResourceMatrix.al)
+    'tests/al-language codeunit 93749',  # "ListRes Matrix Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)
