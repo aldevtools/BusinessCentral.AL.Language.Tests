@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 57920 and 57921, codeunits 57930 (walker) and 57931 (tests), pages 57920 and 57921
+// Fixtures used: Probe Observer (69160); own tables 57930 and 57931, codeunits 57930 (walker) and 57931 (tests), pages 57920 and 57921
 // local object: what a moved-Rec ListPart reads and logs when a value typed into its own field runs an OnValidate that calls CurrPage.Update
 // Probe (al-runner issue 10534, review of runner PR 10543, round 8e): probe PR 2239 measured a validated write on the part's
 //   field whose OnValidate only logs, and a HOST field whose OnValidate calls CurrPage.Update(true). It did not measure the
@@ -24,7 +24,7 @@
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
-table 57920 "LT PVU Seq Row"
+table 57930 "LT PVU Seq Row"
 {
     TableType = Temporary;
 
@@ -43,7 +43,7 @@ table 57920 "LT PVU Seq Row"
 }
 
 // The host's rows.
-table 57921 "LT PVU Host Row"
+table 57931 "LT PVU Host Row"
 {
     DataClassification = SystemMetadata;
 
