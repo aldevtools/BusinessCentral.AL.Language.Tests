@@ -21,7 +21,8 @@
 //   get:X             another variable gets row X
 //   isempty, count    IsEmpty() or Count() of the table by another variable
 //   findall           FindSet() and Next() to the end of the table by another variable
-//   locktable         LockTable() by another variable
+//   locktable         LockTable() by another variable, a new one at each step
+//   locksource        LockTable() by the variable that reads the source row; lockbuffer: by the variable that is inserted and modified
 //   commit            Commit()
 //   findset, get      reads S/10000 into Row (SetRange on Grp and FindSet, or Get), then NewRow := Row and NewRow.Grp := 'T'
 //   fresh             clears NewRow and sets Grp 'T', Line No. 10000 and Body 'fresh': a buffer that was never read. It takes the place of
@@ -301,6 +302,10 @@ codeunit 85726 "REC FailIns Cells"
                     Commit();
                 Step in ['isempty', 'count', 'findall', 'locktable']:
                     RunTableStep(Step);
+                Step = 'locksource':
+                    Row.LockTable();
+                Step = 'lockbuffer':
+                    NewRow.LockTable();
                 Step = 'findset':
                     begin
                         Row.SetRange(Grp, 'S');
