@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); LT Y19 Perm Helper (91935, record/Y19PermObjects.al); Permissions Mock (131006) from the dependency; own
+// Fixtures used: Probe Observer (69160); LT Y19 Perm Helper (91935, record/Y19PermObjects.al); Permissions Mock (131006), Analysis View (table 363) and
+//   Update Analysis View (codeunit 410) from the dependencies; LT Y19 XA Row (61184, xapp-a); own
 //   tables 85602 to 85605, permission sets 85606 to 85608, codeunits 85609 to 85611
 // local object: the tables, the permission sets and the codeunit with a Permissions property are what the cells vary
 // Probe (AL Runner issue 7854): reads whose filter matches no row of a table that has rows, when the session has no Read permission on the table.
@@ -20,14 +21,24 @@
 //   SA, SF A and F with two assigned sets, neither of which grants the table
 //   SG     control: as SA, the second set grants Read on the table
 //   K      control: as A, the filter matches a row; KF and KR: IsEmpty of F and GR with a filter that matches a row
+//   Tables and code of another app (IsEmpty, FindSet and Count; U and UK only the IsEmpty of the procedure):
+//   P      the Base Application table "Analysis View", a filter on its Code key that matches no row, read by the test codeunit
+//   U      the same table, read by the Base Application: UpdateAll("Ledger Entries", true) of codeunit 410, whose first read is IsEmpty with Blocked = false and
+//          "Update on Posting" = true under ReadUncommitted, in an object with Permissions = tabledata "Analysis View" = rm. It returns when true
+//   X      a table of xapp-a, read by the test codeunit
+//   PK, UK, XK: controls, the filter matches the row that the test inserted. UK shows that U reaches the IsEmpty
 // Shape: each read clears the assignment, seeds, assigns, and runs inside asserterror, which ends with the own error 'LT NMR ok <result>'; text
 //   and code are observed. `perm` is ReadPermission() of the table in the test codeunit under the assigned sets.
 //
 // Measured on 27.5, 28.5 and 29.0 (CI run 49548888527), identical on all three: as in A, IsEmpty returns true and the other four are denied, in
 //   every cell from B to SF. In the codeunit with rm the denied right is IndirectRead. With a matching row IsEmpty is denied too (K, KF, KR).
 //   A second set that grants Read (SG): nothing is denied, and no read finds a row. Every value was predicted before the run.
+// PREDICTED, not yet measured: P, PK, U, UK, X and XK. As in the other cells, whatever app declares the table or makes the read; the error names
+//   the app of the code that reads.
+// Demo rows of "Analysis View": each read of P, PK, U and UK starts with "Update on Posting" = false in all of them, so only the test's row decides.
 // Not measured: FindFirst (it is in the same test as A), Get, Find('+'), Find('='), CountApprox, CalcSums, GetBySystemId, a RecordRef, a FlowField
-//   filter, marked records, rows of another company, a temporary table, inherent permissions, an entitlement.
+//   filter, marked records, rows of another company, a temporary table, inherent permissions, an entitlement, a read by code of xapp-a (it has no
+//   procedure that reads a stored table with a filter).
 // BC versions: 27, 28, 29 by CI
 table 85602 "LT NMR Int"
 {
@@ -564,6 +575,125 @@ codeunit 85611 "LT NMR No Match Reads"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure NMR_P_BaseAppTable()
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        RunOtherAppCell('P');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('P_perm', 'No');
+        Observer.Expect('P_isempty|text', 'LT NMR ok Yes');
+        Observer.Expect('P_isempty|code', 'Dialog');
+        Observer.Expect('P_findset|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View Read: AL Language Coverage Tests)');
+        Observer.Expect('P_findset|code', 'DB:ClientReadDenied');
+        Observer.Expect('P_count|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View Read: AL Language Coverage Tests)');
+        Observer.Expect('P_count|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NMR_PK_BaseAppTable_MatchingRow()
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        RunOtherAppCell('PK');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('PK_perm', 'No');
+        Observer.Expect('PK_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View Read: AL Language Coverage Tests)');
+        Observer.Expect('PK_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('PK_findset|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View Read: AL Language Coverage Tests)');
+        Observer.Expect('PK_findset|code', 'DB:ClientReadDenied');
+        Observer.Expect('PK_count|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View Read: AL Language Coverage Tests)');
+        Observer.Expect('PK_count|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NMR_U_BaseAppTable_BaseAppCode()
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        RunRead('U', 'isempty');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('U_isempty|text', 'LT NMR ok returned');
+        Observer.Expect('U_isempty|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NMR_UK_BaseAppTable_BaseAppCode_MatchingRow()
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        RunRead('UK', 'isempty');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('UK_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View IndirectRead: Base Application)');
+        Observer.Expect('UK_isempty|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NMR_X_XAppTable()
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        RunOtherAppCell('X');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('X_perm', 'No');
+        Observer.Expect('X_isempty|text', 'LT NMR ok Yes');
+        Observer.Expect('X_isempty|code', 'Dialog');
+        Observer.Expect('X_findset|text', 'Sorry, the current permissions prevented the action. (TableData 61184 LT Y19 XA Row Read: AL Language Coverage Tests)');
+        Observer.Expect('X_findset|code', 'DB:ClientReadDenied');
+        Observer.Expect('X_count|text', 'Sorry, the current permissions prevented the action. (TableData 61184 LT Y19 XA Row Read: AL Language Coverage Tests)');
+        Observer.Expect('X_count|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NMR_XK_XAppTable_MatchingRow()
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        RunOtherAppCell('XK');
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('XK_perm', 'No');
+        Observer.Expect('XK_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 61184 LT Y19 XA Row Read: AL Language Coverage Tests)');
+        Observer.Expect('XK_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('XK_findset|text', 'Sorry, the current permissions prevented the action. (TableData 61184 LT Y19 XA Row Read: AL Language Coverage Tests)');
+        Observer.Expect('XK_findset|code', 'DB:ClientReadDenied');
+        Observer.Expect('XK_count|text', 'Sorry, the current permissions prevented the action. (TableData 61184 LT Y19 XA Row Read: AL Language Coverage Tests)');
+        Observer.Expect('XK_count|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    local procedure RunOtherAppCell(Cell: Text)
+    var
+        AnalysisView: Record "Analysis View";
+        XaRow: Record "LT Y19 XA Row";
+    begin
+        Prepare(Cell);
+        if Cell in ['P', 'PK'] then
+            Observer.Observe(Cell + '_perm', Format(AnalysisView.ReadPermission()))
+        else
+            Observer.Observe(Cell + '_perm', Format(XaRow.ReadPermission()));
+        RunRead(Cell, 'isempty');
+        RunRead(Cell, 'findset');
+        RunRead(Cell, 'count');
+    end;
+
     local procedure RunCell(Cell: Text)
     var
         IntRow: Record "LT NMR Int";
@@ -594,6 +724,12 @@ codeunit 85611 "LT NMR No Match Reads"
     begin
         Mock.ClearAssignments();
         Seed(Cell = 'B');
+        case Cell of
+            'P', 'PK', 'U', 'UK':
+                SeedAnalysisView(Cell = 'UK');
+            'X', 'XK':
+                SeedXaRow();
+        end;
         Mock.Set('LT NMR Other R');
         case Cell of
             'SA', 'SF':
@@ -601,6 +737,29 @@ codeunit 85611 "LT NMR No Match Reads"
             'SG':
                 Mock.Assign('LT NMR Int R');
         end;
+    end;
+
+    // One row of the test's own, not blocked. No other row has "Update on Posting".
+    local procedure SeedAnalysisView(UpdateOnPosting: Boolean)
+    var
+        AnalysisView: Record "Analysis View";
+    begin
+        AnalysisView.ModifyAll("Update on Posting", false);
+        if AnalysisView.Get('LTNMR1') then
+            AnalysisView.Delete();
+        AnalysisView.Init();
+        AnalysisView."Code" := 'LTNMR1';
+        AnalysisView."Update on Posting" := UpdateOnPosting;
+        AnalysisView.Insert();
+    end;
+
+    local procedure SeedXaRow()
+    var
+        XaRow: Record "LT Y19 XA Row";
+    begin
+        XaRow.DeleteAll();
+        XaRow.Id := 1;
+        XaRow.Insert();
     end;
 
     local procedure Seed(ThirdRow: Boolean)
@@ -677,6 +836,56 @@ codeunit 85611 "LT NMR No Match Reads"
                 GrantedReader.ReadKey('NONE', Method);
             'KR':
                 GrantedReader.ReadKey('R1', Method);
+            'P':
+                ReadAnalysisView('LTNMR9', Method);
+            'PK':
+                ReadAnalysisView('LTNMR1', Method);
+            'U', 'UK':
+                RunUpdateAll();
+            'X':
+                ReadXaRow(100, Method);
+            'XK':
+                ReadXaRow(1, Method);
+        end;
+    end;
+
+    local procedure ReadAnalysisView(ViewCode: Code[10]; Method: Text)
+    var
+        AnalysisView: Record "Analysis View";
+    begin
+        AnalysisView.SetRange("Code", ViewCode);
+        case Method of
+            'isempty':
+                Error('LT NMR ok %1', AnalysisView.IsEmpty());
+            'findset':
+                Error('LT NMR ok %1', AnalysisView.FindSet());
+            'count':
+                Error('LT NMR ok %1', AnalysisView.Count());
+        end;
+    end;
+
+    // As posting calls it (DirectlyFromPosting = true). Without a match it returns right after the IsEmpty.
+    local procedure RunUpdateAll()
+    var
+        UpdateAnalysisView: Codeunit "Update Analysis View";
+        Which: Option "Ledger Entries","Budget Entries",Both;
+    begin
+        UpdateAnalysisView.UpdateAll(Which::"Ledger Entries", true);
+        Error('LT NMR ok returned');
+    end;
+
+    local procedure ReadXaRow(RowId: Integer; Method: Text)
+    var
+        XaRow: Record "LT Y19 XA Row";
+    begin
+        XaRow.SetRange(Id, RowId);
+        case Method of
+            'isempty':
+                Error('LT NMR ok %1', XaRow.IsEmpty());
+            'findset':
+                Error('LT NMR ok %1', XaRow.FindSet());
+            'count':
+                Error('LT NMR ok %1', XaRow.Count());
         end;
     end;
 
