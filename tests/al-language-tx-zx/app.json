@@ -1,0 +1,65 @@
+{
+  "id": "b3000000-0000-4000-8000-00000000000e",
+  "name": "AL Language TX ZX",
+  "publisher": "Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture TX ZX of the cross-app table extension order probe.",
+  "description": "Part of tests/al-language/table-objects/extensions/cross-app-order. The app id, name, publisher and dependencies are fixed on purpose: the order of the table extension triggers of several apps depends on them (CONTRIBUTING.md, \"Multi-app fixtures\"). Do not change them.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "d2000000-0000-4000-8000-000000000003",
+      "name": "AL Language TX S2",
+      "publisher": "Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 65110,
+      "to": 65110
+    },
+    {
+      "from": 65115,
+      "to": 65115
+    },
+    {
+      "from": 65118,
+      "to": 65118
+    },
+    {
+      "from": 65121,
+      "to": 65121
+    },
+    {
+      "from": 65124,
+      "to": 65124
+    },
+    {
+      "from": 65134,
+      "to": 65134
+    }
+  ],
+  "features": [],
+  "runtime": "16.0",
+  "target": "Cloud"
+}

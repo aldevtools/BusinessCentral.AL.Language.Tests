@@ -480,6 +480,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -605,6 +607,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -667,6 +671,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -760,6 +766,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -829,6 +837,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -971,6 +981,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1032,6 +1044,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1101,6 +1115,8 @@ jobs:
         tests/al-language-tx-w
         tests/al-language-tx-v
         tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
