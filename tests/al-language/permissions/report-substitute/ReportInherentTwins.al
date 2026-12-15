@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
 // Object ids 64104-64128: log codeunit 64104, permission set 64106, warm-up report 64107, table 64128, main reports 64108-64111, Word reports, Excel reports, body reports and their helper codeunits, test codeunit 64105.
-// Fixtures used: Probe Observer (69160); Permissions Mock (131006) from the dependency; the layout files reports/LtSrsRdlc.rdlc, LtSrsWord.docx and LtSrsExcel.xlsx.
+// Fixtures used: Probe Observer (69160); Permissions Mock (131006) from the dependency; copies of reports/LtSrsRdlc.rdlc, LtSrsWord.docx and LtSrsExcel.xlsx, one per layout (the compiler updates a layout file; a shared one fails with AL0445).
 // Probe: runner PR 10501 (Report InherentPermissions). The question: in an UNRESTRICTED session (no SetExactPermissionSet, no permissions mock), does a report
 //   that declares InherentPermissions = X, InherentEntitlements = X or both behave exactly like an identical twin without the property? Every cell runs one
 //   call on the twin (name suffix N) and on the declaring report (X InherentPermissions, E InherentEntitlements, B both) and records the outcome: ok or the
@@ -74,17 +74,17 @@ report 64108 "LT RIT Main N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtSrsRdlc.rdlc';
+            LayoutFile = './reports/LtRitSRdlc64108.rdlc';
         }
         layout(LtRitWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtRitSWord64108.docx';
         }
         layout(LtRitExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/LtSrsExcel.xlsx';
+            LayoutFile = './reports/LtRitSExcel64108.xlsx';
         }
     }
 
@@ -146,17 +146,17 @@ report 64109 "LT RIT Main X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtSrsRdlc.rdlc';
+            LayoutFile = './reports/LtRitSRdlc64109.rdlc';
         }
         layout(LtRitWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtRitSWord64109.docx';
         }
         layout(LtRitExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/LtSrsExcel.xlsx';
+            LayoutFile = './reports/LtRitSExcel64109.xlsx';
         }
     }
 
@@ -218,17 +218,17 @@ report 64110 "LT RIT Main E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtSrsRdlc.rdlc';
+            LayoutFile = './reports/LtRitSRdlc64110.rdlc';
         }
         layout(LtRitWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtRitSWord64110.docx';
         }
         layout(LtRitExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/LtSrsExcel.xlsx';
+            LayoutFile = './reports/LtRitSExcel64110.xlsx';
         }
     }
 
@@ -291,17 +291,17 @@ report 64111 "LT RIT Main B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtSrsRdlc.rdlc';
+            LayoutFile = './reports/LtRitSRdlc64111.rdlc';
         }
         layout(LtRitWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtRitSWord64111.docx';
         }
         layout(LtRitExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/LtSrsExcel.xlsx';
+            LayoutFile = './reports/LtRitSExcel64111.xlsx';
         }
     }
 
@@ -362,7 +362,7 @@ report 64112 "LT RIT Word N"
         layout(LtRitWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtRitSWord64112.docx';
         }
     }
 
@@ -423,7 +423,7 @@ report 64113 "LT RIT Excel N"
         layout(LtRitExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/LtSrsExcel.xlsx';
+            LayoutFile = './reports/LtRitSExcel64113.xlsx';
         }
     }
 
@@ -485,7 +485,7 @@ report 64114 "LT RIT Word X"
         layout(LtRitWord)
         {
             Type = Word;
-            LayoutFile = './reports/LtSrsWord.docx';
+            LayoutFile = './reports/LtRitSWord64114.docx';
         }
     }
 
@@ -547,7 +547,7 @@ report 64115 "LT RIT Excel X"
         layout(LtRitExcel)
         {
             Type = Excel;
-            LayoutFile = './reports/LtSrsExcel.xlsx';
+            LayoutFile = './reports/LtRitSExcel64115.xlsx';
         }
     }
 
@@ -5145,7 +5145,7 @@ codeunit 64105 "LT RIT Twin Tests"
     end;
 
     // ---- Round 5: evidence per report feature (reports LT RIT F<code> N/X/E/B, started with Report.Run(Id, false) and SaveAs Xml; unrestricted), static Execute with
-    // parameters and a RecordRef on the main reports, and report variables born before and after the permissions are lowered. Outcome4, Twin4 and Dispatch4 repeat
+    // parameters and a RecordRef on the main reports, and a second report variable of an already loaded report, created before and after the permissions are lowered. Outcome4, Twin4 and Dispatch4 repeat
     // Outcome, Twin and Dispatch so that no line above moves. Codes: IA no OnInitReport, IM empty, IL logging, IQ logging then CurrReport.Quit; CU a codeunit that writes
     // another table in OnPreReport and OnPostReport; DP OnPreDataItem filter; DG OnAfterGetRecord skip and global; DD OnPostDataItem; ND nested data item with DataItemLink;
     // CO columns (field, expression, codeunit result, literal); RP request page with OnOpenPage and two fields; RX reportextension with OnPreReport and an added column; CB combined.
@@ -5153,7 +5153,7 @@ codeunit 64105 "LT RIT Twin Tests"
     //   - Every cell equals its twin: the declaring reports (X, E, B) give the outcome of N in all features, the four Execute argument forms and all variable births.
     //   - A CurrReport.Quit in OnInitReport ends Run, Execute and SaveAs Xml with no OnPreReport; SaveAs returns false and writes no data. Without an OnInitReport, with an empty one and with a logging one, the same data and the same triggers run.
     //   - Execute with a RecordRef: the RecordRef filter replaces the data item view of the report; with parameters the request page values (ReqText) reach OnPreReport, and a dataitem filter in the parameters is replaced by the RecordRef filter.
-    //   - The set with no Execute on the main reports does not stop Run or ObjectId on a report variable, whether the variable was created before the set was assigned or after, and equals the unrestricted control.
+    //   - The H5 cells use a second variable of a report that an earlier variable already loaded (Execute is checked when the session loads an object, so they do not measure a first load; see round 5b).
 
     local procedure ClearTab()
     var
@@ -8671,6 +8671,504 @@ codeunit 64105 "LT RIT Twin Tests"
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
+
+    // ---- Round 5b: first load. In these cells nothing touches the report before the permission set is assigned (the unused reports LT RIT FU<cell> N/X/E/B; only the
+    // warm-up report runs first), then ObjectId or Run on a variable declared after the assignment, or a static Report.Run(Id, false) (the control), under the set with
+    // Execute on the report (E) and under the set with Execute on the log codeunit only (N). The cells "H5_*" above use a second variable of a report that an earlier
+    // variable has already loaded.
+    // Facts (BC 29.0; BC 27.5 and 28.5 in the CI run): under the set without Execute on the report, the first load is denied (DB:ExecuteObjDenied) for the report
+    // without Inherent properties and for InherentEntitlements = X only; it runs for InherentPermissions = X and for both properties. This holds for ObjectId on a
+    // variable, Run on a variable and a static Report.Run(Id, false). Under the set with Execute on the report all four reports run alike.
+
+    local procedure Lower6(Cond: Text)
+    begin
+        Mock.ClearAssignments();
+        if Cond = 'E' then
+            Mock.SetExactPermissionSet('LT RIT F Exec First')
+        else
+            Mock.SetExactPermissionSet('LT RIT F NoExec');
+    end;
+
+    local procedure Do6OEN()
+    var
+        Rep: Report "LT RIT FUOE N";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Do6OEX()
+    var
+        Rep: Report "LT RIT FUOE X";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Do6OEE()
+    var
+        Rep: Report "LT RIT FUOE E";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Do6OEB()
+    var
+        Rep: Report "LT RIT FUOE B";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Inner6OE(V: Text)
+    begin
+        Lower6('E');
+        case V of
+            'N':
+                Do6OEN();
+            'X':
+                Do6OEX();
+            'E':
+                Do6OEE();
+            'B':
+                Do6OEB();
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Do6ONN()
+    var
+        Rep: Report "LT RIT FUON N";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Do6ONX()
+    var
+        Rep: Report "LT RIT FUON X";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Do6ONE()
+    var
+        Rep: Report "LT RIT FUON E";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Do6ONB()
+    var
+        Rep: Report "LT RIT FUON B";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Inner6ON(V: Text)
+    begin
+        Lower6('N');
+        case V of
+            'N':
+                Do6ONN();
+            'X':
+                Do6ONX();
+            'E':
+                Do6ONE();
+            'B':
+                Do6ONB();
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Do6REN()
+    var
+        Rep: Report "LT RIT FURE N";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Do6REX()
+    var
+        Rep: Report "LT RIT FURE X";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Do6REE()
+    var
+        Rep: Report "LT RIT FURE E";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Do6REB()
+    var
+        Rep: Report "LT RIT FURE B";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Inner6RE(V: Text)
+    begin
+        Lower6('E');
+        case V of
+            'N':
+                Do6REN();
+            'X':
+                Do6REX();
+            'E':
+                Do6REE();
+            'B':
+                Do6REB();
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Do6RNN()
+    var
+        Rep: Report "LT RIT FURN N";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Do6RNX()
+    var
+        Rep: Report "LT RIT FURN X";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Do6RNE()
+    var
+        Rep: Report "LT RIT FURN E";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Do6RNB()
+    var
+        Rep: Report "LT RIT FURN B";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Inner6RN(V: Text)
+    begin
+        Lower6('N');
+        case V of
+            'N':
+                Do6RNN();
+            'X':
+                Do6RNX();
+            'E':
+                Do6RNE();
+            'B':
+                Do6RNB();
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Do6SEN()
+    begin
+        Report.Run(Report::"LT RIT FUSE N", false);
+    end;
+
+    local procedure Do6SEX()
+    begin
+        Report.Run(Report::"LT RIT FUSE X", false);
+    end;
+
+    local procedure Do6SEE()
+    begin
+        Report.Run(Report::"LT RIT FUSE E", false);
+    end;
+
+    local procedure Do6SEB()
+    begin
+        Report.Run(Report::"LT RIT FUSE B", false);
+    end;
+
+    local procedure Inner6SE(V: Text)
+    begin
+        Lower6('E');
+        case V of
+            'N':
+                Do6SEN();
+            'X':
+                Do6SEX();
+            'E':
+                Do6SEE();
+            'B':
+                Do6SEB();
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Do6SNN()
+    begin
+        Report.Run(Report::"LT RIT FUSN N", false);
+    end;
+
+    local procedure Do6SNX()
+    begin
+        Report.Run(Report::"LT RIT FUSN X", false);
+    end;
+
+    local procedure Do6SNE()
+    begin
+        Report.Run(Report::"LT RIT FUSN E", false);
+    end;
+
+    local procedure Do6SNB()
+    begin
+        Report.Run(Report::"LT RIT FUSN B", false);
+    end;
+
+    local procedure Inner6SN(V: Text)
+    begin
+        Lower6('N');
+        case V of
+            'N':
+                Do6SNN();
+            'X':
+                Do6SNX();
+            'E':
+                Do6SNE();
+            'B':
+                Do6SNB();
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Outcome6(Cell: Text; V: Text) Result: Text
+    var
+        WasStarted: Boolean;
+        Verdict: Text;
+    begin
+        Report.Run(Report::"LT RIT Warm");
+        Log.Take();
+        OpResult := '';
+        ClearLastError();
+        WasStarted := StartMock();
+        case Cell of
+            'OE':
+                asserterror Inner6OE(V);
+            'ON':
+                asserterror Inner6ON(V);
+            'RE':
+                asserterror Inner6RE(V);
+            'RN':
+                asserterror Inner6RN(V);
+            'SE':
+                asserterror Inner6SE(V);
+            'SN':
+                asserterror Inner6SN(V);
+        end;
+        RestoreMock(WasStarted);
+        if GetLastErrorText() = 'LT RIT no error' then
+            Verdict := 'ok'
+        else
+            Verdict := 'error ' + GetLastErrorCode();
+        ClearLastError();
+        Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
+    end;
+
+    local procedure Twin6(Cell: Text; B: Text)
+    var
+        OutcomeA: Text;
+        OutcomeB: Text;
+    begin
+        OutcomeA := Outcome6(Cell, 'N');
+        OutcomeB := Outcome6(Cell, B);
+        Observer.Observe('twin N', OutcomeA);
+        Observer.Observe('declaring ' + B, OutcomeB);
+        Observer.Observe('equal', Format(OutcomeA = OutcomeB));
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_ObjectId_Var_Exec_X_vs_N()
+    begin
+        Twin6('OE', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_ObjectId_Var_Exec_E_vs_N()
+    begin
+        Twin6('OE', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_ObjectId_Var_Exec_B_vs_N()
+    begin
+        Twin6('OE', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_ObjectId_Var_NoExec_X_vs_N()
+    begin
+        Twin6('ON', 'X');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring X', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_ObjectId_Var_NoExec_E_vs_N()
+    begin
+        Twin6('ON', 'E');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring E', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_ObjectId_Var_NoExec_B_vs_N()
+    begin
+        Twin6('ON', 'B');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring B', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Var_Exec_X_vs_N()
+    begin
+        Twin6('RE', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Var_Exec_E_vs_N()
+    begin
+        Twin6('RE', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Var_Exec_B_vs_N()
+    begin
+        Twin6('RE', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Var_NoExec_X_vs_N()
+    begin
+        Twin6('RN', 'X');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Var_NoExec_E_vs_N()
+    begin
+        Twin6('RN', 'E');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring E', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Var_NoExec_B_vs_N()
+    begin
+        Twin6('RN', 'B');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Static_IdFalse_Exec_X_vs_N()
+    begin
+        Twin6('SE', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Static_IdFalse_Exec_E_vs_N()
+    begin
+        Twin6('SE', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Static_IdFalse_Exec_B_vs_N()
+    begin
+        Twin6('SE', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Static_IdFalse_NoExec_X_vs_N()
+    begin
+        Twin6('SN', 'X');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Static_IdFalse_NoExec_E_vs_N()
+    begin
+        Twin6('SN', 'E');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring E', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5b_FirstLoad_Run_Static_IdFalse_NoExec_B_vs_N()
+    begin
+        Twin6('SN', 'B');
+        Observer.Expect('twin N', 'error DB:ExecuteObjDenied | log= | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'No');
+        Observer.Verify();
+    end;
 }
 #pragma warning restore AL0667
 
@@ -9031,7 +9529,7 @@ report 64176 "LT RIT FIA N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64176.rdlc';
         }
     }
 
@@ -9075,7 +9573,7 @@ report 64177 "LT RIT FIA X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64177.rdlc';
         }
     }
 
@@ -9119,7 +9617,7 @@ report 64178 "LT RIT FIA E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64178.rdlc';
         }
     }
 
@@ -9164,7 +9662,7 @@ report 64179 "LT RIT FIA B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64179.rdlc';
         }
     }
 
@@ -9207,7 +9705,7 @@ report 64180 "LT RIT FIM N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64180.rdlc';
         }
     }
 
@@ -9255,7 +9753,7 @@ report 64181 "LT RIT FIM X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64181.rdlc';
         }
     }
 
@@ -9303,7 +9801,7 @@ report 64182 "LT RIT FIM E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64182.rdlc';
         }
     }
 
@@ -9352,7 +9850,7 @@ report 64183 "LT RIT FIM B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64183.rdlc';
         }
     }
 
@@ -9399,7 +9897,7 @@ report 64184 "LT RIT FIL N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64184.rdlc';
         }
     }
 
@@ -9448,7 +9946,7 @@ report 64185 "LT RIT FIL X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64185.rdlc';
         }
     }
 
@@ -9497,7 +9995,7 @@ report 64186 "LT RIT FIL E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64186.rdlc';
         }
     }
 
@@ -9547,7 +10045,7 @@ report 64187 "LT RIT FIL B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64187.rdlc';
         }
     }
 
@@ -9595,7 +10093,7 @@ report 64188 "LT RIT FIQ N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64188.rdlc';
         }
     }
 
@@ -9645,7 +10143,7 @@ report 64189 "LT RIT FIQ X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64189.rdlc';
         }
     }
 
@@ -9695,7 +10193,7 @@ report 64190 "LT RIT FIQ E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64190.rdlc';
         }
     }
 
@@ -9746,7 +10244,7 @@ report 64191 "LT RIT FIQ B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64191.rdlc';
         }
     }
 
@@ -9795,7 +10293,7 @@ report 64192 "LT RIT FCU N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64192.rdlc';
         }
     }
 
@@ -9842,7 +10340,7 @@ report 64193 "LT RIT FCU X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64193.rdlc';
         }
     }
 
@@ -9889,7 +10387,7 @@ report 64194 "LT RIT FCU E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64194.rdlc';
         }
     }
 
@@ -9937,7 +10435,7 @@ report 64195 "LT RIT FCU B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64195.rdlc';
         }
     }
 
@@ -9989,7 +10487,7 @@ report 64196 "LT RIT FDP N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64196.rdlc';
         }
     }
 
@@ -10039,7 +10537,7 @@ report 64197 "LT RIT FDP X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64197.rdlc';
         }
     }
 
@@ -10089,7 +10587,7 @@ report 64198 "LT RIT FDP E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64198.rdlc';
         }
     }
 
@@ -10140,7 +10638,7 @@ report 64199 "LT RIT FDP B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64199.rdlc';
         }
     }
 
@@ -10187,7 +10685,7 @@ report 64204 "LT RIT FDG N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64204.rdlc';
         }
     }
 
@@ -10236,7 +10734,7 @@ report 64205 "LT RIT FDG X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64205.rdlc';
         }
     }
 
@@ -10285,7 +10783,7 @@ report 64206 "LT RIT FDG E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64206.rdlc';
         }
     }
 
@@ -10335,7 +10833,7 @@ report 64207 "LT RIT FDG B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64207.rdlc';
         }
     }
 
@@ -10384,7 +10882,7 @@ report 64208 "LT RIT FDD N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64208.rdlc';
         }
     }
 
@@ -10433,7 +10931,7 @@ report 64209 "LT RIT FDD X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64209.rdlc';
         }
     }
 
@@ -10482,7 +10980,7 @@ report 64267 "LT RIT FDD E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64267.rdlc';
         }
     }
 
@@ -10532,7 +11030,7 @@ report 64268 "LT RIT FDD B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64268.rdlc';
         }
     }
 
@@ -10587,7 +11085,7 @@ report 64269 "LT RIT FND N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64269.rdlc';
         }
     }
 
@@ -10643,7 +11141,7 @@ report 64270 "LT RIT FND X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64270.rdlc';
         }
     }
 
@@ -10699,7 +11197,7 @@ report 64271 "LT RIT FND E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64271.rdlc';
         }
     }
 
@@ -10756,7 +11254,7 @@ report 64272 "LT RIT FND B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64272.rdlc';
         }
     }
 
@@ -10804,7 +11302,7 @@ report 64273 "LT RIT FCO N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64273.rdlc';
         }
     }
 
@@ -10856,7 +11354,7 @@ report 64274 "LT RIT FCO X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64274.rdlc';
         }
     }
 
@@ -10908,7 +11406,7 @@ report 64275 "LT RIT FCO E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64275.rdlc';
         }
     }
 
@@ -10961,7 +11459,7 @@ report 64276 "LT RIT FCO B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64276.rdlc';
         }
     }
 
@@ -11024,7 +11522,7 @@ report 64277 "LT RIT FRP N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64277.rdlc';
         }
     }
 
@@ -11087,7 +11585,7 @@ report 64278 "LT RIT FRP X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64278.rdlc';
         }
     }
 
@@ -11150,7 +11648,7 @@ report 64279 "LT RIT FRP E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64279.rdlc';
         }
     }
 
@@ -11214,7 +11712,7 @@ report 64280 "LT RIT FRP B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64280.rdlc';
         }
     }
 
@@ -11259,7 +11757,7 @@ report 64281 "LT RIT FRX N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64281.rdlc';
         }
     }
 
@@ -11303,7 +11801,7 @@ report 64282 "LT RIT FRX X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64282.rdlc';
         }
     }
 
@@ -11347,7 +11845,7 @@ report 64283 "LT RIT FRX E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64283.rdlc';
         }
     }
 
@@ -11392,7 +11890,7 @@ report 64284 "LT RIT FRX B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64284.rdlc';
         }
     }
 
@@ -11462,7 +11960,7 @@ report 64285 "LT RIT FCB N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64285.rdlc';
         }
     }
 
@@ -11542,7 +12040,7 @@ report 64286 "LT RIT FCB X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64286.rdlc';
         }
     }
 
@@ -11622,7 +12120,7 @@ report 64287 "LT RIT FCB E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64287.rdlc';
         }
     }
 
@@ -11703,7 +12201,7 @@ report 64288 "LT RIT FCB B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64288.rdlc';
         }
     }
 
@@ -11730,7 +12228,7 @@ report 64288 "LT RIT FCB B"
         Total: Integer;
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64293 "LT RIT FROF N"
 {
     UsageCategory = None;
@@ -11755,7 +12253,7 @@ report 64293 "LT RIT FROF N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64293.rdlc';
         }
     }
 
@@ -11778,7 +12276,7 @@ report 64293 "LT RIT FROF N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64294 "LT RIT FROF X"
 {
     UsageCategory = None;
@@ -11804,7 +12302,7 @@ report 64294 "LT RIT FROF X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64294.rdlc';
         }
     }
 
@@ -11827,7 +12325,7 @@ report 64294 "LT RIT FROF X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64295 "LT RIT FROF E"
 {
     UsageCategory = None;
@@ -11853,7 +12351,7 @@ report 64295 "LT RIT FROF E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64295.rdlc';
         }
     }
 
@@ -11876,7 +12374,7 @@ report 64295 "LT RIT FROF E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64296 "LT RIT FROF B"
 {
     UsageCategory = None;
@@ -11903,7 +12401,7 @@ report 64296 "LT RIT FROF B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64296.rdlc';
         }
     }
 
@@ -11926,7 +12424,7 @@ report 64296 "LT RIT FROF B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64297 "LT RIT FROE N"
 {
     UsageCategory = None;
@@ -11951,7 +12449,7 @@ report 64297 "LT RIT FROE N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64297.rdlc';
         }
     }
 
@@ -11974,7 +12472,7 @@ report 64297 "LT RIT FROE N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64298 "LT RIT FROE X"
 {
     UsageCategory = None;
@@ -12000,7 +12498,7 @@ report 64298 "LT RIT FROE X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64298.rdlc';
         }
     }
 
@@ -12023,7 +12521,7 @@ report 64298 "LT RIT FROE X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64299 "LT RIT FROE E"
 {
     UsageCategory = None;
@@ -12049,7 +12547,7 @@ report 64299 "LT RIT FROE E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64299.rdlc';
         }
     }
 
@@ -12072,7 +12570,7 @@ report 64299 "LT RIT FROE E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64304 "LT RIT FROE B"
 {
     UsageCategory = None;
@@ -12099,7 +12597,7 @@ report 64304 "LT RIT FROE B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64304.rdlc';
         }
     }
 
@@ -12122,7 +12620,7 @@ report 64304 "LT RIT FROE B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64305 "LT RIT FRON N"
 {
     UsageCategory = None;
@@ -12147,7 +12645,7 @@ report 64305 "LT RIT FRON N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64305.rdlc';
         }
     }
 
@@ -12170,7 +12668,7 @@ report 64305 "LT RIT FRON N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64306 "LT RIT FRON X"
 {
     UsageCategory = None;
@@ -12196,7 +12694,7 @@ report 64306 "LT RIT FRON X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64306.rdlc';
         }
     }
 
@@ -12219,7 +12717,7 @@ report 64306 "LT RIT FRON X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64307 "LT RIT FRON E"
 {
     UsageCategory = None;
@@ -12245,7 +12743,7 @@ report 64307 "LT RIT FRON E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64307.rdlc';
         }
     }
 
@@ -12268,7 +12766,7 @@ report 64307 "LT RIT FRON E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64308 "LT RIT FRON B"
 {
     UsageCategory = None;
@@ -12295,7 +12793,7 @@ report 64308 "LT RIT FRON B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64308.rdlc';
         }
     }
 
@@ -12318,7 +12816,7 @@ report 64308 "LT RIT FRON B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64309 "LT RIT FRRF N"
 {
     UsageCategory = None;
@@ -12343,7 +12841,7 @@ report 64309 "LT RIT FRRF N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64309.rdlc';
         }
     }
 
@@ -12366,7 +12864,7 @@ report 64309 "LT RIT FRRF N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64310 "LT RIT FRRF X"
 {
     UsageCategory = None;
@@ -12392,7 +12890,7 @@ report 64310 "LT RIT FRRF X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64310.rdlc';
         }
     }
 
@@ -12415,7 +12913,7 @@ report 64310 "LT RIT FRRF X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64311 "LT RIT FRRF E"
 {
     UsageCategory = None;
@@ -12441,7 +12939,7 @@ report 64311 "LT RIT FRRF E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64311.rdlc';
         }
     }
 
@@ -12464,7 +12962,7 @@ report 64311 "LT RIT FRRF E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64312 "LT RIT FRRF B"
 {
     UsageCategory = None;
@@ -12491,7 +12989,7 @@ report 64312 "LT RIT FRRF B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64312.rdlc';
         }
     }
 
@@ -12514,7 +13012,7 @@ report 64312 "LT RIT FRRF B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64313 "LT RIT FRRE N"
 {
     UsageCategory = None;
@@ -12539,7 +13037,7 @@ report 64313 "LT RIT FRRE N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64313.rdlc';
         }
     }
 
@@ -12562,7 +13060,7 @@ report 64313 "LT RIT FRRE N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64314 "LT RIT FRRE X"
 {
     UsageCategory = None;
@@ -12588,7 +13086,7 @@ report 64314 "LT RIT FRRE X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64314.rdlc';
         }
     }
 
@@ -12611,7 +13109,7 @@ report 64314 "LT RIT FRRE X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64315 "LT RIT FRRE E"
 {
     UsageCategory = None;
@@ -12637,7 +13135,7 @@ report 64315 "LT RIT FRRE E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64315.rdlc';
         }
     }
 
@@ -12660,7 +13158,7 @@ report 64315 "LT RIT FRRE E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64316 "LT RIT FRRE B"
 {
     UsageCategory = None;
@@ -12687,7 +13185,7 @@ report 64316 "LT RIT FRRE B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64316.rdlc';
         }
     }
 
@@ -12710,7 +13208,7 @@ report 64316 "LT RIT FRRE B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64317 "LT RIT FRRN N"
 {
     UsageCategory = None;
@@ -12735,7 +13233,7 @@ report 64317 "LT RIT FRRN N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64317.rdlc';
         }
     }
 
@@ -12758,7 +13256,7 @@ report 64317 "LT RIT FRRN N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64318 "LT RIT FRRN X"
 {
     UsageCategory = None;
@@ -12784,7 +13282,7 @@ report 64318 "LT RIT FRRN X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64318.rdlc';
         }
     }
 
@@ -12807,7 +13305,7 @@ report 64318 "LT RIT FRRN X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64319 "LT RIT FRRN E"
 {
     UsageCategory = None;
@@ -12833,7 +13331,7 @@ report 64319 "LT RIT FRRN E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64319.rdlc';
         }
     }
 
@@ -12856,7 +13354,7 @@ report 64319 "LT RIT FRRN E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64320 "LT RIT FRRN B"
 {
     UsageCategory = None;
@@ -12883,7 +13381,7 @@ report 64320 "LT RIT FRRN B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64320.rdlc';
         }
     }
 
@@ -12906,7 +13404,7 @@ report 64320 "LT RIT FRRN B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64321 "LT RIT FFOF N"
 {
     UsageCategory = None;
@@ -12931,7 +13429,7 @@ report 64321 "LT RIT FFOF N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64321.rdlc';
         }
     }
 
@@ -12954,7 +13452,7 @@ report 64321 "LT RIT FFOF N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64322 "LT RIT FFOF X"
 {
     UsageCategory = None;
@@ -12980,7 +13478,7 @@ report 64322 "LT RIT FFOF X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64322.rdlc';
         }
     }
 
@@ -13003,7 +13501,7 @@ report 64322 "LT RIT FFOF X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64323 "LT RIT FFOF E"
 {
     UsageCategory = None;
@@ -13029,7 +13527,7 @@ report 64323 "LT RIT FFOF E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64323.rdlc';
         }
     }
 
@@ -13052,7 +13550,7 @@ report 64323 "LT RIT FFOF E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64324 "LT RIT FFOF B"
 {
     UsageCategory = None;
@@ -13079,7 +13577,7 @@ report 64324 "LT RIT FFOF B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64324.rdlc';
         }
     }
 
@@ -13102,7 +13600,7 @@ report 64324 "LT RIT FFOF B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64325 "LT RIT FFOE N"
 {
     UsageCategory = None;
@@ -13127,7 +13625,7 @@ report 64325 "LT RIT FFOE N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64325.rdlc';
         }
     }
 
@@ -13150,7 +13648,7 @@ report 64325 "LT RIT FFOE N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64326 "LT RIT FFOE X"
 {
     UsageCategory = None;
@@ -13176,7 +13674,7 @@ report 64326 "LT RIT FFOE X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64326.rdlc';
         }
     }
 
@@ -13199,7 +13697,7 @@ report 64326 "LT RIT FFOE X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64327 "LT RIT FFOE E"
 {
     UsageCategory = None;
@@ -13225,7 +13723,7 @@ report 64327 "LT RIT FFOE E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64327.rdlc';
         }
     }
 
@@ -13248,7 +13746,7 @@ report 64327 "LT RIT FFOE E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64328 "LT RIT FFOE B"
 {
     UsageCategory = None;
@@ -13275,7 +13773,7 @@ report 64328 "LT RIT FFOE B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64328.rdlc';
         }
     }
 
@@ -13298,7 +13796,7 @@ report 64328 "LT RIT FFOE B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64329 "LT RIT FFON N"
 {
     UsageCategory = None;
@@ -13323,7 +13821,7 @@ report 64329 "LT RIT FFON N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64329.rdlc';
         }
     }
 
@@ -13346,7 +13844,7 @@ report 64329 "LT RIT FFON N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64330 "LT RIT FFON X"
 {
     UsageCategory = None;
@@ -13372,7 +13870,7 @@ report 64330 "LT RIT FFON X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64330.rdlc';
         }
     }
 
@@ -13395,7 +13893,7 @@ report 64330 "LT RIT FFON X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64331 "LT RIT FFON E"
 {
     UsageCategory = None;
@@ -13421,7 +13919,7 @@ report 64331 "LT RIT FFON E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64331.rdlc';
         }
     }
 
@@ -13444,7 +13942,7 @@ report 64331 "LT RIT FFON E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64332 "LT RIT FFON B"
 {
     UsageCategory = None;
@@ -13471,7 +13969,7 @@ report 64332 "LT RIT FFON B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64332.rdlc';
         }
     }
 
@@ -13494,7 +13992,7 @@ report 64332 "LT RIT FFON B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64333 "LT RIT FFRF N"
 {
     UsageCategory = None;
@@ -13519,7 +14017,7 @@ report 64333 "LT RIT FFRF N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64333.rdlc';
         }
     }
 
@@ -13542,7 +14040,7 @@ report 64333 "LT RIT FFRF N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64334 "LT RIT FFRF X"
 {
     UsageCategory = None;
@@ -13568,7 +14066,7 @@ report 64334 "LT RIT FFRF X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64334.rdlc';
         }
     }
 
@@ -13591,7 +14089,7 @@ report 64334 "LT RIT FFRF X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64335 "LT RIT FFRF E"
 {
     UsageCategory = None;
@@ -13617,7 +14115,7 @@ report 64335 "LT RIT FFRF E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64335.rdlc';
         }
     }
 
@@ -13640,7 +14138,7 @@ report 64335 "LT RIT FFRF E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64336 "LT RIT FFRF B"
 {
     UsageCategory = None;
@@ -13667,7 +14165,7 @@ report 64336 "LT RIT FFRF B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64336.rdlc';
         }
     }
 
@@ -13690,7 +14188,7 @@ report 64336 "LT RIT FFRF B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64337 "LT RIT FFRE N"
 {
     UsageCategory = None;
@@ -13715,7 +14213,7 @@ report 64337 "LT RIT FFRE N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF2.rdlc';
+            LayoutFile = './reports/LtRitF64337.rdlc';
         }
     }
 
@@ -13738,7 +14236,7 @@ report 64337 "LT RIT FFRE N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64338 "LT RIT FFRE X"
 {
     UsageCategory = None;
@@ -13764,7 +14262,7 @@ report 64338 "LT RIT FFRE X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF3.rdlc';
+            LayoutFile = './reports/LtRitF64338.rdlc';
         }
     }
 
@@ -13787,7 +14285,7 @@ report 64338 "LT RIT FFRE X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64339 "LT RIT FFRE E"
 {
     UsageCategory = None;
@@ -13813,7 +14311,7 @@ report 64339 "LT RIT FFRE E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF4.rdlc';
+            LayoutFile = './reports/LtRitF64339.rdlc';
         }
     }
 
@@ -13836,7 +14334,7 @@ report 64339 "LT RIT FFRE E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64340 "LT RIT FFRE B"
 {
     UsageCategory = None;
@@ -13863,7 +14361,7 @@ report 64340 "LT RIT FFRE B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF5.rdlc';
+            LayoutFile = './reports/LtRitF64340.rdlc';
         }
     }
 
@@ -13886,7 +14384,7 @@ report 64340 "LT RIT FFRE B"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
 report 64341 "LT RIT FFRN N"
 {
     UsageCategory = None;
@@ -13911,7 +14409,7 @@ report 64341 "LT RIT FFRN N"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF6.rdlc';
+            LayoutFile = './reports/LtRitF64341.rdlc';
         }
     }
 
@@ -13934,7 +14432,7 @@ report 64341 "LT RIT FFRN N"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
 report 64342 "LT RIT FFRN X"
 {
     UsageCategory = None;
@@ -13960,7 +14458,7 @@ report 64342 "LT RIT FFRN X"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF7.rdlc';
+            LayoutFile = './reports/LtRitF64342.rdlc';
         }
     }
 
@@ -13983,7 +14481,7 @@ report 64342 "LT RIT FFRN X"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
 report 64343 "LT RIT FFRN E"
 {
     UsageCategory = None;
@@ -14009,7 +14507,7 @@ report 64343 "LT RIT FFRN E"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF8.rdlc';
+            LayoutFile = './reports/LtRitF64343.rdlc';
         }
     }
 
@@ -14032,7 +14530,7 @@ report 64343 "LT RIT FFRN E"
         Log: Codeunit "LT RIT Log";
 }
 
-// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+// local object: report: report of one cell: R retained variable or F second variable of a loaded report, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
 report 64344 "LT RIT FFRN B"
 {
     UsageCategory = None;
@@ -14059,7 +14557,7 @@ report 64344 "LT RIT FFRN B"
         layout(LtRitRdlc)
         {
             Type = RDLC;
-            LayoutFile = './reports/LtRitF1.rdlc';
+            LayoutFile = './reports/LtRitF64344.rdlc';
         }
     }
 
@@ -14167,5 +14665,1201 @@ reportextension 64292 "LT RIT FRX Ext B" extends "LT RIT FRX B"
 
     var
         ExtVar: Text[10];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: permission set with Execute on the log codeunit and on the unused reports of the first-load cells under Execute
+permissionset 64345 "LT RIT F Exec First"
+{
+    Assignable = true;
+    Permissions =
+        codeunit "LT RIT Log" = X,
+        report "LT RIT FUOE N" = X,
+        report "LT RIT FUOE X" = X,
+        report "LT RIT FUOE E" = X,
+        report "LT RIT FUOE B" = X,
+        report "LT RIT FURE N" = X,
+        report "LT RIT FURE X" = X,
+        report "LT RIT FURE E" = X,
+        report "LT RIT FURE B" = X,
+        report "LT RIT FUSE N" = X,
+        report "LT RIT FUSE X" = X,
+        report "LT RIT FUSE E" = X,
+        report "LT RIT FUSE B" = X;
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; twin without Inherent properties
+report 64346 "LT RIT FUOE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64346.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; InherentPermissions = X
+report 64347 "LT RIT FUOE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64347.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; InherentEntitlements = X
+report 64348 "LT RIT FUOE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64348.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; both properties
+report 64349 "LT RIT FUOE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64349.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; twin without Inherent properties
+report 64350 "LT RIT FUON N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64350.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; InherentPermissions = X
+report 64351 "LT RIT FUON X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64351.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; InherentEntitlements = X
+report 64352 "LT RIT FUON E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64352.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: ObjectId on a variable; both properties
+report 64353 "LT RIT FUON B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64353.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; twin without Inherent properties
+report 64354 "LT RIT FURE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64354.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; InherentPermissions = X
+report 64355 "LT RIT FURE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64355.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; InherentEntitlements = X
+report 64356 "LT RIT FURE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64356.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; both properties
+report 64357 "LT RIT FURE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64357.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; twin without Inherent properties
+report 64358 "LT RIT FURN N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64358.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; InherentPermissions = X
+report 64359 "LT RIT FURN X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64359.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; InherentEntitlements = X
+report 64360 "LT RIT FURN E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64360.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: Run on a variable; both properties
+report 64361 "LT RIT FURN B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64361.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); twin without Inherent properties
+report 64362 "LT RIT FUSE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64362.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); InherentPermissions = X
+report 64363 "LT RIT FUSE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64363.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); InherentEntitlements = X
+report 64364 "LT RIT FUSE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64364.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); both properties
+report 64365 "LT RIT FUSE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64365.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); twin without Inherent properties
+report 64366 "LT RIT FUSN N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64366.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); InherentPermissions = X
+report 64367 "LT RIT FUSN X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64367.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); InherentEntitlements = X
+report 64368 "LT RIT FUSN E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64368.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: unused report of one first-load cell: static Report.Run(Id, false); both properties
+report 64369 "LT RIT FUSN B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF64369.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
         Log: Codeunit "LT RIT Log";
 }
