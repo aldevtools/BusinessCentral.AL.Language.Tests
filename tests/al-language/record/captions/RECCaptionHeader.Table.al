@@ -3,7 +3,7 @@
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the Document key supplies the link while the first line is entered.
-table 69983 "REC Caption Header"
+table 69982 "REC Caption Header"
 {
     DataClassification = SystemMetadata;
     fields
