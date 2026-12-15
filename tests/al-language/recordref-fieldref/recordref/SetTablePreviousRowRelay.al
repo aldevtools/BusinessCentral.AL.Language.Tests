@@ -4,13 +4,13 @@
 
 codeunit 69854 "REC SetTable Relay"
 {
-    procedure ReadThroughEvent(Ref: RecordRef; var ObservedId: Integer; var Observed: Integer; var ObservedView: Text; var ObservedAmount: Decimal)
+    procedure ReadThroughEvent(Ref: RecordRef; var ObservedId: Integer; var Observed: Integer; var ObservedView: Text; var ObservedAmount: Decimal; var ObservedToken: Code[20])
     begin
-        OnReadReference(Ref, ObservedId, Observed, ObservedView, ObservedAmount);
+        OnReadReference(Ref, ObservedId, Observed, ObservedView, ObservedAmount, ObservedToken);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnReadReference(var Ref: RecordRef; var ObservedId: Integer; var Observed: Integer; var ObservedView: Text; var ObservedAmount: Decimal)
+    local procedure OnReadReference(var Ref: RecordRef; var ObservedId: Integer; var Observed: Integer; var ObservedView: Text; var ObservedAmount: Decimal; var ObservedToken: Code[20])
     begin
     end;
 }

@@ -356,11 +356,12 @@ codeunit 72213 "LT P92 SetTable"
         Observed: Integer;
         ObservedView: Text;
         ObservedAmount: Decimal;
+        ObservedToken: Code[20];
     begin
         Initialize();
         Row.Get(1);
         Ref.GetTable(Row);
-        Relay.ReadThroughEvent(Ref, ObservedId, Observed, ObservedView, ObservedAmount);
+        Relay.ReadThroughEvent(Ref, ObservedId, Observed, ObservedView, ObservedAmount, ObservedToken);
         if Observed <> 12 then
             Error('Expected the reference to preserve the stored marker.');
     end;
@@ -405,6 +406,141 @@ codeunit 72213 "LT P92 SetTable"
         Row.SetFilter(Marker, '>=%1', 12);
         Row.FindLast();
         Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_CodeValidateTwoRanges_KeepsXRecAndView()
+    // CLAIM: The subscriber sees the previous Code value and default view without reading the view first.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Token := 'OLD';
+        Row.Validate(Token, 'NEW');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_CodeValidateTwoRangesAfterFindLast_KeepsXRecAndView()
+    // CLAIM: The subscriber sees the previous Code value and default view without reading the view first.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Insert();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        Row.FindLast();
+        Row.Id += 1;
+        Row.Init();
+        Row.Token := 'OLD';
+        Row.Validate(Token, 'NEW');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_CodeValidateOneRange_KeepsXRecAndView()
+    // CLAIM: The subscriber sees the previous Code value and default view without reading the view first.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Token := 'OLD';
+        Row.Validate(Token, 'NEW');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_TagValidateTwoRanges_KeepsXRecAndView()
+    // CLAIM: The subscriber sees the previous Code[10] value and default view without reading the view first.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Tag := 'OLD';
+        Row.Validate(Tag, 'NEW');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_TagValidateTwoRangesAfterFindLast_KeepsXRecAndView()
+    // CLAIM: The subscriber sees the previous Code[10] value and default view without reading the view first.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Insert();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        Row.FindLast();
+        Row.Id += 1;
+        Row.Init();
+        Row.Tag := 'OLD';
+        Row.Validate(Tag, 'NEW');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_TagValidateOneRange_KeepsXRecAndView()
+    // CLAIM: The subscriber sees the previous Code[10] value and default view without reading the view first.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Tag := 'OLD';
+        Row.Validate(Tag, 'NEW');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_SuccessiveCodeValidations_KeepsXRecAndView()
+    // CLAIM: Two successive validations each transfer their own previous code and a default view.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Token := 'OLD';
+        Row.Validate(Token, 'NEW');
+        Row.Tag := 'OLD';
+        Row.Validate(Tag, 'NEW');
     end;
 
     local procedure Initialize()
