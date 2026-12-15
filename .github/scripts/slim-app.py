@@ -4,6 +4,7 @@ instead of about 24,000 (the publish step is most of a leg's time).
 
     slim-app.py plan  [--repo DIR] --selection FILE [--base REV] [--config FILE] [--json FILE] [--github]
     slim-app.py apply [--repo DIR] --seeds-b64 TEXT [--config FILE]
+    slim-app.py side  [--repo DIR] --apps DIR[,DIR...] [--config FILE] [--json FILE] [--github]
     slim-app.py check --expected N JUNIT_FILE...
 
 It is the SAME app: app.json, id, name, publisher and id ranges are not touched. Only .al files are left out of the
@@ -267,6 +268,42 @@ def plan(root, config, selection, git=None, base=None):
             'files_kept': len(kept), 'why': kept}
 
 
+def side_plan(root, config, side_app, tree=None):
+    """The slim plan for a test app that depends on the al-language app (OnPrem, OnPrem DotNet, Test Libraries, ...): the seeds are
+    the files of al-language that declare an object the side app names (none is possible: the closure is then the always files),
+    and the closure is the one of a pull request. The full
+    path is taken, with the files that force it listed, when the side app or a file the seeds reach reads a listing of the whole
+    app (the same rule as for a pull request: such a test would see another app)."""
+    tree = tree or Tree(read_app(root, config['app']))
+    side = Tree(read_app(root, side_app))
+    seeds = {f for o in side.objs for t in o.tokens for f in tree.by_key.get(t, ())}
+    always = always_paths(tree, config)
+    reasons = []
+    if len(seeds) > config.get('max_seeds', 400):
+        reasons.append('%d seed files (more than %d)' % (len(seeds), config.get('max_seeds', 400)))
+    bad = [s for s in seeds if not SAFE_PATH.match(s)]
+    if bad:
+        reasons.append('a seed path has an unusual character: %s' % bad[0])
+    full_tokens = set(config.get('full_tokens', []))
+    tables = config.get('full_tables', [])
+    for p in sorted(side.files):  # the side app's own tests read the app they run beside
+        hit = sorted({t for o in side.files[p] for t in o.tokens} & full_tokens) + whole_app_reads(side.texts[p], tables)
+        if hit:
+            reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    if reasons:
+        return full_path(reasons)
+    kept = closure(tree, seeds, always)
+    reached = closure(tree, seeds, always, with_always=False)
+    for p in sorted(reached):
+        hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens) + whole_app_reads(tree.texts[p], tables)
+        if hit:
+            reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    if reasons:
+        return full_path(reasons)
+    return {'mode': 'slim', 'reasons': [], 'seeds': sorted(seeds), 'keep': sorted(kept), 'files_total': len(tree.files),
+            'files_kept': len(kept), 'why': kept}
+
+
 def apply(root, config, seeds):
     """Delete from the checkout every .al file of the app that the closure of the seeds does not keep. Raises on a
     seed that is not in the tree, so a mistake means a failed slim leg and thus the full leg."""
@@ -324,9 +361,42 @@ def summary(p):
     return '\n'.join(out)
 
 
+def side_main(a, config):
+    """One plan per side app. Output slim_side = {app folder: base64 seeds, or "" for the full app}; any error is the full app."""
+    out, lines = {}, ['## Slim al-language for the side apps\n']
+    try:
+        tree = Tree(read_app(a.repo, config['app']))
+    except Exception as e:  # noqa: BLE001
+        tree = None
+        lines.append('- slim-app.py failed: %s: %s (every side app takes the full app)' % (type(e).__name__, e))
+    for app in [x for x in (a.apps or '').split(',') if x]:
+        try:
+            p = side_plan(a.repo, config, app, tree) if tree else full_path(['no tree'])
+        except Exception as e:  # noqa: BLE001 - any failure is the full path
+            p = full_path(['slim-app.py failed: %s: %s' % (type(e).__name__, e)])
+        out[app] = encode_seeds(p['seeds']) if p['mode'] == 'slim' else ''
+        if p['mode'] == 'slim':
+            lines.append('- `%s`: slim, %d of %d .al files of al-language (%d seeds)' % (app, p['files_kept'], p['files_total'], len(p['seeds'])))
+        else:
+            lines.append('- `%s`: full app. %s' % (app, '; '.join(p['reasons'][:3]) + (' (+%d more)' % (len(p['reasons']) - 3) if len(p['reasons']) > 3 else '')))
+    text = '\n'.join(lines) + '\n'
+    print(text)
+    if a.json:
+        with open(a.json, 'w', encoding='utf-8') as f:
+            json.dump(out, f, indent=1)
+    if a.github:
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+                f.write(text + '\n')
+        if os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+                f.write('slim_side=%s\n' % json.dumps(out, separators=(',', ':')))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('cmd', choices=['plan', 'apply', 'check'])
+    ap.add_argument('cmd', choices=['plan', 'apply', 'check', 'side'])
     ap.add_argument('--repo', default='.')
     ap.add_argument('--config')
     ap.add_argument('--selection')
@@ -336,6 +406,7 @@ def main(argv=None):
     ap.add_argument('--json')
     ap.add_argument('--github', action='store_true')
     ap.add_argument('--seeds-b64')
+    ap.add_argument('--apps', help='side: test app folders, comma separated')
     ap.add_argument('--expected', type=int)
     ap.add_argument('files', nargs='*')
     a = ap.parse_args(argv)
@@ -347,6 +418,8 @@ def main(argv=None):
     if a.cmd == 'apply':
         apply(a.repo, config, decode_seeds(a.seeds_b64))
         return 0
+    if a.cmd == 'side':
+        return side_main(a, config)
     try:
         with open(a.selection, encoding='utf-8') as f:
             selection = json.load(f)

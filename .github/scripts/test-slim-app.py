@@ -222,6 +222,37 @@ with tempfile.TemporaryDirectory() as d:
           and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
 
 
+# --- side apps (OnPrem, OnPrem DotNet, Test Libraries): the seeds are what the side app names
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    def put(rel_path, text):
+        f = root / rel_path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding='utf-8')
+    put(APP + '/x/Used.al', codeunit(50101, 'Used', 'Helper.Run();'))
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper'))
+    put(APP + '/x/Unused.al', codeunit(50103, 'Unused'))
+    put(APP + '/_fixtures/Fix.al', codeunit(60001, 'Fix'))
+    put('tests/side/T.al', codeunit(70001, 'Side Test', 'Used.Run();'))
+    put('tests/side-meta/T.al', codeunit(70002, 'Side Meta', 'Used.Run(); AllObj.FindSet();').replace('{\n', '{\n    var AllObj: Record AllObj;\n', 1))
+    put('tests/side-listing/T.al', codeunit(70003, 'Side Listing', 'RecRef.Open(2000000071); Used.Run();'))
+    put('tests/side-none/T.al', codeunit(70004, 'Side None', 'Message(\'x\');'))
+    sp = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: slim, the seed is the file of the named object', sp['mode'] == 'slim' and sp['seeds'] == [APP + '/x/Used.al'], sp)
+    check('side: the closure follows what the seed names, and keeps the fixtures', sp['keep'] == [APP + '/_fixtures/Fix.al', APP + '/x/Helper.al', APP + '/x/Used.al'], sp.get('keep'))
+    check('side: an unused object is left out', APP + '/x/Unused.al' not in sp['keep'])
+    sm = sa.side_plan(str(root), CONFIG, 'tests/side-meta')
+    check('side: full when a side file names the metadata of the whole app', sm['mode'] == 'full' and any('allobj' in r.lower() for r in sm['reasons']), sm)
+    sl = sa.side_plan(str(root), CONFIG, 'tests/side-listing')
+    check('side: full when a side file opens a platform system table', sl['mode'] == 'full' and any('platform system table' in r for r in sl['reasons']), sl)
+    sn = sa.side_plan(str(root), CONFIG, 'tests/side-none')
+    check('side: a side app that names nothing gets the always files only', sn['mode'] == 'slim' and sn['seeds'] == []
+          and sn['keep'] == [APP + '/_fixtures/Fix.al'], sn)
+    out = root / 'out.json'
+    check('side: command line writes one entry per app', sa.main(['side', '--repo', str(root), '--config', str(root / 'c.json'), '--apps', 'tests/side,tests/side-meta', '--json', str(out)]) == 0 if (root / 'c.json').write_text(json.dumps(CONFIG)) is not None else False)
+    got = json.loads(out.read_text())
+    check('side: command line: slim seeds decode, the full app is ""', sa.decode_seeds(got['tests/side']) == [APP + '/x/Used.al'] and got['tests/side-meta'] == '', got)
+
 ROOT = HERE.parent.parent
 cfg = sa.load_config(str(ROOT / '.github' / 'slim-app.json'))
 app_dir = ROOT / cfg['app']
