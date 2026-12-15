@@ -860,7 +860,7 @@ jobs:
           WS_TEST_APPS: |
             tests/al-language-webservice-probe 97880..97899
             tests/al-language-webservice-geturl 97410..97419
-            tests/al-language-isolation-probe 64404..64499|64504..64598|93111..93159 61300
+            tests/al-language-isolation-probe 65509..65548|64404..64499|64504..64598|93111..93159 61300
         run: bash .github/scripts/run-webservice-tests.sh
       - if: ${{ always() && steps.affected.outputs.run == '1' }}
         uses: actions/upload-artifact@v4

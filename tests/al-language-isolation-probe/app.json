@@ -4,7 +4,7 @@
   "publisher": "AL Language",
   "version": "1.0.0.0",
   "brief": "Custom test runners that measure what BC's TestIsolation modes reset between tests.",
-  "description": "Run by the Windows nightly, with Run-TestsInBcContainer -testRunnerCodeunitId; SqCommitKindFunction.al and SqRangeCommitFunction.al also by the job \"BC WebService\" of ci.yml (.github/scripts/run-webservice-tests.sh) under runner 61300. The main corpus always runs under Microsoft's Test Runner - Isol. Codeunit (130450), and a test cannot start a second test runner (NavNCLTestCodeUnitNestedInvocationException), so the TestIsolation = Function behaviour can only be measured by a top-level runner of our own. Not part of ci.yml's other Linux legs.",
+  "description": "Run by the Windows nightly, with Run-TestsInBcContainer -testRunnerCodeunitId; SqCommitKindFunction.al, SqRangeCommitFunction.al and SqRangeSpreadFunction.al also by the job \"BC WebService\" of ci.yml (.github/scripts/run-webservice-tests.sh) under runner 61300. The main corpus always runs under Microsoft's Test Runner - Isol. Codeunit (130450), and a test cannot start a second test runner (NavNCLTestCodeUnitNestedInvocationException), so the TestIsolation = Function behaviour can only be measured by a top-level runner of our own. Not part of ci.yml's other Linux legs.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -76,6 +76,10 @@
     {
       "from": 93111,
       "to": 93159
+    },
+    {
+      "from": 65504,
+      "to": 65599
     },
     {
       "from": 64404,
