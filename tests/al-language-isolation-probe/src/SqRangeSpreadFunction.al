@@ -11,7 +11,7 @@
 //   before the tests, and then the OnRun of the test run finds the sequence. Test A does the steps below and inserts no row, but for the
 //   cells W, U and H1 to H3. In H1 to H3 tests B and C draw too, as written there. In all others tests B and C each read the rows and Current, then take one Next and insert a row. Z reads the same and compares the whole
 //   log of the cell: the numbers, ' # ', the rows.
-// Cells, test A. B is the base cell. W, N, S, I and D cells change one fact of it; X, C, M, K, R, A, E and U cells change its steps or the test
+// Cells, test A. B is the base cell. W, N, S, I and D cells change one fact of it; C, M, K, R, A, E and U cells change its steps or the test
 //   before it; Z cells cross several facts; H cells have a test before that drew or wrote. The last letter: C = company-specific, the overloads without CompanySpecific; T = the overloads
 //   with CompanySpecific = true; F = CompanySpecific = false. Seed 100 and increment 1 unless said.
 //   B C: the base cell: Range(3).
@@ -29,7 +29,6 @@
 //   I10 C: Range(3), increment 10.
 //   D C: Range(3) on a sequence that drew one Next right after its Insert.
 //   D F: Range(3) on a sequence that drew one Next right after its Insert.
-//   X0 C: Range(0) under asserterror, then Range(3).
 //   C1 C: Commit(), Range(1).
 //   C1 F: Commit(), Range(1).
 //   C5 C: Commit(), Range(5).
@@ -61,16 +60,18 @@
 //   H4 C: Commit(), Range(3), Next, after a test that inserts a row and commits and draws nothing.
 //   H5 F: Commit(), Next, after a test that inserts a row and draws nothing.
 // Values: S = the first number test A drew in this run; every later number is relative to it. range(3) = the first number of the block;
-//   next = the number Next returned; cur = Current; error(0) = Range(0) raised an error.
-// PREDICTED, not yet measured, every expected text: no draw is undone and every row is rolled back, as corpus pull request 2260 read on
-//   27.5, 28.5 and 29.0; a Range of n takes n steps of the increment; a Range(0) fails and takes nothing.
-// A Range(0) in a TryFunction has no cell: it is a behavior of its own. In run 49542988156 (27.5, 28.5 and 29.0) both codeunits that had one gave no result in
-//   six attempts each: "An unexpected error occurred while ending the transaction. The transaction was rolled back." All others gave theirs.
-//   asserterror rolls the transaction back, a TryFunction does not.
-// Not measured: Range with a count below 0; an increment below 0; a sequence that reaches the end of BigInteger; more than
+//   next = the number Next returned; cur = Current.
+// MEASURED in run 49587019378 (head 9d9a67ac), the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone and every row is rolled back, as
+//   corpus pull request 2260 read; a Range of n takes n steps of the increment.
+// A Range(0) has no cell, because a codeunit with one gives no result in this session, in six attempts each on all three versions:
+//   in a TryFunction (two codeunits, run 49542988156): "An unexpected error occurred while ending the transaction. The transaction was rolled back."
+//   under asserterror (one codeunit, run 49587019378): "An unexpected error occurred after a database command was cancelled."
+//   What a Range(0) leaves for the later tests is therefore not known. In a client session it is an ordinary error (PlTNumberSequence.al,
+//   TestNumberSequenceRuntimeContracts.al).
+// Not measured: Range with a count of 0 or below; an increment below 0; a sequence that reaches the end of BigInteger; more than
 //   three tests in a row that each draw by Range and Next; a TestPage, a report or an XMLport beside a draw (SqRangeCommitFunction.al and SeqRangeCommitFunction.al have some);
 //   another isolation than Function.
-// Object ids 65504-65599: the helpers first, then the cells from 65509 to 65554 in the order above; 65547 is free.
+// Object ids 65504-65599: the helpers first, then the cells from 65509 to 65554 in the order above; 65524 and 65547 are free.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 65504 "LT SQRS Row"
 {
@@ -226,13 +227,6 @@ codeunit 65506 "LT SQRS Cell"
     procedure TakeRange("Count": Integer)
     begin
         Note('range(' + Format("Count") + ')', DrawRange("Count"));
-    end;
-
-    procedure TakeInvalidRange()
-    begin
-        asserterror DrawRange(0);
-        Line += 'error(0);';
-        ClearLastError();
     end;
 
     procedure InsertRow()
@@ -1000,48 +994,6 @@ codeunit 65523 "LT SQRS D F"
     procedure Z_Report()
     begin
         Cell.VerifyCell('DF', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
-    end;
-}
-
-// Range(0) under asserterror, then Range(3).
-codeunit 65524 "LT SQRS X0 C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Cell: Codeunit "LT SQRS Cell";
-
-    trigger OnRun()
-    begin
-        Cell.Make('X0C', 100L, 1, false);
-    end;
-
-    [Test]
-    procedure A_Draw()
-    begin
-        Cell.Open('X0C', 'a');
-        Cell.TakeInvalidRange();
-        Cell.TakeRange(3);
-        Cell.CloseDraw();
-    end;
-
-    [Test]
-    procedure B_Read()
-    begin
-        Cell.ReadThenNext('X0C', 'b');
-    end;
-
-    [Test]
-    procedure C_Read()
-    begin
-        Cell.ReadThenNext('X0C', 'c');
-    end;
-
-    [Test]
-    procedure Z_Report()
-    begin
-        Cell.VerifyCell('X0C', 'a:error(0);range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
 

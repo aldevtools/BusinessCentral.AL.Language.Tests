@@ -866,7 +866,6 @@ jobs:
             tests/al-language-isolation-probe 65525..65540 61300
             tests/al-language-isolation-probe 65542..65546|65548 61300
             tests/al-language-isolation-probe 65549..65554 61300
-            tests/al-language-isolation-probe 65524 61300
         run: bash .github/scripts/run-webservice-tests.sh
       - if: ${{ always() && steps.affected.outputs.run == '1' }}
         uses: actions/upload-artifact@v4
