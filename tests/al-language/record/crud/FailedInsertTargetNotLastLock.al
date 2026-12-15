@@ -9,23 +9,20 @@
 //   cells the LockTable is before the read and before the Modify. Question: which of the two counts? Answer: the Modify.
 // The steps, the readings and the run of a cell are those of FailedInsertTargetNotLast.al.
 //
-// Measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2285 (run 49523987345): the same readings on all three, and every
+// Measured on BC 27.5, 28.5 and 29.0 by the CI of corpus pull request 2285 (run 49529113126): the same readings on all three, and every
 //   test asserts all of them. The lock has to hold at the Modify, wherever the read is. StaleRuleMatrix.al has a LockTable after the
 //   buffer got its version (cell lk_ki), without a failed Insert, and that Modify is written too.
 //       sequence                                                                                            Modify
 //   M14 S/10000 T/10000 T/20000 findset locktable insert(true) transfer modify(true)                    written
 //   M15 S/10000 T/10000 T/20000 locktable findset commit insert(true) transfer modify(true)             raised, Sorry
 //   M16 S/10000 T/10000 T/20000 findset insert(true) locktable transfer modify(true)                    written
-//   M14 and M16 read the source row without the lock and are written; M15 reads it under the lock, which the Commit then ends, and raises.
-//
-// PREDICTED, not yet measured, every expected value of these four cells: they follow the same rule, whatever variable calls LockTable and
-//   however often, and Get reads the source row as FindSet does.
-//       sequence                                                                                            Modify
 //   M17 S/10000 T/10000 T/20000 locktable get commit insert(true) transfer modify(true)                 raised, Sorry
 //   M18 S/10000 T/10000 T/20000 findset locksource insert(true) transfer modify(true)                   written
 //   M19 S/10000 T/10000 T/20000 findset lockbuffer insert(true) transfer modify(true)                   written
 //   M20 S/10000 T/10000 T/20000 locktable locktable findset insert(true) transfer modify(true)          written
-// Not measured: what FailedInsertTargetNotLast.al lists, but for a LockTable through the same variable.
+//   M14 and M16 read the source row without the lock and are written; M15 reads it under the lock, which the Commit then ends, and raises.
+//   M17 is M15 with Get in place of FindSet. It does not matter which variable calls LockTable (M18, M19), or that it is called twice (M20).
+// Not measured: what FailedInsertTargetNotLast.al lists.
 // BC versions: 27, 28, 29 by CI
 codeunit 85817 "REC FailIns M14"
 {
