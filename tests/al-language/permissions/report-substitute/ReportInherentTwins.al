@@ -20703,7 +20703,9 @@ table 64421 "LT RIT F T8"
 // local object: ProcessingOnly batch job combining a request page group, Permissions, a public procedure, Confirm, Quit, a query, an interface, local procedures and a Message; twin without Inherent properties
 report 64422 "LT RIT C1 N"
 {
-    UsageCategory = None;
+    UsageCategory = Tasks;
+    ApplicationArea = All;
+    Caption = 'LT RIT C1 N';
     ProcessingOnly = true;
     Permissions = tabledata "LT RIT F T1" = r,
                   tabledata "LT RIT F T2" = r,
@@ -20789,7 +20791,9 @@ report 64422 "LT RIT C1 N"
 // local object: ProcessingOnly batch job combining a request page group, Permissions, a public procedure, Confirm, Quit, a query, an interface, local procedures and a Message; InherentPermissions = X
 report 64423 "LT RIT C1 X"
 {
-    UsageCategory = None;
+    UsageCategory = Tasks;
+    ApplicationArea = All;
+    Caption = 'LT RIT C1 X';
     ProcessingOnly = true;
     InherentPermissions = X;
     Permissions = tabledata "LT RIT F T1" = r,
@@ -20876,7 +20880,9 @@ report 64423 "LT RIT C1 X"
 // local object: ProcessingOnly batch job combining a request page group, Permissions, a public procedure, Confirm, Quit, a query, an interface, local procedures and a Message; InherentEntitlements = X
 report 64424 "LT RIT C1 E"
 {
-    UsageCategory = None;
+    UsageCategory = Tasks;
+    ApplicationArea = All;
+    Caption = 'LT RIT C1 E';
     ProcessingOnly = true;
     InherentEntitlements = X;
     Permissions = tabledata "LT RIT F T1" = r,
@@ -20963,7 +20969,9 @@ report 64424 "LT RIT C1 E"
 // local object: ProcessingOnly batch job combining a request page group, Permissions, a public procedure, Confirm, Quit, a query, an interface, local procedures and a Message; both properties
 report 64425 "LT RIT C1 B"
 {
-    UsageCategory = None;
+    UsageCategory = Tasks;
+    ApplicationArea = All;
+    Caption = 'LT RIT C1 B';
     ProcessingOnly = true;
     InherentPermissions = X;
     InherentEntitlements = X;
@@ -21051,7 +21059,9 @@ report 64425 "LT RIT C1 B"
 // local object: RDLC document report combining nested data items, Permissions, local procedures, many column sources and a codeunit call; twin without Inherent properties
 report 64426 "LT RIT C2 N"
 {
-    UsageCategory = None;
+    UsageCategory = Documents;
+    ApplicationArea = All;
+    Caption = 'LT RIT C2 N';
     UseRequestPage = false;
     DefaultLayout = RDLC;
     RDLCLayout = './reports/LtRitR64426.rdlc';
@@ -21148,7 +21158,9 @@ report 64426 "LT RIT C2 N"
 // local object: RDLC document report combining nested data items, Permissions, local procedures, many column sources and a codeunit call; InherentPermissions = X
 report 64427 "LT RIT C2 X"
 {
-    UsageCategory = None;
+    UsageCategory = Documents;
+    ApplicationArea = All;
+    Caption = 'LT RIT C2 X';
     InherentPermissions = X;
     UseRequestPage = false;
     DefaultLayout = RDLC;
@@ -21246,7 +21258,9 @@ report 64427 "LT RIT C2 X"
 // local object: RDLC document report combining nested data items, Permissions, local procedures, many column sources and a codeunit call; InherentEntitlements = X
 report 64428 "LT RIT C2 E"
 {
-    UsageCategory = None;
+    UsageCategory = Documents;
+    ApplicationArea = All;
+    Caption = 'LT RIT C2 E';
     InherentEntitlements = X;
     UseRequestPage = false;
     DefaultLayout = RDLC;
@@ -21344,7 +21358,9 @@ report 64428 "LT RIT C2 E"
 // local object: RDLC document report combining nested data items, Permissions, local procedures, many column sources and a codeunit call; both properties
 report 64429 "LT RIT C2 B"
 {
-    UsageCategory = None;
+    UsageCategory = Documents;
+    ApplicationArea = All;
+    Caption = 'LT RIT C2 B';
     InherentPermissions = X;
     InherentEntitlements = X;
     UseRequestPage = false;
