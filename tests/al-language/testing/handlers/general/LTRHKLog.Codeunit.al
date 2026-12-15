@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 96680, codeunit 96681, reports 96682-96684, codeunit 96685.
+// Fixtures used: Probe Observer (codeunit 69160); SH Trace (codeunit 53001); own table 96680, reports 96682-96684, codeunit 96685.
 // Probe: from the trial report al-runner 6924 (a [ReportHandler] for a report that is not processing-only). The processing-only report with
 //   a request page is pinned (reports/reporthandler/AeReportHandler.al:31-158). The expected values are what the corpus CI legs (BC 27.5, 28.5, 29.0) returned.
 // Area: a test binds a [ReportHandler] for (a) a report with a dataset column and a request page (not processing-only), (b) a
@@ -22,28 +22,6 @@ table 96680 "LT RHK Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 96681 "LT RHK Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 96682 "LT RHK Dataset Page"
@@ -96,7 +74,7 @@ report 96682 "LT RHK Dataset Page"
 
     var
         Note: Text[30];
-        Log: Codeunit "LT RHK Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 96683 "LT RHK ProcOnly NoPage"
@@ -126,7 +104,7 @@ report 96683 "LT RHK ProcOnly NoPage"
     end;
 
     var
-        Log: Codeunit "LT RHK Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 96684 "LT RHK Dataset NoPage"
@@ -157,7 +135,7 @@ report 96684 "LT RHK Dataset NoPage"
     end;
 
     var
-        Log: Codeunit "LT RHK Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 96685 "LT RHK Tests"
@@ -166,12 +144,13 @@ codeunit 96685 "LT RHK Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT RHK Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
         R: Record "LT RHK Row";
     begin
+        Log.Reset();
         R.DeleteAll();
         R.Id := 1;
         R.Insert();
