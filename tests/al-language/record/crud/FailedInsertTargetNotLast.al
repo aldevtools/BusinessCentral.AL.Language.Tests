@@ -134,10 +134,10 @@
 //   (RowVersionSendOrder.al:22-24) and at a Commit (RowVersionCommitSend.al:29-31). A buffer that is not older than the target row is
 //   written (D3, F1, F2, H1), and so is a buffer that was never read and has no version (O1 to O4). When the buffer is older,
 //   the first step that applies decides:
-//   0. the source row was read after a LockTable of the table in the same transaction: written (M4, M10, M11, M13). A Commit ends this
-//      (M12). The LockTable does not split a batch: M12 raises although it is between the target and the row after it, and
-//      RowVersionBulkFlush.al:23 has that a LockTable sends nothing. A write before the read does not do what the lock does: A3 is
-//      raised and M11 is written
+//   0. the transaction holds a LockTable of the table at the Modify: written (M4, M10, M11, M13; M14 and M16 of
+//      FailedInsertTargetNotLastLock.al have the read before the lock). A Commit ends this (M12, and M15 of that file). The LockTable
+//      does not split a batch: M12 raises although it is between the target and the row after it, and RowVersionBulkFlush.al:23 has
+//      that a LockTable sends nothing. A write before the read does not do what the lock does: A3 is raised and M11 is written
 //   1. the target was sent in one batch with a row inserted after it, and it was not modified since: raised, Sorry. The order of the
 //      writes alone does not decide: D9, D10, I5, I8 and J1 have a row written after the target, but in a later batch, and are
 //      written. D7 and D8 raise although the row after the target is deleted. A Commit does not change it (I1, I3, I7, L1 and L3)
@@ -149,20 +149,19 @@
 //   M1 to M3   a read of the table between the two rows; M8 and M9: a Modify or Delete of another row
 //   N1, N2     an Insert with its result used, for the target or the row after it. N3, for the source row, leaves the two together
 //   M5 to M7   an Insert, a read or a Modify of another table does not split it
-//   Step 0 says what these cells have: the LockTable is before the read of the source row, and so also before the Modify. They do not
-//   tell which of the two counts. StaleRuleMatrix.al:634 (lk_ki) has a LockTable after the buffer got its version, without a failed
-//   Insert, and is written. R1 and R1b of TestRecordFailedInsertMovedKey.al, a LockTable and then a Get, fit step 0 too.
+//   In the cells of this file the LockTable is before the read of the source row, and so also before the Modify: they alone do not tell
+//   which of the two counts, M14 to M16 do. StaleRuleMatrix.al:634 (lk_ki) has a LockTable after the buffer got its version, without a
+//   failed Insert, and is written. R1 and R1b of TestRecordFailedInsertMovedKey.al, a LockTable and then a Get, fit step 0 too.
 //   Three cells of that file have a target that was first sent in one batch with a later row, and they fit: S2a (the buffer is newer:
 //   written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted again, alone in its batch:
 //   written).
 //
-// Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a
-//   RecordRef or with Insert(true); for a target sent with a later row: a LockTable between the read and the Modify, a read under
-//   the lock and then a Commit before the Modify, a lock by ReadIsolation or FindSet(true), a LockTable through the same variable or
-//   a RecordRef, a LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a version from
-//   the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed Insert; a Modify whose result is used;
-//   tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of another company; a target row that was
-//   committed before the test; temporary tables.
+// Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a RecordRef
+//   or with Insert(true); for a target sent with a later row: a lock by ReadIsolation or FindSet(true), a LockTable through the same
+//   variable or a RecordRef, a LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a
+//   version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed Insert; a Modify whose
+//   result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of another company; a target row
+//   that was committed before the test; temporary tables.
 // BC versions: 27, 28, 29 by CI
 
 table 85724 "REC FailIns Row"
