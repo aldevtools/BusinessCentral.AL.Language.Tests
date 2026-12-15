@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order (cross-app table extension order probe, runner PR 10793).
 
-codeunit 53050 "LT TX SUB Subs"
+codeunit 65099 "LT TX SUB Subs"
 {
     var
         Log: Codeunit "LT TX Bulk Log";

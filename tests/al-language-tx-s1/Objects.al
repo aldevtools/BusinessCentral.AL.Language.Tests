@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order (cross-app table extension order probe, runner PR 10793).
 
-tableextension 53005 "LT TX S1 Val Ext" extends "LT TX Val"
+tableextension 65054 "LT TX S1 Val Ext" extends "LT TX Val"
 {
     fields
     {
@@ -20,7 +20,7 @@ tableextension 53005 "LT TX S1 Val Ext" extends "LT TX Val"
         Log: Codeunit "LT TX Log";
 }
 
-tableextension 53004 "LT TX S1 Ord Ext" extends "LT TX Ord"
+tableextension 65053 "LT TX S1 Ord Ext" extends "LT TX Ord"
 {
     var
         Log: Codeunit "LT TX Log";
@@ -30,7 +30,7 @@ tableextension 53004 "LT TX S1 Ord Ext" extends "LT TX Ord"
     end;
 }
 
-tableextension 53000 "LT TX S1 Log Ext" extends "LT TX Log"
+tableextension 65049 "LT TX S1 Log Ext" extends "LT TX Log"
 {
     var
         Log: Codeunit "LT TX Log";
@@ -84,7 +84,7 @@ tableextension 53000 "LT TX S1 Log Ext" extends "LT TX Log"
     end;
 }
 
-tableextension 53001 "LT TX S1 Set Ext" extends "LT TX Set"
+tableextension 65050 "LT TX S1 Set Ext" extends "LT TX Set"
 {
     trigger OnBeforeModify()
     begin
@@ -96,7 +96,7 @@ tableextension 53001 "LT TX S1 Set Ext" extends "LT TX Set"
     end;
 }
 
-tableextension 53002 "LT TX S1 Err Ext" extends "LT TX Err"
+tableextension 65051 "LT TX S1 Err Ext" extends "LT TX Err"
 {
     var
         Log: Codeunit "LT TX Log";
@@ -106,7 +106,7 @@ tableextension 53002 "LT TX S1 Err Ext" extends "LT TX Err"
     end;
 }
 
-tableextension 53003 "LT TX S1 Ms Ext" extends "Reason Code"
+tableextension 65052 "LT TX S1 Ms Ext" extends "Reason Code"
 {
     var
         Log: Codeunit "LT TX Log";

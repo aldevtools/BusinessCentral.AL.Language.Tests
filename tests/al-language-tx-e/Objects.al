@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order (cross-app table extension order probe, runner PR 10793).
 
-tableextension 53042 "LT TX E B2 Ext" extends "LT TX B2"
+tableextension 65091 "LT TX E B2 Ext" extends "LT TX B2"
 {
     var
         Log: Codeunit "LT TX Bulk Log";
@@ -14,7 +14,7 @@ tableextension 53042 "LT TX E B2 Ext" extends "LT TX B2"
     end;
 }
 
-tableextension 53043 "LT TX E B3 Ext" extends "LT TX B3"
+tableextension 65092 "LT TX E B3 Ext" extends "LT TX B3"
 {
     var
         Log: Codeunit "LT TX Bulk Log";
@@ -28,7 +28,7 @@ tableextension 53043 "LT TX E B3 Ext" extends "LT TX B3"
     end;
 }
 
-tableextension 53044 "LT TX E B6 Ext" extends "LT TX B6"
+tableextension 65093 "LT TX E B6 Ext" extends "LT TX B6"
 {
     var
         Log: Codeunit "LT TX Bulk Log";
@@ -42,7 +42,7 @@ tableextension 53044 "LT TX E B6 Ext" extends "LT TX B6"
     end;
 }
 
-tableextension 53045 "LT TX E B8 Ext" extends "LT TX B8"
+tableextension 65094 "LT TX E B8 Ext" extends "LT TX B8"
 {
     var
         Log: Codeunit "LT TX Bulk Log";

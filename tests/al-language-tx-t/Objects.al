@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order (cross-app table extension order probe, runner PR 10793).
 
-codeunit 52954 "LT TX Log"
+codeunit 65003 "LT TX Log"
 {
     SingleInstance = true;
     var
@@ -18,7 +18,7 @@ codeunit 52954 "LT TX Log"
     end;
 }
 
-codeunit 52955 "LT TX Bulk Log"
+codeunit 65004 "LT TX Bulk Log"
 {
     SingleInstance = true;
     var
@@ -36,7 +36,7 @@ codeunit 52955 "LT TX Bulk Log"
     end;
 }
 
-table 52956 "LT TX Log"
+table 65005 "LT TX Log"
 {
     DataClassification = SystemMetadata;
     fields
@@ -52,7 +52,7 @@ table 52956 "LT TX Log"
     }
 }
 
-table 52957 "LT TX Set"
+table 65006 "LT TX Set"
 {
     DataClassification = SystemMetadata;
     fields
@@ -68,7 +68,7 @@ table 52957 "LT TX Set"
     }
 }
 
-table 52958 "LT TX Err"
+table 65007 "LT TX Err"
 {
     DataClassification = SystemMetadata;
     fields
@@ -84,7 +84,7 @@ table 52958 "LT TX Err"
     }
 }
 
-table 52959 "LT TX Ord"
+table 65008 "LT TX Ord"
 {
     DataClassification = SystemMetadata;
     fields
@@ -100,7 +100,7 @@ table 52959 "LT TX Ord"
     }
 }
 
-table 52960 "LT TX Val"
+table 65009 "LT TX Val"
 {
     DataClassification = SystemMetadata;
     fields
@@ -116,24 +116,7 @@ table 52960 "LT TX Val"
     }
 }
 
-table 52961 "LT TX B1"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Qty; Integer) { }
-        field(4; Note; Text[80]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-        key(ByName; Name) { }
-    }
-}
-
-table 52962 "LT TX B2"
+table 65010 "LT TX B1"
 {
     DataClassification = SystemMetadata;
     fields
@@ -150,7 +133,7 @@ table 52962 "LT TX B2"
     }
 }
 
-table 52963 "LT TX B3"
+table 65011 "LT TX B2"
 {
     DataClassification = SystemMetadata;
     fields
@@ -167,7 +150,7 @@ table 52963 "LT TX B3"
     }
 }
 
-table 52964 "LT TX B6"
+table 65012 "LT TX B3"
 {
     DataClassification = SystemMetadata;
     fields
@@ -184,7 +167,7 @@ table 52964 "LT TX B6"
     }
 }
 
-table 52965 "LT TX B7"
+table 65013 "LT TX B6"
 {
     DataClassification = SystemMetadata;
     fields
@@ -201,7 +184,7 @@ table 52965 "LT TX B7"
     }
 }
 
-table 52966 "LT TX B8"
+table 65014 "LT TX B7"
 {
     DataClassification = SystemMetadata;
     fields
@@ -218,7 +201,24 @@ table 52966 "LT TX B8"
     }
 }
 
-tableextension 52975 "LT TX T B1 Ext" extends "LT TX B1"
+table 65015 "LT TX B8"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Qty; Integer) { }
+        field(4; Note; Text[80]) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+        key(ByName; Name) { }
+    }
+}
+
+tableextension 65024 "LT TX T B1 Ext" extends "LT TX B1"
 {
     var
         Log: Codeunit "LT TX Bulk Log";
@@ -232,7 +232,7 @@ tableextension 52975 "LT TX T B1 Ext" extends "LT TX B1"
     end;
 }
 
-tableextension 52976 "LT TX T B2 Ext" extends "LT TX B2"
+tableextension 65025 "LT TX T B2 Ext" extends "LT TX B2"
 {
     var
         Log: Codeunit "LT TX Bulk Log";
@@ -246,7 +246,7 @@ tableextension 52976 "LT TX T B2 Ext" extends "LT TX B2"
     end;
 }
 
-tableextension 52977 "LT TX T B3 Ext" extends "LT TX B3"
+tableextension 65026 "LT TX T B3 Ext" extends "LT TX B3"
 {
     var
         Log: Codeunit "LT TX Bulk Log";
@@ -260,7 +260,7 @@ tableextension 52977 "LT TX T B3 Ext" extends "LT TX B3"
     end;
 }
 
-tableextension 52978 "LT TX T B6 Ext" extends "LT TX B6"
+tableextension 65027 "LT TX T B6 Ext" extends "LT TX B6"
 {
     var
         Log: Codeunit "LT TX Bulk Log";

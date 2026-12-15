@@ -8,7 +8,7 @@
 //   whether the extensions sit in the table's own app or in a second app and whether a subscriber app exists. This app depends on T only.
 // BC versions: 27, 28, 29
 
-codeunit 79652 "LT TX Bulk Tests"
+codeunit 65107 "LT TX Bulk Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,6 +1,6 @@
 // Fixture of tests/al-language/table-objects/extensions/cross-app-order (cross-app table extension order probe, runner PR 10793).
 
-tableextension 53035 "LT TX W Ord Ext" extends "LT TX Ord"
+tableextension 65084 "LT TX W Ord Ext" extends "LT TX Ord"
 {
     var
         Log: Codeunit "LT TX Log";
@@ -10,7 +10,7 @@ tableextension 53035 "LT TX W Ord Ext" extends "LT TX Ord"
     end;
 }
 
-tableextension 53036 "LT TX W Val Ext" extends "LT TX Val"
+tableextension 65085 "LT TX W Val Ext" extends "LT TX Val"
 {
     fields
     {

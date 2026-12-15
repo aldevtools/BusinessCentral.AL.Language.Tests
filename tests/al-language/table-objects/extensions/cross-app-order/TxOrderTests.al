@@ -8,7 +8,7 @@
 //   of S2's dependents, depends on S2 alone and extends nothing: it does not move S2. This app depends on T only.
 // BC versions: 27, 28, 29
 
-codeunit 79660 "LT TX Runner"
+codeunit 65108 "LT TX Runner"
 {
     trigger OnRun()
     var
@@ -22,7 +22,7 @@ codeunit 79660 "LT TX Runner"
     end;
 }
 
-codeunit 79651 "LT TX Order Tests"
+codeunit 65106 "LT TX Order Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
