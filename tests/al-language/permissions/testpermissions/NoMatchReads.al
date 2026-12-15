@@ -23,8 +23,9 @@
 // Shape: each read clears the assignment, seeds, assigns, and runs inside asserterror, which ends with the own error 'LT NMR ok <result>'; text
 //   and code are observed. `perm` is ReadPermission() of the table in the test codeunit under the assigned sets.
 //
-// PREDICTED, not yet measured by this file, every expected value: as in A, IsEmpty returns true and the other four are denied. In the codeunit
-//   with rm the denied right is IndirectRead. IsEmpty in A to G and K was read on one build of BC 28 before, with these answers.
+// Measured on 27.5, 28.5 and 29.0 (CI run 49548888527), identical on all three: as in A, IsEmpty returns true and the other four are denied, in
+//   every cell from B to SF. In the codeunit with rm the denied right is IndirectRead. With a matching row IsEmpty is denied too (K, KF, KR).
+//   A second set that grants Read (SG): nothing is denied, and no read finds a row. Every value was predicted before the run.
 // Not measured: FindFirst (it is in the same test as A), Get, Find('+'), Find('='), CountApprox, CalcSums, GetBySystemId, a RecordRef, a FlowField
 //   filter, marked records, rows of another company, a temporary table, inherent permissions, an entitlement.
 // BC versions: 27, 28, 29 by CI
