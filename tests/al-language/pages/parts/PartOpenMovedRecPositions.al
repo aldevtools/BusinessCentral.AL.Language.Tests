@@ -11,7 +11,7 @@
 //   - A1 a host action that only logs A;
 //   - A2 an action of the part that only logs B;
 //   - A3 a host action that logs A and calls CurrPage.Update(false);
-//   - A4 a value typed (SetValue) into the part's Note, whose OnValidate logs V<n>;
+//   - A4 a value typed (SetValue) into the part's Note, whose OnValidate logs V<n>, at (10, 2) and (60, 25) only;
 //   and the host's Next then Previous on a ListPlus host whose OnAfterGetRecord asks the part's Update(false), over a ListPart
 //   over stored lines linked to the host's Code (SubPageLink; lines 11 to 10 + L of A and 21 to 20 + L of B, the part's
 //   OnOpenPage gets line 10 + K of A):
@@ -24,14 +24,15 @@
 //   back to R - 20 (or row 1), at each of (N, R) = (10, 2), (60, 25) and (60, 58). A host action that only logs reads P<R>, runs
 //   (A), then reads the window again as the open did; the same with CurrPage.Update(false) after the log. A part action reads
 //   P<R> twice, runs (B), reads P<R>, then the window again. The close reads P<R> after each action. A validated write on the
-//   part's field reads P<R>, runs OnValidate (V<R>), and the close reads nothing. With the stored linked part on the asking host
+//   part's field reads P<R>, runs OnValidate (V<R>), and the close reads nothing, at (10, 2) and (60, 25). With the stored linked part on the asking host
 //   (lines 3 or 8 of host A, Rec on line 2 or 7), the open reads the ask, A's lines from Rec's on and back to the first, then
 //   Rec's line and the same lines again; the host's Next reads the ask
 //   and B's lines from the first, then the first again; the host's Previous reads the ask and A's lines from the last down to
 //   the first, and the part stays on A's last line, which the close reads.
 // Not measured: a CardPart, a part with a link over a temporary source, a sort order other than the primary key ascending, other
 //   host types, OpenView, other (N, R) or (L, K) than the six and three above, the part's own moves, a page or table extension,
-//   a host with two parts.
+//   a host with two parts, and A4 at (60, 58): on 29.0.54011.55816 its open logged the part's OnOpenPage once in one run and
+//   twice in another, so it is no cell here.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
@@ -661,29 +662,6 @@ codeunit 57551 "LT PP Position Tests"
         Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
         Observer.Expect('call', '58|P58;A;P58;P59;P60;' + Reads('P', 58, 38));
         Observer.Expect('close', 'P58;');
-        Observer.Verify();
-    end;
-
-    // Cell A4: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 58; then Close.
-    [Test]
-    procedure OpenEdit_N60R58_PartField_ValidatedWrite()
-    var
-        Host: TestPage "LT PP Moving Host";
-    begin
-        Initialize(60, 58);
-        Host.OpenEdit();
-        Host.Close();
-        Walker.Take();
-        Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
-        Host.Lines.Note.SetValue('X');
-        Observer.Observe('call', Host.Lines."No.".Value() + '|' + Walker.Take());
-        Host.Close();
-        Observer.Observe('close', Walker.Take());
-        Cleanup();
-        Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
-        Observer.Expect('call', '58|P58;V58;');
-        Observer.Expect('close', '');
         Observer.Verify();
     end;
 
