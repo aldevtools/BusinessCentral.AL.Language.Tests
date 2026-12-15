@@ -43,7 +43,7 @@
 //     row of A there, because the test cannot (TestWriteTxTestBoundary.al).
 //     'report ran', 'xmlport ran' and 'page opened' come from a trigger of the object, so they show that it ran.
 //   "SQRC Cross" (86653) reads every sequence of R to U and the rows again in a later codeunit, "SQRC Cross V To Y" (88747) those of V to Y.
-// Measured on 27.5, 28.5 and 29.0 (CI run 49418499607, the run of the last head of pull request 2242, for every cell of this file):
+// Measured on 27.5, 28.5 and 29.0 (the CI run of the last head of pull request 2242, for every cell of this file):
 //   - The numbers are the same on every version, so under Function and under Codeunit isolation, and for both kinds of sequence. No
 //     Range and no Next is undone: the first draw gives the seed, B reads Current at the last number that A drew (S+2 after a first
 //     Range(3), S+9 after Range(10)) and takes the number after it, and C continues after B. It does not matter whether A is the first or
@@ -7867,7 +7867,7 @@ codeunit 88747 "SQRC Cross V To Y"
 //   - Commit() and a guarded run that inserts a row, in one test: Q16 Commit(), Range(3), the run. Q17 Commit(), the run, Range(3). Q18
 //     Commit(), Next, the run. Q19 Commit(), the run, Next. Q22 Range(3), the run, Commit().
 //   - The guarded run between two draws: Q20 Next, the run, Next. Q21 Range(3), the run, Range(3).
-// Measured: Q1 to Q22 and "SQRC Cross Q" on 27.5, 28.5 and 29.0 (CI run 49418499607). No draw
+// Measured: Q1 to Q22 and "SQRC Cross Q" on 27.5, 28.5 and 29.0 (that run). No draw
 //   is undone on any version, and no prediction changed.
 //   Under Function isolation (28.5 and 29.0) every test end rolls the rows back. Under Codeunit isolation (27.5) the rows stay between the
 //   tests. Both are as in the cells above, so the 27.5 reading is no Function-isolation reading here either.
@@ -10724,7 +10724,7 @@ codeunit 89489 "SQRC Cross Q"
 //   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
 //   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
 //   - Q30 Range(3), then two runs of the report with TransactionType = Update.
-// Measured: Q25 to Q30 and "SQRC Cross Q 2" on 27.5, 28.5 and 29.0 (CI run 49418499607). No draw is undone on any version, and no
+// Measured: Q25 to Q30 and "SQRC Cross Q 2" on 27.5, 28.5 and 29.0 (that run). No draw is undone on any version, and no
 //   prediction changed. Every test end rolls the rows back under Function isolation (28.5 and 29.0). The 27.5 reading is one of Codeunit
 //   isolation, as in the cells above.
 // Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so under Function isolation

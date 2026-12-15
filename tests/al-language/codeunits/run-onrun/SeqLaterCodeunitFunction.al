@@ -34,7 +34,7 @@
 //   apart (test=, onrun=), and 'onrun: found N' is the number of OnRun rows of the cell that OnRun found when it started. It is
 //   more than 0 when OnRun ran before and its row stayed, for example in the discovery pass of 27.5. Each OnRun row gets the next free key.
 // Needs a fresh database: "SQLR Setup" commits the sequences, so a second run on the same database shifts every reading.
-// Measured (CI run 49478828907, the last head of pull request 2247; 28.5 and 29.0 agree in every cell, and so do the two kinds of sequence):
+// Measured (the CI run of the last head of pull request 2247; 28.5 and 29.0 agree in every cell, and so do the two kinds of sequence):
 //   - Function isolation, 28.5 and 29.0. The numbers that a test drew before it changed the sequence stay taken for the later codeunits
 //     (K1, S2, S4, D2, D4, O3: the reader finds 101). Restart and Delete are undone (S1, D1), with every number drawn after them (S3, S4,
 //     D3, D4) and the Insert that followed a Delete. A sequence that a test inserted under a new name is missing (I1, I2). A closing

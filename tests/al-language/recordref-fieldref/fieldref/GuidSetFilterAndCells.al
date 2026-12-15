@@ -17,7 +17,7 @@
 //     XySecond = the text XY, which is not a Guid, and A. SameTwice = A and A. Variables = A and B, for GuidGuid only. In the Null, Xy, SameTwice
 //     and Variables cells the values have no braces, and A and B are in lower case.
 //     A Code[50] variable keeps its text in upper case, so CodeCode has no NoBracesLower cell: it would repeat NoBracesUpper.
-// Measured (CI run 49480283084, BC 27.5, 28.5 and 29.0, the same in every cell on the three versions, and the same for Rec and Fr):
+// Measured (the CI run of the last head of pull request 2257, BC 27.5, 28.5 and 29.0, the same in every cell on the three versions, and the same for Rec and Fr):
 //   - Both texts are read as Guids, from every source and in every spelling. The rows with either Guid are left out.
 //   - GetFilter gives '<>{A}&<>{B}': both Guids with braces and in upper case, in the order of the call. The null Guid is written out, and the
 //     same Guid twice stays there twice.
