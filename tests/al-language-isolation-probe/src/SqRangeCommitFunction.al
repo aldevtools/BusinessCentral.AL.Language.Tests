@@ -47,7 +47,7 @@ namespace ALLanguage.IsolationProbe;
 //     import (if Xmlport.Import). 7 the draw, an XMLport export. 8 the export, the draw.
 //     'report ran' and 'xmlport ran' come from a trigger of the object.
 //   "LT SQRC Cross" (64534) reads every sequence and the rows of every cell again in a later codeunit.
-// Measured on 27.5, 28.5 and 29.0 under runner 61300, in a web-service session (CI run 49414567848, job "BC WebService"), identical on all
+// Measured on 27.5, 28.5 and 29.0 under runner 61300, in a web-service session (CI of corpus pull request 2260, job "BC WebService"), identical on all
 //   three, and equal to the readings of SeqRangeCommitFunction.al on 28.5 and 29.0 (TestRunnerHub):
 //   - No draw is undone in any cell: not by a Commit() before, between or after the draws, not by a run, an isolated event, a report or an
 //     XMLport beside it, and not when the guarded run that made the draw fails, with or without a Commit() after it.
@@ -60,7 +60,7 @@ namespace ALLanguage.IsolationProbe;
 //   same run, so it reads here what its header says for runner 61300: the web-service session does not change the readings.
 // Object ids 64404-64499 and 64504-64598: the helpers first, the cells from 64416 in the order R, T, U, P, K, V, W, X, Y (C before F), then Q,
 //   but for "LT SQRC R4 C" (64415).
-//   History: run 49313547539 measured the cells up to Y under their first ids, 64900-65000 and 65003-65028, with the same readings. The
+//   History: an earlier run of that pull request measured the cells up to Y under their first ids, 64900-65000 and 65003-65028, with the same readings. The
 //   objects and their order are the same.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
@@ -5794,7 +5794,7 @@ codeunit 64534 "LT SQRC Cross"
 //   - Commit() and a guarded run that inserts a row, in one test: Q16 Commit(), Range(3), the run. Q17 Commit(), the run, Range(3). Q18
 //     Commit(), Next, the run. Q19 Commit(), the run, Next. Q22 Range(3), the run, Commit().
 //   - The guarded run between two draws: Q20 Next, the run, Next. Q21 Range(3), the run, Range(3).
-// Measured on 27.5, 28.5 and 29.0 (CI run 49414567848, job "BC WebService"): Q1 to Q22 and "LT SQRC Cross Q", identical on all three. No draw is
+// Measured on 27.5, 28.5 and 29.0 (CI of corpus pull request 2260, job "BC WebService"): Q1 to Q22 and "LT SQRC Cross Q", identical on all three. No draw is
 //   undone, and every test end rolls the rows back. No prediction changed.
 // In Q15 the OnRun first makes the sequence when it is missing. The discovery of the test tool does that, so the OnRun of the test run only
 //   finds the sequence and then does the guarded run.
@@ -7924,7 +7924,7 @@ codeunit 64581 "LT SQRC Cross Q"
 //   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
 //   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
 //   - Q30 Range(3), then two runs of the report with TransactionType = Update.
-// Measured on 27.5, 28.5 and 29.0 (CI run 49414567848, job "BC WebService"): Q23 to Q30 and "LT SQRC Cross Q 2", identical on all three. No
+// Measured on 27.5, 28.5 and 29.0 (CI of corpus pull request 2260, job "BC WebService"): Q23 to Q30 and "LT SQRC Cross Q 2", identical on all three. No
 //   draw is undone, and every test end rolls the rows back. No prediction changed.
 // Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so every count is 0 when
 //   every test end rolls back. When nothing is rolled back between the tests they count up from t1=0 to z=12.
