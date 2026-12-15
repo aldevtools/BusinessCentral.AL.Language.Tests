@@ -799,7 +799,7 @@ jobs:
   # bc-linux's test runners run every test in a session with a client, and a test cannot start a web-service session.
   # .github/scripts/run-webservice-tests.sh boots a fresh BC-on-Linux stack with the same bc-linux scripts, images and
   # compiler as the legs above, publishes tests/al-language-webservice-runner and the apps of WS_TEST_APPS, and calls
-  # that app's ODataV4 unbound action LTWSTestRunner_RunTests per app: Microsoft's test runner (codeunits 130450 and
+  # that app's ODataV4 unbound action LTWSTestRunner_RunTests per line: Microsoft's test runner (codeunits 130450 and
   # 130454) runs the tests inside that call. A listed app that the commit does not have is left out.
   #
   # On a pull request the legs start BC only when the change touches one of these apps, the script or this file; every
@@ -860,7 +860,13 @@ jobs:
           WS_TEST_APPS: |
             tests/al-language-webservice-probe 97880..97899
             tests/al-language-webservice-geturl 97410..97419
-            tests/al-language-isolation-probe 65509..65548|64404..64499|64504..64598|93111..93159 61300
+            tests/al-language-isolation-probe 64404..64499|64504..64598|93111..93159 61300
+            tests/al-language-isolation-probe 65509..65517|65519|65521..65523 61300
+            tests/al-language-isolation-probe 65518|65520|65541 61300
+            tests/al-language-isolation-probe 65525..65540 61300
+            tests/al-language-isolation-probe 65542..65546|65548 61300
+            tests/al-language-isolation-probe 65524 61300
+            tests/al-language-isolation-probe 65547 61300
         run: bash .github/scripts/run-webservice-tests.sh
       - if: ${{ always() && steps.affected.outputs.run == '1' }}
         uses: actions/upload-artifact@v4

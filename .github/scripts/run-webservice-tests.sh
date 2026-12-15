@@ -7,13 +7,15 @@
 # (codeunit 130450, then 130454): the session of that call has no client (CurrentClientType is ODataV4).
 #
 # Steps: BC artifacts and images, a fresh stack (keep set from the apps' app.json), AL compiler, symbols, runtime patch,
-# compile (the runner app first), publish, one RunTests call per test app, JUnit out. The same bc-linux scripts as
+# compile (the runner app first), publish, one RunTests call per line of WS_TEST_APPS, JUnit out. The same bc-linux scripts as
 # bc-test-from-source.yml do each step.
 #
 # Environment (required): BCL (bc-linux checkout at the commit bc-leg.yml pins), BC_VERSION, BC_ARTIFACT_URL,
 #   RUNTIME_VERSION, PREPROCESSOR_SYMBOLS, AL_TOOL_VERSION, WS_TEST_APPS (one line per test app: "<dir> <codeunit filter>",
 #   then optionally the id of the test runner codeunit, 130450 when left out,
-#   for example "tests/al-language-webservice-probe 97880..97899"; RunTests keeps the codeunits with Subtype = Test),
+#   for example "tests/al-language-webservice-probe 97880..97899"; RunTests keeps the codeunits with Subtype = Test.
+#   An app may have several lines: it is published once, and each line is a RunTests call of its own, so a call without a
+#   result does not cost the readings of the other lines),
 #   JUNIT_OUT (file to write).
 # Optional: WORK (scratch folder, default ./ws-work), BC_ARTIFACTS_DIR (artifact cache, default $WORK/artifacts),
 #   BC_RUNNER_IMAGE, BC_SQL_IMAGE, COMPOSE_PROJECT_NAME, the port variables of bc-linux's docker-compose.yml
@@ -44,7 +46,9 @@ APPS=""
 DIRS=("$RUNNER_APP")
 while read -r d f; do
   [ -n "$d" ] || continue
-  if [ -f "$ROOT/$d/app.json" ]; then DIRS+=("$d"); APPS+="$d $f"$'\n'; else echo "skip: $d is not in this commit"; fi
+  if [ ! -f "$ROOT/$d/app.json" ]; then echo "skip: $d is not in this commit"; continue; fi
+  APPS+="$d $f"$'\n'
+  case " ${DIRS[*]} " in *" $d "*) ;; *) DIRS+=("$d") ;; esac
 done <<< "$WS_TEST_APPS"
 
 # 1. artifacts (cached; a partial download starts over) and images
@@ -105,7 +109,7 @@ for d in "${DIRS[@]}"; do
 done
 step publish 0
 
-# 6. one RunTests call per test app (an ODataV4 unbound action: a web-service session), in the demo company
+# 6. one RunTests call per line of WS_TEST_APPS (an ODataV4 unbound action: a web-service session), in the demo company
 ODATA="http://localhost:${BC_ODATA_PORT:-7048}/BC/ODataV4"
 AUTH="${BC_SERVER_USERNAME:-BCRUNNER}:${BC_SERVER_PASSWORD:-Admin123!}"
 curl -s -u "$AUTH" "$ODATA/Company" > "$WORK/companies.json"
@@ -124,9 +128,9 @@ while read -r d filter runner; do
   for i in 1 2 3 4 5 6; do
     curl -s -u "$AUTH" -X POST -H 'Content-Type: application/json' -d "$body" "$ODATA/LTWSTestRunner_RunTests?company=$CMPQ" > "$out"
     grep -q '"value"' "$out" && break
-    echo "RunTests for $d, attempt $i: $(head -c 400 "$out")"; sleep 20
+    echo "RunTests for $d $filter, attempt $i: $(head -c 400 "$out")"; sleep 20
   done
-  echo "$d $out" >> "$WORK/runtests.list"
+  echo "$d $out $filter" >> "$WORK/runtests.list"
 done <<< "$APPS"
 step runtests 0
 
@@ -135,13 +139,13 @@ python3 - "$WORK/runtests.list" "$JUNIT_OUT" <<'PYEOF'
 import json, sys, xml.etree.ElementTree as ET
 root = ET.Element('testsuites'); failed = 0; on_purpose = 0; total = 0; broken = []
 for line in open(sys.argv[1]):
-    app, path = line.split()
+    app, path, codeunits = line.split()
     try:
         tests = json.loads(json.load(open(path))['value'])
     except Exception:
-        broken.append(app); continue
+        broken.append(app + ' ' + codeunits); continue
     if not tests:
-        broken.append(app)
+        broken.append(app + ' ' + codeunits)
     suites = {}
     for t in tests:
         cu = 'Codeunit %s' % t['codeunit']
@@ -166,7 +170,7 @@ root.set('tests', str(total)); root.set('failures', str(failed + on_purpose))
 ET.ElementTree(root).write(sys.argv[2], encoding='utf-8', xml_declaration=True)
 for app in broken:
     print('NO RESULT for %s (see the RunTests answer in the work folder)' % app)
-print('web-service tests: %d, failed %d, failed on purpose %d, apps without a result %d' % (total, failed, on_purpose, len(broken)))
+print('web-service tests: %d, failed %d, failed on purpose %d, calls without a result %d' % (total, failed, on_purpose, len(broken)))
 sys.exit(1 if failed or broken else 0)
 PYEOF
 rc=$?
