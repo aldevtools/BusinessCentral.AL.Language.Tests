@@ -40,9 +40,9 @@
     "NAV App Tenant Add-In",
     "All Profile"
   ],
-  "_full_tables_comment": "System tables whose rows list the objects, fields, keys, relations, subscribers, page actions and controls, report data items, layouts, web services, indexes, add-ins or profiles of the whole app. A file that uses one as `Record <name>` or `Database::<name>` takes the full path. Reviewed list from the probe PROBEPR (tests/al-language-onprem/platform/system-tables/LTPIListsApp.Codeunit.al); add a table when a test reads it for the whole app.",
+  "_full_tables_comment": "System tables whose rows list the objects, fields, keys, relations, subscribers, page actions and controls, report data items, layouts, web services, indexes, add-ins or profiles of the whole app. A file that uses one as `Record <name>` or `Database::<name>` takes the full path. Reviewed list from the probe pull request 2304 (tests/al-language-onprem/platform/system-tables/LTPIListsApp.Codeunit.al); add a table when a test reads it for the whole app.",
   "platform_ids": {
-    "_comment": "Platform system tables (2000000000 + id) read by number (RecordRef.Open(2000000141)). Measured on BC 27.5, 28.5 and 29.0 (probe PROBEPR): every table not listed here has the same rows with or without the other objects of the app, so a slim app reads the same. A file with a number literal in 'listing' or 'unknown' takes the full app. Add an id when a test reads a table that lists the app.",
+    "_comment": "Platform system tables (2000000000 + id) read by number (RecordRef.Open(2000000141)). Measured on BC 27.5, 28.5 and 29.0 (probe pull request 2304): every table not listed here has the same rows with or without the other objects of the app, so a slim app reads the same. A file with a number literal in 'listing' or 'unknown' takes the full app. Add an id when a test reads a table that lists the app.",
     "listing": [
       2000000004,
       2000000005,
