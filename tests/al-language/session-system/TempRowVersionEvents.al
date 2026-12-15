@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-systemrowversion-method
 // Scope: in-scope
-// local object: ids 94450 to 94454 are free in the whole tree (check-object-ids and the cross-PR check).
+// local object: ids 93160 to 93164 are free in the whole tree (check-object-ids and the cross-PR check).
 // Probe (al-runner PR 10804, follow-up of TempRowVersionCopies.al): what Rec.SystemRowVersion (field 0) holds INSIDE the write of a
 //   temporary record and in the caller after it. Every write op runs the table triggers, the table extension triggers and the
 //   OnBefore/OnAfter subscribers of one table; each reading is tagged against a reference version taken right before the op:
@@ -17,7 +17,7 @@
 //     (Rec and FieldRef) passes.
 //   Measured with a standalone app on local BC 27.5, 28.5 and 29.0 (Linux, W1, en-US session) on 2026-12-15: all three equal.
 // BC versions: 27, 28, 29 by CI
-table 94450 "Temp Row Version Plain"
+table 93160 "Temp Row Version Plain"
 {
     fields
     {
@@ -58,7 +58,7 @@ table 94450 "Temp Row Version Plain"
     end;
 }
 
-tableextension 94451 "Temp Row Version Plain Ext" extends "Temp Row Version Plain"
+tableextension 93161 "Temp Row Version Plain Ext" extends "Temp Row Version Plain"
 {
     trigger OnInsert()
     var
@@ -89,7 +89,7 @@ tableextension 94451 "Temp Row Version Plain Ext" extends "Temp Row Version Plai
     end;
 }
 
-table 94452 "Temp Row Version Check"
+table 93162 "Temp Row Version Check"
 {
     fields
     {
@@ -102,7 +102,7 @@ table 94452 "Temp Row Version Check"
     }
 }
 
-codeunit 94453 "Temp Row Version Log"
+codeunit 93163 "Temp Row Version Log"
 {
     SingleInstance = true;
 
@@ -246,7 +246,7 @@ codeunit 94453 "Temp Row Version Log"
     end;
 }
 
-codeunit 94454 "Temp Row Version Events"
+codeunit 93164 "Temp Row Version Events"
 {
     Subtype = Test;
     TestPermissions = Disabled;
