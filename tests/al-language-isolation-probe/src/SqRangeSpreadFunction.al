@@ -29,7 +29,7 @@
 //   I10 C: Range(3), increment 10.
 //   D C: Range(3) on a sequence that drew one Next right after its Insert.
 //   D F: Range(3) on a sequence that drew one Next right after its Insert.
-//   X0 C: Range(0) in a TryFunction, then Range(3).
+//   X0 C: Range(0) under asserterror, then Range(3).
 //   C1 C: Commit(), Range(1).
 //   C1 F: Commit(), Range(1).
 //   C5 C: Commit(), Range(5).
@@ -52,16 +52,18 @@
 //   Z3 C: Commit(), Range(5), Next, Commit(), Range(2), Next, drawn before.
 //   Z4 C: Range(50), Commit(), Range(3), seed 0, increment 10.
 //   Z5 C: ten times Range(4) and Commit().
-//   Z6 C: Range(0) in a TryFunction, Commit(), Next, Range(5), drawn before.
 //   Z7 C: Commit(), Next, Range(7), Commit(), after an empty test, drawn before.
 // Values: S = the first number test A drew in this run; every later number is relative to it. range(3) = the first number of the block;
-//   next = the number Next returned; cur = Current; tryrange(0)=error = the TryFunction returned false.
+//   next = the number Next returned; cur = Current; error(0) = Range(0) raised an error.
 // PREDICTED, not yet measured, every expected text: no draw is undone and every row is rolled back, as corpus pull request 2260 read on
 //   27.5, 28.5 and 29.0; a Range of n takes n steps of the increment; a Range(0) fails and takes nothing.
+// A Range(0) in a TryFunction has no cell: it is a behavior of its own. In run 49542988156 (27.5, 28.5 and 29.0) both codeunits that had one gave no result in
+//   six attempts each: "An unexpected error occurred while ending the transaction. The transaction was rolled back." All others gave theirs.
+//   asserterror rolls the transaction back, a TryFunction does not.
 // Not measured: Range with a count below 0; an increment below 0; a sequence that reaches the end of BigInteger; a draw in a later test than
 //   the second; a TestPage, a report or an XMLport beside a draw (SqRangeCommitFunction.al and SeqRangeCommitFunction.al have some);
 //   another isolation than Function.
-// Object ids 65504-65599: the helpers first, then the cells from 65509 to 65548 in the order above.
+// Object ids 65504-65599: the helpers first, then the cells from 65509 to 65548 in the order above; 65547 is free.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 65504 "LT SQRS Row"
 {
@@ -206,13 +208,9 @@ codeunit 65506 "LT SQRS Cell"
     end;
 
     procedure TakeInvalidRange()
-    var
-        Value: BigInteger;
     begin
-        if TryDrawRange(0, Value) then
-            Line += 'tryrange(0)=ok;'
-        else
-            Line += 'tryrange(0)=error;';
+        asserterror DrawRange(0);
+        Line += 'error(0);';
         ClearLastError();
     end;
 
@@ -316,12 +314,6 @@ codeunit 65506 "LT SQRS Cell"
                 exit(NumberSequence.Range(SequenceName(), "Count", false));
         end;
         exit(NumberSequence.Range(SequenceName(), "Count"));
-    end;
-
-    [TryFunction]
-    local procedure TryDrawRange("Count": Integer; var Value: BigInteger)
-    begin
-        Value := DrawRange("Count");
     end;
 
     local procedure PrepareRow(var Row: Record "LT SQRS Row")
@@ -990,7 +982,7 @@ codeunit 65523 "LT SQRS D F"
     end;
 }
 
-// Range(0) in a TryFunction, then Range(3).
+// Range(0) under asserterror, then Range(3).
 codeunit 65524 "LT SQRS X0 C"
 {
     Subtype = Test;
@@ -1028,7 +1020,7 @@ codeunit 65524 "LT SQRS X0 C"
     [Test]
     procedure Z_Report()
     begin
-        Cell.VerifyCell('X0C', 'a:tryrange(0)=error;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+        Cell.VerifyCell('X0C', 'a:error(0);range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
 
@@ -2015,50 +2007,6 @@ codeunit 65546 "LT SQRS Z5 C"
     procedure Z_Report()
     begin
         Cell.VerifyCell('Z5C', 'a:range(4)=S+0;range(4)=S+4;range(4)=S+8;range(4)=S+12;range(4)=S+16;range(4)=S+20;range(4)=S+24;range(4)=S+28;range(4)=S+32;range(4)=S+36;cur=S+39; | b:cur=S+39;next=S+40; | c:cur=S+40;next=S+41; | z:cur=S+41; # a=0 b=0 c=0 z=0');
-    end;
-}
-
-// Range(0) in a TryFunction, Commit(), Next, Range(5), drawn before.
-codeunit 65547 "LT SQRS Z6 C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Cell: Codeunit "LT SQRS Cell";
-
-    trigger OnRun()
-    begin
-        Cell.Make('Z6C', 100L, 1, true);
-    end;
-
-    [Test]
-    procedure A_Draw()
-    begin
-        Cell.Open('Z6C', 'a');
-        Cell.TakeInvalidRange();
-        Commit();
-        Cell.TakeNext();
-        Cell.TakeRange(5);
-        Cell.CloseDraw();
-    end;
-
-    [Test]
-    procedure B_Read()
-    begin
-        Cell.ReadThenNext('Z6C', 'b');
-    end;
-
-    [Test]
-    procedure C_Read()
-    begin
-        Cell.ReadThenNext('Z6C', 'c');
-    end;
-
-    [Test]
-    procedure Z_Report()
-    begin
-        Cell.VerifyCell('Z6C', 'a:tryrange(0)=error;next=S+0;range(5)=S+1;cur=S+5; | b:cur=S+5;next=S+6; | c:cur=S+6;next=S+7; | z:cur=S+7; # a=0 b=0 c=0 z=0');
     end;
 }
 
