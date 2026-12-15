@@ -569,6 +569,8 @@ jobs:
       # resolve. Its own tests are not run in this job - the test job above owns them.
       # G, H, J and K (app logos of other JPEG sizes, read only by app-lifecycle/app-json/LTUSAppLogoJpegSizes.Codeunit.al of this app) are
       # published only in this job, after E and before M and F: nothing depends on them and no other job reads them.
+      # The logo matrix fixtures xapp-logo-* (one app per logo, read by app-lifecycle/app-json/LTUSAppLogoMatrix*.Codeunit.al) follow K
+      # on the same terms.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -582,6 +584,32 @@ jobs:
         tests/al-language-xapp-h
         tests/al-language-xapp-j
         tests/al-language-xapp-k
+        tests/al-language-xapp-logo-r01
+        tests/al-language-xapp-logo-r02
+        tests/al-language-xapp-logo-r03
+        tests/al-language-xapp-logo-r04
+        tests/al-language-xapp-logo-r05
+        tests/al-language-xapp-logo-r06
+        tests/al-language-xapp-logo-r07
+        tests/al-language-xapp-logo-r08
+        tests/al-language-xapp-logo-h1
+        tests/al-language-xapp-logo-h2
+        tests/al-language-xapp-logo-h3
+        tests/al-language-xapp-logo-e1
+        tests/al-language-xapp-logo-e2
+        tests/al-language-xapp-logo-e3
+        tests/al-language-xapp-logo-e4
+        tests/al-language-xapp-logo-s1
+        tests/al-language-xapp-logo-s2
+        tests/al-language-xapp-logo-p1
+        tests/al-language-xapp-logo-p2
+        tests/al-language-xapp-logo-p3
+        tests/al-language-xapp-logo-f1
+        tests/al-language-xapp-logo-f2
+        tests/al-language-xapp-logo-x1
+        tests/al-language-xapp-logo-x2
+        tests/al-language-xapp-logo-x3
+        tests/al-language-xapp-logo-n1
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
