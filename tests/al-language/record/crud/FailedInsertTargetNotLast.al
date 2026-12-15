@@ -24,8 +24,10 @@
 //   findall           FindSet() and Next() to the end of the table by another variable
 //   locktable         LockTable() by another variable, a new one at each step
 //   locksource        LockTable() by the variable that reads the source row; lockbuffer: by the variable that is inserted and modified
-//   commit            Commit()
+//   commit            Commit(); deleteall: DeleteAll() of the table by another variable
+//   run               `if Codeunit.Run` of a codeunit that inserts S/10000, T/10000 and T/20000; the Commit at its end ends their transaction
 //   findset, get      reads S/10000 into Row (SetRange on Grp and FindSet, or Get), then NewRow := Row and NewRow.Grp := 'T'
+//   getown            reads S/10000 into NewRow itself by Get, then NewRow.Grp := 'T'; no transfer follows
 //   findfirst         as findset, with FindFirst; findset(true): with FindSet(true)
 //   findnext          reads S/10000 into Row as the second row of Find('-') and Next, after a row with Grp R; then as findset
 //   loadfields        Row.SetLoadFields(Body), before the read; updlock: Row.ReadIsolation := IsolationLevel::UpdLock, before the read
@@ -52,7 +54,7 @@
 //   same steps run a second time, up to the transfer, and the versions are read in place of the Modify. A cell with loadfields has
 //   no such run.
 // One test: each test codeunit has one test, so each cell starts in a transaction of its own under every test isolation. No cell
-//   writes before its first step. Every test empties its tables after each of the two runs (the cells with a Commit with one more
+//   writes before its first step. Every test empties its tables after each of the two runs (the cells with a Commit or run with one more
 //   Commit) and before it compares, so a test that passes leaves no row. A step that raises outside the asserterror can leave
 //   committed rows in a cell with a Commit. The codeunit isolation of the test runner rolls them back. Without it the next cell fails
 //   at its own Inserts and does not give a wrong reading.
@@ -247,13 +249,13 @@ codeunit 85726 "REC FailIns Cells"
         end;
         Observer.Observe('stored', Stored);
         Observer.Observe('rows', Rows);
-        EmptyTables(Steps.Contains('commit'));
+        EmptyTables(Steps.Contains('commit') or Steps.Contains('run'));
 
         // A read of SystemRowVersion from a buffer that did not load it reads the row again, which raises for a moved key.
         if Steps.Contains('loadfields') then
             exit;
         ObserveVersions(Observer, Steps);
-        EmptyTables(Steps.Contains('commit'));
+        EmptyTables(Steps.Contains('commit') or Steps.Contains('run'));
     end;
 
     // The second run of the steps, with new variables: the versions at the point where the first run called Modify.
@@ -310,7 +312,10 @@ codeunit 85726 "REC FailIns Cells"
                     end;
                 Step = 'commit':
                     Commit();
-                Step in ['isempty', 'count', 'findall', 'locktable']:
+                Step = 'run':
+                    if not Codeunit.Run(Codeunit::"REC FailIns Run") then
+                        Error('The codeunit of step run failed: %1', GetLastErrorText());
+                Step in ['isempty', 'count', 'findall', 'locktable', 'deleteall']:
                     RunTableStep(Step);
                 Step = 'locksource':
                     Row.LockTable();
@@ -353,6 +358,11 @@ codeunit 85726 "REC FailIns Cells"
                     begin
                         Row.Get('S', 10000);
                         NewRow := Row;
+                        NewRow.Grp := 'T';
+                    end;
+                Step = 'getown':
+                    begin
+                        NewRow.Get('S', 10000);
                         NewRow.Grp := 'T';
                     end;
                 Step = 'fresh':
@@ -448,6 +458,8 @@ codeunit 85726 "REC FailIns Cells"
                 end;
             'locktable':
                 Other.LockTable();
+            'deleteall':
+                Other.DeleteAll();
         end;
     end;
 

@@ -1,24 +1,30 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); table 85724 and helper codeunit 85726 of FailedInsertTargetNotLast.al; own tables 85942 and
-//   85943, helper codeunits 85942 and 85943, test codeunits 85824 to 85839 and 85944 to 85949
+//   85943, helper codeunits 85942, 85943 and 85991, test codeunits 85824 to 85839 and 85944 to 85959, 85992 and 85993
 // local object: each cell needs a test codeunit of its own (see "One test" in FailedInsertTargetNotLast.al), and the Y cells need a table with
 //   triggers and one with a secondary key
 // Probe (AL Runner issue 10598): more cells of FailedInsertTargetNotLast.al, in shapes that application code often has. There a buffer takes a
 //   source row, its key is moved to a row that exists, its guarded Insert fails and it is modified without a Find. When the target was sent in
 //   one insert batch with a later row, the Modify raises DB:RecordChanged, unless the transaction holds a LockTable of the table. Question:
 //   does the same hold for rows from Insert(true), without TransferFields, for a Modify whose result is used, for other reads of the source
-//   row, for more than seven rows, for a table with triggers or a secondary key, and which locks count?
-// The steps, the readings and the run of an R, U, V, W, X or Z cell are those of FailedInsertTargetNotLast.al.
+//   row, for more than seven rows, for a table with triggers or a secondary key, and which locks count? And does it depend on how many Commits
+//   (L) or Modifies of other rows (D) come after the batch was sent, on the place of TransferFields (U4, U5), on a
+//   DeleteAll before the Inserts, on a write of another table after them, or on a Commit that comes from an `if Codeunit.Run` (P1 to P3), or on the copy of the
+//   source row, when its key is moved in the buffer that read it (P4)?
+// The steps, the readings and the run of a D, L, P, R, U, V, W, X or Z cell are those of FailedInsertTargetNotLast.al.
 // The Y cells run the steps of A1 (the target is the last row) and A3 (one row after it) on two other tables: "REC FailIns Trig" has OnInsert and
 //   OnModify triggers that write nothing to the database, "REC FailIns Key" has a secondary key on Body. They and V3 read insert, modify,
 //   stored and rows, not the versions.
 //
-// PREDICTED, not yet measured, every expected value: each cell follows the rule that FailedInsertTargetNotLast.al has as its reading.
-//   Insert(true) waits in the batch as Insert() does. A batch is sent at every fifth row (RowVersionBulkFlush.al), so T/10000 is in the
-//   second batch with the row after it in X1 and X2, and is the last row of the second batch in X3. Only a LockTable counts as the lock, not
-//   ReadIsolation UpdLock or FindSet(true) (Z1, Z2). A Modify whose result is used raises as the statement does (U2).
-//   The least certain are U2, Z1 and Z2.
+// MEASURED in run 49547031508 (head d7af21c8) on BC 27.5, 28.5 and 29.0, the same on the three: R, U1 to U3, V, W, X, Y and Z. Every prediction held.
+// PREDICTED, not yet measured: D11 to D13, L4 to L6, P1 to P4, U4 and U5. The rule behind all of them, which FailedInsertTargetNotLast.al has as its reading:
+//   with a LockTable of the table held at the Modify it is written; otherwise a target that was sent in one batch with a later row, and not modified since,
+//   raises. Insert(true) waits in the batch as Insert() does. A batch is sent at every fifth row (RowVersionBulkFlush.al), so T/10000 is in the
+//   second batch with the row after it in X1 and X2, and is the last row of the second batch in X3. ReadIsolation UpdLock and FindSet(true) do not
+//   count as the lock (Z1, Z2).
+//   L6 has two Commits with nothing between them. D11 and D12 modify each row once, as a second Modify with the same Body may write nothing.
+//   D13 has five rows, sent together at the fifth as in B2.
 //      sequence                                                                                          Modify
 //   R1 S/10000! T/10000 T/20000 findset insert(true) transfer modify(true)                               raised, Sorry
 //   R2 S/10000 T/10000! T/20000 findset insert(true) transfer modify(true)                               raised, Sorry
@@ -42,6 +48,18 @@
 //   Y2 the steps of A3 on REC FailIns Trig                                                               raised, Sorry
 //   Y3 the steps of A1 on REC FailIns Key                                                                written
 //   Y4 the steps of A3 on REC FailIns Key                                                                raised, Sorry
+//   L4 S/10000 T/10000 T/20000 commit A/10000 commit A/20000 commit findset insert(true) transfer modify(true)  raised, Sorry
+//   L5 S/10000 T/10000 T/20000 commit A/10000 commit A/20000 commit A/30000 commit A/40000 commit findset insert(true) transfer modify(true)  raised, Sorry
+//   L6 S/10000 T/10000 T/20000 commit commit findset insert(true) transfer modify(true)                    raised, Sorry
+//   D11 S/10000 T/10000 T/20000 T/30000 mod:T/20000 mod:T/30000 findset insert(true) transfer modify(true)  raised, Sorry
+//   D12 S/10000 T/10000 T/20000 T/30000 findset mod:T/20000 mod:T/30000 insert(true) transfer modify(true)  raised, Sorry
+//   D13 S/10000 T/10000 T/20000 T/30000 T/40000 findset mod:T/20000 mod:T/30000 mod:T/40000 mod:S/10000 insert(true) transfer modify(true)  raised, Sorry
+//   U4 S/10000 T/10000 T/20000 findset insert(true) modify(true)                                           raised, Sorry
+//   U5 S/10000 T/10000 T/20000 findset transfer insert(true) modify(true)                                  raised, Sorry
+//   P1 R/10000 deleteall S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                raised, Sorry
+//   P2 S/10000 T/10000 T/20000 findset side modside insert(true) transfer modify(true)                     raised, Sorry
+//   P3 run findset insert(true) transfer modify(true)                                                      raised, Sorry
+//   P4 S/10000 T/10000 T/20000 getown insert(true) modify(true)                                            raised, Sorry
 //   S/10000..S/60000 in this table: the six rows S/10000, S/20000 and so on.
 // Not measured: a rollback, a Rename, ModifyAll or DeleteAll between the steps, another company, a LockTable through a RecordRef or of another
 //   table, triggers that write, subscribers, a second failed Insert, and what else FailedInsertTargetNotLast.al lists.
@@ -735,5 +753,302 @@ codeunit 85949 "REC FailIns Y4"
         Observer.Expect('stored', 'no row');
         Observer.Expect('rows', '0');
         Observer.Verify();
+    end;
+}
+
+codeunit 85950 "REC FailIns L4"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_L4_RowAfter_ThreeCommits()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit A/10000 commit A/20000 commit findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '5');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85951 "REC FailIns L5"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_L5_RowAfter_FiveCommits()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit A/10000 commit A/20000 commit A/30000 commit A/40000 commit findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '7');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85952 "REC FailIns L6"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_L6_RowAfter_TwoCommitsWithNothingBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 commit commit findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85953 "REC FailIns D11"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_D11_TwoRowsAfterModified_BeforeRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 T/30000 mod:T/20000 mod:T/30000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85954 "REC FailIns D12"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_D12_TwoRowsAfterModified_AfterRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 T/30000 findset mod:T/20000 mod:T/30000 insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85955 "REC FailIns D13"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_D13_FourRowsModified_AfterRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 T/30000 T/40000 findset mod:T/20000 mod:T/30000 mod:T/40000 mod:S/10000 insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85956 "REC FailIns U4"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_U4_RowAfter_NoTransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset insert(true) modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85957 "REC FailIns U5"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_U5_RowAfter_TransferFieldsBeforeInsert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset transfer insert(true) modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85958 "REC FailIns P1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_P1_RowAfter_DeleteAllFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'R/10000 deleteall S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85959 "REC FailIns P2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_P2_RowAfter_OtherTableWrittenAfter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset side modside insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85992 "REC FailIns P3"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_P3_RowAfter_CommitOfCodeunitRun()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'run findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'T/10000');
+        Observer.Expect('rows', '3');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+codeunit 85993 "REC FailIns P4"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure FailedInsert_P4_RowAfter_KeyMovedInTheReadBuffer()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailIns Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 getown insert(true) modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
+        Observer.Expect('buffer version', 'below');
+        Observer.Expect('newest other row', 'above');
+        Observer.Verify();
+    end;
+}
+
+// Step run of "REC FailIns Cells": the three rows of A3. The Commit at its end ends their transaction.
+codeunit 85991 "REC FailIns Run"
+{
+    trigger OnRun()
+    var
+        Row: Record "REC FailIns Row";
+    begin
+        InsertRow(Row, 'S', 10000);
+        InsertRow(Row, 'T', 10000);
+        InsertRow(Row, 'T', 20000);
+    end;
+
+    local procedure InsertRow(var Row: Record "REC FailIns Row"; Grp: Code[10]; LineNo: Integer)
+    begin
+        Row.Grp := Grp;
+        Row."Line No." := LineNo;
+        Row.Body := CopyStr(Grp + '/' + Format(LineNo, 0, 9), 1, MaxStrLen(Row.Body));
+        Row.Insert();
     end;
 }
