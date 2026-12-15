@@ -9,10 +9,10 @@
 //   of ci.yml, runner 61300, in a web-service session without a client.
 // Shape of a cell: the OnRun of its codeunit makes the sequence and commits when it is missing. The discovery of the test tool runs OnRun
 //   before the tests, and then the OnRun of the test run finds the sequence. Test A does the steps below and inserts no row, but for the
-//   cells W and U. Tests B and C each read the rows and Current, then take one Next and insert a row. Z reads the same and compares the whole
+//   cells W, U and H1 to H3. In H1 to H3 tests B and C draw too, as written there. In all others tests B and C each read the rows and Current, then take one Next and insert a row. Z reads the same and compares the whole
 //   log of the cell: the numbers, ' # ', the rows.
 // Cells, test A. B is the base cell. W, N, S, I and D cells change one fact of it; X, C, M, K, R, A, E and U cells change its steps or the test
-//   before it; Z cells cross several facts. The last letter: C = company-specific, the overloads without CompanySpecific; T = the overloads
+//   before it; Z cells cross several facts; H cells have a test before that drew or wrote. The last letter: C = company-specific, the overloads without CompanySpecific; T = the overloads
 //   with CompanySpecific = true; F = CompanySpecific = false. Seed 100 and increment 1 unless said.
 //   B C: the base cell: Range(3).
 //   B F: the base cell: Range(3).
@@ -53,6 +53,13 @@
 //   Z4 C: Range(50), Commit(), Range(3), seed 0, increment 10.
 //   Z5 C: ten times Range(4) and Commit().
 //   Z7 C: Commit(), Next, Range(7), Commit(), after an empty test, drawn before.
+//   H cells: tests A, B and C each draw. Each reads the rows and Current first, inserts one row, and reads Current again at its end.
+//   H1 C: Commit(), Range(3), Next, a row, Commit() in each of the three tests.
+//   H1 F: Commit(), Range(3), Next, a row, Commit() in each of the three tests.
+//   H2 F: A Range(3), a row. B Next, Range(5), a row, Commit(). C Commit(), Range(2), a row.
+//   H3 C: A Next, a row. B Range(3), a row, Commit(). C Commit(), Range(4), a row, Commit().
+//   H4 C: Commit(), Range(3), Next, after a test that inserts a row and commits and draws nothing.
+//   H5 F: Commit(), Next, after a test that inserts a row and draws nothing.
 // Values: S = the first number test A drew in this run; every later number is relative to it. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current; error(0) = Range(0) raised an error.
 // PREDICTED, not yet measured, every expected text: no draw is undone and every row is rolled back, as corpus pull request 2260 read on
@@ -60,10 +67,10 @@
 // A Range(0) in a TryFunction has no cell: it is a behavior of its own. In run 49542988156 (27.5, 28.5 and 29.0) both codeunits that had one gave no result in
 //   six attempts each: "An unexpected error occurred while ending the transaction. The transaction was rolled back." All others gave theirs.
 //   asserterror rolls the transaction back, a TryFunction does not.
-// Not measured: Range with a count below 0; an increment below 0; a sequence that reaches the end of BigInteger; a draw in a later test than
-//   the second; a TestPage, a report or an XMLport beside a draw (SqRangeCommitFunction.al and SeqRangeCommitFunction.al have some);
+// Not measured: Range with a count below 0; an increment below 0; a sequence that reaches the end of BigInteger; more than
+//   three tests in a row that each draw by Range and Next; a TestPage, a report or an XMLport beside a draw (SqRangeCommitFunction.al and SeqRangeCommitFunction.al have some);
 //   another isolation than Function.
-// Object ids 65504-65599: the helpers first, then the cells from 65509 to 65548 in the order above; 65547 is free.
+// Object ids 65504-65599: the helpers first, then the cells from 65509 to 65554 in the order above; 65547 is free.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 65504 "LT SQRS Row"
 {
@@ -195,6 +202,20 @@ codeunit 65506 "LT SQRS Cell"
         CellName := NewCellName;
         if CurrentNumber() < 0 then
             Error('Current is below 0');
+    end;
+
+    // A test that draws after another test drew: the rows and Current before its steps.
+    procedure OpenAndRead(NewCellName: Text; NewTestName: Text)
+    begin
+        Open(NewCellName, NewTestName);
+        ReadState();
+    end;
+
+    // An earlier test that writes a row and draws nothing.
+    procedure WriteOnly(NewCellName: Text)
+    begin
+        CellName := NewCellName;
+        InsertRow();
     end;
 
     procedure TakeNext()
@@ -2056,5 +2077,319 @@ codeunit 65548 "LT SQRS Z7 C"
     procedure Z_Report()
     begin
         Cell.VerifyCell('Z7C', 'a:next=S+0;range(7)=S+1;cur=S+7; | b:cur=S+7;next=S+8; | c:cur=S+8;next=S+9; | z:cur=S+9; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// Commit(), Range(3), Next, a row, Commit() in each of three tests.
+codeunit 65549 "LT SQRS H1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRS Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('H1C', 100L, 1, false);
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('H1C', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.OpenAndRead('H1C', 'b');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_Draw()
+    begin
+        Cell.OpenAndRead('H1C', 'c');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('H1C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;range(3)=S+4;next=S+7;cur=S+7; | c:cur=S+7;range(3)=S+8;next=S+11;cur=S+11; | z:cur=S+11; # a=1 b=1 c=1 z=0');
+    end;
+}
+
+// Commit(), Range(3), Next, a row, Commit() in each of three tests.
+codeunit 65550 "LT SQRS H1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRS Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('H1F', 100L, 1, false);
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('H1F', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.OpenAndRead('H1F', 'b');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_Draw()
+    begin
+        Cell.OpenAndRead('H1F', 'c');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('H1F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;range(3)=S+4;next=S+7;cur=S+7; | c:cur=S+7;range(3)=S+8;next=S+11;cur=S+11; | z:cur=S+11; # a=1 b=1 c=1 z=0');
+    end;
+}
+
+// A Range(3), a row. B Next, Range(5), a row, Commit(). C Commit(), Range(2), a row.
+codeunit 65551 "LT SQRS H2 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRS Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('H2F', 100L, 1, false);
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('H2F', 'a');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.OpenAndRead('H2F', 'b');
+        Cell.TakeNext();
+        Cell.TakeRange(5);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_Draw()
+    begin
+        Cell.OpenAndRead('H2F', 'c');
+        Commit();
+        Cell.TakeRange(2);
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('H2F', 'a:range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3;range(5)=S+4;cur=S+8; | c:cur=S+8;range(2)=S+9;cur=S+10; | z:cur=S+10; # a=1 b=1 c=1 z=0');
+    end;
+}
+
+// A Next, a row. B Range(3), a row, Commit(). C Commit(), Range(4), a row, Commit().
+codeunit 65552 "LT SQRS H3 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRS Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('H3C', 100L, 1, false);
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('H3C', 'a');
+        Cell.TakeNext();
+        Cell.InsertRow();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.OpenAndRead('H3C', 'b');
+        Cell.TakeRange(3);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_Draw()
+    begin
+        Cell.OpenAndRead('H3C', 'c');
+        Commit();
+        Cell.TakeRange(4);
+        Cell.InsertRow();
+        Commit();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('H3C', 'a:next=S+0;cur=S+0; | b:cur=S+0;range(3)=S+1;cur=S+3; | c:cur=S+3;range(4)=S+4;cur=S+7; | z:cur=S+7; # a=1 b=1 c=1 z=0');
+    end;
+}
+
+// Commit(), Range(3), Next, after a test that inserts a row and commits and draws nothing.
+codeunit 65553 "LT SQRS H4 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRS Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('H4C', 100L, 1, false);
+    end;
+
+    [Test]
+    procedure First_InsertsAndCommits()
+    begin
+        Cell.WriteOnly('H4C');
+        Commit();
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('H4C', 'a');
+        Commit();
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('H4C', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('H4C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('H4C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// Commit(), Next, after a test that inserts a row and draws nothing.
+codeunit 65554 "LT SQRS H5 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQRS Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('H5F', 100L, 1, false);
+    end;
+
+    [Test]
+    procedure First_Inserts()
+    begin
+        Cell.WriteOnly('H5F');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('H5F', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_Read()
+    begin
+        Cell.ReadThenNext('H5F', 'b');
+    end;
+
+    [Test]
+    procedure C_Read()
+    begin
+        Cell.ReadThenNext('H5F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('H5F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;
 }
