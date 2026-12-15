@@ -30,11 +30,11 @@
 // Shape: each read clears the assignment, seeds, assigns, and runs inside asserterror, which ends with the own error 'LT NMR ok <result>'; text
 //   and code are observed. `perm` is ReadPermission() of the table in the test codeunit under the assigned sets.
 //
-// Measured on 27.5, 28.5 and 29.0 (the first CI run of corpus pull request 2294), identical on all three: as in A, IsEmpty returns true and the other four are denied, in
-//   every cell from B to SF. In the codeunit with rm the denied right is IndirectRead. With a matching row IsEmpty is denied too (K, KF, KR).
-//   A second set that grants Read (SG): nothing is denied, and no read finds a row. Every value was predicted before the run.
-// PREDICTED, not yet measured: P, PK, U, UK, X and XK. As in the other cells, whatever app declares the table or makes the read; the error names
-//   the app of the code that reads.
+// MEASURED in run 49625406193 (head f4e3fbdb) on BC 27.5, 28.5 and 29.0, identical on all three. Every value was predicted before its run.
+//   As in A, IsEmpty returns true and the other four are denied, in every cell from B to SF. In the codeunit with rm the denied right is IndirectRead.
+//   With a matching row IsEmpty is denied too (K, KF, KR). A second set that grants Read (SG): nothing is denied, and no read finds a row.
+//   P, U and X are as A, whatever app declares the table or makes the read: IsEmpty returns true, also in Microsoft's own code (U). With the
+//   matching row it is denied (PK, UK, XK), and the error names the app of the code that reads.
 // Demo rows of "Analysis View": each read of P, PK, U and UK starts with "Update on Posting" = false in all of them, so only the test's row decides.
 // Not measured: FindFirst (it is in the same test as A), Get, Find('+'), Find('='), CountApprox, CalcSums, GetBySystemId, a RecordRef, a FlowField
 //   filter, marked records, rows of another company, a temporary table, inherent permissions, an entitlement, a read by code of xapp-a (it has no
