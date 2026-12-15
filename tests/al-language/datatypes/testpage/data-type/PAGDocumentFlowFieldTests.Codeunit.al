@@ -2,6 +2,8 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: local behavior-defining objects
 // BC versions: 27.5+
+// Committed header writes survive a clean Document refresh with or without a modal, including restored assignments.
+// The edited host saves first. Layout cases vary list count, source, link matches and adjacent CardParts.
 
 codeunit 51723 "PAG DocumentFlowField Tests"
 {
@@ -145,5 +147,177 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         Detail.LabelText := 'Existing line';
         Detail.Insert();
         Commit();
+    end;
+
+    [Test]
+    procedure DocumentOneCardPartKeepsCommittedWrite()
+    // CLAIM: The One Fact Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc One Fact";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 11);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(11);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure DocumentTwoListPartsKeepsCommittedWrite()
+    // CLAIM: The Two Lists Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Two Lists";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 12);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(12);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.SecondLines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure DocumentNonKeyLinkKeepsCommittedWrite()
+    // CLAIM: The Other Link Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Other Link";
+        Other: Record "PAG Doc Action Detail";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 13);
+        Other.Id := 0;
+        Other.LabelText := 'Other line';
+        Other.Insert();
+        Commit();
+        Clear(Other);
+        Other.Id := 1;
+        Other.LabelText := 'Updated link';
+        Other.Insert();
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(13);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Updated link');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure DocumentSameTableListKeepsCommittedWrite()
+    // CLAIM: The Header Link Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Header Link";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 14);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(14);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure DocumentNoCardPartsKeepsCommittedWrite()
+    // CLAIM: The List Only Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc List Only";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 15);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(15);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure DocumentEmptyListKeepsCommittedWrite()
+    // CLAIM: The Other Link Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Other Link";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 16);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(16);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        if Host.Lines.First() then
+            Error('Expected no linked detail.');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure DocumentRestoredCounterKeepsCommittedWrite()
+    // CLAIM: The One Fact Document keeps the worker's single write and refreshes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc One Fact";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 17);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.RestoreCounter.Invoke();
+        Header.Get(17);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure DocumentMixedPartsKeepsCommittedWrite()
+    // CLAIM: Mixed field links, constant filters and hidden parts do not cause a second save after a modal.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 18);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(18);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
     end;
 }

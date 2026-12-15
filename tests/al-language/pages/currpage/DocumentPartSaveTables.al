@@ -43,6 +43,8 @@ table 69912 "PAG Doc Action Detail"
         field(1; Id; Integer) { }
         field(2; "Related Code"; Code[20]) { }
         field(3; LabelText; Text[30]) { }
+        field(4; SequenceNo; Integer) { }
+        field(5; LinkText; Text[50]) { }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
