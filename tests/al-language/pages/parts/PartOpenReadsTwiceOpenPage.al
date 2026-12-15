@@ -22,6 +22,14 @@
 //   whole window of 40 rows from day d as W<d>;. BC 27.5, 28.5 and 29.0 give the same: after Next,
 //   Next twice and Previous the Close reads the row the part landed on; after First and Last, whose own reads end on that row,
 //   it reads nothing.
+// Then (al-runner PR 10509, review round 3 of its third pass) on the same three cells the part's Next 18 to 21 times and
+//   Previous 19 to 22 times, then Close: the last rows its window holds and the first moves past them. On BC 27.5, 28.5 and
+//   29.0 alike, on each cell, the part's Next 18 times lands on day 48 and reads nothing; the 19th, onto the last row the
+//   window holds, reads days 48 and 49 and on to day 60 and past it (R48;R49;N(1)=1:50;...;N(1)=0:60;), and the 20th and
+//   21st land on days 50 and 51 reading nothing. Previous 19 and 20 times land on days 11 and 10 reading nothing; the 21st,
+//   on the top row the window holds, steps up to day 1 (N(-1)=-1:9;R9;...;N(-1)=0:1;), answers No and stays on day 10, and a
+//   22nd lands on day 9. Close reads the row the part stands on (R48; to R51;, R11;, R10;, R9;), nothing after Previous 20
+//   times, whose own read ended on day 10.
 // Result (BC 27.5, 28.5 and 29.0 alike): each find part reads twice whatever its OnOpenPage left (the open read on day 30,
 //   then R30;F(=>)=Y:30; and the same window again), as the find part without OnOpenPage does. The open read finds with '=>'
 //   after FindFirst or Get, with '=><' after the empty OnOpenPage. Close reads R30;. The plain part reads again as it opened,
@@ -682,6 +690,28 @@ codeunit 69922 "PAG OP Open Page Tests"
         Once.Reset();
     end;
 
+    // The part's Next onto the last row its window holds (day 49) after the second read: it reads days 48 and 49, then on to
+    // day 60 and past it.
+    local procedure ReadOnToDaySixty() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R48;R49;';
+        for Day := 50 to 60 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(1)=0:60;';
+    end;
+
+    // The part's Previous on the top row its window holds (day 10) after the second read: each step up to day 1 (Next(-1)).
+    local procedure StepUpPastDayTen() Result: Text
+    var
+        Day: Integer;
+    begin
+        for Day := 9 downto 1 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'N(-1)=0:1;';
+    end;
+
     // The window the part reads from day 30: day 30, forward to day 49, day 30 again, back to day 10.
     local procedure WindowFromDay30() Result: Text
     var
@@ -1314,6 +1344,703 @@ codeunit 69922 "PAG OP Open Page Tests"
         Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
         Observer.Expect('Lines.Last', 'Yes|60|' + MovesStepDown());
         Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Next 18 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartNext18Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 18 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x18', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Next 19 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartNext19Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Next 20 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartNext20Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Next 21 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartNext21Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Previous 19 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartPrevious19Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Previous 20 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartPrevious20Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Previous 21 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartPrevious21Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the ListPlus host with the part whose OnOpenPage is empty, by OpenEdit: the part's Previous 22 times, then Close.
+    [Test]
+    procedure OpenEdit_EmptyPart_PartPrevious22Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Empty Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 22 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x22', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;W30;R30;F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Next 18 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartNext18Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 18 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x18', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Next 19 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartNext19Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Next 20 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartNext20Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Next 21 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartNext21Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Previous 19 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartPrevious19Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Previous 20 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartPrevious20Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Previous 21 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartPrevious21Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) after the part's procedure, by OpenEdit: the part's Previous 22 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateAfterPart_PartPrevious22Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own After Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 22 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x22', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;U(G);HU;F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Next 18 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartNext18Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 18 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x18', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x18', '18|48|');
+        Observer.Expect('close', 'R48;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Next 19 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartNext19Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x19', '19|49|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R49;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Next 20 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartNext20Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x20', '20|50|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R50;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Next 21 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartNext21Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Next() then
+                Landed += 1;
+        Observer.Observe('Lines.Next x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Next x21', '21|51|' + ReadOnToDaySixty());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Previous 19 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartPrevious19Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 19 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x19', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x19', '19|11|');
+        Observer.Expect('close', 'R11;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Previous 20 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartPrevious20Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 20 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x20', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x20', '20|10|');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Previous 21 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartPrevious21Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 21 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x21', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x21', '20|10|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R10;');
+        Observer.Verify();
+    end;
+
+    // After the second read on the host that asks its own Update(false) before the part's procedure, by OpenEdit: the part's Previous 22 times, then Close.
+    [Test]
+    procedure OpenEdit_HostOwnUpdateBeforePart_PartPrevious22Times_ThenClose()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Host: TestPage "PAG OP Own Before Host";
+        Landed: Integer;
+        i: Integer;
+    begin
+        Initialize();
+        // A warm open first, as the cells above.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        for i := 1 to 22 do
+            if Host.Lines.Previous() then
+                Landed += 1;
+        Observer.Observe('Lines.Previous x22', Format(Landed) + '|' + Host.Lines."Day No.".Value() + '|' + MovesSqueeze(Walker.Take()));
+        Host.Close();
+        Observer.Observe('close', MovesSqueeze(Walker.Take()));
+        Cleanup();
+        Observer.Expect('open', '30|H;HU;U(G);F(=><)=Y:30;W30;R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;W30;');
+        Observer.Expect('Lines.Previous x22', '21|9|' + StepUpPastDayTen());
+        Observer.Expect('close', 'R9;');
         Observer.Verify();
     end;
 

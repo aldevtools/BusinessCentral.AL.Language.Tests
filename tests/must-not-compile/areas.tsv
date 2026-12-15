@@ -1771,3 +1771,4 @@ stem	area
 3925-interface-list-other-app-root-to-list-and-sibling	codeunits
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
+4022-codeunit-method-and-global-same-name	language
