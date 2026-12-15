@@ -819,10 +819,10 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
-      # al-language is published only because the test app depends on it (Probe Observer).
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -837,7 +837,7 @@ jobs:
         tests/al-language-xapp-r
         tests/al-language-xapp-m
         tests/al-language-xapp-f
-        tests/al-language
+        tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl'] || '81820..81829' }}
       server_settings:      "PublicWebBaseUrl=https://web.example.com/BC/;PublicWinBaseUrl=https://win.example.com:8443/BC/;PublicSOAPBaseUrl=https://soap.example.com:7047/BC/WS/;PublicODataBaseUrl=https://odata.example.com:7048/BC/OData/"
