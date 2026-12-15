@@ -128,6 +128,25 @@ jobs:
             echo "::endgroup::"
           done
 
+  # Runs cited in lines this pull request adds, and in its body, must be green runs of the PR branch (.github/scripts/check-cited-runs.py).
+  cited-runs-green:
+    name: Cited CI runs are green runs of this branch
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/check-cited-runs.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+
   object-ids:
     # Fast gate, seconds not minutes: two PRs can each declare the SAME object id,
     # each compile green in isolation, and break master the moment both merge --
