@@ -40,8 +40,9 @@ THE FULL PATH (mode full, the leg publishes the whole app, as master does) is ta
   the selection is not a subset run; a changed file is outside the app, is not .al, is app.json, is under .github/ or
   is under an `always_prefixes` path; a changed file (head or base version) is an always file; a kept file names
   something in `full_tokens`, or uses a table of `full_tables` as a Record or Database:: type, or holds a number
-  literal of the platform system table range 2000000000..2000000999 (a test that reads a listing of the whole app:
-  object metadata, event subscribers, fields, keys, relations, report layouts); more than `max_seeds` seeds; the slim
+  literal of a platform system table in `platform_ids` (a test that reads a listing of the whole app: object metadata,
+  event subscribers, fields, keys, relations, report layouts, page actions; the ids are the tables measured to list
+  the app, plus the ones that cannot be read; every other table of 2000000000..2000000999 reads the same in a slim app); more than `max_seeds` seeds; the slim
   app would keep more than `max_keep_ratio` of the files. Any error in this script also means the full path.
 
 The leg compiles the slim app; if the slim leg fails for any reason, bc-leg.yml runs the full app in the same leg and
@@ -165,28 +166,37 @@ def closure(tree, seeds, always_paths, with_always=True):
 PLATFORM_ID = re.compile(r'(?<![\w.])2000000\d{3}(?![\w.])')
 
 
-def whole_app_reads(text, tables):
+def platform_ids(config):
+    """The platform system table ids (numbers) whose rows depend on the objects of the app: the ones measured to list it and
+    the ones that cannot be read (treated as listing)."""
+    ids = config.get('platform_ids', {})
+    return {int(i) for key in ('listing', 'unknown') for i in ids.get(key, [])}
+
+
+def whole_app_reads(text, tables, ids=()):
     """What in a file's text reads a listing of the whole app: a Record or Database:: use of a table of `tables`, or a number
-    literal of the platform system table range (RecordRef.Open(2000000141)). A slim app lists fewer objects, so such a test
-    sees another app."""
+    literal that is one of the platform system table `ids` (RecordRef.Open(2000000141)). A slim app lists fewer objects, so
+    such a test sees another app."""
     text = re.sub(r"//[^\n]*|/\*.*?\*/", ' ', text, flags=re.S)
     hits = set()
     for t in tables:
         if re.search(r'(?:\bRecord\s+|\bDatabase\s*::\s*)("%s"|%s\b)' % (re.escape(t), re.escape(t)), text, re.I):
             hits.add(t)
-    if PLATFORM_ID.search(text):
-        hits.add('a platform system table number')
+    for m in PLATFORM_ID.finditer(text):
+        if int(m.group()) in ids:
+            hits.add('a platform system table number that lists the app (%s)' % m.group())
     return sorted(hits)
 
 
 def whole_app_reasons(tree, paths, config):
-    """One reason per file of `paths` (files of `tree`) that reads a listing of the whole app (full_tokens, full_tables, a platform
-    system table number): a slim app would list fewer objects, so such a test sees another app."""
+    """One reason per file of `paths` (files of `tree`) that reads a listing of the whole app (full_tokens, full_tables, a number of
+    `platform_ids`): a slim app would list fewer objects, so such a test sees another app."""
     full_tokens = set(config.get('full_tokens', []))
+    tables, ids = config.get('full_tables', []), platform_ids(config)
     out = []
     for p in sorted(paths):
         hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens)
-        hit += whole_app_reads(tree.texts[p], config.get('full_tables', []))
+        hit += whole_app_reads(tree.texts[p], tables, ids)
         if hit:
             out.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
     return out
