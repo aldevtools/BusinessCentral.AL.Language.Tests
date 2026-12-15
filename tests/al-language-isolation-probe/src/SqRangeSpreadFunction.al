@@ -61,11 +61,11 @@
 //   H5 F: Commit(), Next, after a test that inserts a row and draws nothing.
 // Values: S = the first number test A drew in this run; every later number is relative to it. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current.
-// MEASURED in run 49587019378 (head 9d9a67ac), the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone and every row is rolled back, as
+// MEASURED in the CI of corpus pull request 2286, job "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone and every row is rolled back, as
 //   corpus pull request 2260 read; a Range of n takes n steps of the increment.
 // A Range(0) has no cell, because a codeunit with one gives no result in this session, in six attempts each on all three versions:
-//   in a TryFunction (two codeunits, run 49542988156): "An unexpected error occurred while ending the transaction. The transaction was rolled back."
-//   under asserterror (one codeunit, run 49587019378): "An unexpected error occurred after a database command was cancelled."
+//   in a TryFunction (two codeunits, in an earlier run of 2286): "An unexpected error occurred while ending the transaction. The transaction was rolled back."
+//   under asserterror (one codeunit, in a later run of 2286): "An unexpected error occurred after a database command was cancelled."
 //   What a Range(0) leaves for the later tests is therefore not known. In a client session it is an ordinary error (PlTNumberSequence.al,
 //   TestNumberSequenceRuntimeContracts.al).
 // Not measured: Range with a count of 0 or below; an increment below 0; a sequence that reaches the end of BigInteger; more than
