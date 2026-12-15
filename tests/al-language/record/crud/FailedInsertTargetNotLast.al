@@ -135,8 +135,8 @@
 //   (RowVersionSendOrder.al:22-24) and at a Commit (RowVersionCommitSend.al:29-31). A buffer that is not older than the target row is
 //   written (D3, F1, F2, H1), and so is a buffer that was never read and has no version (O1 to O4). When the buffer is older,
 //   the first step that applies decides:
-//   0. the transaction holds a LockTable of the table at the Modify: written (M4, M10, M11, M13; M14 and M16 of
-//      FailedInsertTargetNotLastLock.al have the read before the lock). A Commit ends this (M12, and M15 of that file). The LockTable
+//   0. the transaction holds a LockTable of the table at the Modify: written (M4, M10, M11, M13; M14, M16 and M18 to
+//      M20 of FailedInsertTargetNotLastLock.al). A Commit ends this (M12, and M15 and M17 of that file). The LockTable
 //      does not split a batch: M12 raises although it is between the target and the row after it, and RowVersionBulkFlush.al:23 has
 //      that a LockTable sends nothing. A write before the read does not do what the lock does: A3 is raised and M11 is written
 //   1. the target was sent in one batch with a row inserted after it, and it was not modified since: raised, Sorry. The order of the
@@ -158,8 +158,8 @@
 //   written).
 //
 // Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a RecordRef
-//   or with Insert(true); for a target sent with a later row: a lock by ReadIsolation or FindSet(true), a LockTable through the same
-//   variable or a RecordRef, a LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a
+//   or with Insert(true); for a target sent with a later row: a lock by ReadIsolation or FindSet(true), a LockTable through a
+//   RecordRef, a LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a
 //   version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed Insert; a Modify whose
 //   result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of another company; a target row
 //   that was committed before the test; temporary tables.
