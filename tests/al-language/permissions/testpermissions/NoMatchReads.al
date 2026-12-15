@@ -30,7 +30,7 @@
 // Shape: each read clears the assignment, seeds, assigns, and runs inside asserterror, which ends with the own error 'LT NMR ok <result>'; text
 //   and code are observed. `perm` is ReadPermission() of the table in the test codeunit under the assigned sets.
 //
-// Measured on 27.5, 28.5 and 29.0 (CI run 49548888527), identical on all three: as in A, IsEmpty returns true and the other four are denied, in
+// Measured on 27.5, 28.5 and 29.0 (the first CI run of corpus pull request 2294), identical on all three: as in A, IsEmpty returns true and the other four are denied, in
 //   every cell from B to SF. In the codeunit with rm the denied right is IndirectRead. With a matching row IsEmpty is denied too (K, KF, KR).
 //   A second set that grants Read (SG): nothing is denied, and no read finds a row. Every value was predicted before the run.
 // PREDICTED, not yet measured: P, PK, U, UK, X and XK. As in the other cells, whatever app declares the table or makes the read; the error names
