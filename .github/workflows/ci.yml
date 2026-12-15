@@ -457,7 +457,8 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
-      slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
+      # A pull request's slim seeds, else 'per-shard' when the plan gave the shards their own seeds (unit shards, ci-shards.py), else the full app.
+      slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds || (contains(toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']), '"seeds"') && 'per-shard' || '') }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
       # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.

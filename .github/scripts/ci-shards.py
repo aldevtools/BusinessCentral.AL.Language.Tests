@@ -38,7 +38,7 @@ alike.
 ranges: the shards of one app on one BC major as [{"n": "1 of 3", "range": "0..69518"}, ...], the same partition `plan`
 uses for a full run. The nightly Windows workflow (nightly-windows.yml) runs its corpus in these shards.
 
-UNIT SHARDS. A unit is a chapter: the first folder below the app, or the first two for `datatypes` and `objects` (UNIT_TWO_LEVEL;
+UNIT SHARDS. A unit is a chapter: the first folder below the app, or the first two for `datatypes`, `objects` and `pages` (UNIT_TWO_LEVEL;
 before the restructure it is a top folder of the old tree). measure-units packs the units of the test codeunits (company
 codeunits left out) into N shards by the wall time of a full run (largest unit first into the lightest shard, ties by name) and
 writes them under "units" in FILE. When FILE has units for an app and a BC major, `plan` gives each shard the ids of its
@@ -304,7 +304,7 @@ def count(cost, limit, keep=frozenset()):
 
 # ---------- units ----------
 
-UNIT_TWO_LEVEL = ('datatypes', 'objects')
+UNIT_TWO_LEVEL = ('datatypes', 'objects', 'pages')  # pages alone is 30 of 93 test minutes on BC 27.5: one shard
 
 
 def unit_of(path, app):
@@ -333,6 +333,33 @@ def pack(costs, n):
     return [sorted(s[1]) for s in shards if s[1]]
 
 
+def slim_units(app, units):
+    """The units of `units` (unit_tests(app)) whose test files reach no listing of the whole app, by the rule slim-app.py applies to
+    a pull request and to a side app (reads_whole_app, the keep ratio): their shard may publish a slim app. The empty set when
+    slim-app.py or its config is not there or fails: every shard then publishes the full app."""
+    try:
+        spec = importlib.util.spec_from_file_location('slim_app', os.path.join(HERE, 'slim-app.py'))
+        sa = importlib.util.module_from_spec(spec)
+        sys.modules['slim_app'] = sa
+        spec.loader.exec_module(sa)
+        config = sa.load_config(os.path.join(HERE, '..', 'slim-app.json'))
+        if config['app'] != app:
+            return set()
+        tree = sa.Tree(sa.read_app('.', app))
+        always = sa.always_paths(tree, config)
+        out = set()
+        for u, ids in units.items():
+            seeds = {f for f in ids.values() if f in tree.files}
+            reached = sa.closure(tree, seeds, always, with_always=False)
+            if seeds and not sa.whole_app_reasons(tree, reached, config) \
+                    and len(sa.closure(tree, seeds, always)) <= config.get('max_keep_ratio', 0.6) * len(tree.files):
+                out.add(u)
+        return out
+    except Exception as e:  # noqa: BLE001 - any failure is the full app
+        print('slim units: %s: %s (full app)' % (type(e).__name__, e))
+        return set()
+
+
 def unit_shard_ids(conf, app, major, units):
     """[set of codeunit ids] per unit shard of the app on a BC major, or None when FILE has no unit shards for it. `units` is
     unit_tests(app). A unit that FILE does not list joins the shard with the fewest units."""
@@ -354,10 +381,11 @@ def app_spans(conf, app, major):
     return shard_spans(starts) if starts else [(0, TOP)]
 
 
-def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=None, units=None):
+def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=None, units=None, slim=None):
     """company: {test app key: set of company codeunit ids} (company_codeunits); they run in the app's company shards
     (boundaries conf["company"][key][major], one shard when the app has none) and in no other shard.
-    units: {test app key: unit_tests(app)}; with conf["units"] an app runs in unit shards (see UNIT SHARDS above)."""
+    units: {test app key: unit_tests(app)}; with conf["units"] an app runs in unit shards (see UNIT SHARDS above).
+    slim: {test app key: set of units whose shard may publish a slim app} (slim_units); a shard gets seeds only when all its units are in it."""
     out = {}
     subset = (sel or {}).get('mode') == 'subset'
     for v in versions.get('include', []):
@@ -387,7 +415,7 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
                     r = subtract(intersect(job_range, s), cids)
                     if r:
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': fmt(r)})
-                        if files_of:
+                        if files_of and set(groups[i]) <= (slim or {}).get(key, set()):
                             shards[-1]['seeds'] = _seeds(files_of[i])
                 shards += _company_shards(cids, csp, [])
             elif entry.get('sentinel'):
@@ -562,7 +590,9 @@ def main(argv=None):
         company = {j['key'] or j['test_app_dirs'][0]: set(company_codeunits(j['test_app_dirs'])) for j in jobs}
         conf = json.load(open(a.file))
         units = {k: unit_tests(k) for k in {j['key'] or j['test_app_dirs'][0] for j in jobs} if k in conf.get('units', {})}
-        out = plan(sel, jobs, json.loads(a.versions), conf, a.event, company=company, units=units)
+        # Seeds go only to shards of a full run; the closure of every unit is the slow part, so a subset run skips it.
+        slim = {k: slim_units(k, u) for k, u in units.items()} if (sel or {}).get('mode') != 'subset' else {}
+        out = plan(sel, jobs, json.loads(a.versions), conf, a.event, company=company, units=units, slim=slim)
         text = summary(out)
         print(text)
         if a.github:

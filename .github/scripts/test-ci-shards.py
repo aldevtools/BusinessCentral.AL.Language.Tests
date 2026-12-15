@@ -2,6 +2,7 @@
 """Self-test for ci-shards.py: the shard boundaries it measures, the shards it plans per leg (full run, subset run,
 pull request skip, sentinel, company shards), the company codeunits it finds in the source, and the JUnit merge of a leg's shards. Also checks that the real ci.yml and
 ci-shards.json fit together."""
+import base64
 import importlib.util
 import json
 import os
@@ -311,6 +312,68 @@ codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin Copy
               (d / 'out' / 'xunit-isolation-function.xml').exists() and (d / 'out' / 'test-results' / 'isolation-probe.md').exists())
         check('merge-nightly: environment.json is the first shard\'s, no shard file is left over',
               (d / 'out' / 'environment.json').read_text() == '{"shard": 1}' and not list((d / 'out').glob('*-shard*')))
+
+    # ---- unit shards: units packed by time, ids by unit, seeds only for slim units ----
+    check('unit_of: first folder below the app', cs.unit_of('tests/main/record/a.al', 'tests/main') == 'record')
+    check('unit_of: two folders for datatypes and objects', cs.unit_of('tests/main/datatypes/page/x/a.al', 'tests/main') == 'datatypes/page')
+    check('unit_of: a file straight in datatypes is the unit datatypes', cs.unit_of('tests/main/datatypes/a.al', 'tests/main') == 'datatypes')
+    check('unit_of: a file in the app folder', cs.unit_of('tests/main/a.al', 'tests/main') == '(root)')
+    check('pack: largest unit first into the lightest shard, ties by name',
+          cs.pack({'a': 5, 'b': 4, 'c': 3, 'd': 3, 'e': 1}, 2) == [['a', 'd'], ['b', 'c', 'e']], cs.pack({'a': 5, 'b': 4, 'c': 3, 'd': 3, 'e': 1}, 2))
+    check('pack: a unit with no cost still gets a shard slot', cs.pack({'a': 0, 'b': 0}, 2) == [['a'], ['b']])
+    check('pack: no more shards than units', cs.pack({'a': 1}, 3) == [['a']])
+    units = {'tests/main': {'a': {50010: 'f1', 50020: 'f2'}, 'b': {50030: 'f3'}, 'c': {50060: 'f4'}}}
+    uconf = {'apps': SHARDS['apps'], 'units': {'tests/main': {'27': [['a', 'c'], ['b']], '29': [['a', 'b', 'c']]}}}
+    out = cs.plan(full, jobs, VERSIONS, uconf, 'push', units=units, slim={'tests/main': {'a', 'c'}})
+    m27 = out['27.5']['tests/main']
+    check('unit plan: a shard runs the ids of its units, not a range', [s['range'] for s in m27] == ['50010|50020|50060', '50030'], m27)
+    check('unit plan: names count the unit shards', [s['n'] for s in m27] == ['1 of 2', '2 of 2'], m27)
+    check('unit plan: seeds only for a shard whose units are all slim',
+          'seeds' in m27[0] and 'seeds' not in m27[1], m27)
+    check('unit plan: the seeds are the test files of the shard units',
+          json.loads(base64.b64decode(m27[0]['seeds'])) == ['f1', 'f2', 'f4'], m27[0])
+    check('unit plan: one shard on 29', [s['range'] for s in out['29.0']['tests/main']] == ['50010|50020|50030|50060'], out['29.0'])
+    check('unit plan: an app without units keeps its range', out['27.5']['tests/onprem'] == [{'n': '1 of 1', 'range': '60000..60099'}], out['27.5'])
+    out = cs.plan(full, jobs, VERSIONS, uconf, 'push', units=units)
+    check('unit plan: no slim set, no seeds', all('seeds' not in s for s in out['27.5']['tests/main']), out['27.5'])
+    units2 = {'tests/main': dict(units['tests/main'], d={50070: 'f5'})}
+    out = cs.plan(full, jobs, VERSIONS, uconf, 'push', units=units2)
+    check('unit plan: a new unit joins the shard with the fewest units', [s['range'] for s in out['27.5']['tests/main']] == ['50010|50020|50060', '50030|50070'], out['27.5'])
+    sel = sel_subset([50010, 50020], [])
+    out = cs.plan(sel, jobs, VERSIONS, uconf, 'pull_request', units=units2, slim={'tests/main': {'a', 'b', 'c', 'd'}})
+    m27 = out['27.5']['tests/main']
+    check('unit plan: a one-chapter pull request runs one shard, with the sentinel and no seeds',
+          m27 == [{'n': '1 of 1', 'range': '50001,50010,50020'}], m27)
+    sel = sel_subset([50010, 50030], [])
+    m27 = cs.plan(sel, jobs, VERSIONS, uconf, 'pull_request', units=units2)['27.5']['tests/main']
+    check('unit plan: two chapters of two shards still run in one small subset shard', m27 == [{'n': '1 of 1', 'range': '50001,50010,50030'}], m27)
+
+    # ---- measure-units and units on a small tree ----
+    with tempfile.TemporaryDirectory() as d:
+        cwd = os.getcwd()
+        os.chdir(d)
+        cs._company_objects.cache_clear()
+        try:
+            for i, (folder, cu) in enumerate([('record', 50010), ('record', 50020), ('events', 50030), ('datatypes/page', 50040), ('datatypes/page/deep', 50050)]):
+                f = Path('tests/main') / folder / ('t%d.al' % i)
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text('codeunit %d "T%d"\n{\n    Subtype = Test;\n}\n' % (cu, i))
+            got = cs.unit_tests('tests/main')
+            check('unit_tests: test codeunits by unit', {u: sorted(i) for u, i in got.items()} == {'record': [50010, 50020], 'events': [50030], 'datatypes/page': [50040, 50050]}, got)
+            p = os.path.join(d, 'j.xml')
+            junit(p, 'x', [(50010, '2026-11-01T04:00:00Z', 1, [('a', False)]), (50030, '2026-11-01T04:00:30Z', 1, [('a', False)]),
+                           (50020, '2026-11-01T04:00:40Z', 1, [('a', False)]), (50040, '2026-11-01T04:00:50Z', 1, [('a', False)]),
+                           (50050, '2026-11-01T04:01:00Z', 1, [('a', False)])])
+            conf = os.path.join(d, 'c.json')
+            cs.main(['measure-units', '--junit', '27=' + p, '--junit', '29=' + p, '--shards', '2', '--shards-for', '29=1', '--app', 'tests/main',
+                     '--source', 'test', '--file', conf])
+            got = json.load(open(conf))
+            check('measure-units: 29 is one shard of all units', got['units']['tests/main']['29'] == [['datatypes/page', 'events', 'record']], got)
+            check('measure-units: 27 is two shards, every unit once', sorted(u for g in got['units']['tests/main']['27'] for u in g) == ['datatypes/page', 'events', 'record'] and len(got['units']['tests/main']['27']) == 2, got)
+            check('measure-units: the source is kept', got['units_source']['tests/main'] == 'test', got)
+        finally:
+            os.chdir(cwd)
+            cs._company_objects.cache_clear()
 
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))
