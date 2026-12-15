@@ -18,7 +18,7 @@
 //   stored and rows, not the versions.
 //
 // MEASURED in run 49547031508 (head d7af21c8) on BC 27.5, 28.5 and 29.0, the same on the three: R, U1 to U3, V, W, X, Y and Z. Every prediction held.
-// PREDICTED, not yet measured: D11 to D13, L4 to L6, P1 to P4, U4 and U5. The rule behind all of them, which FailedInsertTargetNotLast.al has as its reading:
+// MEASURED in run 49583105378 (head 3ad3ebd7), the same on the three: D11 to D13, L4 to L6, P1 to P4, U4 and U5. Every prediction held. The rule behind all of them, which FailedInsertTargetNotLast.al has as its reading:
 //   with a LockTable of the table held at the Modify it is written; otherwise a target that was sent in one batch with a later row, and not modified since,
 //   raises. Insert(true) waits in the batch as Insert() does. A batch is sent at every fifth row (RowVersionBulkFlush.al), so T/10000 is in the
 //   second batch with the row after it in X1 and X2, and is the last row of the second batch in X3. ReadIsolation UpdLock and FindSet(true) do not
@@ -61,7 +61,8 @@
 //   P3 run findset insert(true) transfer modify(true)                                                      raised, Sorry
 //   P4 S/10000 T/10000 T/20000 getown insert(true) modify(true)                                            raised, Sorry
 //   S/10000..S/60000 in this table: the six rows S/10000, S/20000 and so on.
-// Not measured: a rollback, a Rename, ModifyAll or DeleteAll between the steps, another company, a LockTable through a RecordRef or of another
+// Not measured: a Rename through the buffer after the failed Insert, where these cells have a Modify; a temporary record as the buffer that the
+//   target row is copied to; a temporary table that holds the target row; a rollback, a Rename, ModifyAll or DeleteAll between the steps, another company, a LockTable through a RecordRef or of another
 //   table, triggers that write, subscribers, a second failed Insert, and what else FailedInsertTargetNotLast.al lists.
 // BC versions: 27, 28, 29 by CI
 table 85942 "REC FailIns Trig"
