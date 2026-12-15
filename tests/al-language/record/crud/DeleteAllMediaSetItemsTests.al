@@ -3,6 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160), System Application "Base64 Convert" and "Temp Blob"; own tables 62230 and 62231, test codeunit 62232
 // local object: the tables with a Media and a MediaSet field and their Tenant Media rows are what is under test.
 // Probe (corpus issue 2225): which Tenant Media rows stay after DeleteAll() and DeleteAll(true) on rows that hold a Media and a MediaSet
+// singleinstance-shared-on-purpose: LT DMX Cfg is the OnDelete trigger's mode and log channel; every test of the three test codeunits calls SetMode first, which resets the mode and the log, and sets the tracked lists before it reads them, so no test depends on an earlier one.
 //   (a table without and one with an OnDelete trigger): the cells of RecordPathsUnpinned.al DeleteAll_MediaRows_TenantMedia (two rows, one
 //   item) extended to 2, 3 and 4 rows, sets of 1, 2 and 3 items, DeleteAll with a filter that selects some of the rows, a table that is
 //   read with a descending order, by a secondary key and with Ascending(false), and rows of which only some hold a MediaSet value; next to a

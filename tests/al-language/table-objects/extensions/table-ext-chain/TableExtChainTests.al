@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); XApp A tables 99151 to 99163 and the log, extensions of XApp A, B, C, D and the main app (TcoXaObjects.al, TcoXbExts.al, TcoXcExts.al, TcoXdExts.al, TableExtChainMExts.al); test codeunit 62290.
+// Fixtures used: Probe Observer (codeunit 69160); XApp A tables 99151 to 99163 and the log, extensions of XApp A, B, C, D and the main app (TcoXaObjects.al, TcoXbExts.al, TcoXcExts.al, TcoXdExts.al, TableExtChainMExts.al); test codeunit 62301.
 // Probe (al-runner pull request 10793, assumption table-ext-same-dependency-app): the order of the triggers of table extensions in many apps.
 // The table "LT TCO T<cell>" of XApp A has one extension in each of the apps named for the cell (the tag of an extension's log entry is
 // its app: A, B, C, D, M the main app, O the OnPrem test app). Each extension logs its OnBefore/On/OnAfter triggers of Insert, Modify,
@@ -13,7 +13,7 @@
 // Every test records what BC produced with Observer.Expect and ends in Verify().
 // BC versions: 27, 28, 29
 
-codeunit 62290 "LT TCO M Tests"
+codeunit 62301 "LT TCO M Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
