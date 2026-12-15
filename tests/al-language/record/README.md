@@ -21,7 +21,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `table-relation/`: TableRelation and its conditions (9 AL files).
 - `temporary/`: temporary records and tables (6 AL files).
 - `testfield/`: TestField and FieldError (29 AL files).
-- `transferfields-cross-app/`: TransferFields between tables of different apps, and between fields of different apps (4 AL files).
+- `transferfields-cross-app/`: TransferFields between tables of different apps, between fields of different apps, and from a removed source field into a live field of the same number in every state of the two records, in the OnInsert trigger of the source and in a chain (5 AL files).
 - `validate/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (5 AL files).
 - `views/`: SetView and GetView (5 AL files).
 - `xrec-whole/`: the xRec a table procedure, a trigger or a subscriber reads, per operation, layout and record state (2 AL files).
