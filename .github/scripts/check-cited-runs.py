@@ -7,7 +7,8 @@ A cited run counts when it is completed with conclusion success AND its commit b
 An earlier commit of the branch is accepted when the citing file did not change between that commit and the head (open question 2 of
 corpus issue 2288): the run still measured the text it is cited from. The PR body has no file, so any commit of the branch will do.
 
-Only runs cited on lines the pull request adds or changes, and in the PR body, are checked, so old files never fail. Files under .github/ are
+Only runs cited on lines the pull request adds or changes, and in the PR body, are checked, so old files never fail. A run id the base
+tree already cites anywhere is old evidence that moved (restructure and consolidation pull requests copy citations), so it is skipped. Files under .github/ are
 skipped (the checks and their fixtures name made-up runs).
 
 A message names file, line, the run's state and, when there is one, the latest green ci.yml run of the PR head to cite instead.
@@ -88,6 +89,8 @@ def main():
     branch = set(git('rev-list', f'{base}..{head}').stdout.split())
     cites = [(f, n, rid) for f, n, t in added_lines(git('diff', '-U0', '--no-color', f'{base}...{head}').stdout) for rid in cited_ids(t)]
     cites += [(None, 0, rid) for rid in cited_ids(body)]
+    old = set(RUN_ID.findall(git('grep', '-hoE', r'[0-9]{10,}', base).stdout))
+    cites = [c for c in cites if c[2] not in old]
     green = lambda: next(iter(api(f'actions/workflows/ci.yml/runs?head_sha={head}&status=success&per_page=1')['workflow_runs']), {}).get('id')
     found = problems(
         cites, run_info,
