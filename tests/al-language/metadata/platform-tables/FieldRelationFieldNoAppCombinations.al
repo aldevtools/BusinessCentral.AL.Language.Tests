@@ -11,7 +11,8 @@
 //     <cell>_relfield    Field.RelationFieldNo
 //     <cell>_database    Database::<related table>
 //   The comment of each test has the first two, as RelationTableNo/RelationFieldNo.
-// EVERY ASSERTED VALUE IS A PREDICTION until this pull request's CI run is green: the related table and 0.
+// MEASURED in run 49539696717 (head 1d2d6fd8) on BC 27.5, 28.5 and 29.0, the same on the three: the related table and 0. Every value was
+//   predicted before.
 // Cells, by the name of the test FieldTable_<Group>_<Source>_<Target>:
 //   Ext         a table extension of this app adds the field to a table of XApp A, Business Foundation or System Application. The target is
 //               in the app of that table (Host), in this app (Own) or, for System Application, in Base Application. Ground: the same
@@ -155,7 +156,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Observe(Cell + '_database', Format(RelatedTableNo));
     end;
 
-    // Code[20], TableRelation = "LT BW XA Base" (XApp A, as the source table); a field of table extension 74528. Prediction: 61101/0.
+    // Code[20], TableRelation = "LT BW XA Base" (XApp A, as the source table); a field of table extension 74528. Measured: 61101/0.
     [Test]
     procedure FieldTable_Ext_XAppA_Host()
     var
@@ -169,7 +170,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelApps Own" (this app); a field of table extension 74528. Prediction: 74527/0.
+    // Code[20], TableRelation = "MD RelApps Own" (this app); a field of table extension 74528. Measured: 74527/0.
     [Test]
     procedure FieldTable_Ext_XAppA_Own()
     var
@@ -183,7 +184,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "No. Series" (Business Foundation, as the source table); a field of table extension 74529. Prediction: 308/0.
+    // Code[20], TableRelation = "No. Series" (Business Foundation, as the source table); a field of table extension 74529. Measured: 308/0.
     [Test]
     procedure FieldTable_Ext_BusinessFoundation_Host()
     var
@@ -197,7 +198,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelApps Own" (this app); a field of table extension 74529. Prediction: 74527/0.
+    // Code[20], TableRelation = "MD RelApps Own" (this app); a field of table extension 74529. Measured: 74527/0.
     [Test]
     procedure FieldTable_Ext_BusinessFoundation_Own()
     var
@@ -211,7 +212,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Retention Period" (System Application, as the source table); a field of table extension 74530. Prediction: 3900/0.
+    // Code[20], TableRelation = "Retention Period" (System Application, as the source table); a field of table extension 74530. Measured: 3900/0.
     [Test]
     procedure FieldTable_Ext_SystemApp_Host()
     var
@@ -225,7 +226,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelApps Own" (this app); a field of table extension 74530. Prediction: 74527/0.
+    // Code[20], TableRelation = "MD RelApps Own" (this app); a field of table extension 74530. Measured: 74527/0.
     [Test]
     procedure FieldTable_Ext_SystemApp_Own()
     var
@@ -239,7 +240,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor (Base Application); a field of table extension 74530. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor (Base Application); a field of table extension 74530. Measured: 23/0.
     [Test]
     procedure FieldTable_Ext_SystemApp_Vendor()
     var
@@ -253,7 +254,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "LT BW XB Master" (XApp B); XApp B declares the field. Prediction: 61110/0.
+    // Code[20], TableRelation = "LT BW XB Master" (XApp B); XApp B declares the field. Measured: 61110/0.
     [Test]
     procedure FieldTable_Dependency_XAppB_OwnApp()
     var
@@ -267,7 +268,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor (Base Application); XApp B declares the field. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor (Base Application); XApp B declares the field. Measured: 23/0.
     [Test]
     procedure FieldTable_Dependency_XAppB_BaseApp()
     var
@@ -281,7 +282,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "LT BW XA Base" (XApp A); XApp B declares the field. Prediction: 61101/0.
+    // Code[20], TableRelation = "LT BW XA Base" (XApp A); XApp B declares the field. Measured: 61101/0.
     [Test]
     procedure FieldTable_Dependency_XAppB_XAppA()
     var
@@ -295,7 +296,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Microsoft.Purchases.Vendor.Vendor (Base Application); a field of table extension 74531. Prediction: 23/0.
+    // Code[20], TableRelation = Microsoft.Purchases.Vendor.Vendor (Base Application); a field of table extension 74531. Measured: 23/0.
     [Test]
     procedure FieldTable_Namespace_Salutation_Vendor()
     var
@@ -309,7 +310,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Microsoft.Purchases.Vendor.Vendor (Base Application); a field of table extension 74528. Prediction: 23/0.
+    // Code[20], TableRelation = Microsoft.Purchases.Vendor.Vendor (Base Application); a field of table extension 74528. Measured: 23/0.
     [Test]
     procedure FieldTable_Namespace_XAppA_Vendor()
     var
@@ -323,7 +324,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Standard Text" (Base Application, as the source table); set with modify(); the table itself has no relation. Prediction: 7/0.
+    // Code[20], TableRelation = "Standard Text" (Base Application, as the source table); set with modify(); the table itself has no relation. Measured: 7/0.
     [Test]
     procedure FieldTable_Modify_BaseApp_SameLength()
     var
@@ -337,7 +338,7 @@ codeunit 74534 "MD RelApps Relation Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = "Standard Text" (Base Application, as the source table); set with modify(); the table itself has no relation. Prediction: 7/0.
+    // Code[10], TableRelation = "Standard Text" (Base Application, as the source table); set with modify(); the table itself has no relation. Measured: 7/0.
     [Test]
     procedure FieldTable_Modify_BaseApp_OtherLength()
     var
