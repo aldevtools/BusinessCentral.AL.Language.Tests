@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 // Scope: in-scope
 // Fixtures used: tables 72200-72201, codeunit 72209 (P92Objects.al), Probe Observer
-// Probe: written against BC 29 (draft, measured later by the lead).
+// The validation cases use a local table, a publisher and a subscriber to transfer a by-value row.
 // Facts: RecordRef.SetTable into the same and a different table, filters and temporary state carried over, GetTable
-// BC versions: 29 (27 and 28 by CI)
+// BC versions: 27.5, 28.5, 29.0
 
 codeunit 72213 "LT P92 SetTable"
 {
@@ -192,5 +192,228 @@ codeunit 72213 "LT P92 SetTable"
         Observer.Expect('filter_carried', 'Yes');
         Observer.Expect('filter_count', '1');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_LoadedXRec_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and view for a row loaded by Get without filters.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.Get(1);
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_NewXRec_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and view when validating a new unfiltered row.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row.Init();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_FilteredLoadedXRec_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and view when validating a row loaded under a range.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange(Marker, 12);
+        Row.FindLast();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_UnfilteredXRecAfterInit_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and view after an unfiltered FindLast followed by Init.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.FindLast();
+        Row.Id := 2;
+        Row.Init();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_FilteredNewXRec_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and view when validating a new row under a range.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange(Id, 2);
+        if Row.IsEmpty() then
+            Row.Id := 2;
+        Row.Init();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_FilteredXRecAfterInit_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and view after a filtered FindLast followed by Init.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange(Marker, 12);
+        Row.FindLast();
+        Row.Id := 2;
+        Row.Init();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_XRecTwoCodeRanges_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and fresh view for an initialized row under two Code key ranges.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_XRecTwoCodeRangesAfterInit_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps xRec's fields and fresh view after FindLast and Init under two Code key ranges.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Marker := 12;
+        Row.Insert();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        Row.FindLast();
+        Row.Id += 1;
+        Row.Init();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_RecTwoCodeRanges_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps the validated Decimal value and fresh view for an initialized row under two Code key ranges.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Validate(Amount, 21.5);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_RecTwoCodeRangesAfterInit_KeepsFieldsAndFreshView()
+    // CLAIM: SetTable keeps the validated Decimal value and fresh view after FindLast and Init under two Code key ranges.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Insert();
+        Row.SetRange("Group Code", 'A');
+        Row.SetRange("Batch Code", 'B');
+        Row.FindLast();
+        Row.Id += 1;
+        Row.Init();
+        Row.Validate(Amount, 21.5);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_LocalRowEvent_KeepsMarker()
+    // CLAIM: SetTable returns the stored marker via the same subscriber for an unfiltered local record.
+    var
+        Row: Record "REC SetTable Previous Row";
+        Ref: RecordRef;
+        Relay: Codeunit "REC SetTable Relay";
+        ObservedId: Integer;
+        Observed: Integer;
+        ObservedView: Text;
+        ObservedAmount: Decimal;
+    begin
+        Initialize();
+        Row.Get(1);
+        Ref.GetTable(Row);
+        Relay.ReadThroughEvent(Ref, ObservedId, Observed, ObservedView, ObservedAmount);
+        if Observed <> 12 then
+            Error('Expected the reference to preserve the stored marker.');
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_RecOneCodeRange_KeepsFieldsAndFreshView()
+    // CLAIM: A single Code range leaves the validated Decimal value and fresh view on the current copy.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetRange("Group Code", 'A');
+        if not Row.IsEmpty() then
+            Error('Expected an empty search.');
+        Row.Id := 2;
+        Row."Group Code" := 'A';
+        Row."Batch Code" := 'B';
+        Row.Init();
+        Row.Validate(Amount, 21.5);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_XRecGroupTwo_KeepsFieldsAndFreshView()
+    // CLAIM: A group-two range leaves the previous fields and fresh view on the copy.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.FilterGroup(2);
+        Row.SetRange(Marker, 12);
+        Row.FindLast();
+        Row.Validate(Marker, 21);
+    end;
+
+    [Test]
+    procedure RecordRef_SetTable_XRecOpenEndedFilter_KeepsFieldsAndFreshView()
+    // CLAIM: An open-ended filter leaves the previous fields and fresh view on the copy.
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Initialize();
+        Row.SetFilter(Marker, '>=%1', 12);
+        Row.FindLast();
+        Row.Validate(Marker, 21);
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "REC SetTable Previous Row";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Marker := 12;
+        Row.Insert();
     end;
 }
