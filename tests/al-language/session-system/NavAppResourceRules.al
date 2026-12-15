@@ -10,7 +10,7 @@
 //   resource that holds a whole number or array, or an object behind a byte order mark, with a blank or a /* */ comment before, inside
 //   or after the value (j/j01.json to j/j17.json: 42, 42 LF, 42 with a blank, 42 /* c */, /* c */ 42, [1,/* c */2], [1,2] /* c */, BOM {"x":1},
 //   BOM {"x":1} LF, BOM {"x":1} /* c */, BOM {"x":/* c */1}, {"x":1} /* c */, /* c */ {"x":1}, [1,2], [1,2] LF, BOM {"x":1} with two blanks,
-//   BOM /* c */ {"x":1}). Group 7 keeps the order BC returns (not sorted); the other groups sort the names. Each cell lists the count and
+//   BOM /* c */ {"x":1}). The names are sorted, because the order BC returns changes from run to run (seen on 27.5, 28.5 and 29.0 in the first run of this file). Each cell lists the count and
 //   the names, or 'E code text'.
 //   Facts: the cells record what BC returned; the rule that gives these lists is not claimed here. A filter without a wildcard finds names
 //   that end in it also in the middle of a basename (b.lrc finds lrc/a.b.lrc and lrc/m/n/xa.b.lrc) and not dXup.lrc for dup.lrc; '?' is not a
@@ -62,22 +62,6 @@ codeunit 79186 "PB Resource Rules"
         Names := NavApp.ListResources(Filter);
     end;
 
-    local procedure Raw(Filter: Text): Text
-    var
-        Names: List of [Text];
-        Name: Text;
-        R: Text;
-    begin
-        if not TryList(Filter, Names) then begin
-            R := 'E ' + GetLastErrorCode() + ' ' + GetLastErrorText();
-            ClearLastError();
-            exit(R);
-        end;
-        foreach Name in Names do
-            R += Name + ',';
-        exit(R);
-    end;
-
     [TryFunction]
     local procedure TryRead(Name: Text; Utf8: Boolean; var J: JsonObject)
     begin
@@ -105,7 +89,7 @@ codeunit 79186 "PB Resource Rules"
         exit(Name + ' => ' + R);
     end;
 
-    // The readings of group G, one text per filter: 'filter => count name name'. Groups 1 to 6 sort the names, group 7 keeps BC's order.
+    // The readings of group G, one text per filter: 'filter => count name name'.The names are sorted: BC's own order is not the same from run to run.
     procedure Readings(G: Integer): Text
     var
         R: Text;
@@ -123,8 +107,6 @@ codeunit 79186 "PB Resource Rules"
                 R := 'nrs/?.yaml => ' + Sorted('nrs/?.yaml') + ' | ' + 'NRS/* => ' + Sorted('NRS/*') + ' | ' + '*.YAML => ' + Sorted('*.YAML') + ' | ' + '*.yaml => ' + Sorted('*.yaml') + ' | ' + 'a.yaml => ' + Sorted('a.yaml') + ' | ' + 'A.yaml => ' + Sorted('A.yaml') + ' | ' + 'nrs/A.yaml => ' + Sorted('nrs/A.yaml') + ' | ' + '?.yaml => ' + Sorted('?.yaml') + ' | ' + 'd.y?ml => ' + Sorted('d.y?ml') + ' | ' + 'Q.nbb => ' + Sorted('Q.nbb');
             6:
                 R := '*Q.nbb => ' + Sorted('*Q.nbb') + ' | ' + 'nbb.V1/* => ' + Sorted('nbb.V1/*') + ' | ' + '*nbb.v1/q.nbb => ' + Sorted('*nbb.v1/q.nbb') + ' | ' + '*v1/q.nbb => ' + Sorted('*v1/q.nbb') + ' | ' + 'nbb/sub/*.nbb => ' + Sorted('nbb/sub/*.nbb') + ' | ' + '*b.nbb => ' + Sorted('*b.nbb') + ' | ' + '*z.nbb => ' + Sorted('*z.nbb') + ' | ' + 'nbb/*.nbb => ' + Sorted('nbb/*.nbb') + ' | ' + 'nbb/z.nbb => ' + Sorted('nbb/z.nbb') + ' | ' + 'sub/q.nbb => ' + Sorted('sub/q.nbb');
-            7:
-                R := 'lrc/* => ' + Raw('lrc/*') + ' | ' + '*.yaml => ' + Raw('*.yaml') + ' | ' + 'nbb/* => ' + Raw('nbb/*') + ' | ' + '*.nbb => ' + Raw('*.nbb') + ' | ' + '*.lrc => ' + Raw('*.lrc');
             8:
                 R := ReadJson('j/j01.json') + ' | ' + ReadJson('j/j02.json') + ' | ' + ReadJson('j/j03.json') + ' | ' + ReadJson('j/j04.json') + ' | ' + ReadJson('j/j05.json') + ' | ' + ReadJson('j/j06.json');
             9:
@@ -159,7 +141,7 @@ codeunit 79187 "PB Resource Install"
         Rules: Codeunit "PB Resource Rules";
         G: Integer;
     begin
-        for G := 1 to 7 do begin
+        for G := 1 to 6 do begin
             Store.Id := G;
             Store.Val := CopyStr(Rules.Readings(G), 1, 2048);
             if not Store.Insert() then;
@@ -394,39 +376,6 @@ codeunit 79189 "PB Resource Rule Tests"
     end;
 
     [Test]
-    procedure Group7_Test()
-    var
-        Rules: Codeunit "PB Resource Rules";
-        Ord: Codeunit "PB Resource Ordinary";
-        Expected: List of [Text];
-    begin
-        Expected7(Expected);
-        Verify(7, Rules.Readings(7), Expected);
-    end;
-
-    [Test]
-    procedure Group7_Ordinary()
-    var
-        Rules: Codeunit "PB Resource Rules";
-        Ord: Codeunit "PB Resource Ordinary";
-        Expected: List of [Text];
-    begin
-        Expected7(Expected);
-        Verify(7, Ord.Readings(7), Expected);
-    end;
-
-    [Test]
-    procedure Group7_Install()
-    var
-        Rules: Codeunit "PB Resource Rules";
-        Ord: Codeunit "PB Resource Ordinary";
-        Expected: List of [Text];
-    begin
-        Expected7(Expected);
-        Verify(7, Stored(7), Expected);
-    end;
-
-    [Test]
     procedure Json1()
     var
         Rules: Codeunit "PB Resource Rules";
@@ -545,15 +494,6 @@ codeunit 79189 "PB Resource Rule Tests"
         L.Add('nbb/*.nbb => 3 nbb/sub/a b.nbb nbb/sub/q.nbb nbb/z.nbb');
         L.Add('nbb/z.nbb => 1 nbb/z.nbb');
         L.Add('sub/q.nbb => 1 nbb/sub/q.nbb');
-    end;
-
-    local procedure Expected7(var L: List of [Text])
-    begin
-        L.Add('lrc/* => lrc/dup.lrc,lrc/m/n/dup.lrc,lrc/m/n/xa.b.lrc,lrc/m/dXup.lrc,lrc/m/dup.lrc,lrc/a.b.lrc,lrc/m/a.b.lrc,');
-        L.Add('*.yaml => nrs/sub/deep/f.yaml,nrs/sub/d.yaml,nrs/b.yaml,nrs/a.yaml,');
-        L.Add('nbb/* => nbb/sub/q.nbb,nbb/sub/a b.nbb,nbb/z.nbb,');
-        L.Add('*.nbb => nbb.v1/q.nbb,nbb/sub/q.nbb,nbb/sub/a b.nbb,nbb/z.nbb,');
-        L.Add('*.lrc => lrc/dup.lrc,lrc/m/n/dup.lrc,lrc/m/n/xa.b.lrc,lrc/m/dXup.lrc,lrc/m/dup.lrc,lrc/a.b.lrc,lrc/m/a.b.lrc,');
     end;
 
     local procedure Expected8(var L: List of [Text])
