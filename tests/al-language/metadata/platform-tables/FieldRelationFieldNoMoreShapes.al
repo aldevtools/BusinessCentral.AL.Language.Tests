@@ -12,9 +12,9 @@
 //     <cell>_database    Database::<related table>: for a conditional relation the table of its first branch, for a relation set with
 //                        modify() the table that RelationTableNo is expected to name
 //   The comment of each test has the first two, as RelationTableNo/RelationFieldNo.
-// EVERY ASSERTED VALUE IS A PREDICTION until this pull request's CI run is green: the related table and 0 for a relation that names no
-//   field, the number of the field for one that names one, and 0/0 for a conditional relation.
-// Cells, by the name of the test FieldTable_<Group>_<Cell>, and the ground of the prediction:
+// MEASURED in run 49526220711 (head b301a312) on BC 27.5, 28.5 and 29.0, the same on the three: the related table and 0 for a relation that
+//   names no field, the number of the field for one that names one, and 0/0 for a conditional relation. Every value was predicted before.
+// Cells, by the name of the test FieldTable_<Group>_<Cell>, and the ground the prediction had:
 //   OwnTable     a relation onto the field's own table: plain, with where(), conditional, on a FlowFilter, onto a key of two fields; in a
 //                table extension of this app's table and of Business Relation (Base Application), also onto the table it extends; and two
 //                fields that Base Application declares. Ground: none, no field onto its own table was read before. The two NamedKey and
@@ -1104,7 +1104,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Observe(Cell + '_database', Format(RelatedTableNo));
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self". Prediction: 84319/0.
+    // Code[20], TableRelation = "MD RelMore Self". Measured: 84319/0.
     [Test]
     procedure FieldTable_OwnTable_Plain()
     var
@@ -1118,7 +1118,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self" where(Kind = const(A)). Prediction: 84319/0.
+    // Code[20], TableRelation = "MD RelMore Self" where(Kind = const(A)). Measured: 84319/0.
     [Test]
     procedure FieldTable_OwnTable_WhereConst()
     var
@@ -1132,7 +1132,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self" where("Group Code" = field("Group Code")). Prediction: 84319/0.
+    // Code[20], TableRelation = "MD RelMore Self" where("Group Code" = field("Group Code")). Measured: 84319/0.
     [Test]
     procedure FieldTable_OwnTable_WhereField()
     var
@@ -1146,7 +1146,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self" where("No." = filter('A*')). Prediction: 84319/0.
+    // Code[20], TableRelation = "MD RelMore Self" where("No." = filter('A*')). Measured: 84319/0.
     [Test]
     procedure FieldTable_OwnTable_WhereFilter()
     var
@@ -1160,7 +1160,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self"."No.". Prediction: 84319/1.
+    // Code[20], TableRelation = "MD RelMore Self"."No.". Measured: 84319/1.
     [Test]
     procedure FieldTable_OwnTable_NamedKey()
     var
@@ -1174,7 +1174,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self"; FieldClass = FlowFilter. Prediction: 84319/0.
+    // Code[20], TableRelation = "MD RelMore Self"; FieldClass = FlowFilter. Measured: 84319/0.
     [Test]
     procedure FieldTable_OwnTable_FlowFilter()
     var
@@ -1188,7 +1188,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Self" else Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Self" else Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_OwnTable_Conditional()
     var
@@ -1202,7 +1202,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self Two Keys"; the first field of the key. Prediction: 84320/0.
+    // Code[20], TableRelation = "MD RelMore Self Two Keys"; the first field of the key. Measured: 84320/0.
     [Test]
     procedure FieldTable_OwnTable_KeyFieldOntoTwoKeys()
     var
@@ -1216,7 +1216,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self Two Keys". Prediction: 84320/0.
+    // Code[20], TableRelation = "MD RelMore Self Two Keys". Measured: 84320/0.
     [Test]
     procedure FieldTable_OwnTable_PlainOntoTwoKeys()
     var
@@ -1230,7 +1230,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self Two Keys" where("Parent Code" = field("Parent Code")). Prediction: 84320/0.
+    // Code[20], TableRelation = "MD RelMore Self Two Keys" where("Parent Code" = field("Parent Code")). Measured: 84320/0.
     [Test]
     procedure FieldTable_OwnTable_WhereKeyFieldOntoTwoKeys()
     var
@@ -1244,7 +1244,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Self"; a field of table extension 84321. Prediction: 84319/0.
+    // Code[20], TableRelation = "MD RelMore Self"; a field of table extension 84321. Measured: 84319/0.
     [Test]
     procedure FieldTable_OwnTable_ExtensionOfOwnTable()
     var
@@ -1258,7 +1258,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = "Business Relation"; a field of table extension 84322. Prediction: 5053/0.
+    // Code[10], TableRelation = "Business Relation"; a field of table extension 84322. Measured: 5053/0.
     [Test]
     procedure FieldTable_OwnTable_ExtensionOfBaseApp_Plain()
     var
@@ -1272,7 +1272,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = "Business Relation" where(Description = const('X')); a field of table extension 84322. Prediction: 5053/0.
+    // Code[10], TableRelation = "Business Relation" where(Description = const('X')); a field of table extension 84322. Measured: 5053/0.
     [Test]
     procedure FieldTable_OwnTable_ExtensionOfBaseApp_WhereConst()
     var
@@ -1286,7 +1286,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = "Business Relation" where(Description = field(Description)); a field of table extension 84322. Prediction: 5053/0.
+    // Code[10], TableRelation = "Business Relation" where(Description = field(Description)); a field of table extension 84322. Measured: 5053/0.
     [Test]
     procedure FieldTable_OwnTable_ExtensionOfBaseApp_WhereField()
     var
@@ -1300,7 +1300,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = "Business Relation"."Code"; a field of table extension 84322. Prediction: 5053/1.
+    // Code[10], TableRelation = "Business Relation"."Code"; a field of table extension 84322. Measured: 5053/1.
     [Test]
     procedure FieldTable_OwnTable_ExtensionOfBaseApp_Named()
     var
@@ -1314,7 +1314,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; a field Base Application declares. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; a field Base Application declares. Measured: 23/0.
     [Test]
     procedure FieldTable_OwnTable_BaseApp_VendorPayTo()
     var
@@ -1328,7 +1328,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Contact where(Type = const(Company)); a field Base Application declares. Prediction: 5050/0.
+    // Code[20], TableRelation = Contact where(Type = const(Company)); a field Base Application declares. Measured: 5050/0.
     [Test]
     procedure FieldTable_OwnTable_BaseApp_ContactCompany()
     var
@@ -1342,7 +1342,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Language Code" = const('YY')). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Language Code" = const('YY')). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorConstConst()
     var
@@ -1356,7 +1356,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Currency Code" = filter('A*|B*')). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Currency Code" = filter('A*|B*')). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorConstFilter()
     var
@@ -1370,7 +1370,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Vendor Posting Group" = field("Group Code")). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Vendor Posting Group" = field("Group Code")). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorConstField()
     var
@@ -1384,7 +1384,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Currency Code" = filter('A*|B*'), City = filter('<>X')). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Currency Code" = filter('A*|B*'), City = filter('<>X')). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorFilterFilter()
     var
@@ -1398,7 +1398,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Currency Code" = filter('A*|B*'), "Vendor Posting Group" = field("Group Code")). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Currency Code" = filter('A*|B*'), "Vendor Posting Group" = field("Group Code")). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorFilterField()
     var
@@ -1412,7 +1412,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Vendor Posting Group" = field("Group Code"), "Pay-to Vendor No." = field("Vendor No.")). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Vendor Posting Group" = field("Group Code"), "Pay-to Vendor No." = field("Vendor No.")). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorFieldField()
     var
@@ -1426,7 +1426,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Language Code" = const('YY'), City = const('Z')). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Language Code" = const('YY'), City = const('Z')). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorConstConstConst()
     var
@@ -1440,7 +1440,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Currency Code" = filter('A*|B*'), "Vendor Posting Group" = field("Group Code")). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX'), "Currency Code" = filter('A*|B*'), "Vendor Posting Group" = field("Group Code")). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorConstFilterField()
     var
@@ -1454,7 +1454,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("No." = const('X')). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("No." = const('X')). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorKeyConst()
     var
@@ -1468,7 +1468,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("No." = filter('A*')). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("No." = filter('A*')). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorKeyFilter()
     var
@@ -1482,7 +1482,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("No." = field("Vendor No.")). Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("No." = field("Vendor No.")). Measured: 23/0.
     [Test]
     procedure FieldTable_Where_VendorKeyField()
     var
@@ -1496,7 +1496,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = filter('A*')). Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = filter('A*')). Measured: 349/0.
     [Test]
     procedure FieldTable_Where_DimValueKeyFilter()
     var
@@ -1510,7 +1510,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = field("Group Code")). Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = field("Group Code")). Measured: 349/0.
     [Test]
     procedure FieldTable_Where_DimValueKeyField()
     var
@@ -1524,7 +1524,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = const('X'), Blocked = const(false)). Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = const('X'), Blocked = const(false)). Measured: 349/0.
     [Test]
     procedure FieldTable_Where_DimValueKeyConstAndConst()
     var
@@ -1538,7 +1538,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = field("Group Code"), Blocked = const(false)). Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = field("Group Code"), Blocked = const(false)). Measured: 349/0.
     [Test]
     procedure FieldTable_Where_DimValueKeyFieldAndConst()
     var
@@ -1552,7 +1552,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = filter('A*'), Name = field("Group Code")). Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = filter('A*'), Name = field("Group Code")). Measured: 349/0.
     [Test]
     procedure FieldTable_Where_DimValueKeyFilterAndField()
     var
@@ -1566,7 +1566,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = field("Group Code"), Blocked = const(false), "Dimension Value Type" = filter(Standard | Total)). Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value" where("Dimension Code" = field("Group Code"), Blocked = const(false), "Dimension Value Type" = filter(Standard | Total)). Measured: 349/0.
     [Test]
     procedure FieldTable_Where_DimValueKeyFieldConstFilter()
     var
@@ -1580,7 +1580,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Code" where(Kind = const(A), Amount = const(1)). Prediction: 84300/0.
+    // Code[20], TableRelation = "MD RelMore Code" where(Kind = const(A), Amount = const(1)). Measured: 84300/0.
     [Test]
     procedure FieldTable_Where_OwnConstConst()
     var
@@ -1594,7 +1594,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Code" where(Kind = const(A), "Group Code" = field("Group Code")). Prediction: 84300/0.
+    // Code[20], TableRelation = "MD RelMore Code" where(Kind = const(A), "Group Code" = field("Group Code")). Measured: 84300/0.
     [Test]
     procedure FieldTable_Where_OwnConstField()
     var
@@ -1608,7 +1608,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Code" where(Kind = const(A), Amount = filter('1..5'), "Group Code" = field("Group Code")). Prediction: 84300/0.
+    // Code[20], TableRelation = "MD RelMore Code" where(Kind = const(A), Amount = filter('1..5'), "Group Code" = field("Group Code")). Measured: 84300/0.
     [Test]
     procedure FieldTable_Where_OwnConstFilterField()
     var
@@ -1622,7 +1622,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Two Keys" where(First = field("Group Code"), Kind = const(A)). Prediction: 84301/0.
+    // Code[20], TableRelation = "MD RelMore Two Keys" where(First = field("Group Code"), Kind = const(A)). Measured: 84301/0.
     [Test]
     procedure FieldTable_Where_OwnKeyFieldAndConst()
     var
@@ -1636,7 +1636,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Two Keys" where(First = field("Group Code"), Second = field("Vendor No.")). Prediction: 84301/0.
+    // Code[20], TableRelation = "MD RelMore Two Keys" where(First = field("Group Code"), Second = field("Vendor No.")). Measured: 84301/0.
     [Test]
     procedure FieldTable_Where_OwnBothKeyFields()
     var
@@ -1650,7 +1650,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Guid, TableRelation = "MD RelMore Key Guid". Prediction: 84303/0.
+    // Guid, TableRelation = "MD RelMore Key Guid". Measured: 84303/0.
     [Test]
     procedure FieldTable_Type_GuidOntoSameType()
     var
@@ -1664,7 +1664,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Option, TableRelation = "MD RelMore Key Option". Prediction: 84304/0.
+    // Option, TableRelation = "MD RelMore Key Option". Measured: 84304/0.
     [Test]
     procedure FieldTable_Type_OptionOntoSameType()
     var
@@ -1678,7 +1678,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Enum "MD RelMore Kind", TableRelation = "MD RelMore Key Enum". Prediction: 84305/0.
+    // Enum "MD RelMore Kind", TableRelation = "MD RelMore Key Enum". Measured: 84305/0.
     [Test]
     procedure FieldTable_Type_EnumOntoSameType()
     var
@@ -1692,7 +1692,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Date, TableRelation = "MD RelMore Key Date". Prediction: 84306/0.
+    // Date, TableRelation = "MD RelMore Key Date". Measured: 84306/0.
     [Test]
     procedure FieldTable_Type_DateOntoSameType()
     var
@@ -1706,7 +1706,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // DateTime, TableRelation = "MD RelMore Key DateTime". Prediction: 84307/0.
+    // DateTime, TableRelation = "MD RelMore Key DateTime". Measured: 84307/0.
     [Test]
     procedure FieldTable_Type_DateTimeOntoSameType()
     var
@@ -1720,7 +1720,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Time, TableRelation = "MD RelMore Key Time". Prediction: 84308/0.
+    // Time, TableRelation = "MD RelMore Key Time". Measured: 84308/0.
     [Test]
     procedure FieldTable_Type_TimeOntoSameType()
     var
@@ -1734,7 +1734,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // BigInteger, TableRelation = "MD RelMore Key BigInteger". Prediction: 84309/0.
+    // BigInteger, TableRelation = "MD RelMore Key BigInteger". Measured: 84309/0.
     [Test]
     procedure FieldTable_Type_BigIntegerOntoSameType()
     var
@@ -1748,7 +1748,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Decimal, TableRelation = "MD RelMore Key Decimal". Prediction: 84310/0.
+    // Decimal, TableRelation = "MD RelMore Key Decimal". Measured: 84310/0.
     [Test]
     procedure FieldTable_Type_DecimalOntoSameType()
     var
@@ -1762,7 +1762,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Boolean, TableRelation = "MD RelMore Key Boolean". Prediction: 84311/0.
+    // Boolean, TableRelation = "MD RelMore Key Boolean". Measured: 84311/0.
     [Test]
     procedure FieldTable_Type_BooleanOntoSameType()
     var
@@ -1776,7 +1776,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // RecordId, TableRelation = "MD RelMore Key RecordId". Prediction: 84312/0.
+    // RecordId, TableRelation = "MD RelMore Key RecordId". Measured: 84312/0.
     [Test]
     procedure FieldTable_Type_RecordIdOntoSameType()
     var
@@ -1790,7 +1790,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Text[250], TableRelation = "MD RelMore Key Text250". Prediction: 84313/0.
+    // Text[250], TableRelation = "MD RelMore Key Text250". Measured: 84313/0.
     [Test]
     procedure FieldTable_Type_Text250OntoSameType()
     var
@@ -1804,7 +1804,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[7], TableRelation = "MD RelMore Key Code7". Prediction: 84314/0.
+    // Code[7], TableRelation = "MD RelMore Key Code7". Measured: 84314/0.
     [Test]
     procedure FieldTable_Type_Code7OntoSameType()
     var
@@ -1818,7 +1818,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Guid, TableRelation = Vendor. Prediction: 23/0.
+    // Guid, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_GuidOntoCode20()
     var
@@ -1832,7 +1832,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Option, TableRelation = Vendor. Prediction: 23/0.
+    // Option, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_OptionOntoCode20()
     var
@@ -1846,7 +1846,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Enum "MD RelMore Kind", TableRelation = Vendor. Prediction: 23/0.
+    // Enum "MD RelMore Kind", TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_EnumOntoCode20()
     var
@@ -1860,7 +1860,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Date, TableRelation = Vendor. Prediction: 23/0.
+    // Date, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_DateOntoCode20()
     var
@@ -1874,7 +1874,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // DateTime, TableRelation = Vendor. Prediction: 23/0.
+    // DateTime, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_DateTimeOntoCode20()
     var
@@ -1888,7 +1888,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Time, TableRelation = Vendor. Prediction: 23/0.
+    // Time, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_TimeOntoCode20()
     var
@@ -1902,7 +1902,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // BigInteger, TableRelation = Vendor. Prediction: 23/0.
+    // BigInteger, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_BigIntegerOntoCode20()
     var
@@ -1916,7 +1916,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Decimal, TableRelation = Vendor. Prediction: 23/0.
+    // Decimal, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_DecimalOntoCode20()
     var
@@ -1930,7 +1930,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Boolean, TableRelation = Vendor. Prediction: 23/0.
+    // Boolean, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_BooleanOntoCode20()
     var
@@ -1944,7 +1944,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // RecordId, TableRelation = Vendor. Prediction: 23/0.
+    // RecordId, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_RecordIdOntoCode20()
     var
@@ -1958,7 +1958,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Text[250], TableRelation = Vendor. Prediction: 23/0.
+    // Text[250], TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_Text250OntoCode20()
     var
@@ -1972,7 +1972,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[7], TableRelation = Vendor. Prediction: 23/0.
+    // Code[7], TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_Code7OntoCode20()
     var
@@ -1986,7 +1986,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Duration, TableRelation = Vendor. Prediction: 23/0.
+    // Duration, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_DurationOntoCode20()
     var
@@ -2000,7 +2000,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // DateFormula, TableRelation = Vendor. Prediction: 23/0.
+    // DateFormula, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_DateFormulaOntoCode20()
     var
@@ -2014,7 +2014,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Media, TableRelation = Vendor. Prediction: 23/0.
+    // Media, TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Type_MediaOntoCode20()
     var
@@ -2028,7 +2028,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Guid, TableRelation = "Interaction Merge Data". Prediction: 5106/0.
+    // Guid, TableRelation = "Interaction Merge Data". Measured: 5106/0.
     [Test]
     procedure FieldTable_Type_GuidOntoBaseApp()
     var
@@ -2042,7 +2042,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Enum "Service Document Status", TableRelation = "Service Status Priority Setup". Prediction: 5928/0.
+    // Enum "Service Document Status", TableRelation = "Service Status Priority Setup". Measured: 5928/0.
     [Test]
     procedure FieldTable_Type_EnumOntoBaseApp()
     var
@@ -2056,7 +2056,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Date, TableRelation = "Accounting Period". Prediction: 50/0.
+    // Date, TableRelation = "Accounting Period". Measured: 50/0.
     [Test]
     procedure FieldTable_Type_DateOntoBaseApp()
     var
@@ -2070,7 +2070,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // BigInteger, TableRelation = "Change Log Entry". Prediction: 405/0.
+    // BigInteger, TableRelation = "Change Log Entry". Measured: 405/0.
     [Test]
     procedure FieldTable_Type_BigIntegerOntoBaseApp()
     var
@@ -2084,7 +2084,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Decimal, TableRelation = "Memoized Result". Prediction: 5871/0.
+    // Decimal, TableRelation = "Memoized Result". Measured: 5871/0.
     [Test]
     procedure FieldTable_Type_DecimalOntoBaseApp()
     var
@@ -2098,7 +2098,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // RecordId, TableRelation = "Standard Address". Prediction: 730/0.
+    // RecordId, TableRelation = "Standard Address". Measured: 730/0.
     [Test]
     procedure FieldTable_Type_RecordIdOntoBaseApp()
     var
@@ -2112,7 +2112,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Key Guid". Prediction: 84303/0.
+    // Code[20], TableRelation = "MD RelMore Key Guid". Measured: 84303/0.
     [Test]
     procedure FieldTable_Type_Code20OntoGuid()
     var
@@ -2126,7 +2126,7 @@ codeunit 84338 "MD RelMore Where Type Tests"
         Observer.Verify();
     end;
 
-    // Guid, TableRelation = User. Prediction: 2000000120/0.
+    // Guid, TableRelation = User. Measured: 2000000120/0.
     [Test]
     procedure FieldTable_Type_GuidOntoUser()
     var
@@ -2157,7 +2157,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Observe(Cell + '_database', Format(RelatedTableNo));
     end;
 
-    // Code[20], TableRelation = Vendor; set with modify(); the table itself has no relation. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; set with modify(); the table itself has no relation. Measured: 23/0.
     [Test]
     procedure FieldTable_Modify_BareToVendor()
     var
@@ -2171,7 +2171,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Code"; set with modify(); the table itself has no relation. Prediction: 84300/0.
+    // Code[20], TableRelation = "MD RelMore Code"; set with modify(); the table itself has no relation. Measured: 84300/0.
     [Test]
     procedure FieldTable_Modify_BareToOwn()
     var
@@ -2185,7 +2185,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Two Keys"; set with modify(); the table itself has no relation. Prediction: 84301/0.
+    // Code[20], TableRelation = "MD RelMore Two Keys"; set with modify(); the table itself has no relation. Measured: 84301/0.
     [Test]
     procedure FieldTable_Modify_BareToTwoKeys()
     var
@@ -2199,7 +2199,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) Vendor; set with modify(); the table itself has no relation. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) Vendor; set with modify(); the table itself has no relation. Measured: 0/0.
     [Test]
     procedure FieldTable_Modify_BareToConditional()
     var
@@ -2213,7 +2213,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; set with modify(); the table itself has TableRelation = "MD RelMore Code". Prediction: 84300/0.
+    // Code[20], TableRelation = Vendor; set with modify(); the table itself has TableRelation = "MD RelMore Code". Measured: 84300/0.
     [Test]
     procedure FieldTable_Modify_OwnThenVendor()
     var
@@ -2227,7 +2227,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Code"; set with modify(); the table itself has TableRelation = Vendor. Prediction: 23/0.
+    // Code[20], TableRelation = "MD RelMore Code"; set with modify(); the table itself has TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Modify_VendorThenOwn()
     var
@@ -2241,7 +2241,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; set with modify(); the table itself has TableRelation = Vendor. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; set with modify(); the table itself has TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Modify_VendorThenVendor()
     var
@@ -2255,7 +2255,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Code"; set with modify(); the table itself has TableRelation = Vendor. Prediction: 23/0.
+    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Code"; set with modify(); the table itself has TableRelation = Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Modify_VendorThenConditional()
     var
@@ -2269,7 +2269,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; set with modify(); the table itself has TableRelation = "MD RelMore Two Keys".Second. Prediction: 84301/2.
+    // Code[20], TableRelation = Vendor; set with modify(); the table itself has TableRelation = "MD RelMore Two Keys".Second. Measured: 84301/2.
     [Test]
     procedure FieldTable_Modify_NamedThenVendor()
     var
@@ -2283,7 +2283,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Text[100], TableRelation = "MD RelMore Code"; set with modify(); the table itself has no relation. Prediction: 84300/0.
+    // Text[100], TableRelation = "MD RelMore Code"; set with modify(); the table itself has no relation. Measured: 84300/0.
     [Test]
     procedure FieldTable_Modify_BaseAppFieldWithoutRelation()
     var
@@ -2297,7 +2297,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = "MD RelMore Code"; set with modify(); the table itself has TableRelation = "Business Relation". Prediction: 5053/0.
+    // Code[10], TableRelation = "MD RelMore Code"; set with modify(); the table itself has TableRelation = "Business Relation". Measured: 5053/0.
     [Test]
     procedure FieldTable_Modify_BaseAppFieldWithRelation()
     var
@@ -2311,7 +2311,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Pending Key". Prediction: 84315/0.
+    // Code[20], TableRelation = "MD RelMore Pending Key". Measured: 84315/0.
     [Test]
     procedure FieldTable_State_PendingTable()
     var
@@ -2327,7 +2327,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Temporary Key". Prediction: 84317/0.
+    // Code[20], TableRelation = "MD RelMore Temporary Key". Measured: 84317/0.
     [Test]
     procedure FieldTable_State_TemporaryTable()
     var
@@ -2341,7 +2341,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "MD RelMore Internal Key". Prediction: 84318/0.
+    // Code[20], TableRelation = "MD RelMore Internal Key". Measured: 84318/0.
     [Test]
     procedure FieldTable_State_InternalTable()
     var
@@ -2355,7 +2355,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; ObsoleteState = Pending. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; ObsoleteState = Pending. Measured: 23/0.
     [Test]
     procedure FieldTable_State_PendingField()
     var
@@ -2368,7 +2368,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; ObsoleteState = Removed. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; ObsoleteState = Removed. Measured: 23/0.
     [Test]
     procedure FieldTable_State_RemovedField()
     var
@@ -2381,7 +2381,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; Enabled = false. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; Enabled = false. Measured: 23/0.
     [Test]
     procedure FieldTable_State_DisabledField()
     var
@@ -2394,7 +2394,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; the source table has TableType = Temporary. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; the source table has TableType = Temporary. Measured: 23/0.
     [Test]
     procedure FieldTable_State_TemporarySourceTable()
     var
@@ -2408,7 +2408,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Microsoft.Purchases.Vendor.Vendor. Prediction: 23/0.
+    // Code[20], TableRelation = Microsoft.Purchases.Vendor.Vendor. Measured: 23/0.
     [Test]
     procedure FieldTable_Namespace_NsVendor()
     var
@@ -2422,7 +2422,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Microsoft.Finance.Dimension."Dimension Value" where("Dimension Code" = const('X')). Prediction: 349/0.
+    // Code[20], TableRelation = Microsoft.Finance.Dimension."Dimension Value" where("Dimension Code" = const('X')). Measured: 349/0.
     [Test]
     procedure FieldTable_Namespace_NsDimValueWhere()
     var
@@ -2436,7 +2436,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = ALLanguage.Coverage.ErnTargets."LT ERN Item"; table 97045 of this app. Prediction: 97045/0.
+    // Code[20], TableRelation = ALLanguage.Coverage.ErnTargets."LT ERN Item"; table 97045 of this app. Measured: 97045/0.
     [Test]
     procedure FieldTable_Namespace_NsOwnTable()
     var
@@ -2450,7 +2450,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX')); FieldClass = FlowFilter. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX')); FieldClass = FlowFilter. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_FilterWhere()
     var
@@ -2464,7 +2464,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value"; FieldClass = FlowFilter. Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value"; FieldClass = FlowFilter. Measured: 349/0.
     [Test]
     procedure FieldTable_Combined_FilterTwoKeys()
     var
@@ -2478,7 +2478,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX')); FieldClass = FlowField. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX')); FieldClass = FlowField. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_FlowWhere()
     var
@@ -2492,7 +2492,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) Vendor where("Country/Region Code" = const('XX')) else Customer where("Country/Region Code" = field("Group Code")). Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) Vendor where("Country/Region Code" = const('XX')) else Customer where("Country/Region Code" = field("Group Code")). Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_WhereInBranches()
     var
@@ -2506,7 +2506,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) Vendor else if (Kind = const(B)) Customer else "MD RelMore Code". Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) Vendor else if (Kind = const(B)) Customer else "MD RelMore Code". Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_ThreeBranches()
     var
@@ -2520,7 +2520,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Level = const(1)) Vendor else if (Level = const(2)) Customer else if (Level = const(3)) "MD RelMore Code" else "MD RelMore Two Keys". Prediction: 0/0.
+    // Code[20], TableRelation = if (Level = const(1)) Vendor else if (Level = const(2)) Customer else if (Level = const(3)) "MD RelMore Code" else "MD RelMore Two Keys". Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FourBranches()
     var
@@ -2534,7 +2534,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) Vendor else "MD RelMore Two Keys".Second. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) Vendor else "MD RelMore Two Keys".Second. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_ElseNamesField()
     var
@@ -2548,7 +2548,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second else Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second else Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FirstNamesField()
     var
@@ -2562,7 +2562,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = filter(A | B)) Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = filter(A | B)) Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterOneBranch()
     var
@@ -2576,7 +2576,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if ("Group Code" = filter(<> '')) Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if ("Group Code" = filter(<> '')) Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterOneBranchNotBlank()
     var
@@ -2590,7 +2590,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterOneBranchNamed()
     var
@@ -2604,7 +2604,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if ("Group Code" = filter(<> '')) "Dimension Value".Code where("Dimension Code" = field("Group Code")). Prediction: 0/0.
+    // Code[20], TableRelation = if ("Group Code" = filter(<> '')) "Dimension Value".Code where("Dimension Code" = field("Group Code")). Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterOneBranchNamedWhere()
     var
@@ -2618,7 +2618,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = filter(A | B)) Vendor else Customer. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = filter(A | B)) Vendor else Customer. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterElse()
     var
@@ -2632,7 +2632,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second else Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second else Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterNamedElse()
     var
@@ -2646,7 +2646,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_ConstOneBranchNamed()
     var
@@ -2660,7 +2660,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A), Level = const(1)) Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A), Level = const(1)) Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_ConstConstOneBranch()
     var
@@ -2674,7 +2674,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = const(A), Level = filter(1 .. 5)) Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = const(A), Level = filter(1 .. 5)) Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_ConstFilterOneBranch()
     var
@@ -2688,7 +2688,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = if (Kind = filter(A | B), "Group Code" = filter(<> '')) Vendor. Prediction: 0/0.
+    // Code[20], TableRelation = if (Kind = filter(A | B), "Group Code" = filter(<> '')) Vendor. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_FilterFilterOneBranch()
     var
@@ -2702,7 +2702,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Text[50], TableRelation = if (Type = filter(<> " ")) "Unit of Measure".Description; a field Base Application declares. Prediction: 0/0.
+    // Text[50], TableRelation = if (Type = filter(<> " ")) "Unit of Measure".Description; a field Base Application declares. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_BaseApp_FilterNamed()
     var
@@ -2716,7 +2716,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = if ("Apply Jnl. Template Name" = filter(<> '')) "Gen. Journal Batch".Name where("Journal Template Name" = field("Apply Jnl. Template Name")); a field Base Application declares. Prediction: 0/0.
+    // Code[10], TableRelation = if ("Apply Jnl. Template Name" = filter(<> '')) "Gen. Journal Batch".Name where("Journal Template Name" = field("Apply Jnl. Template Name")); a field Base Application declares. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_BaseApp_FilterNamedWhere()
     var
@@ -2730,7 +2730,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Integer, TableRelation = if ("Object Type" = filter(> " ")) AllObj."Object ID" where("Object Type" = field("Object Type")); a field Base Application declares. Prediction: 0/0.
+    // Integer, TableRelation = if ("Object Type" = filter(> " ")) AllObj."Object ID" where("Object Type" = field("Object Type")); a field Base Application declares. Measured: 0/0.
     [Test]
     procedure FieldTable_Conditional_BaseApp_FilterOntoPlatform()
     var
@@ -2744,7 +2744,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; the first of two key fields; NotBlank = true. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; the first of two key fields; NotBlank = true. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_KeyFirstNotBlank()
     var
@@ -2758,7 +2758,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value"; the second of two key fields. Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value"; the second of two key fields. Measured: 349/0.
     [Test]
     procedure FieldTable_Combined_KeySecondOntoTwoKeys()
     var
@@ -2772,7 +2772,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; the only key field; TestTableRelation = false. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; the only key field; TestTableRelation = false. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_WholeKeyNoTest()
     var
@@ -2786,7 +2786,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX')); a field of table extension 84333. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor where("Country/Region Code" = const('XX')); a field of table extension 84333. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_ExtWhere()
     var
@@ -2800,7 +2800,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; a field of table extension 84333; FieldClass = FlowFilter. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; a field of table extension 84333; FieldClass = FlowFilter. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_ExtFilter()
     var
@@ -2814,7 +2814,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "Dimension Value"; a field of table extension 84333. Prediction: 349/0.
+    // Code[20], TableRelation = "Dimension Value"; a field of table extension 84333. Measured: 349/0.
     [Test]
     procedure FieldTable_Combined_ExtTwoKeys()
     var
@@ -2828,7 +2828,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; a field of table extension 84334. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; a field of table extension 84334. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_ExtensionOfXAppA()
     var
@@ -2842,7 +2842,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = Vendor; a field of table extension 84335. Prediction: 23/0.
+    // Code[20], TableRelation = Vendor; a field of table extension 84335. Measured: 23/0.
     [Test]
     procedure FieldTable_Combined_ExtensionOfBusinessFoundation()
     var
@@ -2856,7 +2856,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[10], TableRelation = Language; a field Base Application declares, onto a System Application table. Prediction: 8/0.
+    // Code[10], TableRelation = Language; a field Base Application declares, onto a System Application table. Measured: 8/0.
     [Test]
     procedure FieldTable_Combined_BaseAppFieldOntoSystemApp()
     var
@@ -2870,7 +2870,7 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Verify();
     end;
 
-    // Code[20], TableRelation = "No. Series"; a field Base Application declares, onto a Business Foundation table. Prediction: 308/0.
+    // Code[20], TableRelation = "No. Series"; a field Base Application declares, onto a Business Foundation table. Measured: 308/0.
     [Test]
     procedure FieldTable_Combined_BaseAppFieldOntoBusinessFoundation()
     var
