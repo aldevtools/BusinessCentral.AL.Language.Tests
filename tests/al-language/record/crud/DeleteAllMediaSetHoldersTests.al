@@ -16,7 +16,7 @@
 //   (b) a row of another table (same company) that holds the same set id does not keep it, and the holder then shows a count of 0;
 //   (c) otherwise the items of `first` are released, except an item that another set (not `first`) contains and that a row of any table of the session
 //       company still holds after the statement. A set of a deleted row holds nothing, a row of another company does not count.
-// Set sizes 1 to 9 (and 1 to 8 in one set) on either row give the same rule. The filter, the filter group, the order and the OnDelete body (empty, SetRange to
+// Set sizes 1 to 9 on the first and on a later row, and eight rows of one item each, give the same rule. The filter, the filter group, the order and the OnDelete body (empty, SetRange to
 // the row, read of Tenant Media) and the load list change nothing of it, only which rows the statement reaches.
 // BC versions: 27, 28, 29
 
