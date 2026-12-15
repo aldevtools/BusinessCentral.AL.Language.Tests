@@ -86,7 +86,8 @@ table 65504 "LT SQRS Row"
     }
 }
 
-// The log of the cells: it stays when a test end rolls back.
+// singleinstance-shared-on-purpose: the log of every cell codeunit of this file. A test end rolls tables back, not this log. Each cell
+// codeunit writes and reads only the entry of its own cell, and its test A clears that entry.
 codeunit 65505 "LT SQRS Log"
 {
     SingleInstance = true;

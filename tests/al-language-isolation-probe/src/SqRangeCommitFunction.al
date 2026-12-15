@@ -7913,7 +7913,7 @@ codeunit 64581 "LT SQRC Cross Q"
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------
-// The cells Q23 to Q30 (AL Runner PR 10827) of SeqRangeCommitFunction.al, with the same steps, under runner 61300. They have the same helpers,
+// The cells Q23 to Q30 (AL Runner PR 10827) of SeqRangeCommitFunction.al (Q23 and Q24 are only here now), under runner 61300, same steps. They have the same helpers,
 //   the same readings and the same witness rows as the cells above, and both kinds of sequence (C and F).
 //   - Many commits beside one draw, in the first test: Q23 Commit() twenty times, Range(3). Q24 Commit() twenty times, Next. Q25 Range(3),
 //     Commit() twenty times.
@@ -7929,7 +7929,7 @@ codeunit 64581 "LT SQRC Cross Q"
 //   every test end rolls back. When nothing is rolled back between the tests they count up from t1=0 to z=12.
 // Values: 'nostart;cur=seed+0' in 't1' of Q26 and Q27 is Current before the first draw, relative to the seed. It is the one reading that
 //   needs a new database: a second run on the same database reads a later number there.
-// Not measured: as in the block of Q23 to Q30 in SeqRangeCommitFunction.al.
+// Not measured: as in the block of Q25 to Q30 in SeqRangeCommitFunction.al.
 // Object ids 64582-64598. "LT SQRC Cross Q 2" (64598) runs last.
 // ------------------------------------------------------------------------------------------------------------------------------------
 
