@@ -5143,6 +5143,3534 @@ codeunit 64105 "LT RIT Twin Tests"
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
+
+    // ---- Round 5: evidence per report feature (reports LT RIT F<code> N/X/E/B, started with Report.Run(Id, false) and SaveAs Xml; unrestricted), static Execute with
+    // parameters and a RecordRef on the main reports, and report variables born before and after the permissions are lowered. Outcome4, Twin4 and Dispatch4 repeat
+    // Outcome, Twin and Dispatch so that no line above moves. Codes: IA no OnInitReport, IM empty, IL logging, IQ logging then CurrReport.Quit; CU a codeunit that writes
+    // another table in OnPreReport and OnPostReport; DP OnPreDataItem filter; DG OnAfterGetRecord skip and global; DD OnPostDataItem; ND nested data item with DataItemLink;
+    // CO columns (field, expression, codeunit result, literal); RP request page with OnOpenPage and two fields; RX reportextension with OnPreReport and an added column; CB combined.
+    // Facts (BC 29.0; BC 27.5 and 28.5 in the CI run):
+    //   - Every cell equals its twin: the declaring reports (X, E, B) give the outcome of N in all features, the four Execute argument forms and all variable births.
+    //   - A CurrReport.Quit in OnInitReport ends Run, Execute and SaveAs Xml with no OnPreReport; SaveAs returns false and writes no data. Without an OnInitReport, with an empty one and with a logging one, the same data and the same triggers run.
+    //   - Execute with a RecordRef: the RecordRef filter replaces the data item view of the report; with parameters the request page values (ReqText) reach OnPreReport, and a dataitem filter in the parameters is replaced by the RecordRef filter.
+    //   - The set with no Execute on the main reports does not stop Run or ObjectId on a report variable, whether the variable was created before the set was assigned or after, and equals the unrestricted control.
+
+    local procedure ClearTab()
+    var
+        Tab: Record "LT RIT F Tab";
+    begin
+        Tab.DeleteAll();
+    end;
+
+    local procedure TabCount(): Integer
+    var
+        Tab: Record "LT RIT F Tab";
+    begin
+        exit(Tab.Count());
+    end;
+
+    // Reduces the data XML to its data items and columns: (D)ata item name, (C)olumn name and value, brackets for nested items. The header with the report name,
+    // id and language is dropped.
+    local procedure XmlText(ReportName: Text): Text
+    var
+        InS: InStream;
+        Line: Text;
+        Txt: Text;
+        Result: Text;
+        P: Integer;
+        PDi: Integer;
+        PCo: Integer;
+        POpen: Integer;
+        PClose: Integer;
+        Best: Integer;
+        Q1: Integer;
+        Q2: Integer;
+        E1: Integer;
+    begin
+        Blob.CreateInStream(InS);
+        while not InS.EOS() do begin
+            InS.ReadText(Line);
+            Txt += Line;
+        end;
+        P := 1;
+        repeat
+            PDi := Txt.IndexOf('<DataItem ', P);
+            PCo := Txt.IndexOf('<Column name="', P);
+            POpen := Txt.IndexOf('<DataItems>', P);
+            PClose := Txt.IndexOf('</DataItems>', P);
+            Best := 0;
+            if (PDi > 0) and ((Best = 0) or (PDi < Best)) then
+                Best := PDi;
+            if (PCo > 0) and ((Best = 0) or (PCo < Best)) then
+                Best := PCo;
+            if (POpen > 0) and ((Best = 0) or (POpen < Best)) then
+                Best := POpen;
+            if (PClose > 0) and ((Best = 0) or (PClose < Best)) then
+                Best := PClose;
+            if Best > 0 then begin
+                case Best of
+                    PDi:
+                        begin
+                            Q1 := Txt.IndexOf('name="', Best);
+                            Q2 := Txt.IndexOf('"', Q1 + 6);
+                            Result += 'D:' + CopyStr(Txt, Q1 + 6, Q2 - Q1 - 6) + ' ';
+                            P := Best + 10;
+                        end;
+                    PCo:
+                        begin
+                            Q1 := Best + 14;
+                            Q2 := Txt.IndexOf('"', Q1);
+                            E1 := Txt.IndexOf('</Column>', Q2);
+                            Result += 'C:' + CopyStr(Txt, Q1, Q2 - Q1) + '=' + CopyStr(Txt, Q2 + 2, E1 - Q2 - 2) + ' ';
+                            P := E1 + 9;
+                        end;
+                    POpen:
+                        begin
+                            Result += '( ';
+                            P := Best + 11;
+                        end;
+                    PClose:
+                        begin
+                            Result += ') ';
+                            P := Best + 12;
+                        end;
+                end;
+            end;
+        until Best = 0;
+        exit(Result);
+    end;
+
+    local procedure NoFilterXml(ReportName: Text; ReportId: Integer): Text
+    begin
+        exit('<?xml version="1.0" standalone="yes"?><ReportParameters name="' + ReportName + '" id="' + Format(ReportId) + '"><Options><Field name="ReqText">PARAM</Field></Options></ReportParameters>');
+    end;
+
+    local procedure Outcome4(OpName: Text; V: Text) Result: Text
+    var
+        Verdict: Text;
+    begin
+        Log.Take();
+        OpResult := '';
+        ClearLastError();
+        asserterror Dispatch4(OpName, V);
+        if GetLastErrorText() = 'LT RIT no error' then
+            Verdict := 'ok'
+        else
+            Verdict := 'error ' + GetLastErrorCode();
+        ClearLastError();
+        Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
+    end;
+
+    local procedure Twin4(OpName: Text; A: Text; B: Text)
+    var
+        OutcomeA: Text;
+        OutcomeB: Text;
+    begin
+        OutcomeA := Outcome4(OpName, A);
+        OutcomeB := Outcome4(OpName, B);
+        Observer.Observe('twin N', OutcomeA);
+        Observer.Observe('declaring ' + B, OutcomeB);
+        Observer.Observe('equal', Format(OutcomeA = OutcomeB));
+    end;
+
+    local procedure Dispatch4(OpName: Text; V: Text)
+    begin
+        case OpName of
+            'FIARun':
+                OpFIARun(V);
+            'FIAXml':
+                OpFIAXml(V);
+            'FIMRun':
+                OpFIMRun(V);
+            'FIMXml':
+                OpFIMXml(V);
+            'FILRun':
+                OpFILRun(V);
+            'FILXml':
+                OpFILXml(V);
+            'FIQRun':
+                OpFIQRun(V);
+            'FIQXml':
+                OpFIQXml(V);
+            'FCURun':
+                OpFCURun(V);
+            'FCUXml':
+                OpFCUXml(V);
+            'FDPRun':
+                OpFDPRun(V);
+            'FDPXml':
+                OpFDPXml(V);
+            'FDGRun':
+                OpFDGRun(V);
+            'FDGXml':
+                OpFDGXml(V);
+            'FDDRun':
+                OpFDDRun(V);
+            'FDDXml':
+                OpFDDXml(V);
+            'FNDRun':
+                OpFNDRun(V);
+            'FNDXml':
+                OpFNDXml(V);
+            'FCORun':
+                OpFCORun(V);
+            'FCOXml':
+                OpFCOXml(V);
+            'FRPRun':
+                OpFRPRun(V);
+            'FRPXml':
+                OpFRPXml(V);
+            'FRXRun':
+                OpFRXRun(V);
+            'FRXXml':
+                OpFRXXml(V);
+            'FCBRun':
+                OpFCBRun(V);
+            'FCBXml':
+                OpFCBXml(V);
+            'FIQExecute':
+                OpFIQExecute(V);
+            'FRPRunStatic':
+                OpFRPRunStatic(V);
+            'FRPRunRequestPage':
+                OpFRPRunRequestPage(V);
+            'H3ExecEmptyRef':
+                OpH3ExecEmptyRef(V);
+            'H3ExecParams':
+                OpH3ExecParams(V);
+            'H3ExecParamsRef':
+                OpH3ExecParamsRef(V);
+            'H3ExecParamsFilterRef':
+                OpH3ExecParamsFilterRef(V);
+        end;
+    end;
+
+    local procedure OpFIARun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FIA N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FIA X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FIA E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FIA B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFIAXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIA N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIA N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIA X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIA X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIA E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIA E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIA B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIA B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFIMRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FIM N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FIM X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FIM E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FIM B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFIMXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIM N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIM N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIM X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIM X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIM E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIM E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIM B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIM B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFILRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FIL N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FIL X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FIL E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FIL B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFILXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIL N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIL N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIL X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIL X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIL E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIL E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIL B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIL B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFIQRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FIQ N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FIQ X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FIQ E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FIQ B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFIQXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIQ N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIQ N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIQ X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIQ X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIQ E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIQ E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FIQ B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FIQ B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFCURun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCU N", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+            'X':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCU X", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+            'E':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCU E", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+            'B':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCU B", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFCUXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCU N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCU N') + ' rows=' + Format(TabCount()));
+                end;
+            'X':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCU X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCU X') + ' rows=' + Format(TabCount()));
+                end;
+            'E':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCU E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCU E') + ' rows=' + Format(TabCount()));
+                end;
+            'B':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCU B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCU B') + ' rows=' + Format(TabCount()));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFDPRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FDP N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FDP X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FDP E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FDP B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFDPXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDP N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDP N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDP X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDP X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDP E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDP E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDP B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDP B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFDGRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FDG N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FDG X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FDG E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FDG B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFDGXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDG N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDG N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDG X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDG X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDG E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDG E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDG B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDG B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFDDRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FDD N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FDD X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FDD E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FDD B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFDDXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDD N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDD N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDD X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDD X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDD E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDD E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FDD B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FDD B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFNDRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FND N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FND X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FND E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FND B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFNDXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FND N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FND N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FND X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FND X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FND E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FND E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FND B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FND B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFCORun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FCO N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FCO X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FCO E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FCO B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFCOXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCO N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCO N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCO X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCO X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCO E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCO E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCO B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCO B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFRPRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FRP N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FRP X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FRP E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FRP B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFRPXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRP N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRP N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRP X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRP X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRP E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRP E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRP B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRP B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFRXRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FRX N", false);
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FRX X", false);
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FRX E", false);
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FRX B", false);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFRXXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRX N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRX N'));
+                end;
+            'X':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRX X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRX X'));
+                end;
+            'E':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRX E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRX E'));
+                end;
+            'B':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FRX B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FRX B'));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFCBRun(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCB N", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+            'X':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCB X", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+            'E':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCB E", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+            'B':
+                begin
+                    ClearTab();
+                    Report.Run(Report::"LT RIT FCB B", false);
+                    Res('rows=' + Format(TabCount()));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFCBXml(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCB N", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCB N') + ' rows=' + Format(TabCount()));
+                end;
+            'X':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCB X", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCB X') + ' rows=' + Format(TabCount()));
+                end;
+            'E':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCB E", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCB E') + ' rows=' + Format(TabCount()));
+                end;
+            'B':
+                begin
+                    ClearTab();
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Report::"LT RIT FCB B", '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText('LT RIT FCB B') + ' rows=' + Format(TabCount()));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFIQExecute(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Execute(Report::"LT RIT FIQ N", '');
+                end;
+            'X':
+                begin
+                    Report.Execute(Report::"LT RIT FIQ X", '');
+                end;
+            'E':
+                begin
+                    Report.Execute(Report::"LT RIT FIQ E", '');
+                end;
+            'B':
+                begin
+                    Report.Execute(Report::"LT RIT FIQ B", '');
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFRPRunStatic(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Run(Report::"LT RIT FRP N");
+                end;
+            'X':
+                begin
+                    Report.Run(Report::"LT RIT FRP X");
+                end;
+            'E':
+                begin
+                    Report.Run(Report::"LT RIT FRP E");
+                end;
+            'B':
+                begin
+                    Report.Run(Report::"LT RIT FRP B");
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpFRPRunRequestPage(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Txt := Report.RunRequestPage(Report::"LT RIT FRP N");
+                    Res('has OPEN=' + Format(Txt.Contains('OPEN')) + ' has B0=' + Format(Txt.Contains('B0')) + ' has ReqA=' + Format(Txt.Contains('ReqA')));
+                end;
+            'X':
+                begin
+                    Txt := Report.RunRequestPage(Report::"LT RIT FRP X");
+                    Res('has OPEN=' + Format(Txt.Contains('OPEN')) + ' has B0=' + Format(Txt.Contains('B0')) + ' has ReqA=' + Format(Txt.Contains('ReqA')));
+                end;
+            'E':
+                begin
+                    Txt := Report.RunRequestPage(Report::"LT RIT FRP E");
+                    Res('has OPEN=' + Format(Txt.Contains('OPEN')) + ' has B0=' + Format(Txt.Contains('B0')) + ' has ReqA=' + Format(Txt.Contains('ReqA')));
+                end;
+            'B':
+                begin
+                    Txt := Report.RunRequestPage(Report::"LT RIT FRP B");
+                    Res('has OPEN=' + Format(Txt.Contains('OPEN')) + ' has B0=' + Format(Txt.Contains('B0')) + ' has ReqA=' + Format(Txt.Contains('ReqA')));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpH3ExecEmptyRef(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main N", '', Ref);
+                end;
+            'X':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main X", '', Ref);
+                end;
+            'E':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main E", '', Ref);
+                end;
+            'B':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main B", '', Ref);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpH3ExecParams(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Report.Execute(Report::"LT RIT Main N", NoFilterXml('LT RIT Main N', 64108));
+                end;
+            'X':
+                begin
+                    Report.Execute(Report::"LT RIT Main X", NoFilterXml('LT RIT Main X', 64109));
+                end;
+            'E':
+                begin
+                    Report.Execute(Report::"LT RIT Main E", NoFilterXml('LT RIT Main E', 64110));
+                end;
+            'B':
+                begin
+                    Report.Execute(Report::"LT RIT Main B", NoFilterXml('LT RIT Main B', 64111));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpH3ExecParamsRef(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main N", NoFilterXml('LT RIT Main N', 64108), Ref);
+                end;
+            'X':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main X", NoFilterXml('LT RIT Main X', 64109), Ref);
+                end;
+            'E':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main E", NoFilterXml('LT RIT Main E', 64110), Ref);
+                end;
+            'B':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(2);
+                    Report.Execute(Report::"LT RIT Main B", NoFilterXml('LT RIT Main B', 64111), Ref);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpH3ExecParamsFilterRef(V: Text)
+    var
+        Out: OutStream;
+        Ref: RecordRef;
+        Bln: Boolean;
+        Txt: Text;
+    begin
+        case V of
+            'N':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(3);
+                    Report.Execute(Report::"LT RIT Main N", ParamsXml('LT RIT Main N', 64108), Ref);
+                end;
+            'X':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(3);
+                    Report.Execute(Report::"LT RIT Main X", ParamsXml('LT RIT Main X', 64109), Ref);
+                end;
+            'E':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(3);
+                    Report.Execute(Report::"LT RIT Main E", ParamsXml('LT RIT Main E', 64110), Ref);
+                end;
+            'B':
+                begin
+                    Ref.Open(Database::Integer);
+                    Ref.Field(1).SetRange(3);
+                    Report.Execute(Report::"LT RIT Main B", ParamsXml('LT RIT Main B', 64111), Ref);
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    [RequestPageHandler]
+    procedure RpCanN(var Req: TestRequestPage "LT RIT FRP N")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpPrvN(var Req: TestRequestPage "LT RIT FRP N")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.ReqB.SetValue('B1');
+        Req.Preview().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpOkN(var Req: TestRequestPage "LT RIT FRP N")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpCanX(var Req: TestRequestPage "LT RIT FRP X")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpPrvX(var Req: TestRequestPage "LT RIT FRP X")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.ReqB.SetValue('B1');
+        Req.Preview().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpOkX(var Req: TestRequestPage "LT RIT FRP X")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpCanE(var Req: TestRequestPage "LT RIT FRP E")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpPrvE(var Req: TestRequestPage "LT RIT FRP E")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.ReqB.SetValue('B1');
+        Req.Preview().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpOkE(var Req: TestRequestPage "LT RIT FRP E")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpCanB(var Req: TestRequestPage "LT RIT FRP B")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpPrvB(var Req: TestRequestPage "LT RIT FRP B")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.ReqB.SetValue('B1');
+        Req.Preview().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure RpOkB(var Req: TestRequestPage "LT RIT FRP B")
+    begin
+        Log.Add('page ' + Req.ReqA.Value + ',' + Req.ReqB.Value);
+        Req.OK().Invoke();
+    end;
+
+    [Test]
+    procedure FIA_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FIARun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIA_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FIARun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIA_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FIARun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIA_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FIAXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIA_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FIAXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIA_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FIAXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIM_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FIMRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIM_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FIMRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIM_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FIMRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIM_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FIMXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIM_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FIMXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIM_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FIMXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIL_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FILRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIL_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FILRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIL_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FILRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIL_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FILXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIL_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FILXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIL_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FILXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FIQRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | ');
+        Observer.Expect('declaring X', 'ok | log=init; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FIQRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | ');
+        Observer.Expect('declaring E', 'ok | log=init; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FIQRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | ');
+        Observer.Expect('declaring B', 'ok | log=init; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FIQXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | ret=No xml=');
+        Observer.Expect('declaring X', 'ok | log=init; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FIQXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | ret=No xml=');
+        Observer.Expect('declaring E', 'ok | log=init; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FIQXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | ret=No xml=');
+        Observer.Expect('declaring B', 'ok | log=init; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCU_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FCURun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | rows=2');
+        Observer.Expect('declaring X', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCU_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FCURun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | rows=2');
+        Observer.Expect('declaring E', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCU_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FCURun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | rows=2');
+        Observer.Expect('declaring B', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCU_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FCUXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 )  rows=2');
+        Observer.Expect('declaring X', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 )  rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCU_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FCUXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 )  rows=2');
+        Observer.Expect('declaring E', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 )  rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCU_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FCUXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 )  rows=2');
+        Observer.Expect('declaring B', 'ok | log=helper 1;pre;rec 1;rec 2;rec 3;helper 2;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 )  rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDP_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FDPRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;predi;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;predi;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDP_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FDPRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;predi;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;predi;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDP_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FDPRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;predi;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;predi;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDP_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FDPXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;predi;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;predi;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDP_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FDPXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;predi;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;predi;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDP_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FDPXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;predi;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;predi;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDG_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FDGRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDG_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FDGRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDG_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FDGRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDG_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FDGXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ret=Yes xml=( D:Row C:Num=1 C:TotalCol=1 D:Row C:Num=3 C:TotalCol=4 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ret=Yes xml=( D:Row C:Num=1 C:TotalCol=1 D:Row C:Num=3 C:TotalCol=4 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDG_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FDGXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ret=Yes xml=( D:Row C:Num=1 C:TotalCol=1 D:Row C:Num=3 C:TotalCol=4 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ret=Yes xml=( D:Row C:Num=1 C:TotalCol=1 D:Row C:Num=3 C:TotalCol=4 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDG_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FDGXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ret=Yes xml=( D:Row C:Num=1 C:TotalCol=1 D:Row C:Num=3 C:TotalCol=4 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1 total 1;rec 3 total 4;post; | ret=Yes xml=( D:Row C:Num=1 C:TotalCol=1 D:Row C:Num=3 C:TotalCol=4 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDD_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FDDRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDD_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FDDRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDD_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FDDRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDD_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FDDXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDD_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FDDXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FDD_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FDDXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;postdi;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FND_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FNDRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FND_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FNDRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FND_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FNDRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FND_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FNDXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ret=Yes xml=( D:Row C:Num=1 ( D:Inner C:InNum=1 ) D:Row C:Num=2 ( D:Inner C:InNum=2 ) ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ret=Yes xml=( D:Row C:Num=1 ( D:Inner C:InNum=1 ) D:Row C:Num=2 ( D:Inner C:InNum=2 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FND_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FNDXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ret=Yes xml=( D:Row C:Num=1 ( D:Inner C:InNum=1 ) D:Row C:Num=2 ( D:Inner C:InNum=2 ) ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ret=Yes xml=( D:Row C:Num=1 ( D:Inner C:InNum=1 ) D:Row C:Num=2 ( D:Inner C:InNum=2 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FND_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FNDXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ret=Yes xml=( D:Row C:Num=1 ( D:Inner C:InNum=1 ) D:Row C:Num=2 ( D:Inner C:InNum=2 ) ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;out 1;in 1;out 2;in 2;post; | ret=Yes xml=( D:Row C:Num=1 ( D:Inner C:InNum=1 ) D:Row C:Num=2 ( D:Inner C:InNum=2 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCO_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FCORun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCO_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FCORun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCO_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FCORun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCO_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FCOXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ret=Yes xml=( D:Row C:Num=1 C:CompCol=10 C:DblCol=2 C:LitCol=LIT D:Row C:Num=2 C:CompCol=20 C:DblCol=4 C:LitCol=LIT D:Row C:Num=3 C:CompCol=30 C:DblCol=6 C:LitCol=LIT ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ret=Yes xml=( D:Row C:Num=1 C:CompCol=10 C:DblCol=2 C:LitCol=LIT D:Row C:Num=2 C:CompCol=20 C:DblCol=4 C:LitCol=LIT D:Row C:Num=3 C:CompCol=30 C:DblCol=6 C:LitCol=LIT ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCO_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FCOXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ret=Yes xml=( D:Row C:Num=1 C:CompCol=10 C:DblCol=2 C:LitCol=LIT D:Row C:Num=2 C:CompCol=20 C:DblCol=4 C:LitCol=LIT D:Row C:Num=3 C:CompCol=30 C:DblCol=6 C:LitCol=LIT ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ret=Yes xml=( D:Row C:Num=1 C:CompCol=10 C:DblCol=2 C:LitCol=LIT D:Row C:Num=2 C:CompCol=20 C:DblCol=4 C:LitCol=LIT D:Row C:Num=3 C:CompCol=30 C:DblCol=6 C:LitCol=LIT ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCO_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FCOXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ret=Yes xml=( D:Row C:Num=1 C:CompCol=10 C:DblCol=2 C:LitCol=LIT D:Row C:Num=2 C:CompCol=20 C:DblCol=4 C:LitCol=LIT D:Row C:Num=3 C:CompCol=30 C:DblCol=6 C:LitCol=LIT ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1 10 2;rec 2 20 4;rec 3 30 6;post; | ret=Yes xml=( D:Row C:Num=1 C:CompCol=10 C:DblCol=2 C:LitCol=LIT D:Row C:Num=2 C:CompCol=20 C:DblCol=4 C:LitCol=LIT D:Row C:Num=3 C:CompCol=30 C:DblCol=6 C:LitCol=LIT ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRP_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FRPRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRP_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FRPRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRP_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FRPRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRP_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FRPXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRP_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FRPXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRP_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FRPXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre ,;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRX_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FRXRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRX_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FRXRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRX_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FRXRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRX_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FRXXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 C:ExtCol=EXT D:Row C:Num=2 C:ExtCol=EXT D:Row C:Num=3 C:ExtCol=EXT ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 C:ExtCol=EXT D:Row C:Num=2 C:ExtCol=EXT D:Row C:Num=3 C:ExtCol=EXT ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRX_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FRXXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 C:ExtCol=EXT D:Row C:Num=2 C:ExtCol=EXT D:Row C:Num=3 C:ExtCol=EXT ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 C:ExtCol=EXT D:Row C:Num=2 C:ExtCol=EXT D:Row C:Num=3 C:ExtCol=EXT ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FRX_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FRXXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 C:ExtCol=EXT D:Row C:Num=2 C:ExtCol=EXT D:Row C:Num=3 C:ExtCol=EXT ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;ext pre;rec 1;rec 2;rec 3;post; | ret=Yes xml=( D:Row C:Num=1 C:ExtCol=EXT D:Row C:Num=2 C:ExtCol=EXT D:Row C:Num=3 C:ExtCol=EXT ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCB_RunIdFalse_X_vs_N()
+    begin
+        Twin4('FCBRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | rows=2');
+        Observer.Expect('declaring X', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCB_RunIdFalse_E_vs_N()
+    begin
+        Twin4('FCBRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | rows=2');
+        Observer.Expect('declaring E', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCB_RunIdFalse_B_vs_N()
+    begin
+        Twin4('FCBRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | rows=2');
+        Observer.Expect('declaring B', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCB_SaveAsXml_X_vs_N()
+    begin
+        Twin4('FCBXml', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | ret=Yes xml=( D:Row C:Num=2 C:TotalCol=2 ( D:Inner C:InNum=2 ) D:Row C:Num=4 C:TotalCol=6 ( D:Inner C:InNum=4 ) )  rows=2');
+        Observer.Expect('declaring X', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | ret=Yes xml=( D:Row C:Num=2 C:TotalCol=2 ( D:Inner C:InNum=2 ) D:Row C:Num=4 C:TotalCol=6 ( D:Inner C:InNum=4 ) )  rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCB_SaveAsXml_E_vs_N()
+    begin
+        Twin4('FCBXml', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | ret=Yes xml=( D:Row C:Num=2 C:TotalCol=2 ( D:Inner C:InNum=2 ) D:Row C:Num=4 C:TotalCol=6 ( D:Inner C:InNum=4 ) )  rows=2');
+        Observer.Expect('declaring E', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | ret=Yes xml=( D:Row C:Num=2 C:TotalCol=2 ( D:Inner C:InNum=2 ) D:Row C:Num=4 C:TotalCol=6 ( D:Inner C:InNum=4 ) )  rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FCB_SaveAsXml_B_vs_N()
+    begin
+        Twin4('FCBXml', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | ret=Yes xml=( D:Row C:Num=2 C:TotalCol=2 ( D:Inner C:InNum=2 ) D:Row C:Num=4 C:TotalCol=6 ( D:Inner C:InNum=4 ) )  rows=2');
+        Observer.Expect('declaring B', 'ok | log=init;helper 1;pre;predi;rec 2 total 2;in 2;rec 4 total 6;in 4;postdi;helper 2;post; | ret=Yes xml=( D:Row C:Num=2 C:TotalCol=2 ( D:Inner C:InNum=2 ) D:Row C:Num=4 C:TotalCol=6 ( D:Inner C:InNum=4 ) )  rows=2');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_Execute_Static_X_vs_N()
+    begin
+        Twin4('FIQExecute', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | ');
+        Observer.Expect('declaring X', 'ok | log=init; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_Execute_Static_E_vs_N()
+    begin
+        Twin4('FIQExecute', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | ');
+        Observer.Expect('declaring E', 'ok | log=init; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FIQ_Execute_Static_B_vs_N()
+    begin
+        Twin4('FIQExecute', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | ');
+        Observer.Expect('declaring B', 'ok | log=init; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpCanN,RpCanX')]
+    procedure FRP_Run_Static_PageCancel_X_vs_N()
+    begin
+        Twin4('FRPRunStatic', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0; | ');
+        Observer.Expect('declaring X', 'ok | log=page OPEN,B0; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpCanN,RpCanE')]
+    procedure FRP_Run_Static_PageCancel_E_vs_N()
+    begin
+        Twin4('FRPRunStatic', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0; | ');
+        Observer.Expect('declaring E', 'ok | log=page OPEN,B0; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpCanN,RpCanB')]
+    procedure FRP_Run_Static_PageCancel_B_vs_N()
+    begin
+        Twin4('FRPRunStatic', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0; | ');
+        Observer.Expect('declaring B', 'ok | log=page OPEN,B0; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpPrvN,RpPrvX')]
+    procedure FRP_Run_Static_PagePreview_X_vs_N()
+    begin
+        Twin4('FRPRunStatic', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0;pre OPEN,B1;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=page OPEN,B0;pre OPEN,B1;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpPrvN,RpPrvE')]
+    procedure FRP_Run_Static_PagePreview_E_vs_N()
+    begin
+        Twin4('FRPRunStatic', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0;pre OPEN,B1;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=page OPEN,B0;pre OPEN,B1;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpPrvN,RpPrvB')]
+    procedure FRP_Run_Static_PagePreview_B_vs_N()
+    begin
+        Twin4('FRPRunStatic', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0;pre OPEN,B1;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=page OPEN,B0;pre OPEN,B1;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpOkN,RpOkX')]
+    procedure FRP_RunRequestPage_Static_X_vs_N()
+    begin
+        Twin4('FRPRunRequestPage', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0; | has OPEN=Yes has B0=Yes has ReqA=Yes');
+        Observer.Expect('declaring X', 'ok | log=page OPEN,B0; | has OPEN=Yes has B0=Yes has ReqA=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpOkN,RpOkE')]
+    procedure FRP_RunRequestPage_Static_E_vs_N()
+    begin
+        Twin4('FRPRunRequestPage', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0; | has OPEN=Yes has B0=Yes has ReqA=Yes');
+        Observer.Expect('declaring E', 'ok | log=page OPEN,B0; | has OPEN=Yes has B0=Yes has ReqA=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RpOkN,RpOkB')]
+    procedure FRP_RunRequestPage_Static_B_vs_N()
+    begin
+        Twin4('FRPRunRequestPage', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=page OPEN,B0; | has OPEN=Yes has B0=Yes has ReqA=Yes');
+        Observer.Expect('declaring B', 'ok | log=page OPEN,B0; | has OPEN=Yes has B0=Yes has ReqA=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecEmptyRef_X_vs_N()
+    begin
+        Twin4('H3ExecEmptyRef', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecEmptyRef_E_vs_N()
+    begin
+        Twin4('H3ExecEmptyRef', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecEmptyRef_B_vs_N()
+    begin
+        Twin4('H3ExecEmptyRef', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre ;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParams_X_vs_N()
+    begin
+        Twin4('H3ExecParams', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParams_E_vs_N()
+    begin
+        Twin4('H3ExecParams', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParams_B_vs_N()
+    begin
+        Twin4('H3ExecParams', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre PARAM;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParamsRef_X_vs_N()
+    begin
+        Twin4('H3ExecParamsRef', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParamsRef_E_vs_N()
+    begin
+        Twin4('H3ExecParamsRef', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParamsRef_B_vs_N()
+    begin
+        Twin4('H3ExecParamsRef', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre PARAM;rec 2;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParamsFilterRef_X_vs_N()
+    begin
+        Twin4('H3ExecParamsFilterRef', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre PARAM;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParamsFilterRef_E_vs_N()
+    begin
+        Twin4('H3ExecParamsFilterRef', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre PARAM;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H3_ExecParamsFilterRef_B_vs_N()
+    begin
+        Twin4('H3ExecParamsFilterRef', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre PARAM;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre PARAM;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    local procedure Lower5(Cond: Text)
+    begin
+        Mock.ClearAssignments();
+        case Cond of
+            'E':
+                Mock.SetExactPermissionSet('LT RIT F Exec');
+            'N':
+                Mock.SetExactPermissionSet('LT RIT F NoExec');
+        end;
+    end;
+
+    local procedure Inner5ROF(V: Text)
+    var
+        RepN: Report "LT RIT FROF N";
+        RepX: Report "LT RIT FROF X";
+        RepE: Report "LT RIT FROF E";
+        RepB: Report "LT RIT FROF B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('F');
+                    Res('id set=' + Format(RepN.ObjectId(false) <> ''));
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('F');
+                    Res('id set=' + Format(RepX.ObjectId(false) <> ''));
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('F');
+                    Res('id set=' + Format(RepE.ObjectId(false) <> ''));
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('F');
+                    Res('id set=' + Format(RepB.ObjectId(false) <> ''));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Inner5ROE(V: Text)
+    var
+        RepN: Report "LT RIT FROE N";
+        RepX: Report "LT RIT FROE X";
+        RepE: Report "LT RIT FROE E";
+        RepB: Report "LT RIT FROE B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('E');
+                    Res('id set=' + Format(RepN.ObjectId(false) <> ''));
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('E');
+                    Res('id set=' + Format(RepX.ObjectId(false) <> ''));
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('E');
+                    Res('id set=' + Format(RepE.ObjectId(false) <> ''));
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('E');
+                    Res('id set=' + Format(RepB.ObjectId(false) <> ''));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Inner5RON(V: Text)
+    var
+        RepN: Report "LT RIT FRON N";
+        RepX: Report "LT RIT FRON X";
+        RepE: Report "LT RIT FRON E";
+        RepB: Report "LT RIT FRON B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('N');
+                    Res('id set=' + Format(RepN.ObjectId(false) <> ''));
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('N');
+                    Res('id set=' + Format(RepX.ObjectId(false) <> ''));
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('N');
+                    Res('id set=' + Format(RepE.ObjectId(false) <> ''));
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('N');
+                    Res('id set=' + Format(RepB.ObjectId(false) <> ''));
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Inner5RRF(V: Text)
+    var
+        RepN: Report "LT RIT FRRF N";
+        RepX: Report "LT RIT FRRF X";
+        RepE: Report "LT RIT FRRF E";
+        RepB: Report "LT RIT FRRF B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('F');
+                    RepN.UseRequestPage(false);
+                    RepN.Run();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('F');
+                    RepX.UseRequestPage(false);
+                    RepX.Run();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('F');
+                    RepE.UseRequestPage(false);
+                    RepE.Run();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('F');
+                    RepB.UseRequestPage(false);
+                    RepB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Inner5RRE(V: Text)
+    var
+        RepN: Report "LT RIT FRRE N";
+        RepX: Report "LT RIT FRRE X";
+        RepE: Report "LT RIT FRRE E";
+        RepB: Report "LT RIT FRRE B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('E');
+                    RepN.UseRequestPage(false);
+                    RepN.Run();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('E');
+                    RepX.UseRequestPage(false);
+                    RepX.Run();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('E');
+                    RepE.UseRequestPage(false);
+                    RepE.Run();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('E');
+                    RepB.UseRequestPage(false);
+                    RepB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Inner5RRN(V: Text)
+    var
+        RepN: Report "LT RIT FRRN N";
+        RepX: Report "LT RIT FRRN X";
+        RepE: Report "LT RIT FRRN E";
+        RepB: Report "LT RIT FRRN B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('N');
+                    RepN.UseRequestPage(false);
+                    RepN.Run();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('N');
+                    RepX.UseRequestPage(false);
+                    RepX.Run();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('N');
+                    RepE.UseRequestPage(false);
+                    RepE.Run();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('N');
+                    RepB.UseRequestPage(false);
+                    RepB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Fresh5FOFN()
+    var
+        Rep: Report "LT RIT FFOF N";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FOFX()
+    var
+        Rep: Report "LT RIT FFOF X";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FOFE()
+    var
+        Rep: Report "LT RIT FFOF E";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FOFB()
+    var
+        Rep: Report "LT RIT FFOF B";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Inner5FOF(V: Text)
+    var
+        RepN: Report "LT RIT FFOF N";
+        RepX: Report "LT RIT FFOF X";
+        RepE: Report "LT RIT FFOF E";
+        RepB: Report "LT RIT FFOF B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FOFN();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FOFX();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FOFE();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FOFB();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Fresh5FOEN()
+    var
+        Rep: Report "LT RIT FFOE N";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FOEX()
+    var
+        Rep: Report "LT RIT FFOE X";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FOEE()
+    var
+        Rep: Report "LT RIT FFOE E";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FOEB()
+    var
+        Rep: Report "LT RIT FFOE B";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Inner5FOE(V: Text)
+    var
+        RepN: Report "LT RIT FFOE N";
+        RepX: Report "LT RIT FFOE X";
+        RepE: Report "LT RIT FFOE E";
+        RepB: Report "LT RIT FFOE B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FOEN();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FOEX();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FOEE();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FOEB();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Fresh5FONN()
+    var
+        Rep: Report "LT RIT FFON N";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FONX()
+    var
+        Rep: Report "LT RIT FFON X";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FONE()
+    var
+        Rep: Report "LT RIT FFON E";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Fresh5FONB()
+    var
+        Rep: Report "LT RIT FFON B";
+    begin
+        Res('id set=' + Format(Rep.ObjectId(false) <> ''));
+    end;
+
+    local procedure Inner5FON(V: Text)
+    var
+        RepN: Report "LT RIT FFON N";
+        RepX: Report "LT RIT FFON X";
+        RepE: Report "LT RIT FFON E";
+        RepB: Report "LT RIT FFON B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FONN();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FONX();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FONE();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FONB();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Fresh5FRFN()
+    var
+        Rep: Report "LT RIT FFRF N";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FRFX()
+    var
+        Rep: Report "LT RIT FFRF X";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FRFE()
+    var
+        Rep: Report "LT RIT FFRF E";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FRFB()
+    var
+        Rep: Report "LT RIT FFRF B";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Inner5FRF(V: Text)
+    var
+        RepN: Report "LT RIT FFRF N";
+        RepX: Report "LT RIT FFRF X";
+        RepE: Report "LT RIT FFRF E";
+        RepB: Report "LT RIT FFRF B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FRFN();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FRFX();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FRFE();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('F');
+                    Fresh5FRFB();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Fresh5FREN()
+    var
+        Rep: Report "LT RIT FFRE N";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FREX()
+    var
+        Rep: Report "LT RIT FFRE X";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FREE()
+    var
+        Rep: Report "LT RIT FFRE E";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FREB()
+    var
+        Rep: Report "LT RIT FFRE B";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Inner5FRE(V: Text)
+    var
+        RepN: Report "LT RIT FFRE N";
+        RepX: Report "LT RIT FFRE X";
+        RepE: Report "LT RIT FFRE E";
+        RepB: Report "LT RIT FFRE B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FREN();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FREX();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FREE();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('E');
+                    Fresh5FREB();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Fresh5FRNN()
+    var
+        Rep: Report "LT RIT FFRN N";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FRNX()
+    var
+        Rep: Report "LT RIT FFRN X";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FRNE()
+    var
+        Rep: Report "LT RIT FFRN E";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Fresh5FRNB()
+    var
+        Rep: Report "LT RIT FFRN B";
+    begin
+        Rep.UseRequestPage(false);
+        Rep.Run();
+    end;
+
+    local procedure Inner5FRN(V: Text)
+    var
+        RepN: Report "LT RIT FFRN N";
+        RepX: Report "LT RIT FFRN X";
+        RepE: Report "LT RIT FFRN E";
+        RepB: Report "LT RIT FFRN B";
+    begin
+        case V of
+            'N':
+                begin
+                    RepN.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FRNN();
+                end;
+            'X':
+                begin
+                    RepX.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FRNX();
+                end;
+            'E':
+                begin
+                    RepE.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FRNE();
+                end;
+            'B':
+                begin
+                    RepB.UseRequestPage(false);
+                    Lower5('N');
+                    Fresh5FRNB();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure Outcome5(Combo: Text; V: Text) Result: Text
+    var
+        WasStarted: Boolean;
+        Verdict: Text;
+    begin
+        Report.Run(Report::"LT RIT Warm");
+        Log.Take();
+        OpResult := '';
+        ClearLastError();
+        if Combo[3] <> 'F' then
+            WasStarted := StartMock();
+        case Combo of
+            'ROF':
+                begin
+                    asserterror Inner5ROF(V);
+                end;
+            'ROE':
+                begin
+                    asserterror Inner5ROE(V);
+                end;
+            'RON':
+                begin
+                    asserterror Inner5RON(V);
+                end;
+            'RRF':
+                begin
+                    asserterror Inner5RRF(V);
+                end;
+            'RRE':
+                begin
+                    asserterror Inner5RRE(V);
+                end;
+            'RRN':
+                begin
+                    asserterror Inner5RRN(V);
+                end;
+            'FOF':
+                begin
+                    asserterror Inner5FOF(V);
+                end;
+            'FOE':
+                begin
+                    asserterror Inner5FOE(V);
+                end;
+            'FON':
+                begin
+                    asserterror Inner5FON(V);
+                end;
+            'FRF':
+                begin
+                    asserterror Inner5FRF(V);
+                end;
+            'FRE':
+                begin
+                    asserterror Inner5FRE(V);
+                end;
+            'FRN':
+                begin
+                    asserterror Inner5FRN(V);
+                end;
+        end;
+        if Combo[3] <> 'F' then
+            RestoreMock(WasStarted);
+        if GetLastErrorText() = 'LT RIT no error' then
+            Verdict := 'ok'
+        else
+            Verdict := 'error ' + GetLastErrorCode();
+        ClearLastError();
+        Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
+    end;
+
+    local procedure Twin5(Combo: Text; B: Text)
+    var
+        OutcomeA: Text;
+        OutcomeB: Text;
+    begin
+        OutcomeA := Outcome5(Combo, 'N');
+        OutcomeB := Outcome5(Combo, B);
+        Observer.Observe('twin N', OutcomeA);
+        Observer.Observe('declaring ' + B, OutcomeB);
+        Observer.Observe('equal', Format(OutcomeA = OutcomeB));
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_Free_X_vs_N()
+    begin
+        Twin5('ROF', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_Free_E_vs_N()
+    begin
+        Twin5('ROF', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_Free_B_vs_N()
+    begin
+        Twin5('ROF', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_Exec_X_vs_N()
+    begin
+        Twin5('ROE', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_Exec_E_vs_N()
+    begin
+        Twin5('ROE', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_Exec_B_vs_N()
+    begin
+        Twin5('ROE', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_NoExec_X_vs_N()
+    begin
+        Twin5('RON', 'X');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_NoExec_E_vs_N()
+    begin
+        Twin5('RON', 'E');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_ObjectId_NoExec_B_vs_N()
+    begin
+        Twin5('RON', 'B');
+        Observer.Expect('twin N', 'ok | log=init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_Free_X_vs_N()
+    begin
+        Twin5('RRF', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_Free_E_vs_N()
+    begin
+        Twin5('RRF', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_Free_B_vs_N()
+    begin
+        Twin5('RRF', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_Exec_X_vs_N()
+    begin
+        Twin5('RRE', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_Exec_E_vs_N()
+    begin
+        Twin5('RRE', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_Exec_B_vs_N()
+    begin
+        Twin5('RRE', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_NoExec_X_vs_N()
+    begin
+        Twin5('RRN', 'X');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_NoExec_E_vs_N()
+    begin
+        Twin5('RRN', 'E');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Retained_Run_NoExec_B_vs_N()
+    begin
+        Twin5('RRN', 'B');
+        Observer.Expect('twin N', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_Free_X_vs_N()
+    begin
+        Twin5('FOF', 'X');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_Free_E_vs_N()
+    begin
+        Twin5('FOF', 'E');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_Free_B_vs_N()
+    begin
+        Twin5('FOF', 'B');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_Exec_X_vs_N()
+    begin
+        Twin5('FOE', 'X');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_Exec_E_vs_N()
+    begin
+        Twin5('FOE', 'E');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_Exec_B_vs_N()
+    begin
+        Twin5('FOE', 'B');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_NoExec_X_vs_N()
+    begin
+        Twin5('FON', 'X');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring X', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_NoExec_E_vs_N()
+    begin
+        Twin5('FON', 'E');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring E', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_ObjectId_NoExec_B_vs_N()
+    begin
+        Twin5('FON', 'B');
+        Observer.Expect('twin N', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('declaring B', 'ok | log=init;init; | id set=Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_Free_X_vs_N()
+    begin
+        Twin5('FRF', 'X');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_Free_E_vs_N()
+    begin
+        Twin5('FRF', 'E');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_Free_B_vs_N()
+    begin
+        Twin5('FRF', 'B');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_Exec_X_vs_N()
+    begin
+        Twin5('FRE', 'X');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_Exec_E_vs_N()
+    begin
+        Twin5('FRE', 'E');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_Exec_B_vs_N()
+    begin
+        Twin5('FRE', 'B');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_NoExec_X_vs_N()
+    begin
+        Twin5('FRN', 'X');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring X', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_NoExec_E_vs_N()
+    begin
+        Twin5('FRN', 'E');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring E', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure H5_Fresh_Run_NoExec_B_vs_N()
+    begin
+        Twin5('FRN', 'B');
+        Observer.Expect('twin N', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('declaring B', 'ok | log=init;init;pre;rec 1;rec 2;rec 3;post; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
 }
 #pragma warning restore AL0667
 
@@ -5408,4 +8936,5236 @@ report 64171 "LT RIT Pin B"
     begin
         Log.Add('pre');
     end;
+}
+
+// local object: the table that the report codeunit calls write
+table 64172 "LT RIT F Tab"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// local object: helper that the report triggers and columns call
+codeunit 64173 "LT RIT F Helper"
+{
+    procedure Work(N: Integer)
+    var
+        Tab: Record "LT RIT F Tab";
+        Log: Codeunit "LT RIT Log";
+    begin
+        Tab.Id := N;
+        Tab.Insert();
+        Log.Add('helper ' + Format(N));
+    end;
+
+    procedure Twice(N: Integer): Integer
+    begin
+        exit(N * 2);
+    end;
+}
+
+// local object: permission set with Execute on the log codeunit and on the four main reports
+permissionset 64174 "LT RIT F Exec"
+{
+    Assignable = true;
+    Permissions =
+        codeunit "LT RIT Log" = X,
+        report "LT RIT Main N" = X,
+        report "LT RIT Main X" = X,
+        report "LT RIT Main E" = X,
+        report "LT RIT Main B" = X,
+        report "LT RIT FROE N" = X,
+        report "LT RIT FROE X" = X,
+        report "LT RIT FROE E" = X,
+        report "LT RIT FROE B" = X,
+        report "LT RIT FRRE N" = X,
+        report "LT RIT FRRE X" = X,
+        report "LT RIT FRRE E" = X,
+        report "LT RIT FRRE B" = X,
+        report "LT RIT FFOE N" = X,
+        report "LT RIT FFOE X" = X,
+        report "LT RIT FFOE E" = X,
+        report "LT RIT FFOE B" = X,
+        report "LT RIT FFRE N" = X,
+        report "LT RIT FFRE X" = X,
+        report "LT RIT FFRE E" = X,
+        report "LT RIT FFRE B" = X;
+}
+
+// local object: permission set with Execute on the log codeunit only
+permissionset 64175 "LT RIT F NoExec"
+{
+    Assignable = true;
+    Permissions =
+        codeunit "LT RIT Log" = X;
+}
+
+// local object: report: no OnInitReport; twin without Inherent properties
+report 64176 "LT RIT FIA N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: no OnInitReport; InherentPermissions = X
+report 64177 "LT RIT FIA X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: no OnInitReport; InherentEntitlements = X
+report 64178 "LT RIT FIA E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: no OnInitReport; both properties
+report 64179 "LT RIT FIA B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: empty OnInitReport; twin without Inherent properties
+report 64180 "LT RIT FIM N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: empty OnInitReport; InherentPermissions = X
+report 64181 "LT RIT FIM X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: empty OnInitReport; InherentEntitlements = X
+report 64182 "LT RIT FIM E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: empty OnInitReport; both properties
+report 64183 "LT RIT FIM B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs; twin without Inherent properties
+report 64184 "LT RIT FIL N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs; InherentPermissions = X
+report 64185 "LT RIT FIL X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs; InherentEntitlements = X
+report 64186 "LT RIT FIL E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs; both properties
+report 64187 "LT RIT FIL B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs and calls CurrReport.Quit; twin without Inherent properties
+report 64188 "LT RIT FIQ N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+        CurrReport.Quit();
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs and calls CurrReport.Quit; InherentPermissions = X
+report 64189 "LT RIT FIQ X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+        CurrReport.Quit();
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs and calls CurrReport.Quit; InherentEntitlements = X
+report 64190 "LT RIT FIQ E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+        CurrReport.Quit();
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnInitReport logs and calls CurrReport.Quit; both properties
+report 64191 "LT RIT FIQ B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+        CurrReport.Quit();
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPreReport and OnPostReport call a codeunit that writes another table; twin without Inherent properties
+report 64192 "LT RIT FCU N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: OnPreReport and OnPostReport call a codeunit that writes another table; InherentPermissions = X
+report 64193 "LT RIT FCU X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: OnPreReport and OnPostReport call a codeunit that writes another table; InherentEntitlements = X
+report 64194 "LT RIT FCU E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: OnPreReport and OnPostReport call a codeunit that writes another table; both properties
+report 64195 "LT RIT FCU B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: OnPreDataItem sets a filter; twin without Inherent properties
+report 64196 "LT RIT FDP N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 3);
+                Log.Add('predi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPreDataItem sets a filter; InherentPermissions = X
+report 64197 "LT RIT FDP X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 3);
+                Log.Add('predi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPreDataItem sets a filter; InherentEntitlements = X
+report 64198 "LT RIT FDP E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 3);
+                Log.Add('predi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPreDataItem sets a filter; both properties
+report 64199 "LT RIT FDP B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 3);
+                Log.Add('predi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnAfterGetRecord skips and computes a global; twin without Inherent properties
+report 64204 "LT RIT FDG N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 2 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Total: Integer;
+}
+
+// local object: report: OnAfterGetRecord skips and computes a global; InherentPermissions = X
+report 64205 "LT RIT FDG X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 2 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Total: Integer;
+}
+
+// local object: report: OnAfterGetRecord skips and computes a global; InherentEntitlements = X
+report 64206 "LT RIT FDG E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 2 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Total: Integer;
+}
+
+// local object: report: OnAfterGetRecord skips and computes a global; both properties
+report 64207 "LT RIT FDG B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 2 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Total: Integer;
+}
+
+// local object: report: OnPostDataItem logs; twin without Inherent properties
+report 64208 "LT RIT FDD N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPostDataItem logs; InherentPermissions = X
+report 64209 "LT RIT FDD X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPostDataItem logs; InherentEntitlements = X
+report 64267 "LT RIT FDD E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: OnPostDataItem logs; both properties
+report 64268 "LT RIT FDD B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: nested data item with DataItemLink; twin without Inherent properties
+report 64269 "LT RIT FND N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 2));
+            column(Num; Number) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('out ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: nested data item with DataItemLink; InherentPermissions = X
+report 64270 "LT RIT FND X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 2));
+            column(Num; Number) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('out ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: nested data item with DataItemLink; InherentEntitlements = X
+report 64271 "LT RIT FND E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 2));
+            column(Num; Number) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('out ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: nested data item with DataItemLink; both properties
+report 64272 "LT RIT FND B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 2));
+            column(Num; Number) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('out ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: columns: a field, an expression and a codeunit result; twin without Inherent properties
+report 64273 "LT RIT FCO N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(CompCol; Comp) { }
+            column(DblCol; Dbl) { }
+            column(LitCol; 'LIT') { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Comp := Number * 10;
+                Dbl := Helper.Twice(Number);
+                Log.Add('rec ' + Format(Number) + ' ' + Format(Comp) + ' ' + Format(Dbl));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Comp: Integer;
+        Dbl: Integer;
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: columns: a field, an expression and a codeunit result; InherentPermissions = X
+report 64274 "LT RIT FCO X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(CompCol; Comp) { }
+            column(DblCol; Dbl) { }
+            column(LitCol; 'LIT') { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Comp := Number * 10;
+                Dbl := Helper.Twice(Number);
+                Log.Add('rec ' + Format(Number) + ' ' + Format(Comp) + ' ' + Format(Dbl));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Comp: Integer;
+        Dbl: Integer;
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: columns: a field, an expression and a codeunit result; InherentEntitlements = X
+report 64275 "LT RIT FCO E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(CompCol; Comp) { }
+            column(DblCol; Dbl) { }
+            column(LitCol; 'LIT') { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Comp := Number * 10;
+                Dbl := Helper.Twice(Number);
+                Log.Add('rec ' + Format(Number) + ' ' + Format(Comp) + ' ' + Format(Dbl));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Comp: Integer;
+        Dbl: Integer;
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: columns: a field, an expression and a codeunit result; both properties
+report 64276 "LT RIT FCO B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+            column(CompCol; Comp) { }
+            column(DblCol; Dbl) { }
+            column(LitCol; 'LIT') { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Comp := Number * 10;
+                Dbl := Helper.Twice(Number);
+                Log.Add('rec ' + Format(Number) + ' ' + Format(Comp) + ' ' + Format(Dbl));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Comp: Integer;
+        Dbl: Integer;
+        Helper: Codeunit "LT RIT F Helper";
+}
+
+// local object: report: request page with OnOpenPage and two fields; twin without Inherent properties
+report 64277 "LT RIT FRP N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqA; ReqA) { ApplicationArea = All; Caption = 'A'; }
+                field(ReqB; ReqB) { ApplicationArea = All; Caption = 'B'; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            ReqA := 'OPEN';
+            ReqB := 'B0';
+        end;
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqA + ',' + ReqB);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        ReqA: Text[30];
+        ReqB: Text[30];
+}
+
+// local object: report: request page with OnOpenPage and two fields; InherentPermissions = X
+report 64278 "LT RIT FRP X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqA; ReqA) { ApplicationArea = All; Caption = 'A'; }
+                field(ReqB; ReqB) { ApplicationArea = All; Caption = 'B'; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            ReqA := 'OPEN';
+            ReqB := 'B0';
+        end;
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqA + ',' + ReqB);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        ReqA: Text[30];
+        ReqB: Text[30];
+}
+
+// local object: report: request page with OnOpenPage and two fields; InherentEntitlements = X
+report 64279 "LT RIT FRP E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqA; ReqA) { ApplicationArea = All; Caption = 'A'; }
+                field(ReqB; ReqB) { ApplicationArea = All; Caption = 'B'; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            ReqA := 'OPEN';
+            ReqB := 'B0';
+        end;
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqA + ',' + ReqB);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        ReqA: Text[30];
+        ReqB: Text[30];
+}
+
+// local object: report: request page with OnOpenPage and two fields; both properties
+report 64280 "LT RIT FRP B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(ReqA; ReqA) { ApplicationArea = All; Caption = 'A'; }
+                field(ReqB; ReqB) { ApplicationArea = All; Caption = 'B'; }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            ReqA := 'OPEN';
+            ReqB := 'B0';
+        end;
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + ReqA + ',' + ReqB);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        ReqA: Text[30];
+        ReqB: Text[30];
+}
+
+// local object: base report: reportextension with its own OnPreReport and an added column; twin without Inherent properties
+report 64281 "LT RIT FRX N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: base report: reportextension with its own OnPreReport and an added column; InherentPermissions = X
+report 64282 "LT RIT FRX X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: base report: reportextension with its own OnPreReport and an added column; InherentEntitlements = X
+report 64283 "LT RIT FRX E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: base report: reportextension with its own OnPreReport and an added column; both properties
+report 64284 "LT RIT FRX B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: several features combined; twin without Inherent properties
+report 64285 "LT RIT FCB N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 4));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 4);
+                Log.Add('predi');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 3 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+        Total: Integer;
+}
+
+// local object: report: several features combined; InherentPermissions = X
+report 64286 "LT RIT FCB X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 4));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 4);
+                Log.Add('predi');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 3 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+        Total: Integer;
+}
+
+// local object: report: several features combined; InherentEntitlements = X
+report 64287 "LT RIT FCB E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 4));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 4);
+                Log.Add('predi');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 3 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+        Total: Integer;
+}
+
+// local object: report: several features combined; both properties
+report 64288 "LT RIT FCB B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 4));
+            column(Num; Number) { }
+            column(TotalCol; Total) { }
+
+
+            dataitem(Inner; Integer)
+            {
+                DataItemLink = Number = field(Number);
+                column(InNum; Number) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Log.Add('in ' + Format(Number));
+                end;
+            }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 2, 4);
+                Log.Add('predi');
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                if Number = 3 then
+                    CurrReport.Skip();
+                Total += Number;
+                Log.Add('rec ' + Format(Number) + ' total ' + Format(Total));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Helper.Work(1);
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Helper.Work(2);
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Helper: Codeunit "LT RIT F Helper";
+        Total: Integer;
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64293 "LT RIT FROF N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64294 "LT RIT FROF X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64295 "LT RIT FROF E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64296 "LT RIT FROF B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64297 "LT RIT FROE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64298 "LT RIT FROE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64299 "LT RIT FROE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64304 "LT RIT FROE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64305 "LT RIT FRON N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64306 "LT RIT FRON X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64307 "LT RIT FRON E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64308 "LT RIT FRON B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64309 "LT RIT FRRF N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64310 "LT RIT FRRF X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64311 "LT RIT FRRF E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64312 "LT RIT FRRF B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64313 "LT RIT FRRE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64314 "LT RIT FRRE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64315 "LT RIT FRRE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64316 "LT RIT FRRE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64317 "LT RIT FRRN N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64318 "LT RIT FRRN X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64319 "LT RIT FRRN E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64320 "LT RIT FRRN B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64321 "LT RIT FFOF N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64322 "LT RIT FFOF X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64323 "LT RIT FFOF E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64324 "LT RIT FFOF B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64325 "LT RIT FFOE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64326 "LT RIT FFOE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64327 "LT RIT FFOE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64328 "LT RIT FFOE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64329 "LT RIT FFON N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64330 "LT RIT FFON X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64331 "LT RIT FFON E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64332 "LT RIT FFON B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64333 "LT RIT FFRF N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64334 "LT RIT FFRF X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64335 "LT RIT FFRF E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64336 "LT RIT FFRF B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64337 "LT RIT FFRE N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF2.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64338 "LT RIT FFRE X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF3.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64339 "LT RIT FFRE E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF4.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64340 "LT RIT FFRE B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF5.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; twin without Inherent properties
+report 64341 "LT RIT FFRN N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF6.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentPermissions = X
+report 64342 "LT RIT FFRN X"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF7.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; InherentEntitlements = X
+report 64343 "LT RIT FFRN E"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF8.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: report: report of one cell: R retained or F fresh variable, O ObjectId or R Run, F free, E Execute or N no Execute; OnInitReport logs; both properties
+report 64344 "LT RIT FFRN B"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitF1.rdlc';
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        Log.Add('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: reportextension of the base report LT RIT FRX N: its own OnPreReport and an added column
+reportextension 64289 "LT RIT FRX Ext N" extends "LT RIT FRX N"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(ExtCol; ExtVar) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        ExtVar := 'EXT';
+        Log.Add('ext pre');
+    end;
+
+    var
+        ExtVar: Text[10];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: reportextension of the base report LT RIT FRX X: its own OnPreReport and an added column
+reportextension 64290 "LT RIT FRX Ext X" extends "LT RIT FRX X"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(ExtCol; ExtVar) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        ExtVar := 'EXT';
+        Log.Add('ext pre');
+    end;
+
+    var
+        ExtVar: Text[10];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: reportextension of the base report LT RIT FRX E: its own OnPreReport and an added column
+reportextension 64291 "LT RIT FRX Ext E" extends "LT RIT FRX E"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(ExtCol; ExtVar) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        ExtVar := 'EXT';
+        Log.Add('ext pre');
+    end;
+
+    var
+        ExtVar: Text[10];
+        Log: Codeunit "LT RIT Log";
+}
+
+// local object: reportextension of the base report LT RIT FRX B: its own OnPreReport and an added column
+reportextension 64292 "LT RIT FRX Ext B" extends "LT RIT FRX B"
+{
+    dataset
+    {
+        add(Row)
+        {
+            column(ExtCol; ExtVar) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        ExtVar := 'EXT';
+        Log.Add('ext pre');
+    end;
+
+    var
+        ExtVar: Text[10];
+        Log: Codeunit "LT RIT Log";
 }
