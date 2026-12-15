@@ -34,12 +34,15 @@
 //   Combined     two shapes of pull request 2274 in one field, extensions of XApp A's and Business Foundation's tables, and fields that
 //                Base Application declares onto tables of System Application and Business Foundation. Ground: each part alone; for the two
 //                Base Application fields none.
-//   Conditional  branches with a where(), three and four branches, and one of two branches that names a field. Ground: every
-//                conditional relation read before is 0/0.
-// The compiler rejects (AL 18.1; AL0844 tried with runtime 16.1 and 18.0, the other two with 18.0):
+//   Conditional  branches with a where(), three and four branches, and one of two branches that names a field; one branch and no else,
+//                with a filter or two conditions in the if, plain and with a named field; a filter condition with an else; and
+//                three fields that Base Application declares with one branch and a filter condition. Ground: every conditional relation
+//                read before is 0/0: two branches, and one branch with a const condition. One branch with a filter condition was not read.
+// The compiler rejects (AL 18.1; AL0844 tried with runtime 16.1 and 18.0, the others with 18.0):
 //   - TableRelation on a Blob or TableFilter field: AL0844. It accepts every other pair of the types above, also two unlike types.
 //   - a TableRelation that names a table of this app with ObsoleteState = Removed: AL0433.
 //   - ValidateTableRelation next to TableRelation in modify(): AL0246.
+//   - a field() condition in the if of a conditional relation: AL0489, it takes const() and filter() only.
 // Nothing is written and no row is read but those of the Field table.
 // Not measured:
 //   - modify() with a where(), by two extensions at once, or on a field whose own relation is conditional;
@@ -47,7 +50,7 @@
 //   - NotBlank, ValidateTableRelation or TestTableRelation on a relation onto the own table;
 //   - source fields of type MediaSet, Char or Byte; keys of type Duration, DateFormula, Char or Byte;
 //   - external tables, Removed tables of another app, and tables that are Internal in another app;
-//   - a where() with four or more conditions; a conditional relation with five or more branches;
+//   - a where() with four or more conditions; a conditional relation with five or more branches, or with three or more conditions in an if;
 //   - RecordRef, filter and page reads of these fields, and FieldRef.Relation().
 // BC versions: 27, 28, 29 by CI
 table 84300 "MD RelMore Code"
@@ -946,6 +949,46 @@ table 84330 "MD RelMore Mixed Source"
         field(34; FirstNamesField; Code[20])
         {
             TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second else Vendor;
+        }
+        field(35; FilterOneBranch; Code[20])
+        {
+            TableRelation = if (Kind = filter(A | B)) Vendor;
+        }
+        field(36; FilterOneBranchNotBlank; Code[20])
+        {
+            TableRelation = if ("Group Code" = filter(<> '')) Vendor;
+        }
+        field(37; FilterOneBranchNamed; Code[20])
+        {
+            TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second;
+        }
+        field(38; FilterOneBranchNamedWhere; Code[20])
+        {
+            TableRelation = if ("Group Code" = filter(<> '')) "Dimension Value".Code where("Dimension Code" = field("Group Code"));
+        }
+        field(39; FilterElse; Code[20])
+        {
+            TableRelation = if (Kind = filter(A | B)) Vendor else Customer;
+        }
+        field(40; FilterNamedElse; Code[20])
+        {
+            TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second else Vendor;
+        }
+        field(41; ConstOneBranchNamed; Code[20])
+        {
+            TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second;
+        }
+        field(42; ConstConstOneBranch; Code[20])
+        {
+            TableRelation = if (Kind = const(A), Level = const(1)) Vendor;
+        }
+        field(43; ConstFilterOneBranch; Code[20])
+        {
+            TableRelation = if (Kind = const(A), Level = filter(1 .. 5)) Vendor;
+        }
+        field(44; FilterFilterOneBranch; Code[20])
+        {
+            TableRelation = if (Kind = filter(A | B), "Group Code" = filter(<> '')) Vendor;
         }
     }
 
@@ -2516,6 +2559,188 @@ codeunit 84339 "MD RelMore Shape Tests"
         Observer.Expect('conditional_firstnamesfield_reltable', '0');
         Observer.Expect('conditional_firstnamesfield_relfield', '0');
         Observer.Expect('conditional_firstnamesfield_database', '84301');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = filter(A | B)) Vendor. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterOneBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filteronebranch', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterOneBranch), Database::Vendor);
+        Observer.Expect('conditional_filteronebranch_reltable', '0');
+        Observer.Expect('conditional_filteronebranch_relfield', '0');
+        Observer.Expect('conditional_filteronebranch_database', '23');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if ("Group Code" = filter(<> '')) Vendor. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterOneBranchNotBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filteronebranchnotblank', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterOneBranchNotBlank), Database::Vendor);
+        Observer.Expect('conditional_filteronebranchnotblank_reltable', '0');
+        Observer.Expect('conditional_filteronebranchnotblank_relfield', '0');
+        Observer.Expect('conditional_filteronebranchnotblank_database', '23');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterOneBranchNamed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filteronebranchnamed', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterOneBranchNamed), Database::"MD RelMore Two Keys");
+        Observer.Expect('conditional_filteronebranchnamed_reltable', '0');
+        Observer.Expect('conditional_filteronebranchnamed_relfield', '0');
+        Observer.Expect('conditional_filteronebranchnamed_database', '84301');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if ("Group Code" = filter(<> '')) "Dimension Value".Code where("Dimension Code" = field("Group Code")). Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterOneBranchNamedWhere()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filteronebranchnamedwhere', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterOneBranchNamedWhere), Database::"Dimension Value");
+        Observer.Expect('conditional_filteronebranchnamedwhere_reltable', '0');
+        Observer.Expect('conditional_filteronebranchnamedwhere_relfield', '0');
+        Observer.Expect('conditional_filteronebranchnamedwhere_database', '349');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = filter(A | B)) Vendor else Customer. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterElse()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filterelse', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterElse), Database::Vendor);
+        Observer.Expect('conditional_filterelse_reltable', '0');
+        Observer.Expect('conditional_filterelse_relfield', '0');
+        Observer.Expect('conditional_filterelse_database', '23');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = filter(A | B)) "MD RelMore Two Keys".Second else Vendor. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterNamedElse()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filternamedelse', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterNamedElse), Database::"MD RelMore Two Keys");
+        Observer.Expect('conditional_filternamedelse_reltable', '0');
+        Observer.Expect('conditional_filternamedelse_relfield', '0');
+        Observer.Expect('conditional_filternamedelse_database', '84301');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = const(A)) "MD RelMore Two Keys".Second. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_ConstOneBranchNamed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_constonebranchnamed', Database::"MD RelMore Mixed Source", Row.FieldNo(ConstOneBranchNamed), Database::"MD RelMore Two Keys");
+        Observer.Expect('conditional_constonebranchnamed_reltable', '0');
+        Observer.Expect('conditional_constonebranchnamed_relfield', '0');
+        Observer.Expect('conditional_constonebranchnamed_database', '84301');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = const(A), Level = const(1)) Vendor. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_ConstConstOneBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_constconstonebranch', Database::"MD RelMore Mixed Source", Row.FieldNo(ConstConstOneBranch), Database::Vendor);
+        Observer.Expect('conditional_constconstonebranch_reltable', '0');
+        Observer.Expect('conditional_constconstonebranch_relfield', '0');
+        Observer.Expect('conditional_constconstonebranch_database', '23');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = const(A), Level = filter(1 .. 5)) Vendor. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_ConstFilterOneBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_constfilteronebranch', Database::"MD RelMore Mixed Source", Row.FieldNo(ConstFilterOneBranch), Database::Vendor);
+        Observer.Expect('conditional_constfilteronebranch_reltable', '0');
+        Observer.Expect('conditional_constfilteronebranch_relfield', '0');
+        Observer.Expect('conditional_constfilteronebranch_database', '23');
+        Observer.Verify();
+    end;
+
+    // Code[20], TableRelation = if (Kind = filter(A | B), "Group Code" = filter(<> '')) Vendor. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_FilterFilterOneBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelMore Mixed Source";
+    begin
+        ObserveRelation(Observer, 'conditional_filterfilteronebranch', Database::"MD RelMore Mixed Source", Row.FieldNo(FilterFilterOneBranch), Database::Vendor);
+        Observer.Expect('conditional_filterfilteronebranch_reltable', '0');
+        Observer.Expect('conditional_filterfilteronebranch_relfield', '0');
+        Observer.Expect('conditional_filterfilteronebranch_database', '23');
+        Observer.Verify();
+    end;
+
+    // Text[50], TableRelation = if (Type = filter(<> " ")) "Unit of Measure".Description; a field Base Application declares. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_BaseApp_FilterNamed()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "Sales Line";
+    begin
+        ObserveRelation(Observer, 'conditional_baseapp_filternamed', Database::"Sales Line", Row.FieldNo("Unit of Measure"), Database::"Unit of Measure");
+        Observer.Expect('conditional_baseapp_filternamed_reltable', '0');
+        Observer.Expect('conditional_baseapp_filternamed_relfield', '0');
+        Observer.Expect('conditional_baseapp_filternamed_database', '204');
+        Observer.Verify();
+    end;
+
+    // Code[10], TableRelation = if ("Apply Jnl. Template Name" = filter(<> '')) "Gen. Journal Batch".Name where("Journal Template Name" = field("Apply Jnl. Template Name")); a field Base Application declares. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_BaseApp_FilterNamedWhere()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "General Ledger Setup";
+    begin
+        ObserveRelation(Observer, 'conditional_baseapp_filternamedwhere', Database::"General Ledger Setup", Row.FieldNo("Apply Jnl. Batch Name"), Database::"Gen. Journal Batch");
+        Observer.Expect('conditional_baseapp_filternamedwhere_reltable', '0');
+        Observer.Expect('conditional_baseapp_filternamedwhere_relfield', '0');
+        Observer.Expect('conditional_baseapp_filternamedwhere_database', '232');
+        Observer.Verify();
+    end;
+
+    // Integer, TableRelation = if ("Object Type" = filter(> " ")) AllObj."Object ID" where("Object Type" = field("Object Type")); a field Base Application declares. Prediction: 0/0.
+    [Test]
+    procedure FieldTable_Conditional_BaseApp_FilterOntoPlatform()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "Object Translation";
+    begin
+        ObserveRelation(Observer, 'conditional_baseapp_filterontoplatform', Database::"Object Translation", Row.FieldNo("Object ID"), Database::AllObj);
+        Observer.Expect('conditional_baseapp_filterontoplatform_reltable', '0');
+        Observer.Expect('conditional_baseapp_filterontoplatform_relfield', '0');
+        Observer.Expect('conditional_baseapp_filterontoplatform_database', '2000000038');
         Observer.Verify();
     end;
 
