@@ -1562,9 +1562,9 @@ codeunit 62237 "LT DMX Tests"
         Observer.Verify();
     end;
 
-    // Body OnDeleteCode Runs
+    // Body OnDeleteCode Runs SetRange
     [Test]
-    procedure Matrix_Body_OnDeleteCode_Runs()
+    procedure Matrix_Body_OnDeleteCode_Runs_SetRange()
     begin
         Clear(Observer);
         CellB('B3k1 111 dat gd f: o: m:sr', 3, 1, '111', 'd', false, 'dat', '', '', 'sr', '');
@@ -1573,6 +1573,30 @@ codeunit 62237 "LT DMX Tests"
         CellB('B3k1 111 dat gd f: o:desc m:sr', 3, 1, '111', 'd', false, 'dat', '', 'desc', 'sr', '');
         CellB('B3k1 111 dat gd f: o:grp m:sr', 3, 1, '111', 'd', false, 'dat', '', 'grp', 'sr', '');
         CellB('B4k1 1111 dat gd f:r23 o: m:sr', 4, 1, '1111', 'd', false, 'dat', 'r23', '', 'sr', '');
+        Observer.Expect('B3k1 111 dat gd f: o: m:sr', 'S[2.1,3.1,] P[2,3,] R[2=1 3=1 ]');
+        Observer.Expect('B3k2 111 dat gd f: o: m:sr', 'S[2.1,2.2,3.1,3.2,] P[2,3,] R[2=2 3=2 ]');
+        Observer.Expect('B1k1 1 dat gd f: o: m:sr', 'S[] P[] R[]');
+        Observer.Expect('B3k1 111 dat gd f: o:desc m:sr', 'S[1.1,2.1,] P[1,2,] R[1=1 2=1 ]');
+        Observer.Expect('B3k1 111 dat gd f: o:grp m:sr', 'S[1.1,2.1,] P[1,2,] R[1=1 2=1 ]');
+        Observer.Expect('B4k1 1111 dat gd f:r23 o: m:sr', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Verify();
+    end;
+
+    // Body OnDeleteCode NotRun SetRange
+    [Test]
+    procedure Matrix_Body_OnDeleteCode_NotRun_SetRange()
+    begin
+        Clear(Observer);
+        CellB('B3k1 111 da gd f: o: m:sr', 3, 1, '111', 'd', false, 'da', '', '', 'sr', '');
+        Observer.Expect('B3k1 111 da gd f: o: m:sr', 'S[2.1,3.1,] P[] R[]');
+        Observer.Verify();
+    end;
+
+    // Body OnDeleteCode Runs Observed
+    [Test]
+    procedure Matrix_Body_OnDeleteCode_Runs_Observed()
+    begin
+        Clear(Observer);
         CellB('B3k1 111 dat gd f: o: m:obs', 3, 1, '111', 'd', false, 'dat', '', '', 'obs', '');
         CellB('B3k2 111 dat gd f: o: m:obs', 3, 2, '111', 'd', false, 'dat', '', '', 'obs', '');
         CellB('B1k1 1 dat gd f: o: m:obs', 1, 1, '1', 'd', false, 'dat', '', '', 'obs', '');
@@ -1585,14 +1609,7 @@ codeunit 62237 "LT DMX Tests"
         CellB('B3k1 111 dat gd f: o:desc m:srobs', 3, 1, '111', 'd', false, 'dat', '', 'desc', 'srobs', '');
         CellB('B3k1 111 dat gd f: o:grp m:srobs', 3, 1, '111', 'd', false, 'dat', '', 'grp', 'srobs', '');
         CellB('B4k1 1111 dat gd f:r23 o: m:srobs', 4, 1, '1111', 'd', false, 'dat', 'r23', '', 'srobs', '');
-        CellB('B3k1 111 dat gd f: o: m:sr load', 3, 1, '111', 'd', false, 'dat', '', '', 'sr', 'load');
         CellB('B3k1 111 dat gd f: o: m:', 3, 1, '111', 'd', false, 'dat', '', '', '', '');
-        Observer.Expect('B3k1 111 dat gd f: o: m:sr', 'S[2.1,3.1,] P[2,3,] R[2=1 3=1 ]');
-        Observer.Expect('B3k2 111 dat gd f: o: m:sr', 'S[2.1,2.2,3.1,3.2,] P[2,3,] R[2=2 3=2 ]');
-        Observer.Expect('B1k1 1 dat gd f: o: m:sr', 'S[] P[] R[]');
-        Observer.Expect('B3k1 111 dat gd f: o:desc m:sr', 'S[1.1,2.1,] P[1,2,] R[1=1 2=1 ]');
-        Observer.Expect('B3k1 111 dat gd f: o:grp m:sr', 'S[1.1,2.1,] P[1,2,] R[1=1 2=1 ]');
-        Observer.Expect('B4k1 1111 dat gd f:r23 o: m:sr', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
         Observer.Expect('B3k1 111 dat gd f: o: m:obs', 'S[2.1,3.1,] P[] R[] L[1:3/3 2:3/3 3:3/3 ]');
         Observer.Expect('B3k2 111 dat gd f: o: m:obs', 'S[2.1,2.2,3.1,3.2,] P[] R[] L[1:6/3 2:6/3 3:6/3 ]');
         Observer.Expect('B1k1 1 dat gd f: o: m:obs', 'S[] P[] R[] L[1:1/1 ]');
@@ -1605,24 +1622,31 @@ codeunit 62237 "LT DMX Tests"
         Observer.Expect('B3k1 111 dat gd f: o:desc m:srobs', 'S[1.1,2.1,] P[1,2,] R[1=1 2=1 ] L[3:3/3 ]');
         Observer.Expect('B3k1 111 dat gd f: o:grp m:srobs', 'S[1.1,2.1,] P[1,2,] R[1=1 2=1 ] L[3:3/3 ]');
         Observer.Expect('B4k1 1111 dat gd f:r23 o: m:srobs', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ] L[2:4/4 ]');
-        Observer.Expect('B3k1 111 dat gd f: o: m:sr load', 'S[2.1,3.1,] P[2,3,] R[2=1 3=1 ]');
         Observer.Expect('B3k1 111 dat gd f: o: m:', 'S[2.1,3.1,] P[] R[]');
         Observer.Verify();
     end;
 
-    // Body OnDeleteCode NotRun
+    // Body OnDeleteCode NotRun Observed
     [Test]
-    procedure Matrix_Body_OnDeleteCode_NotRun()
+    procedure Matrix_Body_OnDeleteCode_NotRun_Observed()
     begin
         Clear(Observer);
-        CellB('B3k1 111 da gd f: o: m:sr', 3, 1, '111', 'd', false, 'da', '', '', 'sr', '');
         CellB('B3k1 111 da gd f: o: m:obs', 3, 1, '111', 'd', false, 'da', '', '', 'obs', '');
         CellB('B3k1 111 da gd f: o: m:srobs', 3, 1, '111', 'd', false, 'da', '', '', 'srobs', '');
         CellB('B3k1 111 da gd f: o: m:', 3, 1, '111', 'd', false, 'da', '', '', '', '');
-        Observer.Expect('B3k1 111 da gd f: o: m:sr', 'S[2.1,3.1,] P[] R[]');
         Observer.Expect('B3k1 111 da gd f: o: m:obs', 'S[2.1,3.1,] P[] R[]');
         Observer.Expect('B3k1 111 da gd f: o: m:srobs', 'S[2.1,3.1,] P[] R[]');
         Observer.Expect('B3k1 111 da gd f: o: m:', 'S[2.1,3.1,] P[] R[]');
+        Observer.Verify();
+    end;
+
+    // Body OnDeleteCode Runs SetRangeLoadList
+    [Test]
+    procedure Matrix_Body_OnDeleteCode_Runs_SetRangeLoadList()
+    begin
+        Clear(Observer);
+        CellB('B3k1 111 dat gd f: o: m:sr load', 3, 1, '111', 'd', false, 'dat', '', '', 'sr', 'load');
+        Observer.Expect('B3k1 111 dat gd f: o: m:sr load', 'S[2.1,3.1,] P[2,3,] R[2=1 3=1 ]');
         Observer.Verify();
     end;
 }
