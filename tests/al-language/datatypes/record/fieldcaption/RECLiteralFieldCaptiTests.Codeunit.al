@@ -43,7 +43,7 @@ codeunit 51883 "REC LiteralFieldCapti Tests"
         Doc: TestPage "REC Caption Document";
         Log: Codeunit "CCA Own Log";
         Line: Record "REC Caption Line";
-        AtOpen: Text;
+        AfterHeader: Text;
         AtFirst: Text;
         AtSecond: Text;
         Value: Decimal;
@@ -52,7 +52,7 @@ codeunit 51883 "REC LiteralFieldCapti Tests"
         Log.Take();
         Doc.OpenNew();
         Doc.Id.SetValue('D01');
-        AtOpen := Log.Take();
+        AfterHeader := Log.Take();
         Value := 10;
         Doc.Lines.Token.SetValue('ONE');
         Doc.Lines.Amount.SetValue(Value);
@@ -67,8 +67,8 @@ codeunit 51883 "REC LiteralFieldCapti Tests"
         Doc.Lines.New();
         Doc.Close();
 
-        if (AtOpen <> '(CCAOCDoc|Amount|s)(CCAOCDoc|Price|s)') or (AtFirst <> 'none') or (AtSecond <> 'none') then
-            Error('Resolver at open [%1], first line [%2], second line [%3].', AtOpen, AtFirst, AtSecond);
+        if (AfterHeader <> '(CCAOCDoc|Amount|s)(CCAOCDoc|Price|s)') or (AtFirst <> 'none') or (AtSecond <> 'none') then
+            Error('Resolver after header entry [%1], first line [%2], second line [%3].', AfterHeader, AtFirst, AtSecond);
         Line.SetRange(Parent, 'D01');
         if Line.Count() <> 2 then
             Error('Expected two lines, got %1.', Line.Count());
