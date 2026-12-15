@@ -11,8 +11,7 @@
 //     <cell>_relfield    Field.RelationFieldNo
 //     <cell>_database    Database::<related table>
 //   The comment of each test has the first two, as RelationTableNo/RelationFieldNo.
-// MEASURED in run 49539696717 (head 1d2d6fd8) on BC 27.5, 28.5 and 29.0, the same on the three: the related table and 0. Every value was
-//   predicted before.
+// MEASURED on BC 27.5, 28.5 and 29.0, the same on the three: the related table and 0. Every value was predicted before.
 // Cells, by the name of the test FieldTable_<Group>_<Source>_<Target>:
 //   Ext         a table extension of this app adds the field to a table of XApp A, Business Foundation or System Application. The target is
 //               in the app of that table (Host), in this app (Own) or, for System Application, in Base Application. Ground: the same
