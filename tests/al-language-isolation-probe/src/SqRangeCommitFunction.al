@@ -58,7 +58,8 @@ namespace ALLanguage.IsolationProbe;
 // Not measured: as in SeqRangeCommitFunction.al, its list "Not measured".
 // Control: SqCommitKindFunction.al runs in the same call, with its asserts unchanged. All of its 169 tests pass on the three versions in the
 //   same run, so it reads here what its header says for runner 61300: the web-service session does not change the readings.
-// Object ids 64404-64499 and 64504-64598: the helpers first, the cells from 64416 in the order R, T, U, P, K, V, W, X, Y (C before F), then Q.
+// Object ids 64404-64499 and 64504-64598: the helpers first, the cells from 64416 in the order R, T, U, P, K, V, W, X, Y (C before F), then Q,
+//   but for "LT SQRC R4 C" (64415).
 //   History: run 49313547539 measured the cells up to Y under their first ids, 64900-65000 and 65003-65028, with the same readings. The
 //   objects and their order are the same.
 // BC versions: 27.5, 28.5 and 29.0 by CI
@@ -609,7 +610,7 @@ codeunit 64411 "LT SQRC Row Writer"
 }
 
 // V and W: the codeunit of the guarded run. It does the steps of the cell; its own error is 'stop'.
-codeunit 64412 "LT SQRC Draw Run"
+codeunit 64414 "LT SQRC Draw Run"
 {
     trigger OnRun()
     var
@@ -950,7 +951,7 @@ codeunit 64421 "LT SQRC R3 F"
     end;
 }
 
-codeunit 64422 "LT SQRC R4 C"
+codeunit 64415 "LT SQRC R4 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
