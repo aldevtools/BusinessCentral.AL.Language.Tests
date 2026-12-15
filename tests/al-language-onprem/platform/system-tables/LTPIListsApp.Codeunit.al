@@ -25,7 +25,7 @@
 // cannot be opened.
 // This codeunit pins, for the tables above that an own object can reach, that the table has a row for an object of this app.
 // Not pinned here (only measured with the standalone apps, CI cannot show a table that does NOT list): the "same rows" list.
-// Object ids 98880-98889.
+// Object ids 98880-98889. The Expect lines are what BC 27.5, 28.5 and 29.0 did, measured with the observe tool: every row exists.
 
 table 98880 "LT PI Src"
 {
@@ -248,7 +248,17 @@ codeunit 98889 "LT PI Lists App"
         Observer.Observe('xmlport_metadata', Format(Rows.ByInt(2000000280, 'ID', Xmlport::"LT PI Xmlport")));
         Observer.Observe('application_object_metadata', Format(Rows.ByInt(2000000207, 'Object ID', Database::"LT PI Src")));
         Observer.Observe('table_information', Format(Rows.ByInt(2000000028, 'Table No.', Database::"LT PI Src")));
-        Observer.Finish();
+        Observer.Expect('alltype_allobj', 'Yes');
+        Observer.Expect('alltype_allobjwithcaption', 'Yes');
+        Observer.Expect('table_metadata', 'Yes');
+        Observer.Expect('codeunit_metadata', 'Yes');
+        Observer.Expect('page_metadata', 'Yes');
+        Observer.Expect('report_metadata', 'Yes');
+        Observer.Expect('query_metadata', 'Yes');
+        Observer.Expect('xmlport_metadata', 'Yes');
+        Observer.Expect('application_object_metadata', 'Yes');
+        Observer.Expect('table_information', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -259,7 +269,10 @@ codeunit 98889 "LT PI Lists App"
         Observer.Observe('field', Format(Rows.ByInt(2000000041, 'TableNo', Database::"LT PI Src")));
         Observer.Observe('key', Format(Rows.ByInt(2000000063, 'TableNo', Database::"LT PI Src")));
         Observer.Observe('table_relations_metadata', Format(Rows.ByInt(2000000141, 'Table ID', Database::"LT PI Src")));
-        Observer.Finish();
+        Observer.Expect('field', 'Yes');
+        Observer.Expect('key', 'Yes');
+        Observer.Expect('table_relations_metadata', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -273,7 +286,13 @@ codeunit 98889 "LT PI Lists App"
         Observer.Observe('all_control_fields', Format(Rows.ByInt(2000000202, 'Object ID', Page::"LT PI Card")));
         Observer.Observe('api_webhook_entity', Format(Rows.ByInt(2000000097, 'Object ID', Page::"LT PI Api")));
         Observer.Observe('api_web_service', Format(Rows.ByInt(2000000193, 'Object ID', Page::"LT PI Api")));
-        Observer.Finish();
+        Observer.Expect('page_action', 'Yes');
+        Observer.Expect('page_table_field', 'Yes');
+        Observer.Expect('page_control_field', 'Yes');
+        Observer.Expect('all_control_fields', 'Yes');
+        Observer.Expect('api_webhook_entity', 'Yes');
+        Observer.Expect('api_web_service', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +302,9 @@ codeunit 98889 "LT PI Lists App"
     begin
         Observer.Observe('report_data_items', Format(Rows.ByInt(2000000203, 'Report ID', Report::"LT PI Report")));
         Observer.Observe('event_subscription', Format(Rows.ByInt(2000000140, 'Subscriber Codeunit ID', Codeunit::"LT PI Pub")));
-        Observer.Finish();
+        Observer.Expect('report_data_items', 'Yes');
+        Observer.Expect('event_subscription', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +320,13 @@ codeunit 98889 "LT PI Lists App"
         Observer.Observe('metadata_permission_set', Format(Rows.ByGuid(2000000250, 'App ID', AppId)));
         Observer.Observe('metadata_permission', Format(Rows.ByGuid(2000000251, 'App ID', AppId)));
         Observer.Observe('expanded_permission', Format(Rows.ByGuid(2000000254, 'App ID', AppId)));
-        Observer.Finish();
+        Observer.Expect('permission_set', 'Yes');
+        Observer.Expect('permission', 'Yes');
+        Observer.Expect('aggregate_permission_set', 'Yes');
+        Observer.Expect('metadata_permission_set', 'Yes');
+        Observer.Expect('metadata_permission', 'Yes');
+        Observer.Expect('expanded_permission', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -311,6 +338,12 @@ codeunit 98889 "LT PI Lists App"
 #if BC28PLUS
         Observer.Observe('database_index', Format(Rows.ByGuid(2000000300, 'Source App ID', Rows.OwnAppId())));
 #endif
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('table_exists', 'Yes');
+        Observer.Expect('database_index', 'Yes');
+#else
+        Observer.Expect('table_exists', 'No');
+#endif
+        Observer.Verify();
     end;
 }
