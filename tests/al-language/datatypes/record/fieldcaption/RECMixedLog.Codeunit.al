@@ -2,6 +2,8 @@
 // Scope: in-scope (Cloud-compatible)
 // BC versions: 27.5, 28.5, 29.0
 
+using System.Reflection;
+
 // local object: only this subscriber records the order of the mixed field classes for this test.
 codeunit 69986 "REC Mixed Log"
 {
