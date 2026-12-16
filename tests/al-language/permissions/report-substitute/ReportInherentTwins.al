@@ -13192,7 +13192,9 @@ codeunit 64105 "LT RIT Twin Tests"
         Log.Take();
         OpResult := '';
         ClearLastError();
+        BindFor9(OpName);
         asserterror Dispatch9(OpName, V);
+        UnbindAll9();
         if GetLastErrorText() = 'LT RIT no error' then
             Verdict := 'ok'
         else
@@ -13215,6 +13217,7 @@ codeunit 64105 "LT RIT Twin Tests"
 
     local procedure Dispatch9(OpName: Text; V: Text)
     begin
+        Dispatch10(OpName, V);
         case OpName of
             'C2R8Drop':
                 OpR8('C2', V, false, false);
@@ -13756,6 +13759,440 @@ codeunit 64105 "LT RIT Twin Tests"
         Twin9('R8UsedFail', 'N', 'B');
         Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
         Observer.Expect('declaring B', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    // ---- Round 9: SaveAs to Xml without a RecordRef (the empty Variant of the helper) over R9 with the error raised in OnPreReport, result used or dropped; a subscriber of the test app to
+    // OnAfterSubstituteReport that leaves the id unchanged (it only logs, or it assigns the id it was given); a subscriber of the test app to the events that the start raises (it only logs).
+    // The subscribers are manual: a cell binds one with BindSubscription for its own call and unbinds it after, so that no other test sees it.
+    // Facts (BC 29.0; BC 27.5 and 28.5 in the CI run): every cell equals its twin (X, E and B against N).
+    //   - SaveAs without a RecordRef over R9: no error: dropped and used write the same Xml (all three rows), the used call returns true. With the error raised in OnPreReport the dropped call raises it
+    //     (code Dialog, the report's own text), nothing is written and OnAfterGetRecord does not run; the used call raises nothing, returns false and writes nothing.
+    //   - OnAfterSubstituteReport is raised by Report.Run(Id, false) (RunMode Normal) and by SaveAs (RunMode SaveAs), before OnPreReport; NewReportId is 0 when it arrives and no RecordRef is open (Number 0).
+    //     A subscriber that only logs, and one that assigns the id it was given, leave the run and the Xml as without a subscriber.
+    //   - Events the static start raises, in order (Report.Run): OnSelectReportLayoutCode, OnAfterHasCustomLayout, OnAfterGetPrinterName, OnAfterGetPaperTrayForReport, OnAfterSetupPrinters, OnGetFilename,
+    //     then the report (OnPreReport and the rows), then OnAfterDocumentReady and OnAfterDocumentDownload. SaveAs to Xml raises only OnAfterDocumentReady, after the report.
+    //     OnAfterIntermediateDocumentReady, OnAfterDocumentPrintReady, OnAfterSelectReportLayoutUI, OnCustomDocumentMergerEx and OnFetchReportLayoutByCode are not raised by either.
+
+    var
+        SubLog9: Codeunit "LT RIT R9 SubLog";
+        SubSame9: Codeunit "LT RIT R9 SubSame";
+        EvLog9: Codeunit "LT RIT R9 EvLog";
+
+    local procedure BindFor9(OpName: Text)
+    begin
+        case OpName of
+            'SLRun', 'SLSave':
+                BindSubscription(SubLog9);
+            'SSRun', 'SSSave':
+                BindSubscription(SubSame9);
+            'ERun', 'ESave':
+                BindSubscription(EvLog9);
+        end;
+    end;
+
+    local procedure UnbindAll9()
+    begin
+        UnbindSubscription(SubLog9);
+        UnbindSubscription(SubSame9);
+        UnbindSubscription(EvLog9);
+    end;
+
+    [TryFunction]
+    local procedure TrySaveNoRecord9(ReportId: Integer; Used: Boolean; var Bln: Boolean)
+    var
+        Saver: Codeunit "LT RIT R8 Saver";
+        NoRecord: Variant;
+    begin
+        if Used then
+            Bln := Saver.RunReportAndLoadUsed(ReportId, NoRecord, '', Blob)
+        else
+            Saver.RunReportAndLoad(ReportId, NoRecord, '', Blob);
+    end;
+
+    [TryFunction]
+    local procedure TryRun9(ReportId: Integer)
+    begin
+        Report.Run(ReportId, false);
+    end;
+
+    local procedure OpNoRecord9(V: Text; Fail: Boolean; Used: Boolean)
+    var
+        Switch: Codeunit "LT RIT R8 Switch";
+        Ok: Boolean;
+        Bln: Boolean;
+        ErrCode: Text;
+        Raised: Text;
+    begin
+        Switch.SetFail(Fail);
+        Clear(Blob);
+        Ok := TrySaveNoRecord9(R8Id('R9', V), Used, Bln);
+        if not Ok then begin
+            ErrCode := GetLastErrorCode();
+            Raised := ' own=' + Format(StrPos(GetLastErrorText(), 'LT RIT R8 boom') > 0);
+        end;
+        Switch.SetFail(false);
+        Res('raised=' + Format(not Ok) + ' code=' + ErrCode + Raised + ' ret=' + Format(Bln) + ' written=' + Format(Blob.Length() > 0) + ' xml=' + XmlText3('R8'));
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpRun9(V: Text)
+    var
+        Ok: Boolean;
+        ErrCode: Text;
+    begin
+        Ok := TryRun9(R8Id('R9', V));
+        if not Ok then
+            ErrCode := GetLastErrorCode();
+        Res('raised=' + Format(not Ok) + ' code=' + ErrCode);
+        Error('LT RIT no error');
+    end;
+
+    local procedure Dispatch10(OpName: Text; V: Text)
+    begin
+        case OpName of
+            'R9NRDrop':
+                OpNoRecord9(V, false, false);
+            'R9NRUsed':
+                OpNoRecord9(V, false, true);
+            'R9NRDropFail':
+                OpNoRecord9(V, true, false);
+            'R9NRUsedFail':
+                OpNoRecord9(V, true, true);
+            'R9Run', 'SLRun', 'SSRun', 'ERun':
+                OpRun9(V);
+            'SLSave', 'SSSave', 'ESave':
+                OpNoRecord9(V, false, false);
+        end;
+    end;
+
+    [Test]
+    procedure R9_R9NRDrop_X_vs_N()
+    begin
+        Twin9('R9NRDrop', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRDrop_E_vs_N()
+    begin
+        Twin9('R9NRDrop', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRDrop_B_vs_N()
+    begin
+        Twin9('R9NRDrop', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRUsed_X_vs_N()
+    begin
+        Twin9('R9NRUsed', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRUsed_E_vs_N()
+    begin
+        Twin9('R9NRUsed', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRUsed_B_vs_N()
+    begin
+        Twin9('R9NRUsed', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRDropFail_X_vs_N()
+    begin
+        Twin9('R9NRDropFail', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRDropFail_E_vs_N()
+    begin
+        Twin9('R9NRDropFail', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRDropFail_B_vs_N()
+    begin
+        Twin9('R9NRDropFail', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRUsedFail_X_vs_N()
+    begin
+        Twin9('R9NRUsedFail', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRUsedFail_E_vs_N()
+    begin
+        Twin9('R9NRUsedFail', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9NRUsedFail_B_vs_N()
+    begin
+        Twin9('R9NRUsedFail', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9Run_X_vs_N()
+    begin
+        Twin9('R9Run', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9Run_E_vs_N()
+    begin
+        Twin9('R9Run', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_R9Run_B_vs_N()
+    begin
+        Twin9('R9Run', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SLRun_X_vs_N()
+    begin
+        Twin9('SLRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=subst mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring X', 'ok | log=subst mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SLRun_E_vs_N()
+    begin
+        Twin9('SLRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=subst mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring E', 'ok | log=subst mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SLRun_B_vs_N()
+    begin
+        Twin9('SLRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=subst mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring B', 'ok | log=subst mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SLSave_X_vs_N()
+    begin
+        Twin9('SLSave', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=subst mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=subst mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SLSave_E_vs_N()
+    begin
+        Twin9('SLSave', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=subst mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=subst mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SLSave_B_vs_N()
+    begin
+        Twin9('SLSave', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=subst mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=subst mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SSRun_X_vs_N()
+    begin
+        Twin9('SSRun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=subst assign mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring X', 'ok | log=subst assign mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SSRun_E_vs_N()
+    begin
+        Twin9('SSRun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=subst assign mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring E', 'ok | log=subst assign mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SSRun_B_vs_N()
+    begin
+        Twin9('SSRun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=subst assign mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('declaring B', 'ok | log=subst assign mode=Normal same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SSSave_X_vs_N()
+    begin
+        Twin9('SSSave', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=subst assign mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=subst assign mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SSSave_E_vs_N()
+    begin
+        Twin9('SSSave', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=subst assign mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=subst assign mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_SSSave_B_vs_N()
+    begin
+        Twin9('SSSave', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=subst assign mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=subst assign mode=SaveAs same=No rec=0;pre;rec 1;rec 2;rec 3; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_ERun_X_vs_N()
+    begin
+        Twin9('ERun', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=event OnSelectReportLayoutCode;event OnAfterHasCustomLayout;event OnAfterGetPrinterName;event OnAfterGetPaperTrayForReport;event OnAfterSetupPrinters;event OnGetFilename;pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady;event OnAfterDocumentDownload; | raised=No code=');
+        Observer.Expect('declaring X', 'ok | log=event OnSelectReportLayoutCode;event OnAfterHasCustomLayout;event OnAfterGetPrinterName;event OnAfterGetPaperTrayForReport;event OnAfterSetupPrinters;event OnGetFilename;pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady;event OnAfterDocumentDownload; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_ERun_E_vs_N()
+    begin
+        Twin9('ERun', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=event OnSelectReportLayoutCode;event OnAfterHasCustomLayout;event OnAfterGetPrinterName;event OnAfterGetPaperTrayForReport;event OnAfterSetupPrinters;event OnGetFilename;pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady;event OnAfterDocumentDownload; | raised=No code=');
+        Observer.Expect('declaring E', 'ok | log=event OnSelectReportLayoutCode;event OnAfterHasCustomLayout;event OnAfterGetPrinterName;event OnAfterGetPaperTrayForReport;event OnAfterSetupPrinters;event OnGetFilename;pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady;event OnAfterDocumentDownload; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_ERun_B_vs_N()
+    begin
+        Twin9('ERun', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=event OnSelectReportLayoutCode;event OnAfterHasCustomLayout;event OnAfterGetPrinterName;event OnAfterGetPaperTrayForReport;event OnAfterSetupPrinters;event OnGetFilename;pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady;event OnAfterDocumentDownload; | raised=No code=');
+        Observer.Expect('declaring B', 'ok | log=event OnSelectReportLayoutCode;event OnAfterHasCustomLayout;event OnAfterGetPrinterName;event OnAfterGetPaperTrayForReport;event OnAfterSetupPrinters;event OnGetFilename;pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady;event OnAfterDocumentDownload; | raised=No code=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_ESave_X_vs_N()
+    begin
+        Twin9('ESave', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_ESave_E_vs_N()
+    begin
+        Twin9('ESave', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R9_ESave_B_vs_N()
+    begin
+        Twin9('ESave', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3;event OnAfterDocumentReady; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
@@ -25696,4 +26133,90 @@ report 64494 "LT RIT R8 B"
     var
         Log: Codeunit "LT RIT Log";
         Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: a subscriber of the test app to OnAfterSubstituteReport that only logs (bound by a test with BindSubscription, and only for its own cells)
+codeunit 64622 "LT RIT R9 SubLog"
+{
+    EventSubscriberInstance = Manual;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterSubstituteReport', '', false, false)]
+    local procedure SubstituteReport(ReportId: Integer; RunMode: Option Normal,ParametersOnly,Execute,Print,SaveAs,RunModal; RequestPageXml: Text; RecordRef: RecordRef; var NewReportId: Integer)
+    var
+        Log: Codeunit "LT RIT Log";
+    begin
+        Log.Add('subst mode=' + Format(RunMode) + ' same=' + Format(NewReportId = ReportId) + ' rec=' + Format(RecordRef.Number));
+    end;
+}
+
+// local object: a subscriber of the test app to OnAfterSubstituteReport that assigns the id it was given (bound by a test with BindSubscription, and only for its own cells)
+codeunit 64623 "LT RIT R9 SubSame"
+{
+    EventSubscriberInstance = Manual;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterSubstituteReport', '', false, false)]
+    local procedure SubstituteReport(ReportId: Integer; RunMode: Option Normal,ParametersOnly,Execute,Print,SaveAs,RunModal; RequestPageXml: Text; RecordRef: RecordRef; var NewReportId: Integer)
+    var
+        Log: Codeunit "LT RIT Log";
+    begin
+        Log.Add('subst assign mode=' + Format(RunMode) + ' same=' + Format(NewReportId = ReportId) + ' rec=' + Format(RecordRef.Number));
+        NewReportId := ReportId;
+    end;
+}
+
+// local object: a subscriber of the test app to the events that a report start raises and that only logs (bound by a test with BindSubscription, and only for its own cells)
+codeunit 64624 "LT RIT R9 EvLog"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        Log: Codeunit "LT RIT Log";
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnSelectReportLayoutCode', '', false, false)]
+    local procedure OnOnSelectReportLayoutCode(ObjectId: Integer; var LayoutCode: Text; var LayoutType: Option "None",RDLC,Word,Excel,Custom; var IsHandled: Boolean)
+    begin
+        Log.Add('event OnSelectReportLayoutCode');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterHasCustomLayout', '', false, false)]
+    local procedure OnOnAfterHasCustomLayout(ObjectType: Option "Report","Page"; ObjectID: Integer; var LayoutType: Option "None",RDLC,Word,Excel,Custom)
+    begin
+        Log.Add('event OnAfterHasCustomLayout');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterGetPrinterName', '', false, false)]
+    local procedure OnOnAfterGetPrinterName(ReportID: Integer; var PrinterName: Text[250]; PrinterSelection: Record "Printer Selection")
+    begin
+        Log.Add('event OnAfterGetPrinterName');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterGetPaperTrayForReport', '', false, false)]
+    local procedure OnOnAfterGetPaperTrayForReport(ReportID: Integer; var FirstPage: Integer; var DefaultPage: Integer; var LastPage: Integer)
+    begin
+        Log.Add('event OnAfterGetPaperTrayForReport');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterSetupPrinters', '', false, false)]
+    local procedure OnOnAfterSetupPrinters(var Printers: Dictionary of [Text[250], JsonObject])
+    begin
+        Log.Add('event OnAfterSetupPrinters');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnGetFilename', '', false, false)]
+    local procedure OnOnGetFilename(ReportID: Integer; Caption: Text[250]; ObjectPayload: JsonObject; FileExtension: Text[30]; ReportRecordRef: RecordRef; var Filename: Text; var Success: Boolean)
+    begin
+        Log.Add('event OnGetFilename');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterDocumentReady', '', false, false)]
+    local procedure OnOnAfterDocumentReady(ObjectId: Integer; ObjectPayload: JsonObject; DocumentStream: InStream; var TargetStream: OutStream; var Success: Boolean)
+    begin
+        Log.Add('event OnAfterDocumentReady');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::ReportManagement, 'OnAfterDocumentDownload', '', false, false)]
+    local procedure OnOnAfterDocumentDownload(ObjectId: Integer; ObjectPayload: JsonObject; DocumentStream: InStream; var Success: Boolean)
+    begin
+        Log.Add('event OnAfterDocumentDownload');
+    end;
 }
