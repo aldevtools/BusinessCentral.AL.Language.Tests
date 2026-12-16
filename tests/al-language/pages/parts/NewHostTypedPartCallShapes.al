@@ -6826,8 +6826,8 @@ codeunit 59396 "LT NTC NotFound Tests"
 
 codeunit 59397 "LT NTC Exists Tests"
 {
-    Subtype = Test;
-    TestPermissions = Disabled;
+    // Not a test codeunit: every procedure here is held (issue 2269), and the full suite expects results
+    // from every Subtype=Test codeunit. Restore Subtype = Test when a held procedure becomes a [Test].
 
     var
         Observer: Codeunit "Probe Observer";
