@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-usesystemprinter-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 91610, reports 91611-91612, codeunit 91613 (log), processing-only reports 91615-91616, codeunit 91614 (tests)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 91610, reports 91611-91612, codeunit 91613 (log), processing-only reports 91615-91616, codeunit 91614 (tests); SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y13, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: two identical reports that differ only in UseSystemPrinter (true and false), run from a test through Report.Run, Report.RunModal,
 //   Report.RunRequestPage, Report.SaveAs (Xml), Report.Execute and Report.Print: the events that fire (init, request page, data item, pre and post
@@ -20,28 +20,6 @@ table 91610 "LT Y13 SP Row"
     {
         key(PK; No) { Clustered = true; }
     }
-}
-
-codeunit 91613 "LT Y13 SP Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text;
-        Text := '';
-        exit(Result);
-    end;
 }
 
 report 91611 "LT Y13 SP On"
@@ -87,7 +65,7 @@ report 91611 "LT Y13 SP On"
     }
 
     var
-        Log: Codeunit "LT Y13 SP Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -148,7 +126,7 @@ report 91612 "LT Y13 SP Off"
     }
 
     var
-        Log: Codeunit "LT Y13 SP Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -208,7 +186,7 @@ report 91615 "LT Y13 SP Proc On"
     }
 
     var
-        Log: Codeunit "LT Y13 SP Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -268,7 +246,7 @@ report 91616 "LT Y13 SP Proc Off"
     }
 
     var
-        Log: Codeunit "LT Y13 SP Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -361,7 +339,7 @@ codeunit 91614 "LT Y13 SP Tests"
 
     local procedure Outcome(Mode: Text; ReportId: Integer): Text
     var
-        Log: Codeunit "LT Y13 SP Log";
+        Log: Codeunit "SH Trace";
         Head: Text;
     begin
         Seed();
@@ -383,6 +361,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('run', 91615));
         Observer.Observe('off', Outcome('run', 91616));
         Observer.Expect('on', 'ok / init;rp-open;rp-close;pre;pre-di;rec1;rec2;post-di;post;');
@@ -395,6 +374,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('run norequest', 91615));
         Observer.Observe('off', Outcome('run norequest', 91616));
         Observer.Expect('on', 'ok / init;pre;pre-di;rec1;rec2;post-di;post;');
@@ -408,6 +388,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('runmodal', 91615));
         Observer.Observe('off', Outcome('runmodal', 91616));
         Observer.Expect('on', 'ok / init;rp-open;rp-close;pre;pre-di;rec1;rec2;post-di;post;');
@@ -420,6 +401,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('execute', 91615));
         Observer.Observe('off', Outcome('execute', 91616));
         Observer.Expect('on', 'ok / init;pre;pre-di;rec1;rec2;post-di;post;');
@@ -433,6 +415,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('requestpage', 91615));
         Observer.Observe('off', Outcome('requestpage', 91616));
         Observer.Expect('on', 'ok / init;rp-open;rp-close;');
@@ -445,6 +428,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('saveas xml', 91611));
         Observer.Observe('off', Outcome('saveas xml', 91612));
         Observer.Expect('on', 'ok / init;pre;pre-di;rec1;rec2;post-di;post;');
@@ -457,6 +441,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('saveas instance xml', 91611));
         Observer.Observe('off', Outcome('saveas instance xml', 91612));
         Observer.Expect('on', 'ok / init;pre;pre-di;rec1;rec2;post-di;post;');
@@ -470,6 +455,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('requestpage', 91611));
         Observer.Observe('off', Outcome('requestpage', 91612));
         Observer.Expect('on', 'ok / init;rp-open;rp-close;');
@@ -482,6 +468,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('run norequest', 91611));
         Observer.Observe('off', Outcome('run norequest', 91612));
         Observer.Expect('on', 'error Report 91611 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom. (ReportNoLayout) / init;');
@@ -494,6 +481,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('execute', 91611));
         Observer.Observe('off', Outcome('execute', 91612));
         Observer.Expect('on', 'error Report 91611 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom. (ReportNoLayout) / init;');
@@ -506,6 +494,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', Outcome('print', 91615));
         Observer.Observe('off', Outcome('print', 91616));
         Observer.Expect('on', 'ok / init;pre;pre-di;rec1;rec2;post-di;post;');
@@ -531,6 +520,7 @@ codeunit 91614 "LT Y13 SP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Observer.Observe('on', MetaValue(91611));
         Observer.Observe('off', MetaValue(91612));
         Observer.Observe('proc on', MetaValue(91615));

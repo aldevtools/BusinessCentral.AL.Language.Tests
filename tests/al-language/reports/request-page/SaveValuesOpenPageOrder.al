@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-savevalues-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 96100, codeunit 96100 (log), reports 96100-96103, test codeunit 96101
+// Fixtures used: Probe Observer (69160); own table 96100, codeunit 96100 (log), reports 96100-96103, test codeunit 96101; SH Trace (codeunit 53001)
 // local object: the table needs Code/Name/Qty fields of its own so the data item views and filters can name them; the reports need own
 // request pages (SaveValues, OnOpenPage, Editable = false) and own data items.
 // Probe (reporter question, al-runner issue 6924): (1) a SaveValues request page whose Editable = false field is bound to a report global that
@@ -33,28 +33,6 @@ table 96100 "LT SVO Row"
     }
 }
 
-codeunit 96100 "LT SVO Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // OnOpenPage recomputes the Editable = false global from the value the caller passed.
 report 96100 "LT SVO With OpenPage"
 {
@@ -83,7 +61,7 @@ report 96100 "LT SVO With OpenPage"
 
         trigger OnOpenPage()
         var
-            Log: Codeunit "LT SVO Log";
+            Log: Codeunit "SH Trace";
         begin
             Log.Add('open.before loc=[' + LocTxt + '] other=[' + OtherTxt + ']');
             LocTxt := 'computed(' + InputTxt + ')';
@@ -98,7 +76,7 @@ report 96100 "LT SVO With OpenPage"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT SVO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('pre loc=[' + LocTxt + '] other=[' + OtherTxt + '] input=[' + InputTxt + ']');
     end;
@@ -143,7 +121,7 @@ report 96101 "LT SVO Without OpenPage"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT SVO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('pre loc=[' + LocTxt + '] other=[' + OtherTxt + ']');
     end;
@@ -167,7 +145,7 @@ report 96102 "LT SVO View Report"
 
             trigger OnPreDataItem()
             var
-                Log: Codeunit "LT SVO Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('preDi DiView filters=[' + DiView.GetFilters() + '] view=[' + DiView.GetView() + '] view(false)=[' + DiView.GetView(false) + ']');
             end;
@@ -179,7 +157,7 @@ report 96102 "LT SVO View Report"
 
             trigger OnPreDataItem()
             var
-                Log: Codeunit "LT SVO Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('preDi DiBoth filters=[' + DiBoth.GetFilters() + '] view=[' + DiBoth.GetView() + '] view(false)=[' + DiBoth.GetView(false) + ']');
             end;
@@ -190,7 +168,7 @@ report 96102 "LT SVO View Report"
 
             trigger OnPreDataItem()
             var
-                Log: Codeunit "LT SVO Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('preDi DiPlain filters=[' + DiPlain.GetFilters() + '] view=[' + DiPlain.GetView() + '] view(false)=[' + DiPlain.GetView(false) + ']');
             end;
@@ -213,7 +191,7 @@ report 96102 "LT SVO View Report"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT SVO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('pre DiView filters=[' + DiView.GetFilters() + '] view=[' + DiView.GetView() + '] view(false)=[' + DiView.GetView(false) + ']');
         Log.Add('pre DiBoth filters=[' + DiBoth.GetFilters() + '] view=[' + DiBoth.GetView() + '] view(false)=[' + DiBoth.GetView(false) + ']');
@@ -235,7 +213,7 @@ codeunit 96101 "LT SVO Tests"
 
     local procedure TakeLog(): Text
     var
-        Log: Codeunit "LT SVO Log";
+        Log: Codeunit "SH Trace";
     begin
         exit(Log.Take());
     end;
@@ -264,6 +242,7 @@ codeunit 96101 "LT SVO Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         HandlerRun := 0;
         TakeLog();
         RunWithOpenPage('A', true);
@@ -284,6 +263,7 @@ codeunit 96101 "LT SVO Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         HandlerRun := 0;
         TakeLog();
         RunWithoutOpenPage('first', true);
@@ -306,6 +286,7 @@ codeunit 96101 "LT SVO Tests"
         Rep: Report "LT SVO View Report";
         Rep2: Report "LT SVO View Report";
     begin
+        Log.Reset();
         TakeLog();
         UserFilterCode := '';
         Rep.RunModal();
@@ -321,7 +302,7 @@ codeunit 96101 "LT SVO Tests"
     [RequestPageHandler]
     procedure OpenPageHandler(var RP: TestRequestPage "LT SVO With OpenPage")
     var
-        Log: Codeunit "LT SVO Log";
+        Log: Codeunit "SH Trace";
     begin
         HandlerRun += 1;
         Log.Add('handler loc=[' + RP.Loc.Value() + '] other=[' + RP.Other.Value() + ']');
@@ -332,7 +313,7 @@ codeunit 96101 "LT SVO Tests"
     [RequestPageHandler]
     procedure NoOpenPageHandler(var RP: TestRequestPage "LT SVO Without OpenPage")
     var
-        Log: Codeunit "LT SVO Log";
+        Log: Codeunit "SH Trace";
     begin
         HandlerRun += 1;
         Log.Add('handler loc=[' + RP.Loc.Value() + '] other=[' + RP.Other.Value() + ']');
