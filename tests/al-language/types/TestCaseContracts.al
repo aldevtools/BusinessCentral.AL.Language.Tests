@@ -213,6 +213,19 @@ codeunit 60187 "Test Case Contracts"
         Assert.AreEqual('matched', Result, 'case on Code must match uppercase (Code normalizes on assign)');
     end;
 
+    // The case above would also pass if case ignored the letter case, so this one reads the text of the variable.
+    [Test]
+    procedure Code_LowerCaseAssigned_ReadsUpperCase()
+    var
+        C: Code[50];
+        T: Text;
+    begin
+        T := 'a1b2-cdef';
+        C := T;
+        T := C;
+        Assert.AreEqual('A1B2-CDEF', T, 'a Code variable must hold an assigned lower-case text in upper case');
+    end;
+
     [Test]
     procedure Case_NestingWorks()
     var
