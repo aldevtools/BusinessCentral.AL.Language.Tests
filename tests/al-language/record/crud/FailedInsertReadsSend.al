@@ -23,12 +23,14 @@
 //     all                 FindSet() and Next() to the end
 //     getnone             Get of a key that does not exist, its result used
 //     findsetnone, findfirstnone   FindSet() and FindFirst() with a filter that no row matches, their results used
+//     findlastnone, findnone, nextnone   FindLast(), Find('-') and Next() with that filter
 //     relationnone        Validate of a field whose TableRelation is the table, with a value that no row has, in a TryFunction
 //     flowfieldnone       CalcFields of a Count FlowField over a Grp without rows
 //     querynone           a Query over a Grp without rows
 //     countapproxnone     CountApprox() with a filter that no row matches; its number is not asserted
 //     refget, reffindset  RecordRef.Get of the RecordId of S/10000, and RecordRef.FindSet()
 //     refisemptynone      RecordRef.IsEmpty() with a filter that no row matches
+//     refdeleteallnone, refdeleteall   RecordRef.DeleteAll() with that filter, and with one that matches only the row Z/10000
 //     setascending        SetAscending("Line No.", false) and FindSet()
 // Readings: insert, read, modify|text and modify|code ('none' when it returned), stored (the Body of T/10000) and rows. They are read inside the
 //   asserterror when the Modify returned and after its rollback when it raised; the rollback takes the rows of the cell.
@@ -55,7 +57,13 @@
 //   R3  S/10000 T/10000 read:refisemptynone T/20000 findset insert(true) transfer modify(true)   written
 //   D1  S/10000 T/10000 read:setascending T/20000 findset insert(true) transfer modify(true)     written
 //   D2  S/10000 T/10000 T/20000 read:all source:setascending insert(true) transfer modify(true)  raised
-// Not measured: the other Find methods and Next without a row; DeleteAll through a RecordRef; a temporary table; another company.
+// PREDICTED, not measured yet: the same for the cells added after that run:
+//   S3  S/10000 T/10000 read:findlastnone T/20000 findset insert(true) transfer modify(true)     written
+//   S4  S/10000 T/10000 read:findnone T/20000 findset insert(true) transfer modify(true)         written
+//   S5  S/10000 T/10000 read:nextnone T/20000 findset insert(true) transfer modify(true)         written
+//   R4  S/10000 T/10000 read:refdeleteallnone T/20000 findset insert(true) transfer modify(true)  written
+//   R5  S/10000 Z/10000 T/10000 read:refdeleteall T/20000 findset insert(true) transfer modify(true)  written
+// Not measured: a temporary table; another company.
 // Object ids 64632 and 64633 (tables), 64632 (query), 64632 and 64633 (codeunits).
 // BC versions: 27, 28, 29 by CI
 table 64632 "REC FailRd Row"
@@ -378,6 +386,86 @@ codeunit 64632 "REC FailRd Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure FailedInsertReadsSend_S3_FindLastNone_Between()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailRd Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 read:findlastnone T/20000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('read', 'No');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsertReadsSend_S4_FindNone_Between()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailRd Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 read:findnone T/20000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('read', 'No');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsertReadsSend_S5_NextNone_Between()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailRd Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 read:nextnone T/20000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('read', '0');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsertReadsSend_R4_RecordRefDeleteAllNone_Between()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailRd Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 T/10000 read:refdeleteallnone T/20000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('read', 'done');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsertReadsSend_R5_RecordRefDeleteAll_Between()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailRd Cells";
+    begin
+        Cells.ObserveCell(Observer, 'S/10000 Z/10000 T/10000 read:refdeleteall T/20000 findset insert(true) transfer modify(true)');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('read', 'done');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
+        Observer.Verify();
+    end;
 }
 
 codeunit 64633 "REC FailRd Cells"
@@ -499,6 +587,21 @@ codeunit 64633 "REC FailRd Cells"
                     Other.SetRange(Grp, 'X');
                     exit(YesNo(Other.FindFirst()));
                 end;
+            'findlastnone':
+                begin
+                    Other.SetRange(Grp, 'X');
+                    exit(YesNo(Other.FindLast()));
+                end;
+            'findnone':
+                begin
+                    Other.SetRange(Grp, 'X');
+                    exit(YesNo(Other.Find('-')));
+                end;
+            'nextnone':
+                begin
+                    Other.SetRange(Grp, 'X');
+                    exit(Format(Other.Next(), 0, 9));
+                end;
             'relationnone':
                 exit(YesNo(TryRelation(Head, 30000)));
             'flowfieldnone':
@@ -539,6 +642,17 @@ codeunit 64633 "REC FailRd Cells"
                     GrpRef := Ref.Field(Other.FieldNo(Grp));
                     GrpRef.SetRange('X');
                     exit(YesNo(Ref.IsEmpty()));
+                end;
+            'refdeleteallnone', 'refdeleteall':
+                begin
+                    Ref.Open(Database::"REC FailRd Row");
+                    GrpRef := Ref.Field(Other.FieldNo(Grp));
+                    if How = 'refdeleteall' then
+                        GrpRef.SetRange('Z')
+                    else
+                        GrpRef.SetRange('X');
+                    Ref.DeleteAll();
+                    exit('done');
                 end;
             'setascending':
                 begin
