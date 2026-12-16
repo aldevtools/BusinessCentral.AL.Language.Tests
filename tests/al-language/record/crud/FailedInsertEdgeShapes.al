@@ -35,9 +35,9 @@
 // One transaction per cell: each cell empties the tables and commits before its first step, and again at its end. The controls C1 to C4, Q2 and E0
 //   repeat measured shapes and show that this start changes nothing.
 //
-// MEASURED in the CI of corpus pull request 2325, the same on 27.5, 28.5 and 29.0: every cell but F4 to F6 and P1 to P3 of the StaleLock cells, which are
-//   PREDICTED. Five readings were not as predicted: a ModifyAll of the target is no change of it (M1, M3, M4 raise), and an access of the table in another
-//   company sends the waiting rows of this company (O1, O2 write). Their Stored and rows are still predicted, because a cell stops at its first difference.
+// MEASURED in the CI of corpus pull request 2325, the same on 27.5, 28.5 and 29.0: every cell, in run 49779614925 (head 475f374f). Five readings of the first
+//   run were not as predicted and were corrected: a ModifyAll of the target is no change of it (M1, M3, M4 raise), and an access of the table in another
+//   company sends the waiting rows of this company (O1, O2 write). That run passed with them, and with F4 to F6 and P1 to P3 as predicted.
 // FailedInsert cells (89):
 //   C2   S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                               raised
 //   C3   S/10000 T/10000 readall T/20000 findset insert(true) transfer modify(true)                       written
