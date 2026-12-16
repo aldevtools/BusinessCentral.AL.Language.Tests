@@ -30,6 +30,9 @@
 //   Q7  a page inserts A/20000 after T/10000, which has no T/20000                             written
 //   L1  a RecordRef with ReadIsolation UpdLock read the table                                  raised
 //   L2  a RecordRef locked the table                                                           written
+//   L3  a variable got ReadIsolation RepeatableRead, and again after a Commit                   raised
+//   L4  a RecordRef with ReadIsolation UpdLock read the table, another locked the parent table  raised
+//   L5  a temporary record of the table got ReadIsolation UpdLock                              raised
 //   O1  all rows and the buffer are in the other company                                       raised
 //   R4  without T/20000: the buffer got S/10000 by Get, GetTable and SetTable                  written
 // The G cells insert S/10000, T/10000 and T/20000, read S/10000 by Get and go on as above, on two tables with code of their own. The trigger table
@@ -49,11 +52,11 @@
 //   X5  T/10000 is the last row; an Insert on T/5000 failed before the one on T/10000          written
 //   X6  as X5, T/10000 was T/15000 and was renamed after the read, the result of the Modify is used written
 //   X7  T/10000 is the last row; the Insert on it failed twice                                 written
-// Readings: insert, modify|code ('none' when it returned), stored (the Body of the row with the key of the buffer), read inside the asserterror when the
+// Readings: insert, modify|code and modify|text ('none' when it returned), stored (the Body of the row with the key of the buffer), read inside the asserterror when the
 //   Modify returned and after its rollback when it raised.
 // MEASURED by the first run of this pull request (head 00349763), the same on 27.5, 28.5 and 29.0: every cell but Q6 and Q7. Q4 and Q5 were predicted written;
 //   BC raises, so an imported row goes into the batch of the rows that AL code inserted.
-// PREDICTED, not measured yet: Q6, and Q7 (weak).
+// PREDICTED, not measured yet: Q6, Q7 (weak), L3 to L5 and modify|text of every cell that raises: the text of FailedInsertTargetNotLast.al, in G8 the long one that names the row.
 // BC versions: 27, 28, 29 by CI
 
 table 59277 "REC FailOb Row"
@@ -223,6 +226,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'C1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -235,6 +239,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'C2');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -247,6 +252,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'W1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -259,6 +265,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'W2');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -271,6 +278,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'W3');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -283,6 +291,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'W4');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -295,6 +304,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'W5');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -307,6 +317,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'R1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -319,6 +330,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'R2');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -331,6 +343,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'R3');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -343,6 +356,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'K1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'start');
         Observer.Verify();
     end;
@@ -355,6 +369,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'K2');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'start');
         Observer.Verify();
     end;
@@ -367,6 +382,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -379,6 +395,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q2');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -391,6 +408,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q3');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -403,6 +421,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q4');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -415,6 +434,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q5');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -427,6 +447,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q6');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -439,6 +460,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'Q7');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -451,6 +473,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'L1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -463,7 +486,47 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'L2');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_L3_RepeatableReadAgain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'L3');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_L4_TwoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'L4');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_L5_LockingTemporaryRecord()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'L5');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
 
@@ -475,6 +538,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'O1');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -487,6 +551,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveCell(Observer, 'R4');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -498,6 +563,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerTable(Observer, 'none', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -510,6 +576,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerTable(Observer, 'true', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -522,6 +589,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerTable(Observer, 'false', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -534,6 +602,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerTable(Observer, 'none', 'insert');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'start');
         Observer.Verify();
     end;
@@ -546,6 +615,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerTable(Observer, 'none', 'modify');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'start');
         Observer.Verify();
     end;
@@ -558,6 +628,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveEventTable(Observer, 'none', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -570,6 +641,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveEventTable(Observer, 'false', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -582,6 +654,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerSteps(Observer, 'committed two', 'target');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'The changes to the REC FailOb Trigger Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Grp=''T'',Line No.=''10000''');
         Observer.Expect('stored', 'start');
         Observer.Verify();
     end;
@@ -594,6 +667,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerSteps(Observer, 'own two', 'target');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -606,6 +680,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerSteps(Observer, 'two', 'all');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -618,6 +693,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerSteps(Observer, 'second', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -630,6 +706,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerSteps(Observer, 'second rename used', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -642,6 +719,7 @@ codeunit 59277 "REC FailOb Tests"
         ObserveTriggerSteps(Observer, 'twice', '');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
+        Observer.Expect('modify|text', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -704,10 +782,12 @@ codeunit 59277 "REC FailOb Tests"
                 StoredText := Stored.Body;
             Error(NoErrorTxt);
         end;
-        if GetLastErrorText() = NoErrorTxt then
-            Observer.Observe('modify|code', 'none')
-        else begin
+        if GetLastErrorText() = NoErrorTxt then begin
+            Observer.Observe('modify|code', 'none');
+            Observer.Observe('modify|text', 'none');
+        end else begin
             Observer.Observe('modify|code', GetLastErrorCode());
+            Observer.Observe('modify|text', GetLastErrorText());
             StoredText := 'no row';
             if Stored.Get(TargetTok, 10000) then
                 StoredText := Stored.Body;
@@ -754,10 +834,12 @@ codeunit 59277 "REC FailOb Tests"
                 StoredText := Stored.Body;
             Error(NoErrorTxt);
         end;
-        if GetLastErrorText() = NoErrorTxt then
-            Observer.Observe('modify|code', 'none')
-        else begin
+        if GetLastErrorText() = NoErrorTxt then begin
+            Observer.Observe('modify|code', 'none');
+            Observer.Observe('modify|text', 'none');
+        end else begin
             Observer.Observe('modify|code', GetLastErrorCode());
+            Observer.Observe('modify|text', GetLastErrorText());
             StoredText := 'no row';
             if Stored.Get(TargetTok, 10000) then
                 StoredText := Stored.Body;
@@ -814,10 +896,12 @@ codeunit 59277 "REC FailOb Tests"
                 StoredText := Stored.Body;
             Error(NoErrorTxt);
         end;
-        if GetLastErrorText() = NoErrorTxt then
-            Observer.Observe('modify|code', 'none')
-        else begin
+        if GetLastErrorText() = NoErrorTxt then begin
+            Observer.Observe('modify|code', 'none');
+            Observer.Observe('modify|text', 'none');
+        end else begin
             Observer.Observe('modify|code', GetLastErrorCode());
+            Observer.Observe('modify|text', GetLastErrorText());
             StoredText := 'no row';
             if Stored.Get(TargetTok, 10000) then
                 StoredText := Stored.Body;
@@ -845,6 +929,7 @@ codeunit 59277 "REC FailOb Tests"
     var
         Buffer: Record "REC FailOb Row";
         Source: Record "REC FailOb Row";
+        TempRow: Record "REC FailOb Row" temporary;
         KeepKey: Boolean;
         Failed: Text;
         Stored: Text;
@@ -993,6 +1078,30 @@ codeunit 59277 "REC FailOb Tests"
                     LockByRef();
                     ReadSource(Buffer);
                 end;
+            'L3':
+                begin
+                    Source.ReadIsolation := IsolationLevel::RepeatableRead;
+                    Commit();
+                    AddRow(TargetTok, 10000);
+                    AddRow(TargetTok, 20000);
+                    ReadSource(Buffer);
+                    Source.ReadIsolation := IsolationLevel::RepeatableRead;
+                end;
+            'L4':
+                begin
+                    AddRow(TargetTok, 10000);
+                    AddRow(TargetTok, 20000);
+                    ReadSource(Buffer);
+                    ReadLockingByRef();
+                    LockParentByRef();
+                end;
+            'L5':
+                begin
+                    AddRow(TargetTok, 10000);
+                    AddRow(TargetTok, 20000);
+                    ReadSource(Buffer);
+                    TempRow.ReadIsolation := IsolationLevel::UpdLock;
+                end;
             'O1':
                 begin
                     Buffer.ChangeCompany(OtherCompany());
@@ -1024,10 +1133,12 @@ codeunit 59277 "REC FailOb Tests"
             Stored := StoredBody(Buffer);
             Error(NoErrorTxt);
         end;
-        if GetLastErrorText() = NoErrorTxt then
-            Observer.Observe('modify|code', 'none')
-        else begin
+        if GetLastErrorText() = NoErrorTxt then begin
+            Observer.Observe('modify|code', 'none');
+            Observer.Observe('modify|text', 'none');
+        end else begin
             Observer.Observe('modify|code', GetLastErrorCode());
+            Observer.Observe('modify|text', GetLastErrorText());
             Stored := StoredBody(Buffer);
         end;
         ClearLastError();
@@ -1235,6 +1346,14 @@ codeunit 59277 "REC FailOb Tests"
         Ref: RecordRef;
     begin
         Ref.Open(Database::"REC FailOb Row");
+        Ref.LockTable();
+    end;
+
+    local procedure LockParentByRef()
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(Database::"REC FailOb Parent");
         Ref.LockTable();
     end;
 
