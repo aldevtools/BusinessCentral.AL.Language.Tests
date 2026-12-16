@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-test-requestpage
 // Scope: in-scope
-// Fixtures used: LT QR2 Log (96881), reports 96882 to 96885, test codeunit 96887
+// Fixtures used: LT QR2 Log (96881), reports 96360 to 96363, test codeunit 96364
 //
 // Review round 2 of the request page handler error probe (runner issue 8194, runner PR 10885): the values the report reads from
 // the request page (logged in OnPreReport and in OnAfterGetRecord) after a vetoed OK or Cancel, with OnQueryClosePage answering false.
@@ -10,7 +10,7 @@
 // Probe: written against a local BC 27.5, 28.5 and 29.0 service tier; every literal asserted is what those tiers produced.
 // BC versions: 27, 28, 29 (identical on all three)
 
-report 96882 "LT QR2 Vals"
+report 96360 "LT QR2 Vals"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -104,7 +104,7 @@ report 96882 "LT QR2 Vals"
         Opt: Option First,Second,Third;
 }
 
-report 96883 "LT QR2 ValsOpen"
+report 96361 "LT QR2 ValsOpen"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -204,7 +204,7 @@ report 96883 "LT QR2 ValsOpen"
         Opt: Option First,Second,Third;
 }
 
-report 96884 "LT QR2 Filter"
+report 96362 "LT QR2 Filter"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -299,7 +299,7 @@ report 96884 "LT QR2 Filter"
         Opt: Option First,Second,Third;
 }
 
-report 96885 "LT QR2 Other"
+report 96363 "LT QR2 Other"
 {
     ProcessingOnly = true;
     UsageCategory = None;
