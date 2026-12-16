@@ -31,7 +31,7 @@
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// MEASURED, the same on 27.5, 28.5 and 29.0, but for ThreeFiles: the key fields in the order of the key, then the other fields in the order they are
+// MEASURED in run 49852077077, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
 //   declared (not by number), then the FlowFilters, then the FlowFields, each in the declared order (FlowDeclared: 1, 7, 5, 2, 6, 3). The fields of table
 //   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273; ThreeExtensions 1, 59287, 59286,
 //   59288, so the extensions of one file by their place in it (by id 59286, 59288, 59287, by name 59288, 59287, 59286, by number 59286, 59287, 59288).
@@ -39,9 +39,9 @@
 //   of the table and its extension together, those of the table first in each); ExtensionOfOtherApp 1, 2, 59295, 59294; ExtensionKey 3, 1, 2, 59296 (the first
 //   key stays the primary key of the table).
 //   FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
-// PREDICTED, not confirmed by a green run: ThreeFiles 1, 59297, 59296, 59299, 59298 (by the name of the file and the place in it; by id 59298, 59296, 59299,
+//   ThreeFiles 1, 59297, 59296, 59299, 59298, so by the name of the file and then the place in it (by id 59298, 59296, 59299,
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
-// Not measured: table extensions of two apps, KeyRef.FieldIndex, disabled and Removed fields, system fields.
+// Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
 {
