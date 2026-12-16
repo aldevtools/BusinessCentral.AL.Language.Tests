@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 93645, pages 93646 and 93649, codeunit 93647 (log, used by this test codeunit only), test codeunit 93648 (writer Y67)
+// Fixtures used: Probe Observer (codeunit 69160); table 93645, pages 93646 and 93649, codeunit 93647 (log, used by this test codeunit only), test codeunit 93648 (writer Y67); SH Trace (codeunit 53001)
 // Probe (al-runner NP lane probe R1): TestPage.Close() on an Edit page whose save is refused by an AL error (an error in the table's OnModify
 //   after a SetValue, an error in the page's OnModifyRecord, an error in OnQueryClosePage), inside asserterror. Then: the error text and code,
 //   whether the page is still open (a field read, a second Close()), what a second Close() does after the cause is removed, and, when the
@@ -29,7 +29,7 @@ table 93645 "LT Y67 CS Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('table modify ' + Rec."Code" + ' name=' + Rec.Name);
         if Rec.Name = 'FAILMOD' then
@@ -56,14 +56,14 @@ page 93646 "LT Y67 CS Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
         if Rec.Name = 'FAILPAGE' then
@@ -73,7 +73,7 @@ page 93646 "LT Y67 CS Card"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         if Rec.Note = 'QCERR' then
@@ -83,7 +83,7 @@ page 93646 "LT Y67 CS Card"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('close ' + Rec."Code");
     end;
@@ -107,28 +107,6 @@ page 93649 "LT Y67 CS Plain"
     }
 }
 
-codeunit 93647 "LT Y67 CS Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-}
-
 codeunit 93648 "LT Y67 CS Tests"
 {
     Subtype = Test;
@@ -137,7 +115,7 @@ codeunit 93648 "LT Y67 CS Tests"
     local procedure Seed()
     var
         Row: Record "LT Y67 CS Row";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Commit();
@@ -206,7 +184,7 @@ codeunit 93648 "LT Y67 CS Tests"
 
     local procedure Failing(var Observer: Codeunit "Probe Observer"; var Card: TestPage "LT Y67 CS Card"; NewName: Text; SecondClose: Boolean)
     var
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT Y67 CS Row";
         Value: Text;
     begin
@@ -241,6 +219,7 @@ codeunit 93648 "LT Y67 CS Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
     begin
+        Log.Reset();
         Failing(Observer, Card, 'FAILMOD', true);
         Observer.Expect('close error', 'Table modify refused for R1.|TestWrapped');
         Observer.Expect('log after close', 'open;before close;page modify R1 name=FAILMOD;table modify R1 name=FAILMOD;');
@@ -257,9 +236,10 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
         Value: Text;
     begin
+        Log.Reset();
         Failing(Observer, Card, 'FAILMOD', false);
         ClearLastError();
         if TrySet(Card, 'fixed') then
@@ -289,8 +269,9 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Failing(Observer, Card, 'FAILMOD', false);
         Log.Add('test body end');
         Observer.Discard();
@@ -301,8 +282,9 @@ codeunit 93648 "LT Y67 CS Tests"
     procedure R1_TableModifyError_LeftOpen_Read()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Observer.Observe('log', Log.Take());
         Observer.Observe('db', Names());
         Observer.Expect('log', 'test body end;');
@@ -315,8 +297,9 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Failing(Observer, Card, 'FAILPAGE', false);
         Log.Add('test body end');
         Observer.Discard();
@@ -326,8 +309,9 @@ codeunit 93648 "LT Y67 CS Tests"
     procedure R1_PageModifyError_LeftOpen_Read()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Observer.Observe('log', Log.Take());
         Observer.Observe('db', Names());
         Observer.Expect('log', 'test body end;');
@@ -341,6 +325,7 @@ codeunit 93648 "LT Y67 CS Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
     begin
+        Log.Reset();
         Failing(Observer, Card, 'FAILPAGE', true);
         Observer.Expect('close error', 'Page modify refused for R1.|TestWrapped');
         Observer.Expect('log after close', 'open;before close;page modify R1 name=FAILPAGE;');
@@ -356,7 +341,7 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT Y67 CS Row";
         Value: Text;
     begin
@@ -384,7 +369,7 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT Y67 CS Row";
     begin
         Seed();
@@ -401,7 +386,7 @@ codeunit 93648 "LT Y67 CS Tests"
     procedure Suspect_QueryCloseError_LeftOpen_Read()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Finish();
@@ -412,10 +397,11 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Plain";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT Y67 CS Row";
         Value: Text;
     begin
+        Log.Reset();
         Seed();
         Row.Get('R1');
         Card.OpenEdit();
@@ -449,9 +435,10 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Plain";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT Y67 CS Row";
     begin
+        Log.Reset();
         Seed();
         Row.Get('R1');
         Card.OpenEdit();
@@ -468,8 +455,9 @@ codeunit 93648 "LT Y67 CS Tests"
     procedure R1_NoCloseTriggers_LeftOpen_Read()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y67 CS Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Observer.Observe('log', Log.Take());
         Observer.Observe('db', Names());
         Observer.Expect('log', 'table modify R1 name=FAILMOD;test body end;');

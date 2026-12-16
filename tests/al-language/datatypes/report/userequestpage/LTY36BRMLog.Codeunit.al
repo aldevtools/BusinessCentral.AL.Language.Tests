@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/reportinstance/reportinstance-userequestpage-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); SingleInstance log 92379 is used only by test codeunit 92381
+// Fixtures used: Probe Observer (69160); SingleInstance log 92379 is used only by test codeunit 92381; SH Trace (codeunit 53001)
 // Writer Y36 (gap cycle 3, C3-07): a Report method called bare (no CurrReport., no variable) inside the report's own procedures and
 // triggers, and inside a report extension: UseRequestPage() getter and setter, ObjectId, IsReadOnly, Language, FormatRegion,
 // PrintOnlyIfDetail, SetTableView. Called on a report variable that is never run, and during a run.
@@ -16,28 +16,6 @@
 //   With the request page (Report.Run(id, true) and a handler) both forms are Yes inside the run (measured on the Windows 28.5 container,
 //   checked by CI; the SaaS route has no UI).
 // BC versions: 29 (27 and 28 by CI)
-codeunit 92379 "LT Y36 BRM Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 92377 "LT Y36 BRM A"
 {
     ProcessingOnly = true;
@@ -76,7 +54,7 @@ report 92377 "LT Y36 BRM A"
 
     var
         Flag: Boolean;
-        L: Codeunit "LT Y36 BRM Log";
+        L: Codeunit "SH Trace";
 
     procedure GetUseRp(): Boolean
     begin
@@ -126,7 +104,7 @@ report 92378 "LT Y36 BRM B"
     end;
 
     var
-        L: Codeunit "LT Y36 BRM Log";
+        L: Codeunit "SH Trace";
 
     procedure GetUseRp(): Boolean
     begin
@@ -158,7 +136,7 @@ codeunit 92381 "LT Y36 BRM Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT Y36 BRM Log";
+        L: Codeunit "SH Trace";
 
     local procedure Start()
     var
@@ -194,6 +172,7 @@ codeunit 92381 "LT Y36 BRM Tests"
         RptA: Report "LT Y36 BRM A";
         RptB: Report "LT Y36 BRM B";
     begin
+        L.Reset();
         Start();
         Clear(RptA);
         Observer.Observe('bare_getter_unrun_A', Format(RptA.GetUseRp()));
@@ -222,6 +201,7 @@ codeunit 92381 "LT Y36 BRM Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('static_run_false', Format(TryStaticRunA(false)));
         Observer.Observe('static_run_false_error', GetLastErrorText());
@@ -238,6 +218,7 @@ codeunit 92381 "LT Y36 BRM Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         // No write before the run: after an uncommitted insert in the test, Report.Run(id, true) raises DB:Ok "An error occurred and the
         // transaction is stopped. ..." before the request page opens and the handler is not called (measured on the 27.5, 28.5 and 29.0
         // CI containers and on the Windows 28.5 container). The rows that earlier tests left are not logged (WithoutRows).
@@ -265,6 +246,7 @@ codeunit 92381 "LT Y36 BRM Tests"
         Observer: Codeunit "Probe Observer";
         RptA: Report "LT Y36 BRM A";
     begin
+        L.Reset();
         Start();
         RptA.SetUseRpFalse();
         Observer.Observe('variable_getter_after_bare_setter', Format(RptA.UseRequestPage()));
@@ -286,6 +268,7 @@ codeunit 92381 "LT Y36 BRM Tests"
         Observer: Codeunit "Probe Observer";
         RptA: Report "LT Y36 BRM A";
     begin
+        L.Reset();
         Start();
         RptA.ExtSetUseRpFalse();
         Observer.Observe('variable_getter_after_ext_setter', Format(RptA.UseRequestPage()));
@@ -308,6 +291,7 @@ codeunit 92381 "LT Y36 BRM Tests"
         RptA: Report "LT Y36 BRM A";
         RptB: Report "LT Y36 BRM B";
     begin
+        L.Reset();
         Start();
         RptA.UseRequestPage(false);
         Observer.Observe('A_bare_getter_after_variable_false', Format(RptA.GetUseRp()));
@@ -331,6 +315,7 @@ codeunit 92381 "LT Y36 BRM Tests"
         RptA: Report "LT Y36 BRM A";
         R: Record "ALT Shape 00";
     begin
+        L.Reset();
         Start();
         R.SetRange(Id, 2);
         RptA.SetViewBare(R);
