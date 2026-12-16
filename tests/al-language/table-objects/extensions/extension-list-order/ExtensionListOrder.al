@@ -58,10 +58,10 @@
 //   the name of the extension             Base;alpha;gamma;Beta;
 // EXPECTED, not confirmed by a green run yet:
 //   EnumOrdinals_ and EnumIndexOrdinals_: the object id. The first run expected the name of the file, as for the fields of a table, and read the object id on
-//     BC 27.5 and 28.5.
+//     BC 27.5, 28.5 and 29.0.
 //   The other Enum.. tests: the same list. Predicted, the first run did not read them. Weak: EnumFieldTable_ and EnumPageOptions_.
-//   Keys_: the first rule of each list, as the fields of a table. The first run read it on BC 27.5 and 28.5.
-//   Pages_: the object id, as for the triggers of table extensions. The first run read it on BC 27.5 and 28.5.
+//   Keys_: the first rule of each list, as the fields of a table. The first run read it on BC 27.5, 28.5 and 29.0.
+//   Pages_: the object id, as for the triggers of table extensions. The first run read it on BC 27.5, 28.5 and 29.0.
 // Not measured: extensions of several apps, an extension of an object of another app.
 // BC versions: 27, 28, 29 by CI
 
