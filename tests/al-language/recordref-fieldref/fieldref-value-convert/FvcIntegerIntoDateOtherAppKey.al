@@ -6,7 +6,7 @@
 // Probe (AL Runner issue 9264, AL Runner pull request 10784): a typed Integer of 0, 1 or 31 written through RR.Field(n) into a Date
 //   field that is in a key which another app's table extension declares. FvcIntegerIntoDateKeyPositions.al (corpus pull request 2220)
 //   has a key that a table extension of the same app declares.
-//   Measured by this pull request's CI run 49480835092 on 27.5, 28.5 and 29.0; the readings are asserted verbatim.
+//   Measured by this pull request's CI run 49535138225 on 27.5, 28.5 and 29.0; the readings are asserted verbatim.
 //   Finding: a key that another app declares changes nothing, on a field of the table or on a field the extension adds. Every
 //   TryFunction returns false (No) and the field stays blank (''):
 //     BC 28.5 and 29.0: 'The format of the Date '<n>' does not match your device's date settings.\\Make sure that the day, month,
@@ -126,7 +126,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xabase_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xabase_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xabase_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xabase_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -156,7 +156,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xabase_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xabase_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xabase_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xabase_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -186,7 +186,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xabase_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xabase_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xabase_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xabase_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -214,7 +214,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xabase_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xabase_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xabase_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xabase_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -242,7 +242,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xabase_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xabase_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xabase_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xabase_v1_aserr_value|code', 'Conversion');
 #endif
@@ -270,7 +270,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xabase_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xabase_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xabase_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xabase_v31_aserr_value|code', 'Conversion');
 #endif
@@ -300,7 +300,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xbown_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xbown_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xbown_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xbown_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -330,7 +330,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xbown_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xbown_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xbown_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xbown_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -360,7 +360,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xbown_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xbown_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xbown_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xbown_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -388,7 +388,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xbown_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xbown_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xbown_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xbown_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -416,7 +416,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xbown_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xbown_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xbown_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xbown_v1_aserr_value|code', 'Conversion');
 #endif
@@ -444,7 +444,7 @@ codeunit 79454 "LT FKX Other App Key Tests"
 #if BC28PLUS
         Observer.Expect('xbown_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('xbown_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('xbown_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('xbown_v31_aserr_value|code', 'Conversion');
 #endif

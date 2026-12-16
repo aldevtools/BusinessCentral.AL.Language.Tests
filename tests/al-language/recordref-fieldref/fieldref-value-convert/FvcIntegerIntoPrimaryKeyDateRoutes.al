@@ -7,7 +7,7 @@
 //   field of the primary key: (a) the FieldRef reached through the key instead of RR.Field(n), (b) the field also in other keys, for
 //   two current keys and four ways to get the record. FvcIntegerIntoSecondaryKeyDate.al (corpus pull request 2219) has these routes
 //   and FvcIntegerIntoKeyDateStates.al (2220) such states for a Date field in a secondary key only.
-//   Measured by this pull request's CI run 49480835092 on 27.5, 28.5 and 29.0; the readings are asserted verbatim.
+//   Measured by this pull request's CI run 49535138225 on 27.5, 28.5 and 29.0; the readings are asserted verbatim.
 //   Finding: no route, current key or way to get the record changes the answer those files pin. Every TryFunction returns false
 //   (No) and the field keeps its value: 2026-02-16 in the stored-row states, blank ('') in the route cells and NewRecord:
 //     BC 28.5 and 29.0: 'The format of the Date '<n>' does not match your device's date settings.\\Make sure that the day, month,
@@ -227,7 +227,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyidx_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyidx_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyidx_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyidx_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -259,7 +259,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyidx_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyidx_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyidx_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyidx_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -291,7 +291,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyidx_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyidx_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyidx_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyidx_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -321,7 +321,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyidx_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyidx_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyidx_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyidx_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -351,7 +351,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyidx_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyidx_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyidx_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyidx_v1_aserr_value|code', 'Conversion');
 #endif
@@ -381,7 +381,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyidx_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyidx_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyidx_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyidx_v31_aserr_value|code', 'Conversion');
 #endif
@@ -415,7 +415,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyref_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyref_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyref_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyref_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -449,7 +449,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyref_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyref_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyref_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyref_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -483,7 +483,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyref_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyref_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyref_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyref_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -515,7 +515,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyref_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyref_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyref_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyref_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -547,7 +547,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyref_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyref_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyref_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyref_v1_aserr_value|code', 'Conversion');
 #endif
@@ -579,7 +579,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('alonekeyref_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('alonekeyref_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('alonekeyref_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('alonekeyref_v31_aserr_value|code', 'Conversion');
 #endif
@@ -611,7 +611,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyidx_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyidx_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyidx_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyidx_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -643,7 +643,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyidx_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyidx_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyidx_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyidx_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -675,7 +675,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyidx_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyidx_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyidx_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyidx_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -705,7 +705,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyidx_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyidx_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyidx_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyidx_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -735,7 +735,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyidx_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyidx_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyidx_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyidx_v1_aserr_value|code', 'Conversion');
 #endif
@@ -765,7 +765,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyidx_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyidx_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyidx_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyidx_v31_aserr_value|code', 'Conversion');
 #endif
@@ -799,7 +799,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyref_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyref_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyref_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyref_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -833,7 +833,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyref_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyref_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyref_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyref_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -867,7 +867,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyref_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyref_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyref_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyref_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -899,7 +899,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyref_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyref_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyref_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyref_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -931,7 +931,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyref_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyref_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyref_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyref_v1_aserr_value|code', 'Conversion');
 #endif
@@ -963,7 +963,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('secondkeyref_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('secondkeyref_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('secondkeyref_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('secondkeyref_v31_aserr_value|code', 'Conversion');
 #endif
@@ -1022,7 +1022,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindfirst_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindfirst_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindfirst_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindfirst_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -1056,7 +1056,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindfirst_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindfirst_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindfirst_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindfirst_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -1090,7 +1090,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindfirst_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindfirst_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindfirst_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindfirst_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -1122,7 +1122,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindfirst_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindfirst_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindfirst_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindfirst_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -1154,7 +1154,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindfirst_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindfirst_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindfirst_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindfirst_v1_aserr_value|code', 'Conversion');
 #endif
@@ -1186,7 +1186,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindfirst_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindfirst_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindfirst_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindfirst_v31_aserr_value|code', 'Conversion');
 #endif
@@ -1244,7 +1244,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sget_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sget_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sget_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sget_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -1278,7 +1278,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sget_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sget_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sget_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sget_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -1312,7 +1312,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sget_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sget_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sget_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sget_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -1344,7 +1344,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sget_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sget_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sget_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sget_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -1376,7 +1376,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sget_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sget_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sget_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sget_v1_aserr_value|code', 'Conversion');
 #endif
@@ -1408,7 +1408,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sget_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sget_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sget_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sget_v31_aserr_value|code', 'Conversion');
 #endif
@@ -1466,7 +1466,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindnext_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindnext_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindnext_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindnext_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -1500,7 +1500,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindnext_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindnext_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindnext_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindnext_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -1534,7 +1534,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindnext_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindnext_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindnext_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindnext_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -1566,7 +1566,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindnext_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindnext_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindnext_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindnext_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -1598,7 +1598,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindnext_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindnext_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindnext_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindnext_v1_aserr_value|code', 'Conversion');
 #endif
@@ -1630,7 +1630,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('sfindnext_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('sfindnext_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('sfindnext_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('sfindnext_v31_aserr_value|code', 'Conversion');
 #endif
@@ -1688,7 +1688,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('snew_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('snew_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('snew_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('snew_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -1722,7 +1722,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('snew_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('snew_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('snew_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('snew_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -1756,7 +1756,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('snew_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('snew_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('snew_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('snew_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -1788,7 +1788,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('snew_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('snew_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('snew_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('snew_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -1820,7 +1820,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('snew_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('snew_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('snew_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('snew_v1_aserr_value|code', 'Conversion');
 #endif
@@ -1852,7 +1852,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('snew_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('snew_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('snew_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('snew_v31_aserr_value|code', 'Conversion');
 #endif
@@ -1910,7 +1910,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindfirst_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindfirst_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindfirst_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindfirst_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -1944,7 +1944,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindfirst_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindfirst_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindfirst_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindfirst_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -1978,7 +1978,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindfirst_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindfirst_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindfirst_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindfirst_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -2010,7 +2010,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindfirst_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindfirst_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindfirst_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindfirst_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -2042,7 +2042,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindfirst_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindfirst_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindfirst_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindfirst_v1_aserr_value|code', 'Conversion');
 #endif
@@ -2074,7 +2074,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindfirst_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindfirst_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindfirst_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindfirst_v31_aserr_value|code', 'Conversion');
 #endif
@@ -2132,7 +2132,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tget_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tget_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tget_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tget_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -2166,7 +2166,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tget_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tget_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tget_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tget_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -2200,7 +2200,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tget_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tget_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tget_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tget_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -2232,7 +2232,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tget_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tget_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tget_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tget_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -2264,7 +2264,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tget_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tget_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tget_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tget_v1_aserr_value|code', 'Conversion');
 #endif
@@ -2296,7 +2296,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tget_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tget_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tget_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tget_v31_aserr_value|code', 'Conversion');
 #endif
@@ -2354,7 +2354,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindnext_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindnext_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindnext_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindnext_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -2388,7 +2388,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindnext_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindnext_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindnext_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindnext_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -2422,7 +2422,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindnext_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindnext_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindnext_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindnext_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -2454,7 +2454,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindnext_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindnext_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindnext_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindnext_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -2486,7 +2486,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindnext_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindnext_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindnext_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindnext_v1_aserr_value|code', 'Conversion');
 #endif
@@ -2518,7 +2518,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tfindnext_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tfindnext_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tfindnext_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tfindnext_v31_aserr_value|code', 'Conversion');
 #endif
@@ -2576,7 +2576,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tnew_v0_tryfn_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tnew_v0_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tnew_v0_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tnew_v0_tryfn_assign|code', 'Conversion');
 #endif
@@ -2610,7 +2610,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tnew_v1_tryfn_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tnew_v1_tryfn_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tnew_v1_tryfn_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tnew_v1_tryfn_assign|code', 'Conversion');
 #endif
@@ -2644,7 +2644,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tnew_v1_tryfn_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tnew_v1_tryfn_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tnew_v1_tryfn_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tnew_v1_tryfn_value|code', 'Conversion');
 #endif
@@ -2676,7 +2676,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tnew_v1_aserr_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tnew_v1_aserr_assign|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tnew_v1_aserr_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tnew_v1_aserr_assign|code', 'Conversion');
 #endif
@@ -2708,7 +2708,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tnew_v1_aserr_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tnew_v1_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tnew_v1_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tnew_v1_aserr_value|code', 'Conversion');
 #endif
@@ -2740,7 +2740,7 @@ codeunit 79453 "LT FKX PK Route State Tests"
 #if BC28PLUS
         Observer.Expect('tnew_v31_aserr_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
         Observer.Expect('tnew_v31_aserr_value|code', 'Evaluate:Conversion');
-#else // BC 27.5 gives another result, measured by this PR's CI run 49480835092 on 27.5
+#else // BC 27.5 gives another result, measured by this PR's CI run 49535138225 on 27.5
         Observer.Expect('tnew_v31_aserr_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
         Observer.Expect('tnew_v31_aserr_value|code', 'Conversion');
 #endif
