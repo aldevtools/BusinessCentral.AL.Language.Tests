@@ -457,7 +457,7 @@ codeunit 93164 "Temp Row Version Events"
             Result += Format(Mode) + ' mod: ' + Shape(GetLastErrorText()) + ' | ';
             ClearLastError();
         end;
-        Check(Result, '1 ins: timestamp must be equal to ''#''  in RV Field Check: Id=#. Current value is ''#''. | 2 ins: timestamp must be equal to ''#''  in RV Field Check: Id=#. Current value is ''#''. | 3 ins: no error | 1 mod: timestamp must be equal to ''#''  in RV Field Check: Id=#. Current value is ''#''. | 2 mod: timestamp must be equal to ''#''  in RV Field Check: Id=#. Current value is ''#''. | 3 mod: no error | ');
+        Check(Result, '1 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 2 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 3 ins: no error | 1 mod: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 2 mod: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 3 mod: no error | ');
     end;
 
     [Test]
@@ -488,7 +488,7 @@ codeunit 93164 "Temp Row Version Events"
         Log.SetMode(0, 0);
         Tmp.TestField(SystemRowVersion, 0);
         Result += 'caller ok';
-        Check(Result, '1 ins: no error | 2 ins: no error | 3 ins: timestamp must have a value in RV Field Check: Id=#. It cannot be zero or empty. | 1 mod: no error | 2 mod: no error | 3 mod: timestamp must have a value in RV Field Check: Id=#. It cannot be zero or empty. | caller ok');
+        Check(Result, '1 ins: no error | 2 ins: no error | 3 ins: timestamp must have a value in Temp Row Version Check: Id=#. It cannot be zero or empty. | 1 mod: no error | 2 mod: no error | 3 mod: timestamp must have a value in Temp Row Version Check: Id=#. It cannot be zero or empty. | caller ok');
     end;
 
     [Test]
@@ -515,6 +515,6 @@ codeunit 93164 "Temp Row Version Events"
             Result += Format(Mode) + ' ins: ' + Shape(GetLastErrorText()) + ' | ';
             ClearLastError();
         end;
-        Check(Result, '1 ins: timestamp must be equal to ''#''  in RV Field Check: Id=#. Current value is ''#''. | 2 ins: timestamp must be equal to ''#''  in RV Field Check: Id=#. Current value is ''#''. | 3 ins: no error | 4 ins: no error | 5 ins: no error | ');
+        Check(Result, '1 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 2 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 3 ins: no error | 4 ins: no error | 5 ins: no error | ');
     end;
 }

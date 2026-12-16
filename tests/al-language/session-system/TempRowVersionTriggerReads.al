@@ -167,7 +167,17 @@ codeunit 93167 "Temp Row Version Reads"
     var
         Taken: Text;
     begin
-        Taken := Lines + ' || errors:' + Errs;
+        Taken := Lines;
+        Lines := '';
+        Errs := '';
+        exit(Taken);
+    end;
+
+    procedure TakeErrors(): Text
+    var
+        Taken: Text;
+    begin
+        Taken := Errs;
         Lines := '';
         Errs := '';
         exit(Taken);
@@ -249,52 +259,108 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Reads.Take();
     end;
 
+    local procedure Scenario(State: Integer)
+    var
+        Db: Record "Temp Row Version Trig";
+        Tmp: Record "Temp Row Version Trig" temporary;
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        case State of
+            0:
+                begin
+                    Db.DeleteAll();
+                    Reads.Take();
+                    RunOps(Db);
+                end;
+            1:
+                begin
+                    Reads.Take();
+                    RunOps(Tmp);
+                end;
+            2:
+                begin
+                    NewDbRow(Db);
+                    Tmp.TransferFields(Db, true);
+                    RunOps(Tmp);
+                end;
+            3:
+                begin
+                    NewDbRow(Db);
+                    Tmp.Copy(Db);
+                    RunOps(Tmp);
+                end;
+        end;
+    end;
+
     [Test]
     procedure Persistent_Control()
     var
-        Db: Record "Temp Row Version Trig";
         Reads: Codeunit "Temp Row Version Reads";
     begin
-        Db.DeleteAll();
-        Reads.Take();
-        RunOps(Db);
+        Scenario(0);
         Check(Reads.Take(), 'OBSERVE');
+    end;
+
+    [Test]
+    procedure Persistent_ControlErrors()
+    var
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        Scenario(0);
+        Check(Reads.TakeErrors(), 'OBSERVE');
     end;
 
     [Test]
     procedure TempNew_Triggers()
     var
-        Tmp: Record "Temp Row Version Trig" temporary;
         Reads: Codeunit "Temp Row Version Reads";
     begin
-        Reads.Take();
-        RunOps(Tmp);
+        Scenario(1);
         Check(Reads.Take(), 'OBSERVE');
+    end;
+
+    [Test]
+    procedure TempNew_TriggersErrors()
+    var
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        Scenario(1);
+        Check(Reads.TakeErrors(), 'OBSERVE');
     end;
 
     [Test]
     procedure TempTransferFields_Triggers()
     var
-        Db: Record "Temp Row Version Trig";
-        Tmp: Record "Temp Row Version Trig" temporary;
         Reads: Codeunit "Temp Row Version Reads";
     begin
-        NewDbRow(Db);
-        Tmp.TransferFields(Db, true);
-        RunOps(Tmp);
+        Scenario(2);
         Check(Reads.Take(), 'OBSERVE');
+    end;
+
+    [Test]
+    procedure TempTransferFields_TriggersErrors()
+    var
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        Scenario(2);
+        Check(Reads.TakeErrors(), 'OBSERVE');
     end;
 
     [Test]
     procedure TempCopy_Triggers()
     var
-        Db: Record "Temp Row Version Trig";
-        Tmp: Record "Temp Row Version Trig" temporary;
         Reads: Codeunit "Temp Row Version Reads";
     begin
-        NewDbRow(Db);
-        Tmp.Copy(Db);
-        RunOps(Tmp);
+        Scenario(3);
         Check(Reads.Take(), 'OBSERVE');
+    end;
+
+    [Test]
+    procedure TempCopy_TriggersErrors()
+    var
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        Scenario(3);
+        Check(Reads.TakeErrors(), 'OBSERVE');
     end;
 }
