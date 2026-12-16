@@ -5,31 +5,6 @@
 // Facts (every write runs with RunTrigger true, because Insert(), Modify() and Delete() without it do not ask): how often Global Triggers.GetDatabaseTableTriggerSetup is asked for an own table, with the CompanyName() at each call: for the first write, further writes of the same table, a second table, a record variable moved with ChangeCompany to the same company, and a Modify and Delete. Only the calls for the two own tables are logged. A second company is not created (creating one takes minutes), so the setup per company is not covered.
 // BC versions: 29 (27 and 28 by CI)
 
-table 74976 "LT TS Row A"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
-table 74977 "LT TS Row B"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 table 74981 "LT TS Row C"
 {
     DataClassification = SystemMetadata;
@@ -50,10 +25,10 @@ codeunit 74979 "LT TS Subscriber"
         L: Codeunit "SH Trace";
         Name: Text;
     begin
-        if TableId = Database::"LT TS Row A" then
+        if TableId = Database::"LT P137 Other" then
             Name := 'A'
         else
-            if TableId = Database::"LT TS Row B" then
+            if TableId = Database::"LT SLR Row" then
                 Name := 'B'
             else
                 if TableId = Database::"LT TS Row C" then
@@ -71,8 +46,8 @@ codeunit 74980 "LT Table Trigger Setup Calls"
 
     local procedure Clean()
     var
-        A: Record "LT TS Row A";
-        B: Record "LT TS Row B";
+        A: Record "LT P137 Other";
+        B: Record "LT SLR Row";
     begin
         A.DeleteAll();
         B.DeleteAll();
@@ -83,7 +58,7 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_AskedPerWrite()
     var
-        A: Record "LT TS Row A";
+        A: Record "LT P137 Other";
         L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
@@ -111,8 +86,8 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_AskedPerTable()
     var
-        A: Record "LT TS Row A";
-        B: Record "LT TS Row B";
+        A: Record "LT P137 Other";
+        B: Record "LT SLR Row";
         L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
@@ -136,7 +111,7 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_ReadsDoNotAskAndTriggerFlagIsFalse()
     var
-        A: Record "LT TS Row A";
+        A: Record "LT P137 Other";
         L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
@@ -161,8 +136,8 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_AfterChangeCompanyToSameCompany()
     var
-        A: Record "LT TS Row A";
-        Moved: Record "LT TS Row A";
+        A: Record "LT P137 Other";
+        Moved: Record "LT P137 Other";
         L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
