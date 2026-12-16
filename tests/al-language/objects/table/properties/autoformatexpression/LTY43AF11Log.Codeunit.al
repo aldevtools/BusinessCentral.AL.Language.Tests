@@ -1,34 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoformatexpression-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (tables 92843-92844, tableextension 92845, codeunits 92846-92847)
+// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (tables 92843-92844, tableextension 92845, codeunits 92846-92847); SH Trace (codeunit 53001)
 // Probe (writer Y43, gap cycle 4, G4-12): Format and StrSubstNo in code of a table field with AutoFormatType = 11 (a custom format expression):
 //   a literal expression, an expression in a TABLE EXTENSION that calls a procedure of a GLOBAL record variable of the extension (a setup table
 //   whose GetFormat returns '<Precision,%1><Standard Format,0>' from a stored field, or '' for an unknown field number), an expression without a
 //   Precision code, and a procedure of the row itself; how often the expression runs, and Error() text substitution.
 //   Culture: en-US (decimal point, comma as thousands separator) on the corpus containers and the SaaS sandbox.
 // Probe: values recorded on the BC 29 SaaS sandbox; other BC versions are checked by the corpus CI matrix.
-
-codeunit 92846 "LT Y43 AF11 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 table 92843 "LT Y43 AF11 Setup"
 {
@@ -47,7 +25,7 @@ table 92843 "LT Y43 AF11 Setup"
 
     procedure GetFormat(FieldNo: Integer): Text
     var
-        Log: Codeunit "LT Y43 AF11 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('getformat');
         if not Get() then
@@ -79,7 +57,7 @@ table 92844 "LT Y43 AF11 Row"
 
     procedure GetOwnFormat(): Text
     var
-        Log: Codeunit "LT Y43 AF11 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('own');
         exit('<Precision,1:1><Standard Format,0>');
@@ -107,7 +85,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
     local procedure SeedSetup(Places: Text[5])
     var
         S: Record "LT Y43 AF11 Setup";
-        Log: Codeunit "LT Y43 AF11 Log";
+        Log: Codeunit "SH Trace";
     begin
         S.DeleteAll();
         S.Init();
@@ -144,6 +122,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         S: Record "LT Y43 AF11 Setup";
         i: Integer;
     begin
+        Log.Reset();
         SeedSetup('2:5');
         for i := 1 to 5 do begin
             T.Ext11 := Value(i);
@@ -176,6 +155,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         T: Record "LT Y43 AF11 Row";
         i: Integer;
     begin
+        Log.Reset();
         SeedSetup('2:5');
         for i := 1 to 5 do begin
             T.Ext11 := Value(i);
@@ -214,6 +194,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         T: Record "LT Y43 AF11 Row";
         i: Integer;
     begin
+        Log.Reset();
         for i := 1 to 5 do begin
             T.Lit11 := Value(i);
             T.Plain := Value(i);
@@ -246,6 +227,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         T: Record "LT Y43 AF11 Row";
         i: Integer;
     begin
+        Log.Reset();
         SeedSetup('2:5');
         for i := 1 to 5 do begin
             T.Ext11Blank := Value(i);
@@ -272,6 +254,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         T: Record "LT Y43 AF11 Row";
         i: Integer;
     begin
+        Log.Reset();
         for i := 1 to 5 do begin
             T.Ext11Int := Value(i);
             Observer.Observe('Ext11Int_StrSubstNo_' + ValueName(i), StrSubstNo('%1', T.Ext11Int));
@@ -295,9 +278,10 @@ codeunit 92847 "LT Y43 AF11 Tests"
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y43 AF11 Row";
-        Log: Codeunit "LT Y43 AF11 Log";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
+        Log.Reset();
         Log.Take();
         for i := 1 to 5 do begin
             T.Own11 := Value(i);
@@ -324,8 +308,9 @@ codeunit 92847 "LT Y43 AF11 Tests"
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y43 AF11 Row";
-        Log: Codeunit "LT Y43 AF11 Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         SeedSetup('2:5');
         T.Ext11 := 1234.5;
         Observer.Observe('logBefore', Log.Take());

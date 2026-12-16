@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoformatexpression-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT QI AF *); System tables Currency and General Ledger Setup
+// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT QI AF *); System tables Currency and General Ledger Setup; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a TABLE field whose AutoFormatExpression is an expression (Rec."Currency Code"; AutoFormatType 1, 2, 4, 5) shown by plain page
 //   controls (no AutoFormat property of their own) on a Card and a List: the text for a currency with places 3:3 / 4:4, a blank code and a
@@ -32,39 +32,12 @@ table 86820 "LT QI AF Row"
 
     procedure LoggedFormat(): Text
     var
-        Log: Codeunit "LT QI AF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('fmt(' + Rec."No." + ')');
         if Rec.FailOnFormat then
             Error('LT QI format failed for %1', Rec."No.");
         exit('<Precision,3:3><Standard Format,0>');
-    end;
-}
-
-codeunit 86821 "LT QI AF Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 
@@ -273,6 +246,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SetSetup("Show Currency"::Never);
         SeedCurrency();
         SeedRows();
@@ -302,6 +276,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
         Observer: Codeunit "Probe Observer";
         List: TestPage "LT QI AF List";
     begin
+        Log.Reset();
         SetSetup("Show Currency"::Never);
         SeedCurrency();
         SeedRows();
@@ -349,6 +324,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SetSetup("Show Currency"::"FCY Currency Code Only");
         SeedCurrency();
         SeedRows();
@@ -377,6 +353,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SetSetup("Show Currency"::"FCY Symbol Only");
         SeedCurrency();
         SeedRows();
@@ -402,6 +379,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT QI AF Row";
     begin
+        Log.Reset();
         SetSetup("Show Currency"::Never);
         SeedCurrency();
         SeedRows();
@@ -421,10 +399,11 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_Type10Procedure_Card_Calls()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI AF Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT QI AF Row";
         Card: TestPage "LT QI AF10 Card";
     begin
+        Log.Reset();
         SeedRows();
         Log.Reset();
         Card.OpenView();
@@ -468,10 +447,11 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_Type10Procedure_List_Calls()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI AF Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT QI AF Row";
         List: TestPage "LT QI AF10 List";
     begin
+        Log.Reset();
         SeedRows();
         Log.Reset();
         List.OpenView();
@@ -507,10 +487,11 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_Type10Procedure_ErrorOnFirstRow_CardOpen()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI AF Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT QI AF Row";
         Card: TestPage "LT QI AF10 Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         AddRow('A', '', 1.5, true);
         AddRow('B', '', 2.5, false);
@@ -528,10 +509,11 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_Type10Procedure_ErrorOnSecondRow_CardMoves()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI AF Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT QI AF Row";
         Card: TestPage "LT QI AF10 Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         AddRow('A', '', 1.5, false);
         AddRow('B', '', 2.5, true);
@@ -555,10 +537,11 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_Type10Procedure_ErrorOnSecondRow_ListOpen()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT QI AF Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT QI AF Row";
         List: TestPage "LT QI AF10 List";
     begin
+        Log.Reset();
         Row.DeleteAll();
         AddRow('A', '', 1.5, false);
         AddRow('B', '', 2.5, true);

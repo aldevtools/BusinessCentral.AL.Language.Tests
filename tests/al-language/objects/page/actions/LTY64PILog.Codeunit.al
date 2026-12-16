@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-promoted-actions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 93321-93325 (SingleInstance log 93325 is used only by test codeunit 93324)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 93321-93325 (SingleInstance log 93325 is used only by test codeunit 93324); SH Trace (codeunit 53001)
 // Probe (writer Y64, al-runner issues 6646 and 6647): a page extension that modifies an implicit promoted category group (Category_Category5,
 //   Category_Category6) of a base page that does not declare it, adds an actionref to it, and anchors on the implicit <Action>_Promoted
 //   actionref that the compiler makes for an action with the legacy Promoted property (addafter, addbefore, modify). Page 93322 promotes with
@@ -13,28 +13,6 @@
 //   (UpPromotedCategories.al), addlast(Category_Category4) (pages/lt-page-ext-promoted/PageExtPromotedCategoryRisky.al), modify of an explicit
 //   actionref (pageext/lt-u-page-props/UPageObjects.al:348).
 // BC versions: 27-29
-
-codeunit 93325 "LT Y64 PI Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 page 93322 "LT Y64 PI Card"
 {
@@ -63,7 +41,7 @@ page 93322 "LT Y64 PI Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('my action');
                 end;
@@ -76,7 +54,7 @@ page 93322 "LT Y64 PI Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('cat5 action');
                 end;
@@ -86,7 +64,7 @@ page 93322 "LT Y64 PI Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('plain');
                 end;
@@ -106,7 +84,7 @@ pageextension 93322 "LT Y64 PI Card Ext" extends "LT Y64 PI Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('my new action');
                 end;
@@ -116,7 +94,7 @@ pageextension 93322 "LT Y64 PI Card Ext" extends "LT Y64 PI Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('n2');
                 end;
@@ -126,7 +104,7 @@ pageextension 93322 "LT Y64 PI Card Ext" extends "LT Y64 PI Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('n3');
                 end;
@@ -185,7 +163,7 @@ pageextension 93323 "LT Y64 PI Plain Card Ext" extends "LT Y64 PI Plain Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT Y64 PI Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('plain card my action');
                 end;
@@ -208,7 +186,7 @@ codeunit 93324 "LT Y64 PI Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y64 PI Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -226,6 +204,7 @@ codeunit 93324 "LT Y64 PI Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y64 PI Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Observer.Observe('my action_promoted visible', Format(Card."My Action_Promoted".Visible()));
@@ -259,6 +238,7 @@ codeunit 93324 "LT Y64 PI Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y64 PI Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         ClearLastError();
@@ -285,6 +265,7 @@ codeunit 93324 "LT Y64 PI Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y64 PI Plain Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenView();
         Observer.Observe('actionref visible', Format(Card.MyAction_Promoted.Visible()));
