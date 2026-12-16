@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/optimize-sql-bulk-inserts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); GlobalTriggerManagement (Base Application); own tables 59260 to 59264, table extension 59260, helper codeunits
+// Fixtures used: Probe Observer (codeunit 69160); own tables 59260, 59261, 59263 and 59264, table extension 59260, helper codeunits
 //   59263 to 59265, test codeunits 59260 to 59262
 // local object: the cells need tables that nothing else reads or writes, because any access may send waiting rows, and triggers that write
 // Probe (AL Runner issue 10598): the shapes around a failed Insert, and around a stale buffer with a LockTable in another company, that corpus pull requests
@@ -24,20 +24,18 @@
 //   asserterror); in the other company: otherread, otherrow (an Insert), lockother and reflockother (LockTable, by a RecordRef).
 //   Readings: insert, modify|text and modify|code ('none' when it returned), stored (the Body of the row with the key of the buffer) and rows, read inside
 //   the asserterror when the Modify returned and after its rollback when it raised.
-//   The E and D cells have the steps S/10000 T/10000 T/20000 findset insert(true) modify(true) on tables where a trigger writes: a trigger of a table
-//   extension (ext: OnBeforeInsert, OnBeforeModify), a subscriber (sub: OnBeforeInsertEvent, OnBeforeModifyEvent) or the database triggers of
-//   GlobalTriggerManagement (db: OnAfterOnDatabaseInsert, OnAfterOnDatabaseModify). It inserts into another table (side), modifies T/20000 (row) or T/10000
-//   (target). `side rows` is read after the Insert.
+//   The E cells have the steps S/10000 T/10000 T/20000 findset insert(true) modify(true) on tables where a trigger writes: a trigger of a table
+//   extension (ext: OnBeforeInsert, OnBeforeModify) or a subscriber (sub: OnBeforeInsertEvent, OnBeforeModifyEvent). It inserts into another table
+//   (side), modifies T/20000 (row) or T/10000 (target). `side rows` is read after the Insert.
 //   The ET cells take two tests: the first one commits the rows and keeps the buffer, the second one inserts and modifies.
 // StaleLock cells. A variable holds row 1, from its own Insert, its own Modify, a Get in the open transaction or a Get of the committed row; another variable
 //   modifies the row; Commit; the steps; then a write through the first variable, under asserterror. Steps as above; lock is LockTable of the table.
-// One transaction per cell: each cell empties the tables and commits before its first step, and again at its end. The controls C1 to C4, Q2, E0 and D0
+// One transaction per cell: each cell empties the tables and commits before its first step, and again at its end. The controls C1 to C4, Q2 and E0
 //   repeat measured shapes and show that this start changes nothing.
 //
 // PREDICTED, not measured yet, by the rules of the files named above. Weak: M3, M4, M6 (what a ModifyAll, or a Modify without a change, does to the version)
-//   E6, E12 and D6 (the trigger of the Modify itself changes the target)
-//   and the D cells with insert (whether the database trigger runs before the Insert fails).
-// FailedInsert cells (96):
+//   E6 and E12 (the trigger of the Modify itself changes the target).
+// FailedInsert cells (89):
 //   C2   S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                               raised
 //   C3   S/10000 T/10000 readall T/20000 findset insert(true) transfer modify(true)                       written
 //   C4   S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true)                        raised
@@ -125,13 +123,6 @@
 //   E10  table extension and subscriber: sub modify side                                                  raised
 //   E11  table extension and subscriber: sub modify row                                                   raised
 //   E12  table extension and subscriber: sub modify target                                                written
-//   D0   database trigger: nothing writes (control)                                                       raised
-//   D1   database trigger: db insert side                                                                 raised
-//   D2   database trigger: db insert row                                                                  raised
-//   D3   database trigger: db insert target                                                               written
-//   D4   database trigger: db modify side                                                                 raised
-//   D5   database trigger: db modify row                                                                  raised
-//   D6   database trigger: db modify target                                                               written
 //   ET1  S/10000 T/10000 T/20000 findset commit | insert(true) transfer modify(true)                      raised
 //   ET2  S/10000 T/10000 findset commit | insert(true) transfer modify(true)                              written
 // StaleLock cells (52), the buffer, the steps and the write:
@@ -187,7 +178,8 @@
 //   G4   get: lockother get; modify                                                                       raised
 //   H1   getcommitted: lockother; modify                                                                  raised
 //   H2   getcommitted: lock; modify                                                                       raised
-// Not measured: more than one of these shapes together; a temporary table; a trigger that commits; a Rename through a stale buffer.
+// Not measured: the database triggers of GlobalTriggerManagement (FailedInsertDatabaseTriggers.al, a pull request of its own); more than
+//   one of these shapes together; a temporary table; a trigger that commits; a Rename through a stale buffer.
 // BC versions: 27, 28, 29 by CI
 
 table 59260 "REC FailEd Row"
@@ -209,25 +201,6 @@ table 59260 "REC FailEd Row"
 
 // Its table extension and the subscribers of codeunit 59263 write what Act says.
 table 59261 "REC FailEd Event Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Grp; Code[10]) { }
-        field(2; "Line No."; Integer) { }
-        field(3; Body; Text[30]) { }
-        field(4; Act; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Grp, "Line No.") { Clustered = true; }
-    }
-}
-
-// The database triggers of codeunit GlobalTriggerManagement are on for it; the subscribers of codeunit 59263 write what Act says.
-table 59262 "REC FailEd Global Row"
 {
     DataClassification = SystemMetadata;
 
@@ -312,21 +285,6 @@ codeunit 59263 "REC FailEd Writes"
         Other.Modify();
     end;
 
-    procedure GlobalRow(Place: Text; Act: Text)
-    var
-        Other: Record "REC FailEd Global Row";
-    begin
-        if not Act.StartsWith(Place) then
-            exit;
-        if Act.EndsWith('side') then begin
-            WriteSide();
-            exit;
-        end;
-        Other.Get('T', LineNoOf(Act));
-        Other.Body := 'changed by trigger';
-        Other.Modify();
-    end;
-
     local procedure LineNoOf(Act: Text): Integer
     begin
         if Act.EndsWith('target') then
@@ -351,29 +309,6 @@ codeunit 59263 "REC FailEd Writes"
     local procedure BeforeModify(var Rec: Record "REC FailEd Event Row"; var xRec: Record "REC FailEd Event Row"; RunTrigger: Boolean)
     begin
         EventRow('sub modify', Rec.Act);
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterGetDatabaseTableTriggerSetup', '', false, false)]
-    local procedure AfterSetup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
-    begin
-        if TableId = Database::"REC FailEd Global Row" then begin
-            OnDatabaseInsert := true;
-            OnDatabaseModify := true;
-        end;
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterOnDatabaseInsert', '', false, false)]
-    local procedure AfterDatabaseInsert(RecRef: RecordRef)
-    begin
-        if RecRef.Number() = Database::"REC FailEd Global Row" then
-            GlobalRow('db insert', Format(RecRef.Field(4).Value()));
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterOnDatabaseModify', '', false, false)]
-    local procedure AfterDatabaseModify(RecRef: RecordRef)
-    begin
-        if RecRef.Number() = Database::"REC FailEd Global Row" then
-            GlobalRow('db modify', Format(RecRef.Field(4).Value()));
     end;
 }
 
@@ -742,14 +677,12 @@ codeunit 59264 "REC FailEd Cells"
         Row: Record "REC FailEd Row";
         OtherRow: Record "REC FailEd Row";
         EventRow: Record "REC FailEd Event Row";
-        GlobalRow: Record "REC FailEd Global Row";
         Side: Record "REC FailEd Side";
     begin
         Row.DeleteAll();
         OtherRow.ChangeCompany(OtherCompany());
         OtherRow.DeleteAll();
         EventRow.DeleteAll();
-        GlobalRow.DeleteAll();
         Side.DeleteAll();
         Commit();
     end;
@@ -796,54 +729,6 @@ codeunit 59264 "REC FailEd Cells"
     local procedure StoredEventTarget(): Text
     var
         Stored: Record "REC FailEd Event Row";
-    begin
-        if not Stored.Get('T', 10000) then
-            exit('no row');
-        exit(Stored.Body);
-    end;
-
-    /// <summary>Inserts S/10000, T/10000 and T/20000, takes S/10000 with :=, and runs Insert(true), its result used, and Modify(true).</summary>
-    procedure ObserveGlobalCell(var Observer: Codeunit "Probe Observer"; Act: Text)
-    var
-        Inserted: Record "REC FailEd Global Row";
-        Row: Record "REC FailEd Global Row";
-        NewRow: Record "REC FailEd Global Row";
-        Side: Record "REC FailEd Side";
-        RowKey: Text;
-        Stored: Text;
-        Failed: Text;
-    begin
-        EmptyTables();
-        foreach RowKey in 'S/10000 T/10000 T/20000'.Split(' ') do begin
-            Inserted.Grp := CopyStr(RowKey, 1, 1);
-            Evaluate(Inserted."Line No.", CopyStr(RowKey, 3));
-            Inserted.Body := CopyStr(RowKey, 1, MaxStrLen(Inserted.Body));
-            Inserted.Insert();
-        end;
-        Row.SetRange(Grp, 'S');
-        Row.FindSet();
-        NewRow := Row;
-        NewRow.Grp := 'T';
-        NewRow.Act := CopyStr(Act, 1, MaxStrLen(NewRow.Act));
-        Failed := 'done';
-        if not NewRow.Insert(true) then
-            Failed := 'failed';
-        Observer.Observe('insert', Failed);
-        Observer.Observe('side rows', Format(Side.Count(), 0, 9));
-        asserterror begin
-            NewRow.Modify(true);
-            Stored := StoredGlobalTarget();
-            Error(NoErrorTxt);
-        end;
-        if ObserveModify(Observer) then
-            Stored := StoredGlobalTarget();
-        Observer.Observe('stored', Stored);
-        EmptyTables();
-    end;
-
-    local procedure StoredGlobalTarget(): Text
-    var
-        Stored: Record "REC FailEd Global Row";
     begin
         if not Stored.Get('T', 10000) then
             exit('no row');
@@ -2153,111 +2038,6 @@ codeunit 59260 "REC FailEd Tests"
         Cells: Codeunit "REC FailEd Cells";
     begin
         Cells.ObserveEventCell(Observer, 'sub modify target');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '0');
-        Observer.Expect('modify|text', 'none');
-        Observer.Expect('modify|code', 'none');
-        Observer.Expect('stored', 'S/10000');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D0_Control()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, '');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '0');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D1_DbInsertSide()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, 'db insert side');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '1');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D2_DbInsertRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, 'db insert row');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '0');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D3_DbInsertTarget()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, 'db insert target');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '0');
-        Observer.Expect('modify|text', 'none');
-        Observer.Expect('modify|code', 'none');
-        Observer.Expect('stored', 'S/10000');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D4_DbModifySide()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, 'db modify side');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '0');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D5_DbModifyRow()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, 'db modify row');
-        Observer.Expect('insert', 'failed');
-        Observer.Expect('side rows', '0');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FailedInsert_D6_DbModifyTarget()
-    var
-        Observer: Codeunit "Probe Observer";
-        Cells: Codeunit "REC FailEd Cells";
-    begin
-        Cells.ObserveGlobalCell(Observer, 'db modify target');
         Observer.Expect('insert', 'failed');
         Observer.Expect('side rows', '0');
         Observer.Expect('modify|text', 'none');
