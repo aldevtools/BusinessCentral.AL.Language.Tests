@@ -25230,7 +25230,7 @@ report 64484 "LT RIT S1 B"
 }
 
 // local object: helper codeunit in the form of Microsoft's test library "Library - Report Dataset" RunReportAndLoad: a Temp Blob out stream, the RecordRef from a Variant, SaveAs to Xml with or without the record
-codeunit 64495 "LT RIT R8 Saver"
+codeunit 64620 "LT RIT R8 Saver"
 {
     procedure RunReportAndLoad(ReportID: Integer; RecordVariant: Variant; RequestPageParametersXML: Text; var TempBlob: Codeunit "Temp Blob")
     var
@@ -25264,7 +25264,7 @@ codeunit 64495 "LT RIT R8 Saver"
 }
 
 // local object: the switch that makes the round 8 reports raise an error (a SingleInstance codeunit, so that it survives an asserterror)
-codeunit 64496 "LT RIT R8 Switch"
+codeunit 64621 "LT RIT R8 Switch"
 {
     SingleInstance = true;
 
