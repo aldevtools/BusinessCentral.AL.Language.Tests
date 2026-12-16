@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); own tables 55708 and 55718, their table extensions 55709 to 55712 and 55719 to 55721 in the folder
-//   FieldIndexFolders, test codeunit 55717.
+// Fixtures used: Probe Observer (codeunit 69160, support app); own tables 55708, 55718, 55725 and 55726, their table extensions 55709 to 55712, 55719 to 55721 and
+//   55727 to 55737 in the folder FieldIndexFolders, test codeunit 55717.
 // local object: the files the table extensions are in are what the tests measure.
 // Probe (AL Runner issue 10886): in which order does RecordRef.FieldIndex(n) list the fields of table extensions whose files are in different folders, or whose names
 //   differ in upper and lower case? A companion of FieldIndexKeyOrder.al of corpus pull request 2321: there the extensions go by the name of the file and then by
@@ -21,8 +21,24 @@
 //   the object id                             gamma, alpha, Beta                55723,55724,55722
 //   the name of the extension                 gamma, Beta, alpha                55723,55722,55724
 //   the field number                          Beta, gamma, alpha                55722,55723,55724
-// PREDICTED, not confirmed by a green run: the first rule of each list. There is no measurement behind either.
-// Not measured: a folder and a file whose names differ in upper and lower case only, names with other characters than letters and digits.
+// Chars: the files N.al, N.a.al, N a.al, N-a.al, N1.al, Na.al and N_a.al of one folder, shown without .al:
+//   one string, capital letters by code  N a, N-a, N.a, N, N1, Na, N_a          55741,55744,55739,55742,55738,55743,55740
+//   one string, small letters by code    N a, N-a, N.a, N, N1, N_a, Na          55741,55744,55739,55742,55738,55740,55743
+//   a language order (_ before - and .)  N a, N_a, N-a, N.a, N, N1, Na          55741,55740,55744,55739,55742,55738,55743
+//   the first, without the .al           N, N a, N-a, N.a, N1, Na, N_a          55742,55741,55744,55739,55738,55743,55740
+//   the object id                        N, N-a, Na, N a, N1, N_a, N.a          55742,55744,55743,55741,55738,55740,55739
+//   the name of the extension            Na, N.a, N_a, N, N a, N1, N-a          55743,55739,55740,55742,55741,55738,55744
+//   the field number                     N1, N.a, N_a, N a, N, Na, N-a          55738,55739,55740,55741,55742,55743,55744
+// Parts: the files a.al, a/X.al, a-b/X.al and a1/X.al, shown without .al:
+//   the path as one string               a-b/X, a, a/X, a1/X                    55747,55745,55748,55746
+//   one string with \ between folders    a-b/X, a, a1/X, a/X                    55747,55745,55746,55748
+//   part by part                         a/X, a-b/X, a, a1/X                    55748,55747,55745,55746
+//   the object id                        a/X, a1/X, a-b/X, a                    55748,55746,55747,55745
+//   the name of the extension            a, a1/X, a/X, a-b/X                    55745,55746,55748,55747
+//   the field number                     a, a1/X, a-b/X, a/X                    55745,55746,55747,55748
+// MEASURED, the same on 27.5, 28.5 and 29.0: Folders and FileCase, the first rule of each list.
+// PREDICTED, not confirmed by a green run: Chars and Parts, the first rule of each list. There is no measurement behind either.
+// Not measured: a folder and a file whose names differ in upper and lower case only, letters outside a to z, an app compiled on Windows.
 // BC versions: 27, 28, 29 by CI
 
 table 55708 "LT FXF Folders"
@@ -41,6 +57,36 @@ table 55708 "LT FXF Folders"
 }
 
 table 55718 "LT FXF Case"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 55725 "LT FXF Chars"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 55726 "LT FXF Parts"
 {
     DataClassification = SystemMetadata;
 
@@ -92,5 +138,19 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     procedure Order_FileCase()
     begin
         CheckOrder(Database::"LT FXF Case", '4', '1,55724,55722,55723');
+    end;
+
+    // Seven table extensions in one folder; the names of the files differ in a space, a dash, a dot, a digit, a letter or an underscore.
+    [Test]
+    procedure Order_Characters()
+    begin
+        CheckOrder(Database::"LT FXF Chars", '8', '1,55741,55744,55739,55742,55738,55743,55740');
+    end;
+
+    // Folders and a file whose names begin alike: the characters - and . come before /, so the path as one string is not the order part by part.
+    [Test]
+    procedure Order_PathParts()
+    begin
+        CheckOrder(Database::"LT FXF Parts", '5', '1,55747,55745,55748,55746');
     end;
 }
