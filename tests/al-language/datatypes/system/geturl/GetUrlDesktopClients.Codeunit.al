@@ -198,69 +198,229 @@ codeunit 74843 "GU7586 Desktop Clients"
     procedure GetUrl_Default_Objects()
     begin
         ObjectsOf(ClientType::Default, 'default');
-        Observer.Finish();
+        Observer.Expect('default codeunit company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=80');
+        Observer.Expect('default codeunit no company', 'ok|dynamicsnav://<host>/<instance>//runcodeunit?codeunit=80');
+        Observer.Expect('default codeunit record', 'ok|');
+        Observer.Expect('default codeunit record filters', 'ok|');
+        Observer.Expect('default codeunit record no filters', 'ok|');
+        Observer.Expect('default codeunit missing', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=2147483647');
+        Observer.Expect('default query company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runquery?query=100');
+        Observer.Expect('default query no company', 'ok|dynamicsnav://<host>/<instance>//runquery?query=100');
+        Observer.Expect('default query record', 'ok|');
+        Observer.Expect('default query record filters', 'ok|');
+        Observer.Expect('default query record no filters', 'ok|');
+        Observer.Expect('default query missing', 'ok|dynamicsnav://<host>/<instance>/<Company>/runquery?query=2147483647');
+        Observer.Expect('default table company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runtable?table=18');
+        Observer.Expect('default table no company', 'ok|dynamicsnav://<host>/<instance>//runtable?table=18');
+        Observer.Expect('default table record', 'ok|');
+        Observer.Expect('default table record filters', 'ok|');
+        Observer.Expect('default table record no filters', 'ok|');
+        Observer.Expect('default table missing', 'ok|dynamicsnav://<host>/<instance>/<Company>/runtable?table=2147483647');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Default_Pages()
     begin
         PagesOf(ClientType::Default, 'default');
-        Observer.Finish();
+        Observer.Expect('default card company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21');
+        Observer.Expect('default card no company', 'ok|dynamicsnav://<host>/<instance>//runpage?page=21');
+        Observer.Expect('default card record', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default card record no company', 'ok|dynamicsnav://<host>/<instance>//runpage?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default card record filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default card record no filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default list company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22');
+        Observer.Expect('default list record', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default list record filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('default list record no filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('default report company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runreport?report=101');
+        Observer.Expect('default report record', 'ok|');
+        Observer.Expect('default report record filters', 'ok|');
+        Observer.Expect('default report record no filters', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Windows_Objects()
     begin
         ObjectsOf(ClientType::Windows, 'windows');
-        Observer.Finish();
+        Observer.Expect('windows codeunit company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=80');
+        Observer.Expect('windows codeunit no company', 'ok|dynamicsnav://<host>/<instance>//runcodeunit?codeunit=80');
+        Observer.Expect('windows codeunit record', 'ok|');
+        Observer.Expect('windows codeunit record filters', 'ok|');
+        Observer.Expect('windows codeunit record no filters', 'ok|');
+        Observer.Expect('windows codeunit missing', 'ok|dynamicsnav://<host>/<instance>/<Company>/runcodeunit?codeunit=2147483647');
+        Observer.Expect('windows query company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runquery?query=100');
+        Observer.Expect('windows query no company', 'ok|dynamicsnav://<host>/<instance>//runquery?query=100');
+        Observer.Expect('windows query record', 'ok|');
+        Observer.Expect('windows query record filters', 'ok|');
+        Observer.Expect('windows query record no filters', 'ok|');
+        Observer.Expect('windows query missing', 'ok|dynamicsnav://<host>/<instance>/<Company>/runquery?query=2147483647');
+        Observer.Expect('windows table company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runtable?table=18');
+        Observer.Expect('windows table no company', 'ok|dynamicsnav://<host>/<instance>//runtable?table=18');
+        Observer.Expect('windows table record', 'ok|');
+        Observer.Expect('windows table record filters', 'ok|');
+        Observer.Expect('windows table record no filters', 'ok|');
+        Observer.Expect('windows table missing', 'ok|dynamicsnav://<host>/<instance>/<Company>/runtable?table=2147483647');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Windows_Pages()
     begin
         PagesOf(ClientType::Windows, 'windows');
-        Observer.Finish();
+        Observer.Expect('windows card company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21');
+        Observer.Expect('windows card no company', 'ok|dynamicsnav://<host>/<instance>//runpage?page=21');
+        Observer.Expect('windows card record', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows card record no company', 'ok|dynamicsnav://<host>/<instance>//runpage?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows card record filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows card record no filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows list company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22');
+        Observer.Expect('windows list record', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows list record filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('windows list record no filters', 'ok|dynamicsnav://<host>/<instance>/<Company>/runpage?page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('windows report company', 'ok|dynamicsnav://<host>/<instance>/<Company>/runreport?report=101');
+        Observer.Expect('windows report record', 'ok|');
+        Observer.Expect('windows report record filters', 'ok|');
+        Observer.Expect('windows report record no filters', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Phone_Objects()
     begin
         ObjectsOf(ClientType::Phone, 'phone');
-        Observer.Finish();
+        Observer.Expect('phone codeunit company', 'ok|');
+        Observer.Expect('phone codeunit no company', 'ok|');
+        Observer.Expect('phone codeunit record', 'ok|');
+        Observer.Expect('phone codeunit record filters', 'ok|');
+        Observer.Expect('phone codeunit record no filters', 'ok|');
+        Observer.Expect('phone codeunit missing', 'ok|');
+        Observer.Expect('phone query company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=100');
+        Observer.Expect('phone query no company', 'ok|ms-dynamicsnav://<host>/<instance>?query=100');
+        Observer.Expect('phone query record', 'ok|');
+        Observer.Expect('phone query record filters', 'ok|');
+        Observer.Expect('phone query record no filters', 'ok|');
+        Observer.Expect('phone query missing', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=2147483647');
+        Observer.Expect('phone table company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=18');
+        Observer.Expect('phone table no company', 'ok|ms-dynamicsnav://<host>/<instance>?table=18');
+        Observer.Expect('phone table record', 'ok|');
+        Observer.Expect('phone table record filters', 'ok|');
+        Observer.Expect('phone table record no filters', 'ok|');
+        Observer.Expect('phone table missing', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=2147483647');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Phone_Pages()
     begin
         PagesOf(ClientType::Phone, 'phone');
-        Observer.Finish();
+        Observer.Expect('phone card company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21');
+        Observer.Expect('phone card no company', 'ok|ms-dynamicsnav://<host>/<instance>?page=21');
+        Observer.Expect('phone card record', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone card record no company', 'ok|ms-dynamicsnav://<host>/<instance>?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone card record filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone card record no filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone list company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22');
+        Observer.Expect('phone list record', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone list record filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('phone list record no filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('phone report company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&report=101');
+        Observer.Expect('phone report record', 'ok|');
+        Observer.Expect('phone report record filters', 'ok|');
+        Observer.Expect('phone report record no filters', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Tablet_Objects()
     begin
         ObjectsOf(ClientType::Tablet, 'tablet');
-        Observer.Finish();
+        Observer.Expect('tablet codeunit company', 'ok|');
+        Observer.Expect('tablet codeunit no company', 'ok|');
+        Observer.Expect('tablet codeunit record', 'ok|');
+        Observer.Expect('tablet codeunit record filters', 'ok|');
+        Observer.Expect('tablet codeunit record no filters', 'ok|');
+        Observer.Expect('tablet codeunit missing', 'ok|');
+        Observer.Expect('tablet query company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=100');
+        Observer.Expect('tablet query no company', 'ok|ms-dynamicsnav://<host>/<instance>?query=100');
+        Observer.Expect('tablet query record', 'ok|');
+        Observer.Expect('tablet query record filters', 'ok|');
+        Observer.Expect('tablet query record no filters', 'ok|');
+        Observer.Expect('tablet query missing', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=2147483647');
+        Observer.Expect('tablet table company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=18');
+        Observer.Expect('tablet table no company', 'ok|ms-dynamicsnav://<host>/<instance>?table=18');
+        Observer.Expect('tablet table record', 'ok|');
+        Observer.Expect('tablet table record filters', 'ok|');
+        Observer.Expect('tablet table record no filters', 'ok|');
+        Observer.Expect('tablet table missing', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=2147483647');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Tablet_Pages()
     begin
         PagesOf(ClientType::Tablet, 'tablet');
-        Observer.Finish();
+        Observer.Expect('tablet card company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21');
+        Observer.Expect('tablet card no company', 'ok|ms-dynamicsnav://<host>/<instance>?page=21');
+        Observer.Expect('tablet card record', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet card record no company', 'ok|ms-dynamicsnav://<host>/<instance>?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet card record filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet card record no filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet list company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22');
+        Observer.Expect('tablet list record', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet list record filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('tablet list record no filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('tablet report company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&report=101');
+        Observer.Expect('tablet report record', 'ok|');
+        Observer.Expect('tablet report record filters', 'ok|');
+        Observer.Expect('tablet report record no filters', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Desktop_Objects()
     begin
         ObjectsOf(ClientType::Desktop, 'desktop');
-        Observer.Finish();
+        Observer.Expect('desktop codeunit company', 'ok|');
+        Observer.Expect('desktop codeunit no company', 'ok|');
+        Observer.Expect('desktop codeunit record', 'ok|');
+        Observer.Expect('desktop codeunit record filters', 'ok|');
+        Observer.Expect('desktop codeunit record no filters', 'ok|');
+        Observer.Expect('desktop codeunit missing', 'ok|');
+        Observer.Expect('desktop query company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=100');
+        Observer.Expect('desktop query no company', 'ok|ms-dynamicsnav://<host>/<instance>?query=100');
+        Observer.Expect('desktop query record', 'ok|');
+        Observer.Expect('desktop query record filters', 'ok|');
+        Observer.Expect('desktop query record no filters', 'ok|');
+        Observer.Expect('desktop query missing', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&query=2147483647');
+        Observer.Expect('desktop table company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=18');
+        Observer.Expect('desktop table no company', 'ok|ms-dynamicsnav://<host>/<instance>?table=18');
+        Observer.Expect('desktop table record', 'ok|');
+        Observer.Expect('desktop table record filters', 'ok|');
+        Observer.Expect('desktop table record no filters', 'ok|');
+        Observer.Expect('desktop table missing', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&table=2147483647');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Desktop_Pages()
     begin
         PagesOf(ClientType::Desktop, 'desktop');
-        Observer.Finish();
+        Observer.Expect('desktop card company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21');
+        Observer.Expect('desktop card no company', 'ok|ms-dynamicsnav://<host>/<instance>?page=21');
+        Observer.Expect('desktop card record', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop card record no company', 'ok|ms-dynamicsnav://<host>/<instance>?page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop card record filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop card record no filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=21&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop list company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22');
+        Observer.Expect('desktop list record', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop list record filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('desktop list record no filters', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&page=22&bookmark=23%3bEgAAAAJ7%2f0wAVAA3ADUAOAA2');
+        Observer.Expect('desktop report company', 'ok|ms-dynamicsnav://<host>/<instance>?company=<Company>&report=101');
+        Observer.Expect('desktop report record', 'ok|');
+        Observer.Expect('desktop report record filters', 'ok|');
+        Observer.Expect('desktop report record no filters', 'ok|');
+        Observer.Verify();
     end;
 }

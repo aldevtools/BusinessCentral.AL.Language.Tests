@@ -192,55 +192,167 @@ codeunit 74844 "GU7586 Service Clients"
     procedure GetUrl_SOAP_Companies()
     begin
         CompaniesOf(ClientType::SOAP, 'soap');
-        Observer.Finish();
+        Observer.Expect('soap current company', 'ok|http://<host>/<instance>/WS/<Company>/Services');
+        Observer.Expect('soap empty', 'ok|http://<host>/<instance>/WS/Services');
+        Observer.Expect('soap blank', 'ok|http://<host>/<instance>/WS/%20/Services');
+        Observer.Expect('soap my company', 'ok|http://<host>/<instance>/WS/My%20Company/Services');
+        Observer.Expect('soap full stop', 'ok|http://<host>/<instance>/WS/Ltd./Services');
+        Observer.Expect('soap inner full stop', 'ok|http://<host>/<instance>/WS/A.B%20C/Services');
+        Observer.Expect('soap comma', 'ok|http://<host>/<instance>/WS/A%2CB/Services');
+        Observer.Expect('soap ampersand', 'ok|http://<host>/<instance>/WS/A%26B/Services');
+        Observer.Expect('soap apostrophe', 'ok|http://<host>/<instance>/WS/It%27s/Services');
+        Observer.Expect('soap slash', 'ok|http://<host>/<instance>/WS/A%2FB/Services');
+        Observer.Expect('soap umlaut', 'ok|http://<host>/<instance>/WS/%C3%9C/Services');
+        Observer.Expect('soap plus', 'ok|http://<host>/<instance>/WS/A%2BB/Services');
+        Observer.Expect('soap parentheses', 'ok|http://<host>/<instance>/WS/A%28B%29/Services');
+        Observer.Expect('soap percent', 'ok|http://<host>/<instance>/WS/100%25/Services');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_SOAP_Objects()
     begin
         ObjectsOf(ClientType::SOAP, 'soap');
-        Observer.Finish();
+        Observer.Expect('soap codeunit', 'ok|');
+        Observer.Expect('soap codeunit no company', 'ok|');
+        Observer.Expect('soap codeunit record', 'ok|');
+        Observer.Expect('soap query', 'ok|');
+        Observer.Expect('soap query record', 'ok|');
+        Observer.Expect('soap table', 'ok|');
+        Observer.Expect('soap table record', 'ok|');
+        Observer.Expect('soap card', 'ok|');
+        Observer.Expect('soap card record', 'ok|');
+        Observer.Expect('soap card record filters', 'ok|');
+        Observer.Expect('soap card record no filters', 'ok|');
+        Observer.Expect('soap list record', 'ok|');
+        Observer.Expect('soap report', 'ok|');
+        Observer.Expect('soap report record', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_OData_Companies()
     begin
         CompaniesOf(ClientType::OData, 'odata');
-        Observer.Finish();
+        Observer.Expect('odata current company', 'ok|http://<host>/<instance>/ODataV4/Company(''<Company>'')');
+        Observer.Expect('odata empty', 'ok|http://<host>/<instance>/ODataV4');
+        Observer.Expect('odata blank', 'ok|http://<host>/<instance>/ODataV4/Company(''%20'')');
+        Observer.Expect('odata my company', 'ok|http://<host>/<instance>/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('odata full stop', 'ok|http://<host>/<instance>/ODataV4/Company(''Ltd.'')');
+        Observer.Expect('odata inner full stop', 'ok|http://<host>/<instance>/ODataV4/Company(''A.B%20C'')');
+        Observer.Expect('odata comma', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2CB'')');
+        Observer.Expect('odata ampersand', 'ok|http://<host>/<instance>/ODataV4/Company(''A%26B'')');
+        Observer.Expect('odata apostrophe', 'ok|http://<host>/<instance>/ODataV4/Company(''It%27%27s'')');
+        Observer.Expect('odata slash', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2FB'')');
+        Observer.Expect('odata umlaut', 'ok|http://<host>/<instance>/ODataV4/Company(''%C3%9C'')');
+        Observer.Expect('odata plus', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2BB'')');
+        Observer.Expect('odata parentheses', 'ok|http://<host>/<instance>/ODataV4/Company(''A%28B%29'')');
+        Observer.Expect('odata percent', 'ok|http://<host>/<instance>/ODataV4/Company(''100%25'')');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_OData_Objects()
     begin
         ObjectsOf(ClientType::OData, 'odata');
-        Observer.Finish();
+        Observer.Expect('odata codeunit', 'ok|');
+        Observer.Expect('odata codeunit no company', 'ok|');
+        Observer.Expect('odata codeunit record', 'ok|');
+        Observer.Expect('odata query', 'ok|http://<host>/<instance>/ODataV4/Company(''<Company>'')/TopCustomerOverview');
+        Observer.Expect('odata query record', 'ok|');
+        Observer.Expect('odata table', 'ok|');
+        Observer.Expect('odata table record', 'ok|');
+        Observer.Expect('odata card', 'ok|');
+        Observer.Expect('odata card record', 'ok|');
+        Observer.Expect('odata card record filters', 'ok|');
+        Observer.Expect('odata card record no filters', 'ok|');
+        Observer.Expect('odata list record', 'ok|');
+        Observer.Expect('odata report', 'ok|');
+        Observer.Expect('odata report record', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_ODataV4_Companies()
     begin
         CompaniesOf(ClientType::ODataV4, 'odatav4');
-        Observer.Finish();
+        Observer.Expect('odatav4 current company', 'ok|http://<host>/<instance>/ODataV4/Company(''<Company>'')');
+        Observer.Expect('odatav4 empty', 'ok|http://<host>/<instance>/ODataV4');
+        Observer.Expect('odatav4 blank', 'ok|http://<host>/<instance>/ODataV4/Company(''%20'')');
+        Observer.Expect('odatav4 my company', 'ok|http://<host>/<instance>/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('odatav4 full stop', 'ok|http://<host>/<instance>/ODataV4/Company(''Ltd.'')');
+        Observer.Expect('odatav4 inner full stop', 'ok|http://<host>/<instance>/ODataV4/Company(''A.B%20C'')');
+        Observer.Expect('odatav4 comma', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2CB'')');
+        Observer.Expect('odatav4 ampersand', 'ok|http://<host>/<instance>/ODataV4/Company(''A%26B'')');
+        Observer.Expect('odatav4 apostrophe', 'ok|http://<host>/<instance>/ODataV4/Company(''It%27%27s'')');
+        Observer.Expect('odatav4 slash', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2FB'')');
+        Observer.Expect('odatav4 umlaut', 'ok|http://<host>/<instance>/ODataV4/Company(''%C3%9C'')');
+        Observer.Expect('odatav4 plus', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2BB'')');
+        Observer.Expect('odatav4 parentheses', 'ok|http://<host>/<instance>/ODataV4/Company(''A%28B%29'')');
+        Observer.Expect('odatav4 percent', 'ok|http://<host>/<instance>/ODataV4/Company(''100%25'')');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_ODataV4_Objects()
     begin
         ObjectsOf(ClientType::ODataV4, 'odatav4');
-        Observer.Finish();
+        Observer.Expect('odatav4 codeunit', 'ok|');
+        Observer.Expect('odatav4 codeunit no company', 'ok|');
+        Observer.Expect('odatav4 codeunit record', 'ok|');
+        Observer.Expect('odatav4 query', 'ok|http://<host>/<instance>/ODataV4/Company(''<Company>'')/TopCustomerOverview');
+        Observer.Expect('odatav4 query record', 'ok|');
+        Observer.Expect('odatav4 table', 'ok|');
+        Observer.Expect('odatav4 table record', 'ok|');
+        Observer.Expect('odatav4 card', 'ok|');
+        Observer.Expect('odatav4 card record', 'ok|');
+        Observer.Expect('odatav4 card record filters', 'ok|');
+        Observer.Expect('odatav4 card record no filters', 'ok|');
+        Observer.Expect('odatav4 list record', 'ok|');
+        Observer.Expect('odatav4 report', 'ok|');
+        Observer.Expect('odatav4 report record', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Api_Companies()
     begin
         CompaniesOf(ClientType::Api, 'api');
-        Observer.Finish();
+        Observer.Expect('api current company', 'ok|http://<host>/<instance>/api//companies(<id>)');
+        Observer.Expect('api empty', 'ok|http://<host>/<instance>/api/');
+        Observer.Expect('api blank', 'ok|');
+        Observer.Expect('api my company', 'ok|http://<host>/<instance>/api//companies(<id>)');
+        Observer.Expect('api full stop', 'ok|');
+        Observer.Expect('api inner full stop', 'ok|');
+        Observer.Expect('api comma', 'ok|');
+        Observer.Expect('api ampersand', 'ok|');
+        Observer.Expect('api apostrophe', 'ok|');
+        Observer.Expect('api slash', 'ok|');
+        Observer.Expect('api umlaut', 'ok|');
+        Observer.Expect('api plus', 'ok|');
+        Observer.Expect('api parentheses', 'ok|');
+        Observer.Expect('api percent', 'ok|');
+        Observer.Verify();
     end;
 
     [Test]
     procedure GetUrl_Api_Objects()
     begin
         ObjectsOf(ClientType::Api, 'api');
-        Observer.Finish();
+        Observer.Expect('api codeunit', 'ok|');
+        Observer.Expect('api codeunit no company', 'ok|');
+        Observer.Expect('api codeunit record', 'ok|');
+        Observer.Expect('api query', 'ok|');
+        Observer.Expect('api query record', 'ok|');
+        Observer.Expect('api table', 'ok|');
+        Observer.Expect('api table record', 'ok|');
+        Observer.Expect('api card', 'ok|');
+        Observer.Expect('api card record', 'ok|');
+        Observer.Expect('api card record filters', 'ok|');
+        Observer.Expect('api card record no filters', 'ok|');
+        Observer.Expect('api list record', 'ok|');
+        Observer.Expect('api report', 'ok|');
+        Observer.Expect('api report record', 'ok|');
+        Observer.Verify();
     end;
 }
