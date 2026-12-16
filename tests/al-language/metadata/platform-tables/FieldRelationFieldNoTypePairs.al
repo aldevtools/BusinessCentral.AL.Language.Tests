@@ -6,7 +6,7 @@
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287
 //   and 2291 do not have. A companion of the FieldRelationFieldNo*.al files in this folder.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// PREDICTED, not measured yet: the related table and 0 for a relation that names no field, the number of the field for one that names one,
+// MEASURED in run 49773946017 (head 42c75fba) on BC 27.5, 28.5 and 29.0, the same on the three, as predicted: the related table and 0 for a relation that names no field, the number of the field for one that names one,
 //   0/0 for a conditional relation, and for a relation that modify() adds to another one the values of the first.
 // Cells (334), by the name of the test FieldTable_<Group>; each <cell> is the name of the field, after the group:
 //   Type_<type>      17 source types, each onto the same 16 primary keys: one field of 13 types, two and three Code fields, and Integer
