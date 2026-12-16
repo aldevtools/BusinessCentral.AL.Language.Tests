@@ -2,12 +2,13 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-keyindex-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); own enums 59530 and 59534 with enumextensions 59531 to 59533 and 59535 to 59537; own tables 59538,
+// Fixtures used: Probe Observer (codeunit 69160, support app); own enums 59530, 59534 and 59565 with enumextensions 59531 to 59533, 59535 to 59537 and 59566 to 59568; own tables 59538,
 //   59539 and 59543 with tableextensions 59540 to 59542 and 59544 to 59546; own pages 59548, 59552 and 59564 with pageextensions 59549 to 59551 and 59553 to 59555;
 //   log codeunit 59547; test codeunit 59556. The extensions of the _Files tests are in the files Beta.al, alpha.al and gamma.al of the folder files.
 // local object: the objects themselves, their ids, their names and the files they are in are what the tests measure.
 // Probe (AL Runner issue 10886): when several extensions of one app extend one enum, one table or one page, in which order does AL see the values of the enum
-//   (Enum.Ordinals and Names, FieldRef.GetEnumValueOrdinal, GetEnumValueName, OptionMembers and OptionCaption, the table Field, a page's options), the keys of
+//   (Enum.Ordinals and Names, FieldRef.GetEnumValueOrdinal, GetEnumValueName, GetEnumValueCaption, OptionMembers,
+//   OptionString and OptionCaption, the table Field, a page's options), the keys of
 //   the table (RecordRef.KeyIndex) and the triggers of the page extensions?
 //   FieldIndexKeyOrder.al (corpus pull request 2321) and FieldIndexFolders.al (2336) measure the same for the fields of a table: the file, upper and lower case
 //   alike, then the place in the file.
@@ -56,12 +57,18 @@
 //   the last file first, case alike       Base;gamma;Beta;alpha;
 //   the object id                         Base;gamma;alpha;Beta;
 //   the name of the extension             Base;alpha;gamma;Beta;
-// EXPECTED, not confirmed by a green run yet:
-//   EnumOrdinals_ and EnumIndexOrdinals_: the object id. The first run expected the name of the file, as for the fields of a table, and read the object id on
-//     BC 27.5, 28.5 and 29.0.
-//   The other Enum.. tests: the same list. Predicted, the first run did not read them. Weak: EnumFieldTable_ and EnumPageOptions_.
-//   Keys_: the first rule of each list, as the fields of a table. The first run read it on BC 27.5, 28.5 and 29.0.
-//   Pages_: the object id, as for the triggers of table extensions. The first run read it on BC 27.5, 28.5 and 29.0.
+// EnumOptionCaptions_Captions and EnumIndexCaptions_Captions, values with a Caption that is not their name (Cap and a letter):
+//   the place in the file                 Cap H,Cap G,Cap A,Cap B,Cap C,Cap D,Cap E,Cap F
+//   the last one first                    Cap H,Cap G,Cap E,Cap F,Cap C,Cap D,Cap A,Cap B
+//   the object id                         Cap H,Cap G,Cap E,Cap F,Cap A,Cap B,Cap C,Cap D
+//   the name of the extension             Cap H,Cap G,Cap C,Cap D,Cap E,Cap F,Cap A,Cap B
+//   the lowest ordinal of the extension   Cap H,Cap G,Cap C,Cap D,Cap A,Cap B,Cap E,Cap F
+//   the caption                           Cap A,Cap B,Cap C,Cap D,Cap E,Cap F,Cap G,Cap H
+//   the names instead of the captions     V20,V5,V41,V40,V31,V30,V11,V10
+// Measured by CI on BC 27.5 and 28.5: all tests but those of the next paragraph. The enum values come by the object id, in every reader; the keys by file and place,
+//   as the fields of a table; the page triggers by object id. BC 29.0 has read the same for Enum.Ordinals, GetEnumValueOrdinal, the keys and the page triggers only.
+// EXPECTED, not measured yet: EnumIndexCaptions_OneFile, _Files and _Captions (GetEnumValueCaption), EnumOptionString_OneFile and _Files (OptionString of a
+//   FieldRef) and EnumOptionCaptions_Captions. Predicted from the other readers: the object id.
 // Not measured: extensions of several apps, an extension of an object of another app.
 // BC versions: 27, 28, 29 by CI
 
@@ -99,6 +106,32 @@ enum 59534 "LT XLO Files Enum"
     value(5; V5) { }
 }
 
+enum 59565 "LT XLO Caption Enum"
+{
+    Extensible = true;
+
+    value(20; V20) { Caption = 'Cap H'; }
+    value(5; V5) { Caption = 'Cap G'; }
+}
+
+enumextension 59567 "LT XLO Caption Enum C" extends "LT XLO Caption Enum"
+{
+    value(31; V31) { Caption = 'Cap A'; }
+    value(30; V30) { Caption = 'Cap B'; }
+}
+
+enumextension 59568 "LT XLO Caption Enum A" extends "LT XLO Caption Enum"
+{
+    value(11; V11) { Caption = 'Cap C'; }
+    value(10; V10) { Caption = 'Cap D'; }
+}
+
+enumextension 59566 "LT XLO Caption Enum B" extends "LT XLO Caption Enum"
+{
+    value(41; V41) { Caption = 'Cap E'; }
+    value(40; V40) { Caption = 'Cap F'; }
+}
+
 table 59538 "LT XLO Values"
 {
     DataClassification = SystemMetadata;
@@ -108,6 +141,7 @@ table 59538 "LT XLO Values"
         field(1; Id; Integer) { }
         field(2; OneFile; Enum "LT XLO One Enum") { }
         field(3; Files; Enum "LT XLO Files Enum") { }
+        field(4; Captions; Enum "LT XLO Caption Enum") { }
     }
 
     keys
@@ -468,6 +502,30 @@ codeunit 59556 "LT XLO List Order Tests"
         exit(JoinTexts(Names));
     end;
 
+    local procedure IndexCaptions(FieldNo: Integer): Text
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+        Found: List of [Text];
+        i: Integer;
+    begin
+        RR.Open(Database::"LT XLO Values");
+        FR := RR.Field(FieldNo);
+        for i := 1 to FR.EnumValueCount() do
+            Found.Add(FR.GetEnumValueCaption(i));
+        exit(JoinTexts(Found));
+    end;
+
+    local procedure OptionText(FieldNo: Integer): Text
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+    begin
+        RR.Open(Database::"LT XLO Values");
+        FR := RR.Field(FieldNo);
+        exit(FR.OptionString());
+    end;
+
     local procedure Members(FieldNo: Integer): Text
     var
         RR: RecordRef;
@@ -616,6 +674,48 @@ codeunit 59556 "LT XLO List Order Tests"
     procedure EnumCaption_Files()
     begin
         Check(Captions(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // FieldRef.GetEnumValueCaption(i), values without a Caption, three enumextensions in this file.
+    [Test]
+    procedure EnumIndexCaptions_OneFile()
+    begin
+        Check(IndexCaptions(2), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // FieldRef.GetEnumValueCaption(i), values without a Caption, three enumextensions in three files.
+    [Test]
+    procedure EnumIndexCaptions_Files()
+    begin
+        Check(IndexCaptions(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // FieldRef.GetEnumValueCaption(i), values with a Caption, three enumextensions in this file.
+    [Test]
+    procedure EnumIndexCaptions_Captions()
+    begin
+        Check(IndexCaptions(4), 'Cap H,Cap G,Cap E,Cap F,Cap A,Cap B,Cap C,Cap D');
+    end;
+
+    // FieldRef.OptionCaption(), values with a Caption, three enumextensions in this file.
+    [Test]
+    procedure EnumOptionCaptions_Captions()
+    begin
+        Check(Captions(4), 'Cap H,Cap G,Cap E,Cap F,Cap A,Cap B,Cap C,Cap D');
+    end;
+
+    // FieldRef.OptionString(), three enumextensions in this file.
+    [Test]
+    procedure EnumOptionString_OneFile()
+    begin
+        Check(OptionText(2), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // FieldRef.OptionString(), three enumextensions in three files.
+    [Test]
+    procedure EnumOptionString_Files()
+    begin
+        Check(OptionText(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
     end;
 
     // OptionString of the virtual table Field, three enumextensions in this file.
