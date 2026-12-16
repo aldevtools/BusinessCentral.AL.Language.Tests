@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-test-requestpage
 // Scope: in-scope
-// Fixtures used: LT QR2 Log (96881), reports 96882 to 96885, test codeunit 96886
+// Fixtures used: LT QR2 Log (96881), reports 96882 to 96885, test codeunit 96887
 //
 // Review round 2 of the request page handler error probe (runner issue 8194, runner PR 10885): the values the report reads from
 // the request page (logged in OnPreReport and in OnAfterGetRecord) after a vetoed OK or Cancel, with OnQueryClosePage answering false.
@@ -10,7 +10,7 @@
 // Probe: written against a local BC 27.5, 28.5 and 29.0 service tier; every literal asserted is what those tiers produced.
 // BC versions: 27, 28, 29 (identical on all three)
 
-codeunit 96886 "LT QR2 Tests"
+codeunit 96887 "LT QR2 Tests"
 {
     Subtype = Test;
 
