@@ -26,7 +26,10 @@ codeunit 99634 "LT QCP Handler Error Tests"
         asserterror Report.Run(Report::"LT QCP With Query Close");
         Observer.ObserveError('error');
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error|text', 'Validation error for Field: EndingDateField,  Message = ''You must specify an ending date.''');
+        Observer.Expect('error|code', 'TestValidation');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > OnQueryClosePage:Cancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -40,7 +43,10 @@ codeunit 99634 "LT QCP Handler Error Tests"
         asserterror Report.Run(Report::"LT QCP With Query Close");
         Observer.ObserveError('error');
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error|text', 'Validation error for Field: EndingDateField,  Message = ''You must specify an ending date.''');
+        Observer.Expect('error|code', 'TestValidation');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > OnQueryClosePage:Cancel > OnClosePage');
+        Observer.Verify();
     end;
 
     [Test]
@@ -54,7 +60,10 @@ codeunit 99634 "LT QCP Handler Error Tests"
         asserterror Report.Run(Report::"LT QCP Without Query Close");
         Observer.ObserveError('error');
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error|text', 'Validation error for Field: EndingDateField,  Message = ''You must specify an ending date.''');
+        Observer.Expect('error|code', 'TestValidation');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > OnClosePage');
+        Observer.Verify();
     end;
 
     [Test]
@@ -68,7 +77,10 @@ codeunit 99634 "LT QCP Handler Error Tests"
         asserterror Report.Run(Report::"LT QCP With Query Close");
         Observer.ObserveError('error');
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error|text', 'Handler failed on purpose.');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > SetValue returned > OnQueryClosePage:Cancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -82,7 +94,10 @@ codeunit 99634 "LT QCP Handler Error Tests"
         asserterror Report.Run(Report::"LT QCP With Query Close");
         Observer.ObserveError('error');
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error|text', 'Handler failed on purpose.');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > SetValue returned > OnQueryClosePage:Cancel > OnClosePage');
+        Observer.Verify();
     end;
 
     [Test]
@@ -96,7 +111,10 @@ codeunit 99634 "LT QCP Handler Error Tests"
         asserterror Report.Run(Report::"LT QCP Without Query Close");
         Observer.ObserveError('error');
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error|text', 'Handler failed on purpose.');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > SetValue returned > OnClosePage');
+        Observer.Verify();
     end;
 
     [Test]
@@ -110,7 +128,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP With Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', 'The page cannot be closed at this time.');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > caught: Validation error for Field: EndingDateField,  Message = ''You must specify an ending date.'' > OnValidate > SetValue returned > OnQueryClosePage:OK > OK returned > OnQueryClosePage:Cancel > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +144,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP With Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', '');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > caught: Validation error for Field: EndingDateField,  Message = ''You must specify an ending date.'' > OnValidate > SetValue returned > OnQueryClosePage:OK > OnClosePage > OK returned > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -138,7 +160,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP Without Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', '');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > caught: Validation error for Field: EndingDateField,  Message = ''You must specify an ending date.'' > OnValidate > SetValue returned > OnClosePage > OK returned > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -152,7 +176,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP With Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', 'The page cannot be closed at this time.');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > SetValue returned > OnQueryClosePage:OK > OK returned > OnQueryClosePage:Cancel > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -166,7 +192,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP With Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', '');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > SetValue returned > OnQueryClosePage:OK > OnClosePage > OK returned > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -180,7 +208,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP Without Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', '');
+        Observer.Expect('events', 'OnOpenPage > handler > OnValidate > SetValue returned > OnClosePage > OK returned > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -194,7 +224,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP With Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', 'The page cannot be closed at this time.');
+        Observer.Expect('events', 'OnOpenPage > handler > OnQueryClosePage:Cancel > Cancel returned > OnQueryClosePage:Cancel > OnPreReport > OnPostReport');
+        Observer.Verify();
     end;
 
     [Test]
@@ -208,7 +240,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP With Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', '');
+        Observer.Expect('events', 'OnOpenPage > handler > OnQueryClosePage:Cancel > OnClosePage > Cancel returned');
+        Observer.Verify();
     end;
 
     [Test]
@@ -222,7 +256,9 @@ codeunit 99634 "LT QCP Handler Error Tests"
         Report.Run(Report::"LT QCP Without Query Close");
         Observer.Observe('error', GetLastErrorText());
         Observer.Observe('events', Log.GetEvents());
-        Observer.Finish();
+        Observer.Expect('error', '');
+        Observer.Expect('events', 'OnOpenPage > handler > OnClosePage > Cancel returned');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
