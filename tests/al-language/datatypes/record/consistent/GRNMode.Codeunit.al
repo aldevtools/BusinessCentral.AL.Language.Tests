@@ -21,7 +21,11 @@
 //   - OuterEnd, how the outer OnRun ends after the nested run: ErrEmpty (Error('')), ErrText (Error('check failed')), Ends.
 //   Each cell reads the return value of the outer run, its last error (text and code), the log the outer codeunit wrote right
 //   after the nested run (its return value, last error code and text), whether a Commit in the caller raises, and the durable rows.
-// Result: predicted; measuring (Observer.Finish): each cell lists its observations.
+// Result: measured on 27.5, 28.5 and 29.0, identical on all three for all 36 cells: the nested run returns No with last error
+//   code Dialog and an empty text, its rows are rolled back and its Consistent(false) marks are dropped with it; the outer
+//   run then returns No with its own error (code Dialog, text empty or check failed), Yes for Ends; a Commit in the caller
+//   does not raise; only the doc row of the setup is durable. CommitBehavior (Ignore, Error, none), the record argument and
+//   the marked table (the run's own table, another table, two tables) change nothing.
 // Not measured: other call forms of either run (Codeunit.Run(Id, Rec), Codeunit.Run(Id)); a Commit or a write in the outer
 //   codeunit before or after the nested run; marks the caller or the outer codeunit set; a nested run that ends normally with a
 //   mark held; a nested run that marks through its record argument.
@@ -383,7 +387,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'ErrEmpty');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -393,7 +403,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'ErrText');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -403,7 +419,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'Ends');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -413,7 +435,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'ErrEmpty');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -423,7 +451,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'ErrText');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -433,7 +467,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'Ends');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -443,7 +483,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'ErrEmpty');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -453,7 +499,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'ErrText');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -463,7 +515,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'Ends');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -473,7 +531,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'ErrEmpty');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -483,7 +547,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'ErrText');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -493,7 +563,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'Ends');
         Cell('Ignore', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -503,7 +579,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'ErrEmpty');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -513,7 +595,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'ErrText');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -523,7 +611,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'Ends');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -533,7 +627,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'ErrEmpty');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -543,7 +643,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'ErrText');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,7 +659,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'Ends');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -563,7 +675,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'ErrEmpty');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -573,7 +691,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'ErrText');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -583,7 +707,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'Ends');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -593,7 +723,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'ErrEmpty');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -603,7 +739,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'ErrText');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -613,7 +755,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'Ends');
         Cell('Error', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -623,7 +771,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'ErrEmpty');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -633,7 +787,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'ErrText');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -643,7 +803,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('NoArg_Other', 'Ends');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -653,7 +819,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'ErrEmpty');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -663,7 +835,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'ErrText');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -673,7 +851,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_DocTable', 'Ends');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -683,7 +867,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'ErrEmpty');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -693,7 +883,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'ErrText');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -703,7 +899,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_Other', 'Ends');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -713,7 +915,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'ErrEmpty');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -723,7 +931,13 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'ErrText');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', 'check failed');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -733,6 +947,12 @@ codeunit 82143 "GRN Tests"
     begin
         Initialize('Rec_OtherTwo', 'Ends');
         Cell('Plain', Observer);
-        Observer.Finish();
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=0 third=0');
+        Observer.Verify();
     end;
 }
