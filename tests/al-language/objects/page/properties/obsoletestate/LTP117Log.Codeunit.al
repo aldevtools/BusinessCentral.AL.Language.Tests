@@ -196,6 +196,7 @@ codeunit 70797 "LT P117 Page Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
         L.Reset();
         Seed();
@@ -235,6 +236,7 @@ codeunit 70797 "LT P117 Page Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT P117 Row";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
         L.Reset();
         Seed();
@@ -261,6 +263,7 @@ codeunit 70797 "LT P117 Page Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
         L.Reset();
         Seed();
@@ -346,6 +349,7 @@ codeunit 70797 "LT P117 Page Tests"
     var
         Observer: Codeunit "Probe Observer";
         ListPg: TestPage "LT P117 List";
+        L: Codeunit "SH Trace";
     begin
         L.Reset();
         Seed();
@@ -377,6 +381,7 @@ codeunit 70797 "LT P117 Page Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT P117 Row";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
         L.Reset();
         Seed();

@@ -262,6 +262,7 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         P: TestPage "LT Z CL Base";
         Value: Text;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -284,6 +285,7 @@ codeunit 76220 "LT Z Page Customization Tests"
     procedure ZClearViews_ListRunsUnchanged()
     var
         P: TestPage "LT Z CV Base";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -312,6 +314,7 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         R: Record "LT Z Row";
         P: TestPage "LT Z CD1 Base";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -346,6 +349,7 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         R: Record "LT Z Row";
         P: TestPage "LT Z CI1 Base";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -378,6 +382,7 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         R: Record "LT Z Row";
         P: TestPage "LT Z CM1 Base";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -444,6 +449,7 @@ codeunit 76220 "LT Z Page Customization Tests"
         R: Record "LT Z Row";
         P: TestPage "LT Z CF Base";
         Field: Integer;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -496,6 +502,7 @@ codeunit 76220 "LT Z Page Customization Tests"
     procedure ZCustImportanceValues_CompileAndRun()
     var
         P: TestPage "LT Z CG Base";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

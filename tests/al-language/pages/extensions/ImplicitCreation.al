@@ -16,6 +16,7 @@ codeunit 81891 "LT BL Implicit Creation"
     var
         Observer: Codeunit "Probe Observer";
         List: TestPage "LT BL Creation List";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         List.OpenView();
@@ -321,6 +322,7 @@ codeunit 81891 "LT BL Implicit Creation"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT BL Creation Worksheet";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         asserterror Pg.OpenNew();

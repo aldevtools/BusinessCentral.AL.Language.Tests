@@ -92,6 +92,7 @@ codeunit 84363 "LT CE Page Ext Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT CE Vis Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SeedOne();

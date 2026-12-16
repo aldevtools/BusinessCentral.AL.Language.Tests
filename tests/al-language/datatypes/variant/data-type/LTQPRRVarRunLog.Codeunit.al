@@ -96,6 +96,7 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -131,6 +132,7 @@ codeunit 70655 "LT RRVar To Record"
         V: Variant;
         Row: Record "LT RRVar Row";
         Check: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -160,6 +162,7 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -180,6 +183,7 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -198,6 +202,7 @@ codeunit 70655 "LT RRVar To Record"
         RR: RecordRef;
         V: Variant;
         Row: Record "LT RRVar Row";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

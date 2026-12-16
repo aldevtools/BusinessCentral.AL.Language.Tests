@@ -108,6 +108,7 @@ codeunit 86086 "LT DH Obs NoReason Tests"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT DH Obs NoReason Table";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -128,6 +129,7 @@ codeunit 86086 "LT DH Obs NoReason Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT DH Obs NoReason Table";
         Pg: TestPage "LT DH Obs NoTag Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -149,6 +151,7 @@ codeunit 86086 "LT DH Obs NoReason Tests"
         Observer: Codeunit "Probe Observer";
         Q: Query "LT DH Obs NoReason Query";
         Rows: Text;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -182,6 +185,7 @@ codeunit 86086 "LT DH Obs NoReason Tests"
         Observer: Codeunit "Probe Observer";
         Declared: Record "Metadata Permission";
         Grant: Text;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Declared.SetRange("Role ID", 'LT DH OBS NOTAG PS');

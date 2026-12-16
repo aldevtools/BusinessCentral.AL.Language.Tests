@@ -360,6 +360,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT X Obs Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -381,6 +382,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT X Obs Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -398,6 +400,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
         Src: Record "LT X Obs Src";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -417,6 +420,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
         AllProfile: Record "All Profile";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         AllProfile.SetRange("App ID", CurrentAppId());
@@ -440,6 +444,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Observer: Codeunit "Probe Observer";
         MetaSet: Record "Metadata Permission Set";
         Expanded: Record "Expanded Permission";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         MetaSet.SetRange("App ID", CurrentAppId());
@@ -464,6 +469,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Observer: Codeunit "Probe Observer";
         Obs: Query "LT X Obs Query";
         Rows: Text;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -519,6 +525,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     procedure ObsoletePending_ReportDataItemAndRequestPage_SaveAsXml()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         RunReport(Observer, 'obsolete_dataitem_and_requestpage', Report::"LT X Obs Report");
@@ -531,6 +538,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     procedure ObsoletePending_ReportPlain_SaveAsXml()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         RunReport(Observer, 'plain', Report::"LT X Obs Report Plain");
@@ -543,6 +551,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     procedure ObsoletePending_ReportObsoleteDataItem_SaveAsXml()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         RunReport(Observer, 'obsolete_dataitem', Report::"LT X Obs Report Item");

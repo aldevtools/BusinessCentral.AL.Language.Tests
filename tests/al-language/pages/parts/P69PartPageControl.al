@@ -154,6 +154,7 @@ codeunit 71177 "LT P69 Part Page Control"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P69 Part Host";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -176,6 +177,7 @@ codeunit 71177 "LT P69 Part Page Control"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P69 Part Page";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

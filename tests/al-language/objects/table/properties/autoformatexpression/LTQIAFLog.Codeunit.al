@@ -245,6 +245,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_TableFieldExpression_Card_ShowCurrencyNever()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SetSetup("Show Currency"::Never);
@@ -275,6 +276,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     var
         Observer: Codeunit "Probe Observer";
         List: TestPage "LT QI AF List";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SetSetup("Show Currency"::Never);
@@ -323,6 +325,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_TableFieldExpression_Card_ShowFcyCodeOnly()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SetSetup("Show Currency"::"FCY Currency Code Only");
@@ -352,6 +355,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     procedure QI_TableFieldExpression_Card_ShowFcySymbolOnly()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SetSetup("Show Currency"::"FCY Symbol Only");
@@ -378,6 +382,7 @@ codeunit 86826 "LT QI Table Field AutoFormat"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT QI AF Row";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SetSetup("Show Currency"::Never);

@@ -242,6 +242,7 @@ codeunit 68678 "W2 Ext Tests"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "W2 Ext Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Pg.OpenEdit();
@@ -268,6 +269,7 @@ codeunit 68678 "W2 Ext Tests"
         Pg: TestPage "W2 Ext Card";
         Seen: Boolean;
         Ok: Boolean;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Pg.OpenEdit();
@@ -307,6 +309,7 @@ codeunit 68678 "W2 Ext Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "W2 Ext Card";
         Ok: Boolean;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Pg.OpenEdit();
@@ -425,6 +428,7 @@ codeunit 68678 "W2 Ext Tests"
         Observer: Codeunit "Probe Observer";
         Base: Record "LT BS Base";
         Card: TestPage "LT BS Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Base.DeleteAll();
@@ -447,6 +451,7 @@ codeunit 68678 "W2 Ext Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: Page "LT BS Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('protected_label', Card.BsGetProtectedLabel());

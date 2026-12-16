@@ -522,6 +522,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_Delete()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'delete');
@@ -540,6 +541,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_Commit()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'commit');
@@ -557,6 +559,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_IsInWriteTransaction()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'inwritetx');
@@ -575,6 +578,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_GuardedRunSucceeds()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'guardedok');
@@ -593,6 +597,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_GuardedRunFails()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'guardedfail');
@@ -612,6 +617,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_UnguardedRunSucceeds()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'unguardedok');
@@ -629,6 +635,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_UnguardedRunFails()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'unguardedfail');
@@ -647,6 +654,7 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_PlainError_CallerRowsSurvive()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         WorkerOp(Observer, 'fail');

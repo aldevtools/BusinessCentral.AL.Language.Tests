@@ -218,6 +218,7 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Failing(Observer, Card, 'FAILMOD', true);
@@ -324,6 +325,7 @@ codeunit 93648 "LT Y67 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y67 CS Card";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Failing(Observer, Card, 'FAILPAGE', true);

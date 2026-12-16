@@ -133,6 +133,7 @@ codeunit 74253 "LT P135 ClearAll Report Tests"
     procedure P135_NoClearAll_Baseline()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -145,6 +146,7 @@ codeunit 74253 "LT P135 ClearAll Report Tests"
     procedure P135_ClearAll_In_OnInitReport()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -157,6 +159,7 @@ codeunit 74253 "LT P135 ClearAll Report Tests"
     procedure P135_ClearAll_In_OnPreReport()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -169,6 +172,7 @@ codeunit 74253 "LT P135 ClearAll Report Tests"
     procedure P135_ClearAll_In_OnPreDataItem()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -181,6 +185,7 @@ codeunit 74253 "LT P135 ClearAll Report Tests"
     procedure P135_ClearAll_In_OnPostReport()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

@@ -277,6 +277,7 @@ codeunit 74265 "LT P135 Sel Filter Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P135 Sel List";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -301,6 +302,7 @@ codeunit 74265 "LT P135 Sel Filter Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P135 Sel List";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -324,6 +326,7 @@ codeunit 74265 "LT P135 Sel Filter Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P135 Sel List";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

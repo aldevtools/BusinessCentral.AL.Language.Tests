@@ -241,6 +241,7 @@ codeunit 96101 "LT SVO Tests"
     procedure SaveValues_OpenPageRecompute_SecondRunOrder()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         HandlerRun := 0;
@@ -262,6 +263,7 @@ codeunit 96101 "LT SVO Tests"
     procedure SaveValues_CallerProcedureOnly_EditableFalse_SecondRun()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         HandlerRun := 0;
@@ -285,6 +287,7 @@ codeunit 96101 "LT SVO Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT SVO View Report";
         Rep2: Report "LT SVO View Report";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         TakeLog();

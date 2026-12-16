@@ -567,6 +567,7 @@ codeunit 68692 "W2 Lookup Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "W2 Lookup Card";
         Ok: Boolean;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

@@ -87,6 +87,7 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
         Row: Record "LT P69 Ns Row";
         Qualified: Record LT.P69.Data."LT P69 Ns Row";
         RecRef: RecordRef;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -135,6 +136,7 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
         Observer: Codeunit "Probe Observer";
         Q: Query "LT P69 Ns Query";
         Rows: Text;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();
@@ -167,6 +169,7 @@ codeunit 71169 "LT P69 Namespaced Dataitem"
         Ok: Boolean;
         Standard: Integer;
         Standards: List of [Integer];
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Seed();

@@ -360,6 +360,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Proc_Run()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('run', 91615));
@@ -373,6 +374,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Proc_RunNoRequest()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('run norequest', 91615));
@@ -387,6 +389,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Proc_RunModal()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('runmodal', 91615));
@@ -400,6 +403,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Proc_Execute()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('execute', 91615));
@@ -414,6 +418,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Proc_RunRequestPage()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('requestpage', 91615));
@@ -427,6 +432,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Data_SaveAsXml()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('saveas xml', 91611));
@@ -440,6 +446,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Data_SaveAsInstance()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('saveas instance xml', 91611));
@@ -454,6 +461,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Data_RunRequestPage()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('requestpage', 91611));
@@ -467,6 +475,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Data_RunNoRequest()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('run norequest', 91611));
@@ -480,6 +489,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Data_Execute()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('execute', 91611));
@@ -493,6 +503,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Proc_Print()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', Outcome('print', 91615));
@@ -519,6 +530,7 @@ codeunit 91614 "LT Y13 SP Tests"
     procedure Y13_SP_Metadata()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         Observer.Observe('on', MetaValue(91611));

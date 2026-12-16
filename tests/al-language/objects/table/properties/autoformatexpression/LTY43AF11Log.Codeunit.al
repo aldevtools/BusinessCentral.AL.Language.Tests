@@ -121,6 +121,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         T: Record "LT Y43 AF11 Row";
         S: Record "LT Y43 AF11 Setup";
         i: Integer;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SeedSetup('2:5');
@@ -154,6 +155,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y43 AF11 Row";
         i: Integer;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SeedSetup('2:5');
@@ -193,6 +195,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y43 AF11 Row";
         i: Integer;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         for i := 1 to 5 do begin
@@ -226,6 +229,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y43 AF11 Row";
         i: Integer;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         SeedSetup('2:5');
@@ -253,6 +257,7 @@ codeunit 92847 "LT Y43 AF11 Tests"
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y43 AF11 Row";
         i: Integer;
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
         for i := 1 to 5 do begin
