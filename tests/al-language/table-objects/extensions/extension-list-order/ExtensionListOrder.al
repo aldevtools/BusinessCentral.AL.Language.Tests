@@ -3,11 +3,12 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160, support app); own enums 59530 and 59534 with enumextensions 59531 to 59533 and 59535 to 59537; own tables 59538,
-//   59539 and 59543 with tableextensions 59540 to 59542 and 59544 to 59546; own pages 59548 and 59552 with pageextensions 59549 to 59551 and 59553 to 59555;
+//   59539 and 59543 with tableextensions 59540 to 59542 and 59544 to 59546; own pages 59548, 59552 and 59564 with pageextensions 59549 to 59551 and 59553 to 59555;
 //   log codeunit 59547; test codeunit 59556. The extensions of the _Files tests are in the files Beta.al, alpha.al and gamma.al of the folder files.
 // local object: the objects themselves, their ids, their names and the files they are in are what the tests measure.
 // Probe (AL Runner issue 10886): when several extensions of one app extend one enum, one table or one page, in which order does AL see the values of the enum
-//   (Enum.Ordinals, Enum.Names, FieldRef.GetEnumValueOrdinal), the keys of the table (RecordRef.KeyIndex) and the triggers of the page extensions?
+//   (Enum.Ordinals and Names, FieldRef.GetEnumValueOrdinal, GetEnumValueName, OptionMembers and OptionCaption, the table Field, a page's options), the keys of
+//   the table (RecordRef.KeyIndex) and the triggers of the page extensions?
 //   FieldIndexKeyOrder.al (corpus pull request 2321) and FieldIndexFolders.al (2336) measure the same for the fields of a table: the file, upper and lower case
 //   alike, then the place in the file.
 // Known from the corpus: the values of one enumextension come after those of the enum, both as declared (codeunit "LT CW Enum Ordinals"); the keys of one
@@ -15,14 +16,14 @@
 //   object id where the id order is also the place in the file (codeunit "Probe Page Ext Base Members"). Triggers of table extensions: SaoOrderTests.al.
 // The _OneFile tests have three extensions in this file, P1, P2 and P3 in the order of their place; the object id of P1 is higher than that of P3.
 // Candidate rules, each with the result it gives.
-// Enum_OneFile:
+// Enum.._OneFile, the ordinals; the names are V and the ordinal:
 //   the place in the file                 20,5,31,30,11,10,41,40
 //   the last one first                    20,5,41,40,11,10,31,30
 //   the object id                         20,5,41,40,31,30,11,10
 //   the name of the extension             20,5,11,10,41,40,31,30
 //   the lowest ordinal of the extension   20,5,11,10,31,30,41,40
 //   every ordinal, the enum included      5,10,11,20,30,31,40,41
-// Enum_Files:
+// Enum.._Files:
 //   the name of the file, case alike      20,5,33,32,13,12,23,22
 //   the name of the file by its codes     20,5,13,12,33,32,23,22
 //   the last file first, case alike       20,5,23,22,13,12,33,32
@@ -55,11 +56,13 @@
 //   the last file first, case alike       Base;gamma;Beta;alpha;
 //   the object id                         Base;gamma;alpha;Beta;
 //   the name of the extension             Base;alpha;gamma;Beta;
-// PREDICTED, not confirmed by a green run:
-//   Enum_ and Keys_: the first rule of each list, taken from the fields of a table. Weak: nothing measures it for values or keys.
-//   EnumIndex_: GetEnumValueOrdinal and GetEnumValueName give the list of Ordinals() and Names(). Measured for one extension only.
-//   Pages_: the object id, as for the triggers of table extensions. The cells so far do not tell it from the place in the file.
-// Not measured: extensions of several apps, an extension of an object of another app, the options of a TestPage field.
+// EXPECTED, not confirmed by a green run yet:
+//   EnumOrdinals_ and EnumIndexOrdinals_: the object id. The first run expected the name of the file, as for the fields of a table, and read the object id on
+//     BC 27.5 and 28.5.
+//   The other Enum.. tests: the same list. Predicted, the first run did not read them. Weak: EnumFieldTable_ and EnumPageOptions_.
+//   Keys_: the first rule of each list, as the fields of a table. The first run read it on BC 27.5 and 28.5.
+//   Pages_: the object id, as for the triggers of table extensions. The first run read it on BC 27.5 and 28.5.
+// Not measured: extensions of several apps, an extension of an object of another app.
 // BC versions: 27, 28, 29 by CI
 
 enum 59530 "LT XLO One Enum"
@@ -358,6 +361,26 @@ page 59552 "LT XLO Files Card"
         AmountValue: Integer;
 }
 
+page 59564 "LT XLO Options Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(OneFile; OneFileValue) { ApplicationArea = All; }
+            field(Files; FilesValue) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        OneFileValue: Enum "LT XLO One Enum";
+        FilesValue: Enum "LT XLO Files Enum";
+}
+
 codeunit 59547 "LT XLO Log"
 {
     SingleInstance = true;
@@ -408,32 +431,69 @@ codeunit 59556 "LT XLO List Order Tests"
         exit(CopyStr(Joined, 2));
     end;
 
-    local procedure CheckValues(Ordinals: Text; Names: Text; ExpectedOrdinals: Text; ExpectedNames: Text)
+    local procedure Check(Actual: Text; Expected: Text)
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('ordinals', Ordinals);
-        Observer.Observe('names', Names);
-        Observer.Expect('ordinals', ExpectedOrdinals);
-        Observer.Expect('names', ExpectedNames);
+        Observer.Observe('list', Actual);
+        Observer.Expect('list', Expected);
         Observer.Verify();
     end;
 
-    local procedure CheckIndex(FieldNo: Integer; ExpectedOrdinals: Text; ExpectedNames: Text)
+    local procedure IndexOrdinals(FieldNo: Integer): Text
     var
         RR: RecordRef;
         FR: FieldRef;
         Ordinals: List of [Integer];
+        i: Integer;
+    begin
+        RR.Open(Database::"LT XLO Values");
+        FR := RR.Field(FieldNo);
+        for i := 1 to FR.EnumValueCount() do
+            Ordinals.Add(FR.GetEnumValueOrdinal(i));
+        exit(JoinNumbers(Ordinals));
+    end;
+
+    local procedure IndexNames(FieldNo: Integer): Text
+    var
+        RR: RecordRef;
+        FR: FieldRef;
         Names: List of [Text];
         i: Integer;
     begin
         RR.Open(Database::"LT XLO Values");
         FR := RR.Field(FieldNo);
-        for i := 1 to FR.EnumValueCount() do begin
-            Ordinals.Add(FR.GetEnumValueOrdinal(i));
+        for i := 1 to FR.EnumValueCount() do
             Names.Add(FR.GetEnumValueName(i));
-        end;
-        CheckValues(JoinNumbers(Ordinals), JoinTexts(Names), ExpectedOrdinals, ExpectedNames);
+        exit(JoinTexts(Names));
+    end;
+
+    local procedure Members(FieldNo: Integer): Text
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+    begin
+        RR.Open(Database::"LT XLO Values");
+        FR := RR.Field(FieldNo);
+        exit(FR.OptionMembers());
+    end;
+
+    local procedure Captions(FieldNo: Integer): Text
+    var
+        RR: RecordRef;
+        FR: FieldRef;
+    begin
+        RR.Open(Database::"LT XLO Values");
+        FR := RR.Field(FieldNo);
+        exit(FR.OptionCaption());
+    end;
+
+    local procedure FieldTable(FieldNo: Integer): Text
+    var
+        FieldRow: Record Field;
+    begin
+        FieldRow.Get(Database::"LT XLO Values", FieldNo);
+        exit(FieldRow.OptionString);
     end;
 
     local procedure CheckKeys(TableNo: Integer; ExpectedCount: Text; ExpectedOrder: Text)
@@ -474,34 +534,132 @@ codeunit 59556 "LT XLO List Order Tests"
         Observer.Verify();
     end;
 
-    // Three enumextensions in this file.
+    // Enum.Ordinals(), three enumextensions in this file.
     [Test]
-    procedure Enum_OneFile()
+    procedure EnumOrdinals_OneFile()
     begin
-        CheckValues(JoinNumbers(Enum::"LT XLO One Enum".Ordinals()), JoinTexts(Enum::"LT XLO One Enum".Names()),
-            '20,5,31,30,11,10,41,40', 'V20,V5,V31,V30,V11,V10,V41,V40');
+        Check(JoinNumbers(Enum::"LT XLO One Enum".Ordinals()), '20,5,41,40,31,30,11,10');
     end;
 
-    // Three enumextensions in three files; the name of one file starts with a capital letter.
+    // Enum.Ordinals(), three enumextensions in three files.
     [Test]
-    procedure Enum_Files()
+    procedure EnumOrdinals_Files()
     begin
-        CheckValues(JoinNumbers(Enum::"LT XLO Files Enum".Ordinals()), JoinTexts(Enum::"LT XLO Files Enum".Names()),
-            '20,5,33,32,13,12,23,22', 'V20,V5,V33,V32,V13,V12,V23,V22');
+        Check(JoinNumbers(Enum::"LT XLO Files Enum".Ordinals()), '20,5,23,22,33,32,13,12');
     end;
 
-    // The enum of Enum_OneFile, read by index from a field.
+    // Enum.Names(), three enumextensions in this file.
     [Test]
-    procedure EnumIndex_OneFile()
+    procedure EnumNames_OneFile()
     begin
-        CheckIndex(2, '20,5,31,30,11,10,41,40', 'V20,V5,V31,V30,V11,V10,V41,V40');
+        Check(JoinTexts(Enum::"LT XLO One Enum".Names()), 'V20,V5,V41,V40,V31,V30,V11,V10');
     end;
 
-    // The enum of Enum_Files, read by index from a field.
+    // Enum.Names(), three enumextensions in three files.
     [Test]
-    procedure EnumIndex_Files()
+    procedure EnumNames_Files()
     begin
-        CheckIndex(3, '20,5,33,32,13,12,23,22', 'V20,V5,V33,V32,V13,V12,V23,V22');
+        Check(JoinTexts(Enum::"LT XLO Files Enum".Names()), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // FieldRef.GetEnumValueOrdinal(i), three enumextensions in this file.
+    [Test]
+    procedure EnumIndexOrdinals_OneFile()
+    begin
+        Check(IndexOrdinals(2), '20,5,41,40,31,30,11,10');
+    end;
+
+    // FieldRef.GetEnumValueOrdinal(i), three enumextensions in three files.
+    [Test]
+    procedure EnumIndexOrdinals_Files()
+    begin
+        Check(IndexOrdinals(3), '20,5,23,22,33,32,13,12');
+    end;
+
+    // FieldRef.GetEnumValueName(i), three enumextensions in this file.
+    [Test]
+    procedure EnumIndexNames_OneFile()
+    begin
+        Check(IndexNames(2), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // FieldRef.GetEnumValueName(i), three enumextensions in three files.
+    [Test]
+    procedure EnumIndexNames_Files()
+    begin
+        Check(IndexNames(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // FieldRef.OptionMembers(), three enumextensions in this file.
+    [Test]
+    procedure EnumMembers_OneFile()
+    begin
+        Check(Members(2), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // FieldRef.OptionMembers(), three enumextensions in three files.
+    [Test]
+    procedure EnumMembers_Files()
+    begin
+        Check(Members(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // FieldRef.OptionCaption(), values without a Caption, three enumextensions in this file.
+    [Test]
+    procedure EnumCaption_OneFile()
+    begin
+        Check(Captions(2), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // FieldRef.OptionCaption(), values without a Caption, three enumextensions in three files.
+    [Test]
+    procedure EnumCaption_Files()
+    begin
+        Check(Captions(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // OptionString of the virtual table Field, three enumextensions in this file.
+    [Test]
+    procedure EnumFieldTable_OneFile()
+    begin
+        Check(FieldTable(2), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // OptionString of the virtual table Field, three enumextensions in three files.
+    [Test]
+    procedure EnumFieldTable_Files()
+    begin
+        Check(FieldTable(3), 'V20,V5,V23,V22,V33,V32,V13,V12');
+    end;
+
+    // The options of a page control, three enumextensions in this file.
+    [Test]
+    procedure EnumPageOptions_OneFile()
+    var
+        Card: TestPage "LT XLO Options Card";
+        Options: List of [Text];
+        i: Integer;
+    begin
+        Card.OpenEdit();
+        for i := 1 to Card.OneFile.OptionCount() do
+            Options.Add(Card.OneFile.GetOption(i));
+        Card.Close();
+        Check(JoinTexts(Options), 'V20,V5,V41,V40,V31,V30,V11,V10');
+    end;
+
+    // The options of a page control, three enumextensions in three files.
+    [Test]
+    procedure EnumPageOptions_Files()
+    var
+        Card: TestPage "LT XLO Options Card";
+        Options: List of [Text];
+        i: Integer;
+    begin
+        Card.OpenEdit();
+        for i := 1 to Card.Files.OptionCount() do
+            Options.Add(Card.Files.GetOption(i));
+        Card.Close();
+        Check(JoinTexts(Options), 'V20,V5,V23,V22,V33,V32,V13,V12');
     end;
 
     // Three tableextensions with keys in this file; P2 has two keys, the one with the higher field number first.
