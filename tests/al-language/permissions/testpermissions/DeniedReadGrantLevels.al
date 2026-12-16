@@ -17,7 +17,9 @@
 // Shape: each read clears the assignment, stores two rows, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC GrLv ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
 //
-// PREDICTED, not measured yet, except the control RM: every grant and the page read as RM.
+// MEASURED in run 49740726353 (head 2be6653b) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run. In all five
+//   cells perm is No, FindSet without a match and IsEmpty with one raise DB:ClientReadDenied and name IndirectRead, and IsEmpty without a match answers
+//   true. Neither the letters of the grant nor the kind of the object matters here.
 // Not measured: a grant without Read; RIMD in upper case; a report, a query or an XMLport as the reading object; a trigger of a page; a page that is open;
 //   the other reads (FindLast, Find('-') and Count are measured for rm in a codeunit only).
 // Object ids 64634 (table), 64637 to 64640 and 64642 (codeunits), 64641 (page).
