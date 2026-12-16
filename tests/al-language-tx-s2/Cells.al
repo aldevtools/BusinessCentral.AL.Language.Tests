@@ -17,7 +17,7 @@ tableextension 65149 "LT TX C1 S2a Ext" extends "LT TX C1"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2a.BI');
@@ -85,7 +85,7 @@ tableextension 65152 "LT TX C2 S2a Ext" extends "LT TX C2"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2a.BI');
@@ -153,7 +153,7 @@ tableextension 65156 "LT TX C3 S2a Ext" extends "LT TX C3"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2a.BI');
@@ -221,7 +221,7 @@ tableextension 65158 "LT TX C4 S2a Ext" extends "LT TX C4"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2a.BI');
@@ -289,7 +289,7 @@ tableextension 65160 "LT TX C4 S2b Ext" extends "LT TX C4"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2b.BI');
@@ -357,7 +357,7 @@ tableextension 65161 "LT TX C4 S2c Ext" extends "LT TX C4"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2c.BI');
@@ -425,7 +425,7 @@ tableextension 65162 "LT TX C5 S2a Ext" extends "LT TX C5"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2a.BI');
@@ -493,7 +493,7 @@ tableextension 65164 "LT TX C5 S2b Ext" extends "LT TX C5"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2b.BI');
@@ -561,7 +561,7 @@ tableextension 65166 "LT TX C5 S2c Ext" extends "LT TX C5"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2c.BI');
@@ -629,7 +629,7 @@ tableextension 65168 "LT TX C6 S2a Ext" extends "LT TX C6"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2a.BI');
@@ -697,7 +697,7 @@ tableextension 65170 "LT TX C6 S2b Ext" extends "LT TX C6"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2b.BI');
@@ -765,7 +765,7 @@ tableextension 65172 "LT TX C6 S2c Ext" extends "LT TX C6"
         }
     }
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
     trigger OnBeforeInsert()
     begin
         Log.Add('S2c.BI');

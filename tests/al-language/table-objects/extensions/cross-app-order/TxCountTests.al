@@ -19,7 +19,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure ThreeInOneApp_NoOtherApp_C0()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C0";
     begin
@@ -41,7 +41,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure Mixed_OneAndOne_C1()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C1";
     begin
@@ -63,7 +63,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure Mixed_TwoAndOne_C2()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C2";
     begin
@@ -85,7 +85,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure ThreeInOneApp_OneInOtherApp_C3()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C3";
     begin
@@ -107,7 +107,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure ThreeInOneApp_InSecondApp_C4()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C4";
     begin
@@ -129,7 +129,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure Mixed_TwoAndThree_C5()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C5";
     begin
@@ -151,7 +151,7 @@ codeunit 65142 "LT TX Count Tests"
     [Test]
     procedure Mixed_ThreeAndThree_C6()
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT TX C6";
     begin

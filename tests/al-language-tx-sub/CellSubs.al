@@ -3,7 +3,7 @@
 codeunit 65145 "LT TX C SUB Subs"
 {
     var
-        Log: Codeunit "LT TX Mx Log";
+        Log: Codeunit "LT TX Count Log";
 
     [EventSubscriber(ObjectType::Table, Database::"LT TX C0", 'OnBeforeInsertEvent', '', false, false)]
     local procedure BI_C0(var Rec: Record "LT TX C0"; RunTrigger: Boolean)
