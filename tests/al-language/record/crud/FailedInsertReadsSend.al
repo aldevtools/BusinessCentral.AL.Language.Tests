@@ -37,7 +37,7 @@
 // One transaction per cell: each cell empties the tables and commits before its first step, and again after its last reading. C2 and C3 repeat two
 //   cells of corpus pull request 2314 that have a test codeunit and a first transaction of their own, and show that this start changes nothing.
 //
-// MEASURED in run 49732924914 (head 8e20f51a) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run: each of these
+// MEASURED in the first run of this pull request (head 8e20f51a) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run: each of these
 //   reads sends the waiting rows, and the order of the source read does not matter. The controls C2 and C3 read as in corpus pull request 2314.
 //   raised = 'Sorry, we just updated this page. Reopen it, and try again.' with the code DB:RecordChanged
 //       sequence                                                                                 Modify
