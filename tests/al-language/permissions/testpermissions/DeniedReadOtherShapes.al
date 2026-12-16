@@ -32,10 +32,9 @@
 // Shape: each read clears the assignment, stores two rows, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC DnRd ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
 // OC and DT have a test for each read. OC replaces the company name and the session id in the text.
-// MEASURED on 28.5 and 29.0, the same on both: as in the two pull requests for every cell but TR and PR, where the inherent Read allows the three reads, and OC,
-//   whose errors have another text, which names the company and the session, with the same code. The error of DT names the app of this codeunit, not the
-//   app of the table. On 27.5 OC and DT are measured for the text of findset_none only, the same, and all other cells.
-// PREDICTED, not confirmed by a green run: the four reads with a match that OC has besides, with the text of its other two errors.
+// MEASURED in run 49827934907, the same on 27.5, 28.5 and 29.0: as in the two pull requests for every cell but TR and PR, where the inherent Read allows the
+//   three reads, and OC, whose errors have another text, which names the company and the session, with the same code; so do its four reads with a match. The
+//   error of DT names the app of this codeunit, not the app of the table.
 // A license that limits a table has no cell: a test cannot give the session another license.
 // Not measured: an indirect Read in the assigned sets, an entitlement; the other reads (FindLast, Find('-'), Count).
 // Object ids 59281 to 59283 (tables), 59281 (codeunit).

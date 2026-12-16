@@ -32,10 +32,9 @@
 // Shape: each read clears the assignment, stores two rows, commits, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC DnRt ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
 // LA, UA, MA, NA and SA have a test for each read.
-// MEASURED on 28.5 and 29.0, the same on both: every cell reads as CM, but the actions. LA, UA, MA and NA raise the same text with the code
+// MEASURED in run 49827934907, the same on 27.5, 28.5 and 29.0: every cell reads as CM, but the actions. LA, UA, MA and NA raise the same text with the code
 //   TestWrapped:Permission. In SA all six reads, also IsEmpty without a match, raise a text that starts with "One or more errors occurred while closing the
-//   page." and names the table, with the code TestWrapped: that is a read of the page itself, not the one of the action. On 27.5 the actions are measured
-//   for the text of findset_none only, the same, and all other cells.
+//   page." and names the table, with the code TestWrapped: that is a read of the page itself, not the one of the action.
 // Not measured: a trigger of a page, a page opened by Page.Run, a page extension; a report, a query or an XMLport as the reading object.
 // Object ids 59284 (table), 59282 to 59285 (codeunits), 59281 to 59285 (pages).
 // BC versions: 27, 28, 29 by CI
