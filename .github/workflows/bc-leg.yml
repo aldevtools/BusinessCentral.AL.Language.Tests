@@ -66,9 +66,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b1d553bd533df6d89e98b1643b42934c8ba20306
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
     with:
-      bc_linux_ref:           "b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -167,10 +167,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch pin-89312e8-publish-once: the previous pin plus only the prebuilt-database restore #187 and #284); shard_slim and shard use the same one.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b1d553bd533df6d89e98b1643b42934c8ba20306
+    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch pin-b1d553bd-oom-evidence: the previous pin (branch pin-89312e8-publish-once: the pin before it plus only the prebuilt-database restore #187 and #284) plus only the memory evidence of a failed job, bc-linux #278). The runner image keeps the tag of the previous pin: #278 changes no file the image is built from. shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
     with:
-      bc_linux_ref:           "b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
