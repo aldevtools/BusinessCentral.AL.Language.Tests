@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-getlasterrortext-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 89380-89392
-// Probe: runtime PR 10880 (Error of a global Text variable). Values asserted are what a local BC 29.0 run produced (standalone app, 2026-12-16).
+// Fixtures used: Probe Observer (codeunit 69160); local objects 89380-89392 (reasons on each object)
+// Probe: Error(<global Text or Code variable>) and what GetLastErrorText(true), GetLastErrorText(false) and GetLastErrorCode return.
 // Facts: GetLastErrorText(true) (ExcludeCustomerContent), GetLastErrorText(false) and GetLastErrorCode for Error(<global Text variable>)
 //   of a codeunit, a SingleInstance codeunit, a table (OnInsert, OnModify and OnDelete triggers, a procedure), a page trigger
 //   (OnOpenPage) and an event subscriber: caught by a TryFunction whose result is used, by a TryFunction called as a statement under an
@@ -9,13 +9,16 @@
 //   one, two, three, five (Integer, Text, Decimal, Date, Boolean) and ten substitution arguments; a bounded Text[20] global; a global
 //   assigned by an earlier call (also through a used TryFunction); a global never assigned (empty text); a global Code variable.
 //   The pinned base shape is in SnLastErrorTextMoreForms.al (ErrorOfGlobalFieldCallAndLocalLabel_ExcludeFlag, `global`).
-//   Transfers into the raise (round 3 of runtime PR 10880): a table field's OnValidate through Validate, a page procedure, a page's
-//   OnAfterGetRecord through TestPage.OpenView, a direct asserterror in the test codeunit, a library raise, a table OnRename trigger,
-//   DeleteAll with an OnDelete trigger and a library raise inside an xmlport's OnPreXmlPort through Xmlport.Export give the flag text. Different: a page action through
-//   TestPage.Invoke and a page field through TestPage.SetValue (wrapped text and code TestWrapped:Dialog or TestValidation), a page
-//   OnNewRecord through TestPage.OpenNew (code Dialog:TargetInvocation).
-// BC versions: 27, 28 and 29 (local standalone app, 2026-12-16)
+//   Transfers into the raise: a table field's OnValidate through Validate, a page procedure, a page's OnAfterGetRecord through
+//   TestPage.OpenView, a direct asserterror in the test codeunit, a library raise, a table OnRename trigger, DeleteAll with an
+//   OnDelete trigger and a library raise inside an xmlport's OnPreXmlPort through Xmlport.Export give the flag text. Different: a page
+//   action through TestPage.Invoke and a page field through TestPage.SetValue (wrapped text and code TestWrapped:Dialog or
+//   TestValidation), a page OnNewRecord through TestPage.OpenNew (code Dialog:TargetInvocation).
+//   The substituted values (Date, Decimal, Boolean) are formatted in the en-US session language.
+// Not measured: Error(<global Text>) raised in a report trigger, a query, a control add-in; ModifyAll with a raising OnModify trigger.
+// BC versions: 27, 28, 29 (same values on all three)
 
+// local object: the OnInsert, OnModify and OnDelete triggers and a procedure raise Error(<global Text>), which is the shape under test.
 table 89380 "LT GTE Row"
 {
     DataClassification = SystemMetadata;
@@ -50,6 +53,7 @@ table 89380 "LT GTE Row"
     end;
 }
 
+// local object: the OnOpenPage trigger raises Error(<global Text>), which is the shape under test.
 page 89385 "LT GTE Card"
 {
     PageType = Card;
@@ -67,6 +71,7 @@ page 89385 "LT GTE Card"
     end;
 }
 
+// local object: the event subscriber raises Error(<global Text>), which is the shape under test.
 codeunit 89386 "LT GTE Subscriber"
 {
     EventSubscriberInstance = StaticAutomatic;
@@ -82,6 +87,7 @@ codeunit 89386 "LT GTE Subscriber"
     end;
 }
 
+// local object: its procedures raise Error(<global Text or Code variable>) from a codeunit with global variables, which is the shape under test.
 codeunit 89381 "LT GTE Lib"
 {
     var
@@ -186,6 +192,7 @@ codeunit 89381 "LT GTE Lib"
     end;
 }
 
+// local object: a SingleInstance codeunit keeps its global Text across calls, which is the shape under test.
 codeunit 89382 "LT GTE Single"
 {
     SingleInstance = true;
@@ -210,6 +217,7 @@ codeunit 89382 "LT GTE Single"
     end;
 }
 
+// local object: runs a raising procedure through Codeunit.Run, which is the shape under test.
 codeunit 89383 "LT GTE Runner"
 {
     var
@@ -223,6 +231,7 @@ codeunit 89383 "LT GTE Runner"
 }
 
 
+// local object: the field OnValidate, OnDelete and OnRename triggers raise Error(<global Text>), which is the shape under test.
 table 89387 "LT GTE Row2"
 {
     DataClassification = SystemMetadata;
@@ -256,6 +265,7 @@ table 89387 "LT GTE Row2"
     end;
 }
 
+// local object: a plain table that holds the rows the TestPage cells open.
 table 89388 "LT GTE Plain"
 {
     DataClassification = SystemMetadata;
@@ -263,6 +273,7 @@ table 89388 "LT GTE Plain"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// local object: its action, field validation and procedure raise Error(<global Text>), which is the shape under test.
 page 89389 "LT GTE Sites Card"
 {
     PageType = Card;
@@ -307,6 +318,7 @@ page 89389 "LT GTE Sites Card"
     end;
 }
 
+// local object: the OnAfterGetRecord trigger raises Error(<global Text>), which is the shape under test.
 page 89390 "LT GTE Sites AfterGet"
 {
     PageType = Card;
@@ -324,6 +336,7 @@ page 89390 "LT GTE Sites AfterGet"
     end;
 }
 
+// local object: the OnNewRecord trigger raises Error(<global Text>), which is the shape under test.
 page 89391 "LT GTE Sites New"
 {
     PageType = Card;
@@ -341,6 +354,7 @@ page 89391 "LT GTE Sites New"
     end;
 }
 
+// local object: the OnPreXmlPort trigger raises through a library codeunit, which is the shape under test.
 xmlport 89392 "LT GTE Sites Xmlport"
 {
     Direction = Export;
@@ -362,6 +376,18 @@ codeunit 89384 "LT GTE Forms"
     var
         TestGlobal: Text;
 
+    local procedure Initialize()
+    var
+        Row: Record "LT GTE Row";
+        Row2: Record "LT GTE Row2";
+        Plain: Record "LT GTE Plain";
+    begin
+        Row.DeleteAll();
+        Row2.DeleteAll();
+        Plain.DeleteAll();
+        Commit();
+    end;
+
     local procedure Forms(Name: Text; var Observer: Codeunit "Probe Observer")
     begin
         Observer.Observe(Name + '_true', GetLastErrorText(true));
@@ -381,10 +407,8 @@ codeunit 89384 "LT GTE Forms"
     procedure TestCodeunitGlobal_TryUsed_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         if not TryTestGlobal() then Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
@@ -397,10 +421,8 @@ codeunit 89384 "LT GTE Forms"
     procedure TestCodeunitGlobal_DirectAsserterror_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         TestGlobal := 'Direct test global';
         asserterror Error(TestGlobal);
@@ -418,6 +440,7 @@ codeunit 89384 "LT GTE Forms"
         Lib: Codeunit "LT GTE Lib";
         Direct: Text;
     begin
+        Initialize();
         ClearLastError();
         Direct := Lib.DirectAsserterror();
         Observer.Observe('c_true', Direct);
@@ -430,9 +453,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssign();
         Forms('c', Observer);
@@ -447,9 +469,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         if not Lib.TryAssign() then Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
@@ -462,10 +483,8 @@ codeunit 89384 "LT GTE Forms"
     procedure LibraryGlobal_CodeunitRunBoolean_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         if not Codeunit.Run(Codeunit::"LT GTE Runner") then Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
@@ -479,9 +498,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssignOneArg();
         Forms('c', Observer);
@@ -496,9 +514,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssignTwoArgs();
         Forms('c', Observer);
@@ -513,9 +530,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssignZeroArgsPercent();
         Forms('c', Observer);
@@ -530,9 +546,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         if not Lib.TryOneArg() then Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
@@ -546,9 +561,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseBounded();
         Forms('c', Observer);
@@ -563,9 +577,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseBoundedArg();
         Forms('c', Observer);
@@ -580,9 +593,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         Lib.SetUnbounded();
         asserterror Lib.RaiseNoAssign();
@@ -598,9 +610,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseNoAssign();
         Forms('c', Observer);
@@ -614,10 +625,9 @@ codeunit 89384 "LT GTE Forms"
     procedure SingleInstance_Assigned_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
         Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Single.RaiseAssign();
         Forms('c', Observer);
@@ -631,10 +641,9 @@ codeunit 89384 "LT GTE Forms"
     procedure SingleInstance_Retained_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
         Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         Single.SetUnbounded();
         asserterror Single.RaiseNoAssign();
@@ -649,10 +658,9 @@ codeunit 89384 "LT GTE Forms"
     procedure TableTriggerGlobal_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
         Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 1;
         asserterror Row.Insert(true);
@@ -668,9 +676,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
-        Single: Codeunit "LT GTE Single";
-        Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseCode();
         Forms('c', Observer);
@@ -686,6 +693,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.TryAssign();
         Forms('c', Observer);
@@ -701,6 +709,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
     begin
+        Initialize();
         ClearLastError();
         Lib.SetUnbounded();
         if not Lib.TryNoAssign() then Forms('c', Observer);
@@ -716,6 +725,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssignThreeArgs();
         Forms('c', Observer);
@@ -731,6 +741,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssignFiveMixedArgs();
         Forms('c', Observer);
@@ -746,6 +757,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Lib: Codeunit "LT GTE Lib";
     begin
+        Initialize();
         ClearLastError();
         asserterror Lib.RaiseAssignTenArgs();
         Forms('c', Observer);
@@ -761,6 +773,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 2;
         Row.Insert(false);
@@ -778,6 +791,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 3;
         Row.Insert(false);
@@ -795,6 +809,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row";
     begin
+        Initialize();
         ClearLastError();
         asserterror Row.RaiseInProcedure();
         Forms('c', Observer);
@@ -810,6 +825,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT GTE Card";
     begin
+        Initialize();
         ClearLastError();
         asserterror Card.OpenView();
         Forms('c', Observer);
@@ -824,8 +840,8 @@ codeunit 89384 "LT GTE Forms"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row";
-        Sub: Codeunit "LT GTE Subscriber";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 4;
         Row.Insert(false);
@@ -844,6 +860,7 @@ codeunit 89384 "LT GTE Forms"
         Card: TestPage "LT GTE Sites Card";
         Row: Record "LT GTE Plain";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 1;
         Row.Insert();
@@ -864,6 +881,7 @@ codeunit 89384 "LT GTE Forms"
         Card: TestPage "LT GTE Sites Card";
         Row: Record "LT GTE Plain";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 1;
         Row.Insert();
@@ -883,6 +901,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row2";
     begin
+        Initialize();
         ClearLastError();
         asserterror Row.Validate(Name, 'x');
         Forms('c', Observer);
@@ -898,6 +917,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Card: Page "LT GTE Sites Card";
     begin
+        Initialize();
         ClearLastError();
         asserterror Card.RaiseInPageProc();
         Forms('c', Observer);
@@ -914,6 +934,7 @@ codeunit 89384 "LT GTE Forms"
         Card: TestPage "LT GTE Sites AfterGet";
         Row: Record "LT GTE Plain";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 1;
         Row.Insert();
@@ -932,6 +953,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT GTE Sites New";
     begin
+        Initialize();
         ClearLastError();
         asserterror Card.OpenNew();
         Forms('c', Observer);
@@ -942,41 +964,12 @@ codeunit 89384 "LT GTE Forms"
     end;
 
     [Test]
-    procedure TestCodeunitDirectAsserterror_ExcludeFlag()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ClearLastError();
-        TestGlobal := 'Test direct message';
-        asserterror Error(TestGlobal);
-        Forms('c', Observer);
-        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
-        Observer.Expect('c_false', 'Test direct message');
-        Observer.Expect('c_code', 'Dialog');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure LibraryRaiseFromTest_ExcludeFlag()
-    var
-        Observer: Codeunit "Probe Observer";
-        Lib: Codeunit "LT GTE Lib";
-    begin
-        ClearLastError();
-        asserterror Lib.RaiseAssign();
-        Forms('c', Observer);
-        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
-        Observer.Expect('c_false', 'Assigned message');
-        Observer.Expect('c_code', 'Dialog');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure TableOnRenameTrigger_ExcludeFlag()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row2";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 1;
         Row.Insert();
@@ -996,6 +989,7 @@ codeunit 89384 "LT GTE Forms"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        Initialize();
         ClearLastError();
         TempBlob.CreateOutStream(OutS);
         ClearLastError();
@@ -1013,6 +1007,7 @@ codeunit 89384 "LT GTE Forms"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT GTE Row2";
     begin
+        Initialize();
         ClearLastError();
         Row.Id := 1;
         Row.Insert();
