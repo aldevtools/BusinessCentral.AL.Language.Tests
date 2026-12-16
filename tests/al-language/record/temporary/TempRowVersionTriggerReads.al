@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-systemrowversion-method
 // Scope: in-scope
-// local object: ids 93165 to 93169 are free in the whole tree (check-object-ids and the cross-PR check).
+// local object: ids 93165 to 93168 are free in the whole tree (check-object-ids and the cross-PR check).
 // Probe (al-runner PR 10804, follow-up of TempRowVersionEvents.al): what the table triggers, the table extension triggers and the
-//   OnBefore/OnAfter subscribers of a table read from SystemRowVersion (field 0) while Insert(true), Modify(true) and Rename(true) run
+//   OnBefore/OnAfter subscribers of a table read from SystemRowVersion (field 0) while Insert(true), Modify(true), Rename and Delete(true) run
 //   on a temporary record. Each trigger reads the field five ways: the Record field, FieldRef.Value (RecordRef.GetTable, Field(0)),
 //   TestField(SystemRowVersion, <version before the call>), TestField(SystemRowVersion, 0) and TestField(SystemRowVersion).
 //   Readings are tagged against the version read right before the call: `0`, `same`, `up`, `down`; a TestField gives `ok` or `E`.
@@ -41,6 +41,13 @@ table 93165 "Temp Row Version Trig"
     begin
         Reads.Read('t-ren', Rec);
     end;
+
+    trigger OnDelete()
+    var
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        Reads.Read('t-del', Rec);
+    end;
 }
 
 tableextension 93166 "Temp Row Version Trig Ext" extends "Temp Row Version Trig"
@@ -64,6 +71,13 @@ tableextension 93166 "Temp Row Version Trig Ext" extends "Temp Row Version Trig"
         Reads: Codeunit "Temp Row Version Reads";
     begin
         Reads.Read('x-ren', Rec);
+    end;
+
+    trigger OnDelete()
+    var
+        Reads: Codeunit "Temp Row Version Reads";
+    begin
+        Reads.Read('x-del', Rec);
     end;
 }
 
@@ -120,6 +134,7 @@ codeunit 93167 "Temp Row Version Reads"
         if Passed then
             exit('ok');
         Shaped := Shape(GetLastErrorText());
+        // Errs keeps each shaped text once, labeled with the first place that raised it; the per-cell ok/E in Lines pins every place.
         if StrPos(Errs, Shaped) = 0 then
             Errs += ' [' + What + '] ' + Shaped;
         ClearLastError();
@@ -218,6 +233,18 @@ codeunit 93167 "Temp Row Version Reads"
     begin
         Read('a-ren', Rec);
     end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Temp Row Version Trig", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BeforeDelete(var Rec: Record "Temp Row Version Trig"; RunTrigger: Boolean)
+    begin
+        Read('b-del', Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Temp Row Version Trig", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure AfterDelete(var Rec: Record "Temp Row Version Trig"; RunTrigger: Boolean)
+    begin
+        Read('a-del', Rec);
+    end;
 }
 
 codeunit 93168 "Temp Row Version Trigger Reads"
@@ -228,7 +255,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
     local procedure Check(Actual: Text; Expected: Text)
     begin
         if Actual <> Expected then
-            Error('%1', Actual);
+            Error('actual: %1 || expected: %2', Actual, Expected);
     end;
 
     local procedure RunOps(var Rec: Record "Temp Row Version Trig")
@@ -245,6 +272,9 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Reads.Caller(Rec.SystemRowVersion);
         Reads.Start('ren', Rec.SystemRowVersion);
         Rec.Rename(2);
+        Reads.Caller(Rec.SystemRowVersion);
+        Reads.Start('del', Rec.SystemRowVersion);
+        Rec.Delete(true);
         Reads.Caller(Rec.SystemRowVersion);
     end;
 
@@ -292,6 +322,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         end;
     end;
 
+    // CLAIM: readings of a database row in every trigger and subscriber of Insert, Modify, Rename and Delete
     [Test]
     procedure Persistent_Control()
     var
@@ -301,6 +332,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.Take(), ' | ins: b-ins=0/0/r:ok/z:ok/n:E t-ins=0/0/r:ok/z:ok/n:E x-ins=0/0/r:ok/z:ok/n:E a-ins=up/up/r:E/z:E/n:ok caller=up | mod: b-mod=same/same/r:ok/z:E/n:ok t-mod=same/same/r:ok/z:E/n:ok x-mod=same/same/r:ok/z:E/n:ok a-mod=up/up/r:E/z:E/n:ok caller=up | ren: b-ren=same/same/r:ok/z:E/n:ok t-ren=same/same/r:ok/z:E/n:ok x-ren=same/same/r:ok/z:E/n:ok a-ren=up/up/r:E/z:E/n:ok caller=up');
     end;
 
+    // CLAIM: the distinct error texts of the database row run
     [Test]
     procedure Persistent_ControlErrors()
     var
@@ -310,6 +342,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.TakeErrors(), ' [b-ins none] timestamp must have a value in Temp Row Version Trig: Id=#. It cannot be zero or empty. [a-ins ref] timestamp must be equal to ''#''  in Temp Row Version Trig: Id=#. Current value is ''#''.');
     end;
 
+    // CLAIM: on a new temporary row every reading is 0 and the TestField with a value of 0 passes
     [Test]
     procedure TempNew_Triggers()
     var
@@ -319,6 +352,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.Take(), ' | ins: b-ins=0/0/r:ok/z:ok/n:E t-ins=0/0/r:ok/z:ok/n:E x-ins=0/0/r:ok/z:ok/n:E a-ins=0/0/r:ok/z:ok/n:E caller=0 | mod: b-mod=0/0/r:ok/z:ok/n:E t-mod=0/0/r:ok/z:ok/n:E x-mod=0/0/r:ok/z:ok/n:E a-mod=0/0/r:ok/z:ok/n:E caller=0 | ren: b-ren=0/0/r:ok/z:ok/n:E t-ren=0/0/r:ok/z:ok/n:E x-ren=0/0/r:ok/z:ok/n:E a-ren=0/0/r:ok/z:ok/n:E caller=0');
     end;
 
+    // CLAIM: the distinct error texts of the new temporary row run
     [Test]
     procedure TempNew_TriggersErrors()
     var
@@ -328,6 +362,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.TakeErrors(), ' [b-ins none] timestamp must have a value in Temp Row Version Trig: Id=#. It cannot be zero or empty.');
     end;
 
+    // CLAIM: on a row filled by TransferFields every reading is the database row's version
     [Test]
     procedure TempTransferFields_Triggers()
     var
@@ -337,6 +372,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.Take(), ' | ins: b-ins=same/same/r:ok/z:E/n:ok t-ins=same/same/r:ok/z:E/n:ok x-ins=same/same/r:ok/z:E/n:ok a-ins=same/same/r:ok/z:E/n:ok caller=same | mod: b-mod=same/same/r:ok/z:E/n:ok t-mod=same/same/r:ok/z:E/n:ok x-mod=same/same/r:ok/z:E/n:ok a-mod=same/same/r:ok/z:E/n:ok caller=same | ren: b-ren=same/same/r:ok/z:E/n:ok t-ren=same/same/r:ok/z:E/n:ok x-ren=same/same/r:ok/z:E/n:ok a-ren=same/same/r:ok/z:E/n:ok caller=same');
     end;
 
+    // CLAIM: the distinct error texts of the TransferFields run
     [Test]
     procedure TempTransferFields_TriggersErrors()
     var
@@ -346,6 +382,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.TakeErrors(), ' [b-ins zero] timestamp must be equal to ''#''  in Temp Row Version Trig: Id=#. Current value is ''#''.');
     end;
 
+    // CLAIM: on a row filled by Copy every reading is the database row's version
     [Test]
     procedure TempCopy_Triggers()
     var
@@ -355,6 +392,7 @@ codeunit 93168 "Temp Row Version Trigger Reads"
         Check(Reads.Take(), ' | ins: b-ins=same/same/r:ok/z:E/n:ok t-ins=same/same/r:ok/z:E/n:ok x-ins=same/same/r:ok/z:E/n:ok a-ins=same/same/r:ok/z:E/n:ok caller=same | mod: b-mod=same/same/r:ok/z:E/n:ok t-mod=same/same/r:ok/z:E/n:ok x-mod=same/same/r:ok/z:E/n:ok a-mod=same/same/r:ok/z:E/n:ok caller=same | ren: b-ren=same/same/r:ok/z:E/n:ok t-ren=same/same/r:ok/z:E/n:ok x-ren=same/same/r:ok/z:E/n:ok a-ren=same/same/r:ok/z:E/n:ok caller=same');
     end;
 
+    // CLAIM: the distinct error texts of the Copy run
     [Test]
     procedure TempCopy_TriggersErrors()
     var

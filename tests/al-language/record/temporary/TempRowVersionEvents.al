@@ -7,7 +7,7 @@
 //   `0` is zero, `same` equals the reference, `up` is above it, `down` is below it. For a row filled by TransferFields from a
 //   database row the reference is that row's version, so `same` means "exactly the database row's version".
 //   - A new temporary row reads 0 everywhere: table trigger, extension trigger, OnBefore and OnAfter subscribers (and xRec in the
-//     subscriber), for Insert (three forms), Modify (three forms), Rename (two forms) and Delete, and in the caller after the call.
+//     subscriber), for Insert (three forms), Modify (three forms), Rename (three renames to other keys; Rename has no RunTrigger parameter, so the tags ren-1, ren-2 and ren-3 are one form) and Delete, and in the caller after the call.
 //   - A temporary row from TransferFields keeps the database row's exact version through every one of those ops and readers.
 //   - A persistent control: OnBefore, table and extension trigger read the version before the write (0 for Insert), the OnAfter
 //     subscriber and the caller read a higher one after Insert, Modify and Rename, xRec keeps the old one; Delete does not change it.
@@ -254,7 +254,7 @@ codeunit 93164 "Temp Row Version Events"
     local procedure Check(Actual: Text; Expected: Text)
     begin
         if Actual <> Expected then
-            Error('%1', Actual);
+            Error('actual: %1 || expected: %2', Actual, Expected);
     end;
 
     local procedure Shape(Text: Text): Text
@@ -296,10 +296,10 @@ codeunit 93164 "Temp Row Version Events"
         Rec.Name := 'c';
         Rec.Modify();
         Log.Caller(Rec.SystemRowVersion);
-        Log.Start(Prefix + 'ren(true)', Rec.SystemRowVersion);
+        Log.Start(Prefix + 'ren-1', Rec.SystemRowVersion);
         Rec.Rename(2);
         Log.Caller(Rec.SystemRowVersion);
-        Log.Start(Prefix + 'ren(false)', Rec.SystemRowVersion);
+        Log.Start(Prefix + 'ren-2', Rec.SystemRowVersion);
         Rec.Rename(3);
         Log.Caller(Rec.SystemRowVersion);
         Log.Start(Prefix + 'del(true)', Rec.SystemRowVersion);
@@ -319,7 +319,7 @@ codeunit 93164 "Temp Row Version Events"
         Rec.Id := 12;
         Rec.Insert();
         Log.Caller(Rec.SystemRowVersion);
-        Log.Start(Prefix + 'ren()', Rec.SystemRowVersion);
+        Log.Start(Prefix + 'ren-3', Rec.SystemRowVersion);
         Rec.Rename(13);
         Log.Caller(Rec.SystemRowVersion);
         Log.Start(Prefix + 'del(false)', Rec.SystemRowVersion);
@@ -327,6 +327,7 @@ codeunit 93164 "Temp Row Version Events"
         Log.Caller(Rec.SystemRowVersion);
     end;
 
+    // CLAIM: the version tags of every trigger and subscriber of Insert, Modify, Rename and Delete on a database row
     [Test]
     procedure Persistent_Control()
     var
@@ -336,9 +337,10 @@ codeunit 93164 "Temp Row Version Events"
         Db.DeleteAll();
         Log.Take();
         RunOps(Db, 'db-');
-        Check(Log.Take(), ' | db-ins(true): b-ins=0 t-ins=0 x-ins=0 a-ins=up caller=up | db-mod(true): b-mod=same/x=same t-mod=same x-mod=same a-mod=up/x=same caller=up | db-mod(false): b-mod=same/x=same a-mod=up/x=same caller=up | db-mod(): b-mod=same/x=same a-mod=up/x=same caller=up | db-ren(true): b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-ren(false): b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-del(true): b-del=same t-del=same x-del=same a-del=same caller=same');
+        Check(Log.Take(), ' | db-ins(true): b-ins=0 t-ins=0 x-ins=0 a-ins=up caller=up | db-mod(true): b-mod=same/x=same t-mod=same x-mod=same a-mod=up/x=same caller=up | db-mod(false): b-mod=same/x=same a-mod=up/x=same caller=up | db-mod(): b-mod=same/x=same a-mod=up/x=same caller=up | db-ren-1: b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-ren-2: b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-del(true): b-del=same t-del=same x-del=same a-del=same caller=same');
     end;
 
+    // CLAIM: the same readings for the second set of calls (Insert(false), Insert(), the third Rename, Delete(false)) on a database row
     [Test]
     procedure Persistent_ControlMore()
     var
@@ -348,9 +350,10 @@ codeunit 93164 "Temp Row Version Events"
         Db.DeleteAll();
         Log.Take();
         RunOps2(Db, 'db-');
-        Check(Log.Take(), ' | db-ins(false): b-ins=0 a-ins=up caller=up | db-ins(): b-ins=same a-ins=up caller=up | db-ren(): b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-del(false): b-del=same a-del=same caller=same');
+        Check(Log.Take(), ' | db-ins(false): b-ins=0 a-ins=up caller=up | db-ins(): b-ins=same a-ins=up caller=up | db-ren-3: b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-del(false): b-del=same a-del=same caller=same');
     end;
 
+    // CLAIM: on a new temporary row every trigger, extension trigger and subscriber reads version 0, and so does the caller
     [Test]
     procedure TempNew_Ops()
     var
@@ -359,9 +362,10 @@ codeunit 93164 "Temp Row Version Events"
     begin
         Log.Take();
         RunOps(Tmp, 'new-');
-        Check(Log.Take(), ' | new-ins(true): b-ins=0 t-ins=0 x-ins=0 a-ins=0 caller=0 | new-mod(true): b-mod=0/x=0 t-mod=0 x-mod=0 a-mod=0/x=0 caller=0 | new-mod(false): b-mod=0/x=0 a-mod=0/x=0 caller=0 | new-mod(): b-mod=0/x=0 a-mod=0/x=0 caller=0 | new-ren(true): b-ren=0/x=0 t-ren=0 x-ren=0 a-ren=0/x=0 caller=0 | new-ren(false): b-ren=0/x=0 t-ren=0 x-ren=0 a-ren=0/x=0 caller=0 | new-del(true): b-del=0 t-del=0 x-del=0 a-del=0 caller=0');
+        Check(Log.Take(), ' | new-ins(true): b-ins=0 t-ins=0 x-ins=0 a-ins=0 caller=0 | new-mod(true): b-mod=0/x=0 t-mod=0 x-mod=0 a-mod=0/x=0 caller=0 | new-mod(false): b-mod=0/x=0 a-mod=0/x=0 caller=0 | new-mod(): b-mod=0/x=0 a-mod=0/x=0 caller=0 | new-ren-1: b-ren=0/x=0 t-ren=0 x-ren=0 a-ren=0/x=0 caller=0 | new-ren-2: b-ren=0/x=0 t-ren=0 x-ren=0 a-ren=0/x=0 caller=0 | new-del(true): b-del=0 t-del=0 x-del=0 a-del=0 caller=0');
     end;
 
+    // CLAIM: the same for the second set of calls on a new temporary row
     [Test]
     procedure TempNew_OpsMore()
     var
@@ -370,9 +374,10 @@ codeunit 93164 "Temp Row Version Events"
     begin
         Log.Take();
         RunOps2(Tmp, 'new-');
-        Check(Log.Take(), ' | new-ins(false): b-ins=0 a-ins=0 caller=0 | new-ins(): b-ins=0 a-ins=0 caller=0 | new-ren(): b-ren=0/x=0 t-ren=0 x-ren=0 a-ren=0/x=0 caller=0 | new-del(false): b-del=0 a-del=0 caller=0');
+        Check(Log.Take(), ' | new-ins(false): b-ins=0 a-ins=0 caller=0 | new-ins(): b-ins=0 a-ins=0 caller=0 | new-ren-3: b-ren=0/x=0 t-ren=0 x-ren=0 a-ren=0/x=0 caller=0 | new-del(false): b-del=0 a-del=0 caller=0');
     end;
 
+    // CLAIM: on a temporary row filled by TransferFields every reader sees the database row's exact version
     [Test]
     procedure TempTransferred_Ops()
     var
@@ -387,9 +392,10 @@ codeunit 93164 "Temp Row Version Events"
         Tmp.TransferFields(Db, true);
         Log.Take();
         RunOps(Tmp, 'tr-');
-        Check(Log.Take(), ' | tr-ins(true): b-ins=same t-ins=same x-ins=same a-ins=same caller=same | tr-mod(true): b-mod=same/x=same t-mod=same x-mod=same a-mod=same/x=same caller=same | tr-mod(false): b-mod=same/x=same a-mod=same/x=same caller=same | tr-mod(): b-mod=same/x=same a-mod=same/x=same caller=same | tr-ren(true): b-ren=same/x=same t-ren=same x-ren=same a-ren=same/x=same caller=same | tr-ren(false): b-ren=same/x=same t-ren=same x-ren=same a-ren=same/x=same caller=same | tr-del(true): b-del=same t-del=same x-del=same a-del=same caller=same');
+        Check(Log.Take(), ' | tr-ins(true): b-ins=same t-ins=same x-ins=same a-ins=same caller=same | tr-mod(true): b-mod=same/x=same t-mod=same x-mod=same a-mod=same/x=same caller=same | tr-mod(false): b-mod=same/x=same a-mod=same/x=same caller=same | tr-mod(): b-mod=same/x=same a-mod=same/x=same caller=same | tr-ren-1: b-ren=same/x=same t-ren=same x-ren=same a-ren=same/x=same caller=same | tr-ren-2: b-ren=same/x=same t-ren=same x-ren=same a-ren=same/x=same caller=same | tr-del(true): b-del=same t-del=same x-del=same a-del=same caller=same');
     end;
 
+    // CLAIM: the same for the second set of calls on a transferred temporary row
     [Test]
     procedure TempTransferred_OpsMore()
     var
@@ -404,9 +410,10 @@ codeunit 93164 "Temp Row Version Events"
         Tmp.TransferFields(Db, true);
         Log.Take();
         RunOps2(Tmp, 'tr-');
-        Check(Log.Take(), ' | tr-ins(false): b-ins=same a-ins=same caller=same | tr-ins(): b-ins=same a-ins=same caller=same | tr-ren(): b-ren=same/x=same t-ren=same x-ren=same a-ren=same/x=same caller=same | tr-del(false): b-del=same a-del=same caller=same');
+        Check(Log.Take(), ' | tr-ins(false): b-ins=same a-ins=same caller=same | tr-ins(): b-ins=same a-ins=same caller=same | tr-ren-3: b-ren=same/x=same t-ren=same x-ren=same a-ren=same/x=same caller=same | tr-del(false): b-del=same a-del=same caller=same');
     end;
 
+    // CLAIM: the version of a transferred row is the database row's version before and after Insert
     [Test]
     procedure TempTransferred_DbVersionIsRef()
     var
@@ -431,6 +438,7 @@ codeunit 93164 "Temp Row Version Events"
         Check(Log.Take(), ' | before:: caller=same | ins:: b-ins=same t-ins=same x-ins=same a-ins=same caller=same');
     end;
 
+    // CLAIM: TestField on SystemRowVersion in OnAfterInsert/OnAfterModify of a database row: value 0 and FieldRef raise, no value passes
     [Test]
     procedure TestField_Persistent()
     var
@@ -439,6 +447,7 @@ codeunit 93164 "Temp Row Version Events"
         Result: Text;
         Mode: Integer;
     begin
+        Log.SetMode(0, 0);
         Db.DeleteAll();
         for Mode := 1 to 3 do begin
             Log.SetMode(Mode, 0);
@@ -457,9 +466,11 @@ codeunit 93164 "Temp Row Version Events"
             Result += Format(Mode) + ' mod: ' + Shape(GetLastErrorText()) + ' | ';
             ClearLastError();
         end;
+        Log.SetMode(0, 0);
         Check(Result, '1 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 2 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 3 ins: no error | 1 mod: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 2 mod: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 3 mod: no error | ');
     end;
 
+    // CLAIM: TestField on SystemRowVersion in OnAfterInsert/OnAfterModify of a new temporary row: value 0 passes, no value raises
     [Test]
     procedure TestField_TempNew()
     var
@@ -468,6 +479,7 @@ codeunit 93164 "Temp Row Version Events"
         Result: Text;
         Mode: Integer;
     begin
+        Log.SetMode(0, 0);
         for Mode := 1 to 3 do begin
             Log.SetMode(Mode, 0);
             Tmp.Id := Mode;
@@ -491,6 +503,7 @@ codeunit 93164 "Temp Row Version Events"
         Check(Result, '1 ins: no error | 2 ins: no error | 3 ins: timestamp must have a value in Temp Row Version Check: Id=#. It cannot be zero or empty. | 1 mod: no error | 2 mod: no error | 3 mod: timestamp must have a value in Temp Row Version Check: Id=#. It cannot be zero or empty. | caller ok');
     end;
 
+    // CLAIM: TestField on SystemRowVersion in OnAfterInsert/OnAfterModify of a transferred temporary row: value 0 raises, the database row's version passes
     [Test]
     procedure TestField_TempTransferred()
     var
@@ -501,13 +514,13 @@ codeunit 93164 "Temp Row Version Events"
         Result: Text;
         Mode: Integer;
     begin
+        Log.SetMode(0, 0);
         Db.DeleteAll();
         Db.Id := 100;
         Db.Insert(true);
         Db.Get(100);
         Version := Db.SystemRowVersion;
         Tmp.TransferFields(Db, true);
-        Tmp.Id := 101;
         for Mode := 1 to 5 do begin
             Log.SetMode(Mode, Version);
             Tmp.Id := 200 + Mode;
@@ -515,6 +528,17 @@ codeunit 93164 "Temp Row Version Events"
             Result += Format(Mode) + ' ins: ' + Shape(GetLastErrorText()) + ' | ';
             ClearLastError();
         end;
-        Check(Result, '1 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 2 ins: timestamp must be equal to ''#''  in Temp Row Version Check: Id=#. Current value is ''#''. | 3 ins: no error | 4 ins: no error | 5 ins: no error | ');
+        Log.SetMode(0, 0);
+        Tmp.Id := 300;
+        Tmp.Insert(true);
+        for Mode := 1 to 5 do begin
+            Log.SetMode(Mode, Version);
+            Tmp.Name := 'm';
+            asserterror begin Tmp.Modify(true); Error('no error'); end;
+            Result += Format(Mode) + ' mod: ' + Shape(GetLastErrorText()) + ' | ';
+            ClearLastError();
+        end;
+        Log.SetMode(0, 0);
+        Check(Result, 'X');
     end;
 }
