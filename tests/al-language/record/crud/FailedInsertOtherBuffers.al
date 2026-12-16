@@ -1,14 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/optimize-sql-bulk-inserts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 59277 to 59280, XMLport 59277, codeunits 59277 and 59278
+// Fixtures used: Probe Observer (codeunit 69160); own tables 59277 to 59280, XMLport 59277, page 59277, codeunits 59277 and 59278
 // local object: the cells need a table that nothing else reads or writes, because any access may send waiting rows
 // Probe (AL Runner issue 10598): where the buffer of a failed Insert got its row version, and what ran while the rows waited. The shapes that corpus pull
 //   requests 2275, 2285, 2293, 2314 to 2316 and 2325 (FailedInsertEdgeShapes.al) do not have.
 // Each cell inserts S/10000 and A/10000, commits, and runs its steps. Then the key of the buffer is moved to T/10000, which exists, its guarded Insert fails,
 //   its Body is set and Modify(true) runs without a Find. When T/10000 was sent in one insert batch with the later row T/20000 and was not modified since,
 //   the Modify raises DB:RecordChanged; otherwise it writes (FailedInsertTargetNotLast.al).
-// Rows are inserted with the statement Insert(), by one variable. T/10000 and T/20000 are inserted before the buffer's read, in the W cells after it. The steps and the predictions:
+// Rows are inserted with the statement Insert(), by one variable. T/10000 and T/20000 are inserted before the buffer's read, in the W cells after it. The steps and the answers:
 //   C1  control: the buffer reads S/10000 by FindSet                                           raised
 //   C2  control: as C1, without T/20000                                                        written
 //   W1  the buffer itself inserted A/30000 in an earlier transaction                           raised
@@ -24,8 +24,10 @@
 //   Q1  SystemRowVersion of the inserted buffer is read between T/10000 and T/20000            written
 //   Q2  the same through a FieldRef                                                            written
 //   Q3  a Rename of the parent row rewrites T/10000 and T/20000                                raised
-//   Q4  an XMLport import inserts A/20000 between T/10000 and T/20000                          written
-//   Q5  an XMLport import inserts A/20000 after T/10000                                        written
+//   Q4  an XMLport import inserts A/20000 between T/10000 and T/20000                          raised
+//   Q5  an XMLport import inserts A/20000 after T/10000, which has no T/20000                  raised
+//   Q6  an XMLport import inserts T/10000 and T/20000                                          raised
+//   Q7  a page inserts A/20000 after T/10000, which has no T/20000                             written
 //   L1  a RecordRef with ReadIsolation UpdLock read the table                                  raised
 //   L2  a RecordRef locked the table                                                           written
 //   O1  all rows and the buffer are in the other company                                       raised
@@ -49,7 +51,9 @@
 //   X7  T/10000 is the last row; the Insert on it failed twice                                 written
 // Readings: insert, modify|code ('none' when it returned), stored (the Body of the row with the key of the buffer), read inside the asserterror when the
 //   Modify returned and after its rollback when it raised.
-// PREDICTED, not measured yet. Weak: all W cells, R3, K1, K2, Q3 to Q5, G2, G4, G5, G7, G8 to G10, X6.
+// MEASURED by the first run of this pull request (head 00349763), the same on 27.5, 28.5 and 29.0: every cell but Q6 and Q7. Q4 and Q5 were predicted written;
+//   BC raises, so an imported row goes into the batch of the rows that AL code inserted.
+// PREDICTED, not measured yet: Q6, and Q7 (weak).
 // BC versions: 27, 28, 29 by CI
 
 table 59277 "REC FailOb Row"
@@ -104,6 +108,23 @@ xmlport 59277 "REC FailOb Import"
                 fieldelement(Grp; Row.Grp) { }
                 fieldelement(LineNo; Row."Line No.") { }
             }
+        }
+    }
+}
+
+page 59277 "REC FailOb Card"
+{
+    // local object: it inserts into the table of this probe.
+    PageType = Card;
+    SourceTable = "REC FailOb Row";
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Grp; Rec.Grp) { ApplicationArea = All; }
+            field("Line No."; Rec."Line No.") { ApplicationArea = All; }
         }
     }
 }
@@ -381,8 +402,8 @@ codeunit 59277 "REC FailOb Tests"
     begin
         ObserveCell(Observer, 'Q4');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'none');
-        Observer.Expect('stored', 'changed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
 
@@ -392,6 +413,30 @@ codeunit 59277 "REC FailOb Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, 'Q5');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_Q6_XmlPortInsertsTheTarget()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'Q6');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_Q7_PageInsertLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'Q7');
         Observer.Expect('insert', 'failed');
         Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
@@ -913,14 +958,25 @@ codeunit 59277 "REC FailOb Tests"
             'Q4':
                 begin
                     AddRow(TargetTok, 10000);
-                    Import();
+                    Import('<Row><Grp>A</Grp><LineNo>20000</LineNo></Row>');
                     AddRow(TargetTok, 20000);
                     ReadSource(Buffer);
                 end;
             'Q5':
                 begin
                     AddRow(TargetTok, 10000);
-                    Import();
+                    Import('<Row><Grp>A</Grp><LineNo>20000</LineNo></Row>');
+                    ReadSource(Buffer);
+                end;
+            'Q6':
+                begin
+                    Import('<Row><Grp>T</Grp><LineNo>10000</LineNo></Row><Row><Grp>T</Grp><LineNo>20000</LineNo></Row>');
+                    ReadSource(Buffer);
+                end;
+            'Q7':
+                begin
+                    AddRow(TargetTok, 10000);
+                    InsertByPage();
                     ReadSource(Buffer);
                 end;
             'L1':
@@ -1143,16 +1199,26 @@ codeunit 59277 "REC FailOb Tests"
         AddRow(SourceTok, 20000);
     end;
 
-    local procedure Import()
+    local procedure Import(Rows: Text)
     var
         TempBlob: Codeunit "Temp Blob";
         InStr: InStream;
         OutStr: OutStream;
     begin
         TempBlob.CreateOutStream(OutStr);
-        OutStr.WriteText('<Root><Row><Grp>A</Grp><LineNo>20000</LineNo></Row></Root>');
+        OutStr.WriteText('<Root>' + Rows + '</Root>');
         TempBlob.CreateInStream(InStr);
         Xmlport.Import(Xmlport::"REC FailOb Import", InStr);
+    end;
+
+    local procedure InsertByPage()
+    var
+        Card: TestPage "REC FailOb Card";
+    begin
+        Card.OpenNew();
+        Card.Grp.SetValue(AnyTok);
+        Card."Line No.".SetValue(20000);
+        Card.Close();
     end;
 
     local procedure ReadLockingByRef()
