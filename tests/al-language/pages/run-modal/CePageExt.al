@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); objects in CeObjects.al (84340 to 84364); Base Application page 302 "Customer Entry Statistics";
+// Fixtures used: Probe Observer (69160); objects in CeObjects.al (84340 to 84364); Base Application page 302 "Customer Entry Statistics";; SH Trace (codeunit 53001)
 //   LT QK Setup Rows (86940)
 // Corpus issue 667 (part B), writer CE: ClearAll in a base page and the globals of a page extension (microsoft/AL issue 6499) and
 // Visible of an extension action from a variable set in the extension's OnOpenPage (issue 4684).
@@ -29,9 +29,10 @@ codeunit 84363 "LT CE Page Ext Tests"
     procedure ClearAll_InOwnBasePage_ExtensionGlobal()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CE Ext Log";
+        Log: Codeunit "SH Trace";
         Card: TestPage "LT CE ClearAll Card";
     begin
+        Log.Reset();
         SeedOne();
         Log.Take();
         Card.OpenView();
@@ -45,13 +46,14 @@ codeunit 84363 "LT CE Page Ext Tests"
     procedure ClearAll_InBaseAppPage_ExtensionGlobal()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CE Ext Log";
+        Log: Codeunit "SH Trace";
         Cust: Record Customer;
         Stat: TestPage "Customer Entry Statistics";
         Trace: Text;
         Ok: Boolean;
         QkRows: Codeunit "LT QK Setup Rows";
     begin
+        Log.Reset();
         if not Cust.Get('LTCE-C1') then begin
             Cust.Init();
             Cust."No." := 'LTCE-C1';
@@ -91,6 +93,7 @@ codeunit 84363 "LT CE Page Ext Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT CE Vis Card";
     begin
+        Log.Reset();
         SeedOne();
         Card.OpenView();
         Observer.Observe('base_act', Format(Card.BaseAct.Visible()));

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-currpage
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained tables 71173, pages 71174 (part) and 71175 (host), codeunits 71176 (log) and 71177
+// Fixtures used: Probe Observer (codeunit 69160), self-contained tables 71173, pages 71174 (part) and 71175 (host), codeunits 71176 (log) and 71177; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles GitHub issue #69 (Inferred behaviors waiting for a pin): CurrPage.<Part>.Page.Proc() when the part page has a control named Page
 // Facts: a public procedure of the part page called through CurrPage.Part.Page, with the part page having a field named Page; the same through a TestPage
@@ -17,28 +17,6 @@ table 71173 "LT P69 Part Row"
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-codeunit 71176 "LT P69 Part Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 71174 "LT P69 Part Page"
@@ -62,7 +40,7 @@ page 71174 "LT P69 Part Page"
 
     procedure Mark(Text: Text): Text
     var
-        Log: Codeunit "LT P69 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Mark:' + Text);
         exit('marked ' + Text);
@@ -102,7 +80,7 @@ page 71175 "LT P69 Part Host"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT P69 Part Log";
+                    Log: Codeunit "SH Trace";
                     Result: Text;
                 begin
                     Result := CurrPage.Lines.Page.Mark('from host');
@@ -114,7 +92,7 @@ page 71175 "LT P69 Part Host"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT P69 Part Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('count=' + Format(CurrPage.Lines.Page.CountRows()));
                 end;
@@ -124,7 +102,7 @@ page 71175 "LT P69 Part Host"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT P69 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host open');
         CurrPage.Lines.Page.Mark('on open');
@@ -153,9 +131,10 @@ codeunit 71177 "LT P69 Part Page Control"
     procedure PartPage_CallProcedureThroughCurrPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P69 Part Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT P69 Part Host";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         P.OpenView();
@@ -176,6 +155,7 @@ codeunit 71177 "LT P69 Part Page Control"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P69 Part Host";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('first_id', Format(P.Lines.Id.Value()));
@@ -197,6 +177,7 @@ codeunit 71177 "LT P69 Part Page Control"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT P69 Part Page";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('first_page_field', P."Page".Value());
