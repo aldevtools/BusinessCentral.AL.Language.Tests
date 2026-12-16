@@ -17,7 +17,7 @@
 //   BranchWhere      an if branch whose related table has a where().
 //   ModifyWhere      modify() with a where(), on a field without and with a relation; the last one is a relation with a where() that modify() adds Vendor to.
 //   ModifyFilter     modify() that gives an if branch with a filter condition to a field without a relation and to one with Customer; the last one is the reverse.
-//   ExtensionFilter  a field of a table extension of this app's table and of Reason Code (Base Application) with one if branch.
+//   ExtensionFilter  a field of a table extension of this app's table and of Item Category (Base Application) with one if branch.
 //   PendingSource    a source table with ObsoleteState = Pending.
 //   RemovedSource    a source table with ObsoleteState = Removed, also onto a Removed table of the same app.
 //   RemovedField     a field with ObsoleteState = Removed of a live table, onto a Removed table of the same app.
@@ -1679,7 +1679,7 @@ tableextension 59241 "MD RelPair Shapes Ext" extends "MD RelPair Shapes"
     }
 }
 
-tableextension 59242 "MD RelPair Reason Code Ext" extends "Reason Code"
+tableextension 59242 "MD RelPair Item Category Ext" extends "Item Category"
 {
     fields
     {
@@ -2725,7 +2725,7 @@ codeunit 59249 "MD RelPair Shape Tests"
         Observer.Verify();
     end;
 
-    // A field of a table extension of this app's table and of Reason Code (Base Application) with one if branch.
+    // A field of a table extension of this app's table and of Item Category (Base Application) with one if branch.
     [Test]
     procedure FieldTable_ExtensionFilter()
     var
@@ -2735,11 +2735,11 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'extensionfilter_own_named', Database::"MD RelPair Shapes", 59240);
         ObserveRelation(Observer, 'extensionfilter_own_else', Database::"MD RelPair Shapes", 59241);
         ObserveRelation(Observer, 'extensionfilter_own_oneconst', Database::"MD RelPair Shapes", 59242);
-        ObserveRelation(Observer, 'extensionfilter_baseapp_plain', Database::"Reason Code", 59250);
-        ObserveRelation(Observer, 'extensionfilter_baseapp_named', Database::"Reason Code", 59251);
-        ObserveRelation(Observer, 'extensionfilter_baseapp_else', Database::"Reason Code", 59252);
-        ObserveRelation(Observer, 'extensionfilter_baseapp_oneconst', Database::"Reason Code", 59253);
-        ObserveRelation(Observer, 'extensionfilter_baseapp_where', Database::"Reason Code", 59254);
+        ObserveRelation(Observer, 'extensionfilter_baseapp_plain', Database::"Item Category", 59250);
+        ObserveRelation(Observer, 'extensionfilter_baseapp_named', Database::"Item Category", 59251);
+        ObserveRelation(Observer, 'extensionfilter_baseapp_else', Database::"Item Category", 59252);
+        ObserveRelation(Observer, 'extensionfilter_baseapp_oneconst', Database::"Item Category", 59253);
+        ObserveRelation(Observer, 'extensionfilter_baseapp_where', Database::"Item Category", 59254);
         Observer.Expect('extensionfilter_own_plain', '0/0');
         Observer.Expect('extensionfilter_own_named', '0/0');
         Observer.Expect('extensionfilter_own_else', '0/0');
