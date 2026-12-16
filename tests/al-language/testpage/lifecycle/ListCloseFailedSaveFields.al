@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects (see the local object lines): tables, list and card pages, the log codeunit 65106 and the codeunits
+// Fixtures used: Probe Observer (69160); own objects (see the local object lines): tables, list and card pages, the log codeunit 65290 and the codeunits
 //   that the OnModifyRecord of a page runs
 // Probe: al-runner (the save of a modified row of a List page when TestPage.Close() runs, and the shapes of a real page and codeunit that the first cells
 //   of the earlier probe left open). Each cell opens the page for edit, goes to a stored row, writes the field or fields, then closes the page, and
@@ -2538,7 +2538,7 @@ codeunit 65136 "LCF Close Save Tests"
     end;
 }
 // local object: the log and the switches that a test sets before the page closes
-codeunit 65106 "LCF Log"
+codeunit 65290 "LCF Log"
 {
     SingleInstance = true;
 
@@ -3602,7 +3602,7 @@ table 65130 "LCF Row Plain"
 }
 
 // local object: the codeunit that the page's OnModifyRecord runs; it raises or modifies the row as the switches say
-codeunit 65108 "LCF Run"
+codeunit 65291 "LCF Run"
 {
     TableNo = "LCF Row Plain";
 
