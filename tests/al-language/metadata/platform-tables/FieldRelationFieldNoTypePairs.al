@@ -1,14 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160, support app). Own objects 59220..59249: the enum 59220, the related tables 59221..59236, 59240 and
-//   59243, the source tables and table extensions 59237..59239, 59241, 59242 and 59244..59247, the test codeunits 59248 and 59249.
+//   59243, the source tables and table extensions 59237..59239, 59241, 59242 and 59244..59246, the test codeunits 59248 and 59249.
 // local object: the source fields, their TableRelation, and the type, key and obsolete state of both tables are what the tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287
 //   and 2291 do not have. A companion of the FieldRelationFieldNo*.al files in this folder.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
 // PREDICTED, not measured yet: the related table and 0 for a relation that names no field, the number of the field for one that names one,
 //   0/0 for a conditional relation, and for a relation that modify() adds to another one the values of the first.
-// Cells (337), by the name of the test FieldTable_<Group>; each <cell> is the name of the field, after the group:
+// Cells (334), by the name of the test FieldTable_<Group>; each <cell> is the name of the field, after the group:
 //   Type_<type>      17 source types, each onto the same 16 primary keys: one field of 13 types, two and three Code fields, and Integer
 //                    and Code. 272 cells. Ground: the same type, and Vendor, for 12 of the types (2287); none for the other pairs and for MediaSet.
 //   Where            where() with four, five and six conditions; one that names the field, and one onto Vendor.
@@ -20,10 +20,11 @@
 //   ExtensionFilter  a field of a table extension of this app's table and of Reason Code (Base Application) with one if branch.
 //   PendingSource    a source table with ObsoleteState = Pending.
 //   RemovedSource    a source table with ObsoleteState = Removed, also onto a Removed table of the same app.
-//   RemovedField     a field with ObsoleteState = Removed of a live table, onto a Removed table of the same app, also by modify().
+//   RemovedField     a field with ObsoleteState = Removed of a live table, onto a Removed table of the same app.
 // Ground for the last ten groups: two and three conditions, a Pending related table, Removed fields and modify() without a where() (2287); none
 //   for a Removed table.
-// A live object cannot name a Removed table of its own app (AL0433), so only Removed fields and the Removed table name one here; the tests give
+// A live object cannot name a Removed table of its own app, a Removed table cannot name itself, and modify() cannot name a Removed field
+//   (all AL0433), so only Removed fields and the Removed table name one here; the tests give
 //   the obsolete tables by number.
 // Nothing is written and no row is read but those of the Field table.
 // Not measured: modify() of one field by two extensions (a companion with the cross-app fixtures has it); external tables; a Removed table of
@@ -1534,15 +1535,15 @@ table 59239 "MD RelPair Shapes"
         {
             TableRelation = if (Kind = const(A)) "MD RelPair Target" where("Group Code" = filter('A*'));
         }
-        field(27; ConstBranch_BlankSecondMember; Code[20])
+        field(27; ConstBranch_BlankSecond; Code[20])
         {
             TableRelation = if (Place = const(" ")) Vendor;
         }
-        field(28; ConstBranch_BlankSecondMemberNamed; Code[20])
+        field(28; ConstBranch_BlankSecondNamed; Code[20])
         {
             TableRelation = if (Place = const(" ")) Vendor."No.";
         }
-        field(29; ConstBranch_BlankSecondMemberWhere; Code[20])
+        field(29; ConstBranch_BlankSecondWhere; Code[20])
         {
             TableRelation = if (Place = const(" ")) "MD RelPair Target" where("Group Code" = const('X'));
         }
@@ -1811,19 +1812,15 @@ table 59245 "MD RelPair Removed Source"
         {
             TableRelation = if (Kind = const(A)) Vendor else "MD RelPair Target";
         }
-        field(15; Itself; Code[20])
-        {
-            TableRelation = "MD RelPair Removed Source";
-        }
-        field(16; OntoRemoved; Code[20])
+        field(15; OntoRemoved; Code[20])
         {
             TableRelation = "MD RelPair Removed Key";
         }
-        field(17; OntoRemovedWhere; Code[20])
+        field(16; OntoRemovedWhere; Code[20])
         {
             TableRelation = "MD RelPair Removed Key" where("Group Code" = field(Grp));
         }
-        field(18; OntoRemovedNamed; Code[20])
+        field(17; OntoRemovedNamed; Code[20])
         {
             TableRelation = "MD RelPair Removed Key"."Code";
         }
@@ -1864,38 +1861,11 @@ table 59246 "MD RelPair Removed Fields"
             ObsoleteReason = 'the property is under test';
             ObsoleteTag = '1.0';
         }
-        field(20; ModifyOntoRemoved; Code[20])
-        {
-            ObsoleteState = Removed;
-            ObsoleteReason = 'the property is under test';
-            ObsoleteTag = '1.0';
-        }
-        field(21; ModifyOntoRemovedWhere; Code[20])
-        {
-            ObsoleteState = Removed;
-            ObsoleteReason = 'the property is under test';
-            ObsoleteTag = '1.0';
-        }
     }
 
     keys
     {
         key(PK; "No.") { Clustered = true; }
-    }
-}
-
-tableextension 59247 "MD RelPair Removed Fields Ext" extends "MD RelPair Removed Fields"
-{
-    fields
-    {
-        modify(ModifyOntoRemoved)
-        {
-            TableRelation = "MD RelPair Removed Key";
-        }
-        modify(ModifyOntoRemovedWhere)
-        {
-            TableRelation = "MD RelPair Removed Key" where("Group Code" = field(Grp));
-        }
     }
 }
 
@@ -2673,13 +2643,13 @@ codeunit 59249 "MD RelPair Shape Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveRelation(Observer, 'constbranch_blanksecondmember', Database::"MD RelPair Shapes", 27);
-        ObserveRelation(Observer, 'constbranch_blanksecondmembernamed', Database::"MD RelPair Shapes", 28);
-        ObserveRelation(Observer, 'constbranch_blanksecondmemberwhere', Database::"MD RelPair Shapes", 29);
+        ObserveRelation(Observer, 'constbranch_blanksecond', Database::"MD RelPair Shapes", 27);
+        ObserveRelation(Observer, 'constbranch_blanksecondnamed', Database::"MD RelPair Shapes", 28);
+        ObserveRelation(Observer, 'constbranch_blanksecondwhere', Database::"MD RelPair Shapes", 29);
         ObserveRelation(Observer, 'constbranch_datetime', Database::"MD RelPair Shapes", 30);
-        Observer.Expect('constbranch_blanksecondmember', '0/0');
-        Observer.Expect('constbranch_blanksecondmembernamed', '0/0');
-        Observer.Expect('constbranch_blanksecondmemberwhere', '0/0');
+        Observer.Expect('constbranch_blanksecond', '0/0');
+        Observer.Expect('constbranch_blanksecondnamed', '0/0');
+        Observer.Expect('constbranch_blanksecondwhere', '0/0');
         Observer.Expect('constbranch_datetime', '0/0');
         Observer.Verify();
     end;
@@ -2814,23 +2784,21 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'removedsource_own', 59245, 12);
         ObserveRelation(Observer, 'removedsource_ownwhere', 59245, 13);
         ObserveRelation(Observer, 'removedsource_conditional', 59245, 14);
-        ObserveRelation(Observer, 'removedsource_itself', 59245, 15);
-        ObserveRelation(Observer, 'removedsource_ontoremoved', 59245, 16);
-        ObserveRelation(Observer, 'removedsource_ontoremovedwhere', 59245, 17);
-        ObserveRelation(Observer, 'removedsource_ontoremovednamed', 59245, 18);
+        ObserveRelation(Observer, 'removedsource_ontoremoved', 59245, 15);
+        ObserveRelation(Observer, 'removedsource_ontoremovedwhere', 59245, 16);
+        ObserveRelation(Observer, 'removedsource_ontoremovednamed', 59245, 17);
         Observer.Expect('removedsource_vendor', '23/0');
         Observer.Expect('removedsource_vendornamed', '23/1');
         Observer.Expect('removedsource_own', '59240/0');
         Observer.Expect('removedsource_ownwhere', '59240/0');
         Observer.Expect('removedsource_conditional', '0/0');
-        Observer.Expect('removedsource_itself', '59245/0');
         Observer.Expect('removedsource_ontoremoved', '59243/0');
         Observer.Expect('removedsource_ontoremovedwhere', '59243/0');
         Observer.Expect('removedsource_ontoremovednamed', '59243/1');
         Observer.Verify();
     end;
 
-    // A field with ObsoleteState = Removed of a live table, onto a Removed table of the same app, also by modify().
+    // A field with ObsoleteState = Removed of a live table, onto a Removed table of the same app.
     [Test]
     procedure FieldTable_RemovedField()
     var
@@ -2839,13 +2807,9 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'removedfield_ontoremoved', 59246, 10);
         ObserveRelation(Observer, 'removedfield_ontoremovedwhere', 59246, 11);
         ObserveRelation(Observer, 'removedfield_ontoremovednamed', 59246, 12);
-        ObserveRelation(Observer, 'removedfield_modifyontoremoved', 59246, 20);
-        ObserveRelation(Observer, 'removedfield_modifyontoremovedwhere', 59246, 21);
         Observer.Expect('removedfield_ontoremoved', '59243/0');
         Observer.Expect('removedfield_ontoremovedwhere', '59243/0');
         Observer.Expect('removedfield_ontoremovednamed', '59243/1');
-        Observer.Expect('removedfield_modifyontoremoved', '59243/0');
-        Observer.Expect('removedfield_modifyontoremovedwhere', '59243/0');
         Observer.Verify();
     end;
 }
