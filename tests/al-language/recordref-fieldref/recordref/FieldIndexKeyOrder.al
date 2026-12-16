@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59266 to 59271, tableextension 59266;
-//   test codeunit 59266
+// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59266 to 59274, tableextensions 59266 and
+//   59273 to 59275; test codeunit 59266
 // local object: the place of the primary key among the fields is what the cells need.
-// Probe (AL Runner issue 9264): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
+// Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
 //   the key fields first (session-system/W6SessionTimeZone.al), and the FlowFilters and FlowFields last (metadata/platform-tables/CustomReportLayoutColumns.al).
 //   FieldIndexTwo of corpus pull request 2321 wrote an Integer through FieldIndex(2) of "LT FKS Second Row" and the write did not fail.
 // Cells Order_<cell>, <key> in brackets. Each reads FieldCount (<key>_count) and the Number of FieldIndex(1) to FieldIndex(FieldCount), joined by commas (<key>_order):
@@ -15,11 +15,16 @@
 //     FlowFields (flow): field 2 is a FlowFilter, field 3 a FlowField, and the key is field 4
 //     ClusteredSecond (clustered): the primary key is field 2 and not clustered, a clustered secondary key is field 3
 //     KeyFirst (keyfirst): control: the key is field 1 and a secondary key is field 3
+//     FlowDeclared (flowdeclared): the key is field 1; field 7, the FlowFields 6 and 3 and the FlowFilters 5 and 2 are declared out of order: 7, 6, 5, 1, 3, 2
+//     ExtensionDeclared (extdeclared): a table with field 59275 and a table extension that declares 59274 and then 59273
+//     TwoExtensions (twoexts): a table with two table extensions, the first adds field 59274 and the second 59273
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// PREDICTED, not measured yet: the key fields in the order of the key, then the other fields by number, the FlowFilters and FlowFields last, as in a
-//   platform table. So FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes. The last one is weak: no cell has it.
+// MEASURED, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are declared (not by number),
+//   the FlowFilters and FlowFields last. FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
+// PREDICTED, not measured yet: FlowDeclared, ExtensionDeclared and TwoExtensions. The FlowFilters before the FlowFields, each in the declared order; the
+//   fields of a table extension after those of the table, in the declared order; two table extensions in the order of their ids (weak).
 // Not measured: KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
@@ -142,6 +147,90 @@ table 59271 "LT FIX Key First"
     }
 }
 
+table 59272 "LT FIX Flow Declared"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(7; G; Integer) { }
+        field(6; RowsLate; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT FIX Key First");
+        }
+        field(5; LateFilter; Integer) { FieldClass = FlowFilter; }
+        field(1; A; Integer) { }
+        field(3; RowsEarly; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT FIX Key First");
+        }
+        field(2; EarlyFilter; Integer) { FieldClass = FlowFilter; }
+    }
+
+    keys
+    {
+        key(PK; A) { Clustered = true; }
+    }
+}
+
+table 59273 "LT FIX Ext Declared"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(59275; Z; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; A) { Clustered = true; }
+    }
+}
+
+tableextension 59273 "LT FIX Ext Declared Ext" extends "LT FIX Ext Declared"
+{
+    fields
+    {
+        field(59274; "LT FIX Late"; Integer) { DataClassification = SystemMetadata; }
+        field(59273; "LT FIX Early"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+table 59274 "LT FIX Two Exts"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; A; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; A) { Clustered = true; }
+    }
+}
+
+tableextension 59274 "LT FIX Two Exts First" extends "LT FIX Two Exts"
+{
+    fields
+    {
+        field(59274; "LT FIX Second No"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 59275 "LT FIX Two Exts Second" extends "LT FIX Two Exts"
+{
+    fields
+    {
+        field(59273; "LT FIX First No"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
 codeunit 59266 "LT FIX Field Index Tests"
 {
     Subtype = Test;
@@ -238,7 +327,7 @@ codeunit 59266 "LT FIX Field Index Tests"
         RR: RecordRef;
     begin
         RR.Open(Database::"LT FIX Declared Order");
-        CheckOrder(RR, 'declared', '4', '3,1,2,5');
+        CheckOrder(RR, 'declared', '4', '3,5,1,2');
     end;
 
     // Field 2 is a FlowFilter, field 3 a FlowField, and the key is field 4.
@@ -269,6 +358,36 @@ codeunit 59266 "LT FIX Field Index Tests"
     begin
         RR.Open(Database::"LT FIX Key First");
         CheckOrder(RR, 'keyfirst', '3', '1,2,3');
+    end;
+
+    // Two FlowFields and two FlowFilters declared out of order; the key is field 1.
+    [Test]
+    procedure Order_FlowDeclared()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Flow Declared");
+        CheckOrder(RR, 'flowdeclared', '6', '1,7,5,2,6,3');
+    end;
+
+    // A table extension declares field 59274 before 59273, the table has field 59275.
+    [Test]
+    procedure Order_ExtensionDeclared()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Ext Declared");
+        CheckOrder(RR, 'extdeclared', '4', '1,59275,59274,59273');
+    end;
+
+    // Two table extensions: the one with the lower id adds the field with the higher number.
+    [Test]
+    procedure Order_TwoExtensions()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Two Exts");
+        CheckOrder(RR, 'twoexts', '3', '1,59274,59273');
     end;
 
     // The table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2.

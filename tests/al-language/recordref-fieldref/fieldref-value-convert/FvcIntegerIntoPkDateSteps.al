@@ -25,7 +25,7 @@
 // Two writes per cell: 1 as Ok := TryAssign(FR, X), X := 1 (tests ..._1_TryFunction_Assign; _v1_tryfn_assign); 31 as asserterror FR.Value(X), X := 31
 //   (tests ..._31_AssertError_Value; _v31_aserr_value). Readings: _try; |text and |code (ObserveError); _after (Format(FR.Value, 0, 9) after the write); _id
 //   (the field Id after the write); _count (RR.Count() after the write). The rows are not committed, so BC rolls them back under asserterror and _count is 0.
-// PREDICTED, not measured yet: as every other cell. The write fails and the field keeps its value:
+// MEASURED, the same for every cell: the write fails and the field keeps its value:
 //     BC 28.5 and 29.0: 'The format of the Date '<n>' does not match your device's date settings. ...' (Evaluate:Conversion), <n> the value written
 //     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion)
 // Not measured: the other ten writes of a cell (0; the other frame and form of 1 and 31); these steps in other key layouts; two of these steps in one test.
