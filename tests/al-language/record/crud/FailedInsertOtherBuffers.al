@@ -54,9 +54,8 @@
 //   X7  T/10000 is the last row; the Insert on it failed twice                                 written
 // Readings: insert, modify|code and modify|text ('none' when it returned), stored (the Body of the row with the key of the buffer), read inside the asserterror when the
 //   Modify returned and after its rollback when it raised.
-// MEASURED by the first run of this pull request (head 00349763), the same on 27.5, 28.5 and 29.0: every cell but Q6 and Q7. Q4 and Q5 were predicted written;
-//   BC raises, so an imported row goes into the batch of the rows that AL code inserted.
-// PREDICTED, not measured yet: Q6, Q7 (weak), L3 to L5 and modify|text of every cell that raises: the text of FailedInsertTargetNotLast.al, in G8 the long one that names the row.
+// MEASURED in run 49805014959, the same on 27.5, 28.5 and 29.0: every cell, with the text of every Modify that raises. It is the text of FailedInsertTargetNotLast.al, but in G8
+//   the long one that names the row. Q4 and Q5 were predicted written; BC raises, so an imported row goes into the batch of the rows that AL code inserted.
 // BC versions: 27, 28, 29 by CI
 
 table 59277 "REC FailOb Row"
