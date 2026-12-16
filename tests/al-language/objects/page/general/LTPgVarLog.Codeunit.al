@@ -1,32 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-overview
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", page 72893, log codeunit 72894 (used by codeunit 72895 only)
+// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", page 72893, log codeunit 72894 (used by codeunit 72895 only); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the OnInit/OnOpenPage log of Page.Run twice on one variable, of Clear then Run, of a method call before Run; Clear of a TestPage before opening, while open, and the reopen afterwards
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 72894 "LT PgVar Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Reset()
-    begin
-        Log := '';
-    end;
-
-    procedure Add(S: Text)
-    begin
-        Log += S;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Log);
-    end;
-}
 
 page 72893 "LT PgVar Card"
 {
@@ -44,14 +21,14 @@ page 72893 "LT PgVar Card"
 
     trigger OnInit()
     var
-        L: Codeunit "LT PgVar Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('I');
     end;
 
     trigger OnOpenPage()
     var
-        L: Codeunit "LT PgVar Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('O');
     end;
@@ -99,12 +76,15 @@ codeunit 72895 "LT PgVar Tests"
     procedure PageVar_RunTwiceOnOneVariable()
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT PgVar Log";
+        L: Codeunit "SH Trace";
         P: Page "LT PgVar Card";
         Row: Record "ALT Shape 00";
     begin
+        L.Reset();
+        L.SetSeparator('', true);
         Seed();
         L.Reset();
+        L.SetSeparator('', true);
         Row.Get(1);
         P.SetRecord(Row);
         P.Run();
@@ -126,12 +106,15 @@ codeunit 72895 "LT PgVar Tests"
     procedure PageVar_MethodCallBeforeRun()
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT PgVar Log";
+        L: Codeunit "SH Trace";
         P: Page "LT PgVar Card";
         Row: Record "ALT Shape 00";
     begin
+        L.Reset();
+        L.SetSeparator('', true);
         Seed();
         L.Reset();
+        L.SetSeparator('', true);
         Row.Get(1);
         P.SetRecord(Row);
         Observer.Observe('afterSetRecord', L.Get());
@@ -155,11 +138,14 @@ codeunit 72895 "LT PgVar Tests"
     procedure TestPageVar_ClearClosedOpenAndReopen()
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT PgVar Log";
+        L: Codeunit "SH Trace";
         TP: TestPage "LT PgVar Card";
     begin
+        L.Reset();
+        L.SetSeparator('', true);
         Seed();
         L.Reset();
+        L.SetSeparator('', true);
         if TryClear(TP) then
             Observer.Observe('clearClosed', 'ok log=' + L.Get())
         else
