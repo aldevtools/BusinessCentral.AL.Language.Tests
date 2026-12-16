@@ -36,8 +36,7 @@
 //   the object id                        a/X, a1/X, a-b/X, a                    55748,55746,55747,55745
 //   the name of the extension            a, a1/X, a/X, a-b/X                    55745,55746,55748,55747
 //   the field number                     a, a1/X, a-b/X, a/X                    55745,55746,55747,55748
-// MEASURED, the same on 27.5, 28.5 and 29.0: Folders and FileCase, the first rule of each list.
-// PREDICTED, not confirmed by a green run: Chars and Parts, the first rule of each list. There is no measurement behind either.
+// MEASURED, the same on 27.5, 28.5 and 29.0 (run 49895300176): the first rule of each list, so the path as one string with its letters as capitals.
 // Not measured: a space in the name of a file, a folder and a file whose names differ in upper and lower case only, letters outside a to z, an app compiled on Windows.
 // BC versions: 27, 28, 29 by CI
 
