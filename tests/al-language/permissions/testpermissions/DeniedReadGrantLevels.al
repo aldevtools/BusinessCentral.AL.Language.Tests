@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); LT Y19 Perm Helper (codeunit 91935, record/Y19PermObjects.al); Permissions Mock (codeunit 131006) from
-//   the dependencies; own tables 64634 and 64635, permission set 64636, codeunits 64637 to 64640 and 64642, page 64641
+//   the dependencies; permission set "LT PC Only B" (97347, Y19PermExtAndCompose.al), which grants Read on table "LT PC B" only; own table 64634, codeunits 64637 to 64640 and 64642, page 64641
 // local object: the Permissions property of the reading object and the kind of that object are what the cells vary
 // Probe (AL Runner issue 7854): a session has no Read permission on a table that has rows, and the Permissions property of the object whose code reads
 //   grants it. Corpus pull request 2294 measured this for a codeunit with rm: FindSet with a filter that matches no row raises DB:ClientReadDenied and names
@@ -14,13 +14,13 @@
 //   RIMD  a codeunit with rimd
 //   PG    a procedure of a page with rm. The page is not opened
 // Reads: findset_none and isempty_none with a filter on the key that matches no row, isempty_match with one that matches a row.
-// Shape: each read clears the assignment, stores two rows, assigns one set that grants another table, and runs inside asserterror, which ends with
+// Shape: each read clears the assignment, stores two rows, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC GrLv ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
 //
 // PREDICTED, not measured yet, except the control RM: every grant and the page read as RM.
 // Not measured: a grant without Read; RIMD in upper case; a report, a query or an XMLport as the reading object; a trigger of a page; a page that is open;
 //   the other reads (FindLast, Find('-') and Count are measured for rm in a codeunit only).
-// Object ids 64634 and 64635 (tables), 64636 (permission set), 64637 to 64640 and 64642 (codeunits), 64641 (page).
+// Object ids 64634 (table), 64637 to 64640 and 64642 (codeunits), 64641 (page).
 // BC versions: 27, 28, 29 by CI
 table 64634 "REC GrLv Row"
 {
@@ -35,28 +35,6 @@ table 64634 "REC GrLv Row"
     {
         key(PK; "Code") { Clustered = true; }
     }
-}
-
-// The table that the assigned set grants.
-table 64635 "REC GrLv Other"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-permissionset 64636 "REC GrLv Other R"
-{
-    Assignable = true;
-    Permissions = tabledata "REC GrLv Other" = R;
 }
 
 codeunit 64637 "REC GrLv RM"
@@ -253,7 +231,7 @@ codeunit 64642 "REC GrLv Tests"
         Mock.ClearAssignments();
     end;
 
-    // Two rows, then the set that grants the other table.
+    // Two rows, then the set that grants another table.
     local procedure Prepare()
     var
         Row: Record "REC GrLv Row";
@@ -264,7 +242,7 @@ codeunit 64642 "REC GrLv Tests"
         Row.Insert();
         Row."Code" := 'R2';
         Row.Insert();
-        Mock.Set('REC GrLv Other R');
+        Mock.Set('LT PC Only B');
     end;
 
     local procedure ReadBy(Cell: Text; Read: Text)
