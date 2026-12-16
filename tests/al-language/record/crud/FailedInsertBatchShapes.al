@@ -20,8 +20,8 @@
 // The buffer reads S/10000 by FindSet after the rows, but in O1 and O2.
 // Readings: insert, modify|text and modify|code ('none' when it returned), stored (the Body of the target), read inside the asserterror when the Modify returned and
 //   after its rollback when it raised.
-// The first run of this pull request (head 1d3735a1) read modify|text of every cell, the same on 27.5, 28.5 and 29.0 and as listed. It is red, because the tests
-//   expected the code before the text. PREDICTED, not confirmed by a green run: modify|code and stored, which follow from the text.
+// MEASURED in run 49833265359, the same on 27.5, 28.5 and 29.0: every cell as listed, with the text, the code and the stored row. So an imported row counts as one
+//   of the five that end a batch (N2, N4), and a row that a page inserts is none of it, but ends it (P1).
 // BC versions: 27, 28, 29 by CI
 
 table 55706 "REC FailBt Row"
