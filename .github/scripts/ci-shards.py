@@ -396,7 +396,7 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
             key = j['key'] or j['test_app_dirs'][0]
             job_range = spans(j['range'])
             sp = app_spans(conf, key, major)
-            by_unit = unit_shard_ids(conf, key, major, (units or {}).get(key, {}))
+            by_unit = unit_shard_ids(conf, key, major, units[key]) if units and key in units else None  # no unit data for the app: span shards
             if by_unit:  # unit shards: a shard holds a set of ids, not one span
                 sets, groups = by_unit
                 n = len(sets)

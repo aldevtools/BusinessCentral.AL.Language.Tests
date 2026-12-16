@@ -43,7 +43,7 @@
  },
  "units": {
   "tests/al-language": {
-   "27.5": [
+   "27": [
     [
      "app-lifecycle",
      "data",
@@ -165,7 +165,7 @@
      "reports"
     ]
    ],
-   "28.5": [
+   "28": [
     [
      "app-lifecycle",
      "data",
@@ -287,7 +287,7 @@
      "reports"
     ]
    ],
-   "29.0": [
+   "29": [
     [
      "app-lifecycle",
      "data",
