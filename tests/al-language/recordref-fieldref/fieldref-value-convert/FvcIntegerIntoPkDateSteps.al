@@ -12,7 +12,7 @@
 //     IdBeforeInit_DateKey (idinit2): RR.CurrentKeyIndex(2), RR.Field(1).Value := 9, then RR.Init(); FR := RR.Field(2)
 //     IdBeforeInit_OtherKey (idinit3): RR.CurrentKeyIndex(3), RR.Field(1).Value := 9, then RR.Init(); FR := RR.Field(2)
 //   RR.FieldIndex. Table "LT FKS Second Row", where the Date is the second field:
-//     FieldIndexTwo (fix2): FR := RR.FieldIndex(2) on a fresh RR.Open
+//     FieldIndexOfDate (fixdate): FR := RR.FieldIndex(I) on a fresh RR.Open, I the index whose Number is 2, the Date; recordref/FieldIndexKeyOrder.al has the order
 //     FieldIndexOfOther (fixother): Other := RR.FieldIndex(5) on a fresh RR.Open, then FR := RR.Field(2)
 //   When the FieldRef is taken, beside the read. The filter is RR.Field(3).SetRange(2):
 //     RefAfterSetRange (refrange): FR := RR.Field(2) after the filter and before RR.FindFirst()
@@ -100,6 +100,14 @@ codeunit 81840 "LT FKS Date Steps Tests"
         Row.Id := Id;
         Row.OtherDate := 20260401D;
         Row.Insert();
+    end;
+
+    local procedure IndexOf(var RR: RecordRef; FieldNo: Integer) I: Integer
+    begin
+        for I := 1 to RR.FieldCount() do
+            if RR.FieldIndex(I).Number() = FieldNo then
+                exit;
+        Error('field %1 has no index', FieldNo);
     end;
 
     [TryFunction]
@@ -277,9 +285,9 @@ codeunit 81840 "LT FKS Date Steps Tests"
         ExpectRefused(Observer, 'idinit3_v31_aserr_value', '31', '', '9', '0');
     end;
 
-    // FR := RR.FieldIndex(2) on a fresh RR.Open; X := 1, then Ok := TryAssign(FR, X).
+    // FR := RR.FieldIndex(I) on a fresh RR.Open, I the index of the Date; X := 1, then Ok := TryAssign(FR, X).
     [Test]
-    procedure FieldIndexTwo_1_TryFunction_Assign()
+    procedure FieldIndexOfDate_1_TryFunction_Assign()
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
@@ -290,17 +298,17 @@ codeunit 81840 "LT FKS Date Steps Tests"
         Initialize();
         X := 1;
         RR.Open(Database::"LT FKS Second Row");
-        FR := RR.FieldIndex(2);
+        FR := RR.FieldIndex(IndexOf(RR, 2));
         Ok := TryAssign(FR, X);
-        Observer.Observe('fix2_v1_tryfn_assign_try', Format(Ok));
-        ObserveAfter(Observer, RR, FR, 'fix2_v1_tryfn_assign', 3);
-        Observer.Expect('fix2_v1_tryfn_assign_try', 'No');
-        ExpectRefused(Observer, 'fix2_v1_tryfn_assign', '1', '', '0', '0');
+        Observer.Observe('fixdate_v1_tryfn_assign_try', Format(Ok));
+        ObserveAfter(Observer, RR, FR, 'fixdate_v1_tryfn_assign', 3);
+        Observer.Expect('fixdate_v1_tryfn_assign_try', 'No');
+        ExpectRefused(Observer, 'fixdate_v1_tryfn_assign', '1', '', '0', '0');
     end;
 
-    // FR := RR.FieldIndex(2) on a fresh RR.Open; X := 31, then asserterror FR.Value(X).
+    // FR := RR.FieldIndex(I) on a fresh RR.Open, I the index of the Date; X := 31, then asserterror FR.Value(X).
     [Test]
-    procedure FieldIndexTwo_31_AssertError_Value()
+    procedure FieldIndexOfDate_31_AssertError_Value()
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
@@ -310,10 +318,10 @@ codeunit 81840 "LT FKS Date Steps Tests"
         Initialize();
         X := 31;
         RR.Open(Database::"LT FKS Second Row");
-        FR := RR.FieldIndex(2);
+        FR := RR.FieldIndex(IndexOf(RR, 2));
         asserterror FR.Value(X);
-        ObserveAfter(Observer, RR, FR, 'fix2_v31_aserr_value', 3);
-        ExpectRefused(Observer, 'fix2_v31_aserr_value', '31', '', '0', '0');
+        ObserveAfter(Observer, RR, FR, 'fixdate_v31_aserr_value', 3);
+        ExpectRefused(Observer, 'fixdate_v31_aserr_value', '31', '', '0', '0');
     end;
 
     // Other := RR.FieldIndex(5) on a fresh RR.Open, then FR := RR.Field(2); X := 1, then Ok := TryAssign(FR, X).
