@@ -22,19 +22,22 @@
 //   (ModifyAll of Body over row X, or over both T rows), modifyallsame:X (with the value the row has), rename:X:Y, guarded:X (a guarded
 //   Insert of row X, which exists), side (Insert into another table), lockside (LockTable of it), locktable, commit, rollback (an error under
 //   asserterror); in the other company: otherread, otherrow (an Insert), lockother and reflockother (LockTable, by a RecordRef).
+//   reflockside: lockside by a RecordRef.
 //   Readings: insert, modify|text and modify|code ('none' when it returned), stored (the Body of the row with the key of the buffer) and rows, read inside
 //   the asserterror when the Modify returned and after its rollback when it raised.
 //   The E cells have the steps S/10000 T/10000 T/20000 findset insert(true) modify(true) on tables where a trigger writes: a trigger of a table
 //   extension (ext: OnBeforeInsert, OnBeforeModify) or a subscriber (sub: OnBeforeInsertEvent, OnBeforeModifyEvent). It inserts into another table
 //   (side), modifies T/20000 (row) or T/10000 (target). `side rows` is read after the Insert.
 //   The ET cells take two tests: the first one commits the rows and keeps the buffer, the second one inserts and modifies.
-// StaleLock cells. A variable holds row 1, from its own Insert, its own Modify, a Get in the open transaction or a Get of the committed row; another variable
+// StaleLock cells. A variable holds row 1, from its own Insert, its own Modify, a Get in the open transaction or a Get of the committed row; inother: from
+//   its own Insert, in the other company. Another variable
 //   modifies the row; Commit; the steps; then a write through the first variable, under asserterror. Steps as above; lock is LockTable of the table.
 // One transaction per cell: each cell empties the tables and commits before its first step, and again at its end. The controls C1 to C4, Q2 and E0
 //   repeat measured shapes and show that this start changes nothing.
 //
-// PREDICTED, not measured yet, by the rules of the files named above. Weak: M3, M4, M6 (what a ModifyAll, or a Modify without a change, does to the version)
-//   E6 and E12 (the trigger of the Modify itself changes the target).
+// MEASURED in the CI of corpus pull request 2325, the same on 27.5, 28.5 and 29.0: every cell but F4 to F6 and P1 to P3 of the StaleLock cells, which are
+//   PREDICTED. Five readings were not as predicted: a ModifyAll of the target is no change of it (M1, M3, M4 raise), and an access of the table in another
+//   company sends the waiting rows of this company (O1, O2 write). Their Stored and rows are still predicted, because a cell stops at its first difference.
 // FailedInsert cells (89):
 //   C2   S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                               raised
 //   C3   S/10000 T/10000 readall T/20000 findset insert(true) transfer modify(true)                       written
@@ -63,10 +66,10 @@
 //   S2n  S/10000 S/20000 T/10000 T/20000 src:descending src:next via:assign key:T/10000 insert(true) transfer modify(true) raised
 //   S3   S/10000 S/20000 T/10000 T/20000 src:marked via:assign key:T/10000 insert(true) transfer modify(true) raised
 //   S3n  S/10000 S/20000 T/10000 T/20000 src:marked src:next via:assign key:T/10000 insert(true) transfer modify(true) raised
-//   M1   S/10000 T/10000 T/20000 findset modifyall:T/10000 insert(true) transfer modify(true)             written
+//   M1   S/10000 T/10000 T/20000 findset modifyall:T/10000 insert(true) transfer modify(true)             raised
 //   M2   S/10000 T/10000 T/20000 findset modifyall:T/20000 insert(true) transfer modify(true)             raised
-//   M3   S/10000 T/10000 T/20000 findset modifyall:T insert(true) transfer modify(true)                   written
-//   M4   S/10000 T/10000 T/20000 findset modifyallsame:T/10000 insert(true) transfer modify(true)         written
+//   M3   S/10000 T/10000 T/20000 findset modifyall:T insert(true) transfer modify(true)                   raised
+//   M4   S/10000 T/10000 T/20000 findset modifyallsame:T/10000 insert(true) transfer modify(true)         raised
 //   M5   S/10000 T/10000 T/20000 findset rename:T/20000:T/25000 insert(true) transfer modify(true)        raised
 //   M6   S/10000 T/10000 T/20000 findset modsame:T/10000 insert(true) transfer modify(true)               raised
 //   M7   S/10000 T/10000 T/20000 findset modsame:T/20000 insert(true) transfer modify(true)               raised
@@ -94,8 +97,8 @@
 //   Z5b  S/10000 T/10000 T/20000 lockside findset insert(true) transfer modify(true)                      raised
 //   Z6b  S/10000 T/10000 T/20000 lockother findset insert(true) transfer modify(true)                     raised
 //   Z6r  S/10000 T/10000 T/20000 reflockother findset insert(true) transfer modify(true)                  raised
-//   O1   S/10000 T/10000 otherread T/20000 findset insert(true) transfer modify(true)                     raised
-//   O2   S/10000 T/10000 otherrow T/20000 findset insert(true) transfer modify(true)                      raised
+//   O1   S/10000 T/10000 otherread T/20000 findset insert(true) transfer modify(true)                     written
+//   O2   S/10000 T/10000 otherrow T/20000 findset insert(true) transfer modify(true)                      written
 //   RB1  S/10000 T/10000 T/20000 findset commit side rollback insert(true) transfer modify(true)          raised
 //   RB2  S/10000 T/10000 T/20000 findset commit rollback insert(true) transfer modify(true)               raised
 //   RB3  S/10000 T/10000 T/20000 findset commit mod:T/20000 rollback insert(true) transfer modify(true)   raised
@@ -125,7 +128,7 @@
 //   E12  table extension and subscriber: sub modify target                                                written
 //   ET1  S/10000 T/10000 T/20000 findset commit | insert(true) transfer modify(true)                      raised
 //   ET2  S/10000 T/10000 findset commit | insert(true) transfer modify(true)                              written
-// StaleLock cells (52), the buffer, the steps and the write:
+// StaleLock cells (58), the buffer, the steps and the write:
 //   C1   insert: no step; modify                                                                          raised
 //   C2   insert: lock; modify                                                                             written
 //   Q2   insert: lockother; modify                                                                        raised
@@ -176,6 +179,12 @@
 //   G2   get: lock; modify                                                                                written
 //   G3   get: lockother; modify                                                                           raised
 //   G4   get: lockother get; modify                                                                       raised
+//   F4   insert: lockother reflockside; modify                                                            raised
+//   F5   insert: reflockside lockother; modify                                                            raised
+//   F6   insert: reflockside reflockother; modify                                                         raised
+//   P1   inother: no step; modify                                                                         raised
+//   P2   inother: lock; modify                                                                            raised
+//   P3   inother: lockother; modify                                                                       written
 //   H1   getcommitted: lockother; modify                                                                  raised
 //   H2   getcommitted: lock; modify                                                                       raised
 // Not measured: the database triggers of GlobalTriggerManagement (FailedInsertDatabaseTriggers.al, a pull request of its own); more than
@@ -1154,10 +1163,10 @@ codeunit 59260 "REC FailEd Tests"
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset modifyall:T/10000 insert(true) transfer modify(true)');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|text', 'none');
-        Observer.Expect('modify|code', 'none');
-        Observer.Expect('stored', 'S/10000');
-        Observer.Expect('rows', '3');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
         Observer.Verify();
     end;
 
@@ -1184,10 +1193,10 @@ codeunit 59260 "REC FailEd Tests"
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset modifyall:T insert(true) transfer modify(true)');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|text', 'none');
-        Observer.Expect('modify|code', 'none');
-        Observer.Expect('stored', 'S/10000');
-        Observer.Expect('rows', '3');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
         Observer.Verify();
     end;
 
@@ -1199,10 +1208,10 @@ codeunit 59260 "REC FailEd Tests"
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 T/20000 findset modifyallsame:T/10000 insert(true) transfer modify(true)');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|text', 'none');
-        Observer.Expect('modify|code', 'none');
-        Observer.Expect('stored', 'S/10000');
-        Observer.Expect('rows', '3');
+        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Expect('rows', '0');
         Observer.Verify();
     end;
 
@@ -1619,10 +1628,10 @@ codeunit 59260 "REC FailEd Tests"
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 otherread T/20000 findset insert(true) transfer modify(true)');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Expect('rows', '0');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
         Observer.Verify();
     end;
 
@@ -1634,10 +1643,10 @@ codeunit 59260 "REC FailEd Tests"
     begin
         Cells.ObserveCell(Observer, 'S/10000 T/10000 otherrow T/20000 findset insert(true) transfer modify(true)');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|text', 'Sorry, we just updated this page. Reopen it, and try again.');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
-        Observer.Expect('stored', 'no row');
-        Observer.Expect('rows', '0');
+        Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'S/10000');
+        Observer.Expect('rows', '3');
         Observer.Verify();
     end;
 
@@ -2713,6 +2722,78 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
     end;
 
     [Test]
+    procedure StaleLock_F4_LockOther_RecordRefLockOtherTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailEd Stale Lock Cells";
+    begin
+        Cells.ObserveCell(Observer, 'insert', 'lockother reflockside', 'modify');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleLock_F5_RecordRefLockOtherTable_LockOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailEd Stale Lock Cells";
+    begin
+        Cells.ObserveCell(Observer, 'insert', 'reflockside lockother', 'modify');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleLock_F6_RecordRefLockOtherTable_RecordRefLockOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailEd Stale Lock Cells";
+    begin
+        Cells.ObserveCell(Observer, 'insert', 'reflockside reflockother', 'modify');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleLock_P1_BufferInOther_NothingBetween()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailEd Stale Lock Cells";
+    begin
+        Cells.ObserveCell(Observer, 'inother', '', 'modify');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleLock_P2_BufferInOther_LockTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailEd Stale Lock Cells";
+    begin
+        Cells.ObserveCell(Observer, 'inother', 'lock', 'modify');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StaleLock_P3_BufferInOther_LockOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC FailEd Stale Lock Cells";
+    begin
+        Cells.ObserveCell(Observer, 'inother', 'lockother', 'modify');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure StaleLock_H1_BufferOfCommittedGet_LockOther()
     var
         Observer: Codeunit "Probe Observer";
@@ -2740,6 +2821,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 codeunit 59265 "REC FailEd Stale Lock Cells"
 {
     var
+        RowsInOther: Boolean;
         NoErrorTxt: Label 'REC_FAILED_NO_ERROR', Locked = true;
 
     /// <summary>A buffer of row 1, a Modify of that row by another variable, a Commit, the steps, and a write through the buffer.</summary>
@@ -2750,6 +2832,7 @@ codeunit 59265 "REC FailEd Stale Lock Cells"
         Stored: Text;
     begin
         EmptyTables();
+        RowsInOther := BufferOf = 'inother';
         FillBuffer(Buffer, BufferOf);
         ModifyRow(1, 'other');
         Commit();
@@ -2785,8 +2868,12 @@ codeunit 59265 "REC FailEd Stale Lock Cells"
     var
         Other: Record "REC FailEd Stale Row";
     begin
+        if RowsInOther then begin
+            Other.ChangeCompany(OtherCompany());
+            Buffer.ChangeCompany(OtherCompany());
+        end;
         InsertRow(Other, 2);
-        if BufferOf = 'insert' then begin
+        if BufferOf in ['insert', 'inother'] then begin
             InsertRow(Buffer, 1);
             exit;
         end;
@@ -2811,6 +2898,8 @@ codeunit 59265 "REC FailEd Stale Lock Cells"
     var
         Writer: Record "REC FailEd Stale Row";
     begin
+        if RowsInOther then
+            Writer.ChangeCompany(OtherCompany());
         Writer.Get(RowNo);
         Writer.Body := NewBody;
         Writer.Modify(false);
@@ -2833,6 +2922,11 @@ codeunit 59265 "REC FailEd Stale Lock Cells"
             'reflockother':
                 begin
                     Ref.Open(Database::"REC FailEd Stale Row", false, OtherCompany());
+                    Ref.LockTable();
+                end;
+            'reflockside':
+                begin
+                    Ref.Open(Database::"REC FailEd Side");
                     Ref.LockTable();
                 end;
             'get':
@@ -2876,6 +2970,8 @@ codeunit 59265 "REC FailEd Stale Lock Cells"
     var
         Stored: Record "REC FailEd Stale Row";
     begin
+        if RowsInOther then
+            Stored.ChangeCompany(OtherCompany());
         if not Stored.Get(1) then
             exit('no row');
         exit(Stored.Body);
