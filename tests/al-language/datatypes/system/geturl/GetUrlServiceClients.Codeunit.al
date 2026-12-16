@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); Base Application objects only (table 18, page 21, page 22, report 101, codeunit 80, query 100,
 // record "Customer"); no local object.
 // Probe: al-runner issue 7586. GetUrl for the client types SOAP, OData, ODataV4 and Api: with a company only (the current company, which ends
-// in a full stop, an empty and a blank company, and company names of other characters than letters, digits and space), and with a codeunit,
+// in a full stop, an empty and a blank company, company names of other characters than letters, digits and space, and missing companies with plain names), and with a codeunit,
 // a query, a table, a page with a record and a report. One test per client type and group.
 // Facts: see the Expect lines; every text is the full address with the host, port and instance masked, and the company id of the Api form
 // shown as <id>.
@@ -165,6 +165,11 @@ codeunit 74844 "GU7586 Service Clients"
         Observer.Observe(Tag + ' plus', Company(Client, 'A+B'));
         Observer.Observe(Tag + ' parentheses', Company(Client, 'A(B)'));
         Observer.Observe(Tag + ' percent', Company(Client, '100%'));
+        Observer.Observe(Tag + ' missing plain letters', Company(Client, 'NoSuchCompany'));
+        Observer.Observe(Tag + ' missing letters and digits', Company(Client, 'Xyz123'));
+        Observer.Observe(Tag + ' missing without full stop', Company(Client, 'Ltd'));
+        Observer.Observe(Tag + ' missing with spaces', Company(Client, 'No Such Co'));
+        Observer.Observe(Tag + ' other case of my company', Company(Client, 'MY COMPANY'));
     end;
 
     local procedure ObjectsOf(Client: ClientType; Tag: Text)
@@ -206,6 +211,11 @@ codeunit 74844 "GU7586 Service Clients"
         Observer.Expect('soap plus', 'ok|http://<host>/<instance>/WS/A%2BB/Services');
         Observer.Expect('soap parentheses', 'ok|http://<host>/<instance>/WS/A%28B%29/Services');
         Observer.Expect('soap percent', 'ok|http://<host>/<instance>/WS/100%25/Services');
+        Observer.Expect('soap missing plain letters', 'ok|http://<host>/<instance>/WS/NoSuchCompany/Services');
+        Observer.Expect('soap missing letters and digits', 'ok|http://<host>/<instance>/WS/Xyz123/Services');
+        Observer.Expect('soap missing without full stop', 'ok|http://<host>/<instance>/WS/Ltd/Services');
+        Observer.Expect('soap missing with spaces', 'ok|http://<host>/<instance>/WS/No%20Such%20Co/Services');
+        Observer.Expect('soap other case of my company', 'ok|http://<host>/<instance>/WS/MY%20COMPANY/Services');
         Observer.Verify();
     end;
 
@@ -248,6 +258,11 @@ codeunit 74844 "GU7586 Service Clients"
         Observer.Expect('odata plus', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2BB'')');
         Observer.Expect('odata parentheses', 'ok|http://<host>/<instance>/ODataV4/Company(''A%28B%29'')');
         Observer.Expect('odata percent', 'ok|http://<host>/<instance>/ODataV4/Company(''100%25'')');
+        Observer.Expect('odata missing plain letters', 'ok|http://<host>/<instance>/ODataV4/Company(''NoSuchCompany'')');
+        Observer.Expect('odata missing letters and digits', 'ok|http://<host>/<instance>/ODataV4/Company(''Xyz123'')');
+        Observer.Expect('odata missing without full stop', 'ok|http://<host>/<instance>/ODataV4/Company(''Ltd'')');
+        Observer.Expect('odata missing with spaces', 'ok|http://<host>/<instance>/ODataV4/Company(''No%20Such%20Co'')');
+        Observer.Expect('odata other case of my company', 'ok|http://<host>/<instance>/ODataV4/Company(''MY%20COMPANY'')');
         Observer.Verify();
     end;
 
@@ -290,6 +305,11 @@ codeunit 74844 "GU7586 Service Clients"
         Observer.Expect('odatav4 plus', 'ok|http://<host>/<instance>/ODataV4/Company(''A%2BB'')');
         Observer.Expect('odatav4 parentheses', 'ok|http://<host>/<instance>/ODataV4/Company(''A%28B%29'')');
         Observer.Expect('odatav4 percent', 'ok|http://<host>/<instance>/ODataV4/Company(''100%25'')');
+        Observer.Expect('odatav4 missing plain letters', 'ok|http://<host>/<instance>/ODataV4/Company(''NoSuchCompany'')');
+        Observer.Expect('odatav4 missing letters and digits', 'ok|http://<host>/<instance>/ODataV4/Company(''Xyz123'')');
+        Observer.Expect('odatav4 missing without full stop', 'ok|http://<host>/<instance>/ODataV4/Company(''Ltd'')');
+        Observer.Expect('odatav4 missing with spaces', 'ok|http://<host>/<instance>/ODataV4/Company(''No%20Such%20Co'')');
+        Observer.Expect('odatav4 other case of my company', 'ok|http://<host>/<instance>/ODataV4/Company(''MY%20COMPANY'')');
         Observer.Verify();
     end;
 
@@ -332,6 +352,11 @@ codeunit 74844 "GU7586 Service Clients"
         Observer.Expect('api plus', 'ok|');
         Observer.Expect('api parentheses', 'ok|');
         Observer.Expect('api percent', 'ok|');
+        Observer.Expect('api missing plain letters', 'ok|');
+        Observer.Expect('api missing letters and digits', 'ok|');
+        Observer.Expect('api missing without full stop', 'ok|');
+        Observer.Expect('api missing with spaces', 'ok|');
+        Observer.Expect('api other case of my company', 'ok|');
         Observer.Verify();
     end;
 
@@ -353,6 +378,26 @@ codeunit 74844 "GU7586 Service Clients"
         Observer.Expect('api list record', 'ok|');
         Observer.Expect('api report', 'ok|');
         Observer.Expect('api report record', 'ok|');
+        Observer.Verify();
+    end;
+
+    // A company that exists with a name of plain letters: the record is inserted into the Company table (rolled back with the test).
+    [Test]
+    procedure GetUrl_Companies_Existing_PlainName()
+    var
+        Plain: Record Company;
+    begin
+        Plain.Init();
+        Plain.Name := 'Plain';
+        Plain.Insert();
+        Observer.Observe('soap plain', Company(ClientType::SOAP, 'Plain'));
+        Observer.Observe('odata plain', Company(ClientType::OData, 'Plain'));
+        Observer.Observe('odatav4 plain', Company(ClientType::ODataV4, 'Plain'));
+        Observer.Observe('api plain', Company(ClientType::Api, 'Plain'));
+        Observer.Expect('soap plain', 'ok|http://<host>/<instance>/WS/Plain/Services');
+        Observer.Expect('odata plain', 'ok|http://<host>/<instance>/ODataV4/Company(''Plain'')');
+        Observer.Expect('odatav4 plain', 'ok|http://<host>/<instance>/ODataV4/Company(''Plain'')');
+        Observer.Expect('api plain', 'ok|http://<host>/<instance>/api//companies(<id>)');
         Observer.Verify();
     end;
 }
