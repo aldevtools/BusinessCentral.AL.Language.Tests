@@ -18,9 +18,10 @@
 //   Q6  LockTable in the other company; Modify(true)
 //   Q7  LockTable in the other company; Delete(false)
 //   Q8  the steps of Q3, Q4 and Q5 together; Modify(false)
-// PREDICTED, not measured yet: the LockTable in the other company counts as none, so Q2 to Q8 raise DB:RecordChanged and the row keeps the value of the
-//   other variable; C1 raises too, and C2 writes the row.
-// Not measured: Delete(true), a Rename, a lock through a RecordRef, a locking ReadIsolation in the other company, a write of the table in the other company.
+// MEASURED in run 49723358255 (head 1fe69d36) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run. The LockTable
+//   in the other company counts as none: Q2 to Q8 raise DB:RecordChanged and the row keeps the value of the other variable. C1 raises too, and C2 writes
+//   the row.
+// Not measured: another read than the Get of the row beside the lock, Delete(true), a Rename, a lock through a RecordRef, a locking ReadIsolation in the other company, a write of the table in the other company.
 // Object ids 64380-64382.
 // BC versions: 27, 28, 29 by CI
 table 64380 "REC StaleLk Row"
