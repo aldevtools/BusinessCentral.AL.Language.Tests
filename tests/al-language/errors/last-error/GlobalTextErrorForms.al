@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-getlasterrortext-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 89380-89384
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 89380-89392
 // Probe: runtime PR 10880 (Error of a global Text variable). Values asserted are what a local BC 29.0 run produced (standalone app, 2026-12-16).
 // Facts: GetLastErrorText(true) (ExcludeCustomerContent), GetLastErrorText(false) and GetLastErrorCode for Error(<global Text variable>)
 //   of a codeunit, a SingleInstance codeunit, a table (OnInsert, OnModify and OnDelete triggers, a procedure), a page trigger
@@ -9,7 +9,12 @@
 //   one, two, three, five (Integer, Text, Decimal, Date, Boolean) and ten substitution arguments; a bounded Text[20] global; a global
 //   assigned by an earlier call (also through a used TryFunction); a global never assigned (empty text); a global Code variable.
 //   The pinned base shape is in SnLastErrorTextMoreForms.al (ErrorOfGlobalFieldCallAndLocalLabel_ExcludeFlag, `global`).
-// BC versions: 29 (27 and 28 by CI)
+//   Transfers into the raise (round 3 of runtime PR 10880): a table field's OnValidate through Validate, a page procedure, a page's
+//   OnAfterGetRecord through TestPage.OpenView, a direct asserterror in the test codeunit, a library raise, a table OnRename trigger
+//   and a library raise inside an xmlport's OnPreXmlPort through Xmlport.Export give the flag text. Different: a page action through
+//   TestPage.Invoke and a page field through TestPage.SetValue (wrapped text and code TestWrapped:Dialog or TestValidation), a page
+//   OnNewRecord through TestPage.OpenNew (code Dialog:TargetInvocation).
+// BC versions: 27, 28 and 29 (local standalone app, 2026-12-16)
 
 table 89380 "LT GTE Row"
 {
@@ -217,6 +222,131 @@ codeunit 89383 "LT GTE Runner"
     end;
 }
 
+
+table 89387 "LT GTE Row2"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[50])
+        {
+            trigger OnValidate()
+            begin
+                FieldMsg := 'Table field message';
+                Error(FieldMsg);
+            end;
+        }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+
+    var
+        FieldMsg: Text;
+
+    trigger OnRename()
+    begin
+        FieldMsg := 'Table rename message';
+        Error(FieldMsg);
+    end;
+}
+
+table 89388 "LT GTE Plain"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+page 89389 "LT GTE Sites Card"
+{
+    PageType = Card;
+    SourceTable = "LT GTE Plain";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Name; Rec.Name)
+            {
+                trigger OnValidate()
+                begin
+                    PageMsg := 'Page field message';
+                    Error(PageMsg);
+                end;
+            }
+        }
+    }
+    actions
+    {
+        area(Processing)
+        {
+            action(Boom)
+            {
+                trigger OnAction()
+                begin
+                    PageMsg := 'Page action message';
+                    Error(PageMsg);
+                end;
+            }
+        }
+    }
+
+    var
+        PageMsg: Text;
+
+    procedure RaiseInPageProc()
+    begin
+        PageMsg := 'Page procedure message';
+        Error(PageMsg);
+    end;
+}
+
+page 89390 "LT GTE Sites AfterGet"
+{
+    PageType = Card;
+    SourceTable = "LT GTE Plain";
+
+    layout { area(Content) { field(Name; Rec.Name) { } } }
+
+    var
+        PageMsg: Text;
+
+    trigger OnAfterGetRecord()
+    begin
+        PageMsg := 'After get record message';
+        Error(PageMsg);
+    end;
+}
+
+page 89391 "LT GTE Sites New"
+{
+    PageType = Card;
+    SourceTable = "LT GTE Plain";
+
+    layout { area(Content) { field(Name; Rec.Name) { } } }
+
+    var
+        PageMsg: Text;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        PageMsg := 'New record message';
+        Error(PageMsg);
+    end;
+}
+
+xmlport 89392 "LT GTE Sites Xmlport"
+{
+    Direction = Export;
+    schema { textelement(Root) { } }
+
+    trigger OnPreXmlPort()
+    var
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        Lib.RaiseAssign();
+    end;
+}
 
 codeunit 89384 "LT GTE Forms"
 {
@@ -697,6 +827,176 @@ codeunit 89384 "LT GTE Forms"
         Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
         Observer.Expect('c_false', 'Subscriber message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageActionInvoke_NotTheFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT GTE Sites Card";
+        Row: Record "LT GTE Plain";
+    begin
+        ClearLastError();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        Card.OpenView();
+        asserterror Card.Boom.Invoke();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('c_false', 'Page action message');
+        Observer.Expect('c_code', 'TestWrapped:Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageFieldValidateSetValue_NotTheFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT GTE Sites Card";
+        Row: Record "LT GTE Plain";
+    begin
+        ClearLastError();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        Card.OpenEdit();
+        asserterror Card.Name.SetValue('x');
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('c_false', 'Validation error for Field: Name,  Message = ''Page field message (Select Refresh to discard errors)''');
+        Observer.Expect('c_code', 'TestValidation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableFieldValidate_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row2";
+    begin
+        ClearLastError();
+        asserterror Row.Validate(Name, 'x');
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Table field message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageProcedure_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: Page "LT GTE Sites Card";
+    begin
+        ClearLastError();
+        asserterror Card.RaiseInPageProc();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Page procedure message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageOnAfterGetRecordOpenView_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT GTE Sites AfterGet";
+        Row: Record "LT GTE Plain";
+    begin
+        ClearLastError();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        asserterror Card.OpenView();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'After get record message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageOnNewRecordOpenNew_OtherCode()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT GTE Sites New";
+    begin
+        ClearLastError();
+        asserterror Card.OpenNew();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'New record message');
+        Observer.Expect('c_code', 'Dialog:TargetInvocation');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestCodeunitDirectAsserterror_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ClearLastError();
+        TestGlobal := 'Test direct message';
+        asserterror Error(TestGlobal);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Test direct message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LibraryRaiseFromTest_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        ClearLastError();
+        asserterror Lib.RaiseAssign();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Assigned message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableOnRenameTrigger_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row2";
+    begin
+        ClearLastError();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        asserterror Row.Rename(2);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Table rename message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlportExportLibraryRaise_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        ClearLastError();
+        TempBlob.CreateOutStream(OutS);
+        ClearLastError();
+        asserterror Xmlport.Export(Xmlport::"LT GTE Sites Xmlport", OutS);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Assigned message');
         Observer.Expect('c_code', 'Dialog');
         Observer.Verify();
     end;
