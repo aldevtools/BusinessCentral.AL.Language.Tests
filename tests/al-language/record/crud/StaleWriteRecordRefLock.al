@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-locktable-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-locktable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 59516 and 59517, helper codeunit 59519
+// Fixtures used: Probe Observer (codeunit 69160); own tables 59516, 59517 and 59520, helper codeunit 59519; another company of the database
 // local object: the cells need a table that nothing else writes or locks
 // Probe (AL Runner issue 10598): is a RecordRef.LockTable the same as a Record.LockTable for a write through an old buffer, whatever the buffer, the write and
 //   the number of Commits are? Corpus pull request 2315 (StaleModifyRecordRefLock.al) measures it for one shape: the buffer of an Insert, one Commit,
@@ -19,14 +19,19 @@
 //           GetInTransactionBuffer, it read by Get the row that another variable had inserted and not committed yet.
 //   Other locks: GetTableLock, through a RecordRef from GetTable. ThenGet, ThenFindFirst: another variable reads the row after the lock.
 //           This.. and OtherTable.. with Record or RecordRef name the table and the kind of each of two locks, in their order.
-// MEASURED, the same on 27.5, 28.5 and 29.0: the first 18 tests, up to InsertBuffer_ModifyFalse_OtherTable_ThenThis_RecordRefLock. The cell with the
-//   RecordRef lock reads as the one with the Record lock in every pair. Without a lock, with a lock of another table only and after the Commit the write raises
-//   DB:RecordChanged. Under a lock of the table it passes, but not through a GetBuffer (RU_Stale_GetBuffer_OtherLockTableGet of
+//           ThenCount, ThenFindSet (with Next to the end), ThenModifyOtherRow (row 2), ThenModifyTheRow (row 1, by another variable).
+//   Trigger: the same on a table with an OnModify and an OnDelete of its own. trigger runs: how often one ran, read from the buffer after the write.
+//   OtherCompanyBuffer: the rows, the buffer and the other variable are in another company; the lock is in that company or in the one of the session.
+// MEASURED, the same on 27.5, 28.5 and 29.0: the first 38 tests, up to InsertBuffer_ModifyFalse_ThisRecordRef_ThenOtherTableRecordRef. Every cell with a
+//   RecordRef lock reads as its control with a Record lock. With a lock of the table the write passes, whatever the other lock, the order of the two or the
+//   read beside them is. Without a lock, with a lock of another table only, also with a Get of the row after it, and after the Commit it raises
+//   DB:RecordChanged. Through a GetBuffer it raises under a lock of the table too (RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al has that with a Get under the lock).
-// PREDICTED, not confirmed by a green run: the 20 tests after them. Each RecordRef cell reads as its Record control. With a lock of the table the write passes,
-//   whatever the other lock, the order or the read is; with a lock of another table and a Get of the row it raises.
-// Not measured: a RecordRef in another company, RecordRef.LockTable with arguments, a lock after a failed write, a Rename, table triggers and events.
-// Object ids 59516 and 59517 (tables), 59518 and 59519 (codeunits).
+// PREDICTED, not confirmed by a green run: the 26 tests after them. Each RecordRef cell reads as its Record control. A Modify of the row or of another row of
+//   the table lets the write pass beside a lock of another table too, an Insert into another table does not. The trigger runs once, also before the error.
+//   Weak: trigger runs where the write raises, and the Delete with a trigger. A buffer of another company needs the lock in that company.
+// Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
+// Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
 table 59516 "REC RefLm Row"
 {
@@ -58,6 +63,34 @@ table 59517 "REC RefLm Side"
     {
         key(PK; Id) { Clustered = true; }
     }
+}
+
+// The table with triggers of its own. Runs counts them in the buffer.
+table 59520 "REC RefLm Trig"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Body; Text[30]) { }
+        field(3; Runs; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    trigger OnModify()
+    begin
+        Rec.Runs += 1;
+    end;
+
+    trigger OnDelete()
+    begin
+        Rec.Runs += 1;
+    end;
 }
 
 codeunit 59518 "REC RefLm Tests"
@@ -558,6 +591,340 @@ codeunit 59518 "REC RefLm Tests"
         Observer.Expect('stored', 'stale');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordLock_ThenCount()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lock count', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenCount()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockref count', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordLock_ThenFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lock findset', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockref findset', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordLock_ThenModifyOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insertbeside', 'lock modother', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenModifyOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insertbeside', 'lockref modother', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenModifyOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insertbeside', 'lockside modother', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenModifyOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insertbeside', 'lockrefside modother', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenModifyTheRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockside modrow', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenModifyTheRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefside modrow', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenInsertOfOtherTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockside side', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenInsertOfOtherTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefside side', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_ModifyTrue_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lock', 'modifytrue');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_ModifyTrue_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lockref', 'modifytrue');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_ModifyTrue_OtherTable_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lockside', 'modifytrue');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_ModifyTrue_OtherTable_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lockrefside', 'modifytrue');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_GetBuffer_ModifyTrue_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'get', 'lock', 'modifytrue');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_GetBuffer_ModifyTrue_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'get', 'lockref', 'modifytrue');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_DeleteTrue_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lock', 'deletetrue');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_DeleteTrue_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lockref', 'deletetrue');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_DeleteTrue_OtherTable_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lockside', 'deletetrue');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Trigger_InsertBuffer_DeleteTrue_OtherTable_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveTriggerWrite(Observer, 'insert', 'lockrefside', 'deletetrue');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('trigger runs', '1');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OtherCompanyBuffer_ModifyFalse_BufferCompany_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveOtherCompanyWrite(Observer, 'lockother');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OtherCompanyBuffer_ModifyFalse_BufferCompany_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveOtherCompanyWrite(Observer, 'lockrefother');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OtherCompanyBuffer_ModifyFalse_SessionCompany_RecordLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveOtherCompanyWrite(Observer, 'lock');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OtherCompanyBuffer_ModifyFalse_SessionCompany_RecordRefLock()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveOtherCompanyWrite(Observer, 'lockref');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
 }
 
 codeunit 59519 "REC RefLm Cells"
@@ -601,11 +968,158 @@ codeunit 59519 "REC RefLm Cells"
         Commit();
     end;
 
+    /// <summary>A cell on the table with triggers.</summary>
+    procedure ObserveTriggerWrite(var Observer: Codeunit "Probe Observer"; Buffer: Text; Lock: Text; Write: Text)
+    var
+        Row: Record "REC RefLm Trig";
+        Other: Record "REC RefLm Trig";
+        Stored: Text;
+    begin
+        Row.DeleteAll();
+        Commit();
+        if Buffer = 'get' then begin
+            InsertTriggerRow(Other);
+            Commit();
+            Row.Get(1);
+        end else
+            InsertTriggerRow(Row);
+        Clear(Other);
+        Other.Get(1);
+        Other.Body := 'other';
+        Other.Modify(false);
+        Commit();
+        LockForTriggerRow(Lock);
+        Row.Body := 'stale';
+        asserterror begin
+            if Write = 'deletetrue' then
+                Row.Delete(true)
+            else
+                Row.Modify(true);
+            Stored := StoredTriggerBody();
+            Error(NoErrorTxt);
+        end;
+        if GetLastErrorText() = NoErrorTxt then
+            Observer.Observe('write|code', 'none')
+        else begin
+            Observer.Observe('write|code', GetLastErrorCode());
+            Stored := StoredTriggerBody();
+        end;
+        ClearLastError();
+        Observer.Observe('trigger runs', Format(Row.Runs, 0, 9));
+        Observer.Observe('stored', Stored);
+        Other.DeleteAll();
+        Commit();
+    end;
+
+    local procedure InsertTriggerRow(var Row: Record "REC RefLm Trig")
+    begin
+        Row.Id := 1;
+        Row.Body := 'start';
+        Row.Insert(false);
+    end;
+
+    local procedure LockForTriggerRow(Lock: Text)
+    var
+        Any: Record "REC RefLm Trig";
+        Ref: RecordRef;
+    begin
+        case Lock of
+            'lock':
+                Any.LockTable();
+            'lockref':
+                begin
+                    Ref.Open(Database::"REC RefLm Trig");
+                    Ref.LockTable();
+                end;
+            else
+                RunStep(Lock);
+        end;
+    end;
+
+    local procedure StoredTriggerBody(): Text
+    var
+        Stored: Record "REC RefLm Trig";
+    begin
+        if not Stored.Get(1) then
+            exit('no row');
+        exit(Stored.Body);
+    end;
+
+    /// <summary>A cell whose rows are in another company: the buffer of an Insert, the Modify of another variable, the lock, Modify(false).</summary>
+    procedure ObserveOtherCompanyWrite(var Observer: Codeunit "Probe Observer"; Lock: Text)
+    var
+        Row: Record "REC RefLm Row";
+        Other: Record "REC RefLm Row";
+        Ref: RecordRef;
+        Stored: Text;
+    begin
+        Row.ChangeCompany(OtherCompany());
+        Other.ChangeCompany(OtherCompany());
+        Row.DeleteAll();
+        Commit();
+        InsertRow(Row);
+        Other.Get(1);
+        Other.Body := 'other';
+        Other.Modify(false);
+        Commit();
+        case Lock of
+            'lockother':
+                Other.LockTable();
+            'lockrefother':
+                begin
+                    Ref.Open(Database::"REC RefLm Row", false, OtherCompany());
+                    Ref.LockTable();
+                end;
+            else
+                RunStep(Lock);
+        end;
+        Row.Body := 'stale';
+        asserterror begin
+            Row.Modify(false);
+            Stored := StoredBodyInOtherCompany();
+            Error(NoErrorTxt);
+        end;
+        if GetLastErrorText() = NoErrorTxt then
+            Observer.Observe('write|code', 'none')
+        else begin
+            Observer.Observe('write|code', GetLastErrorCode());
+            Stored := StoredBodyInOtherCompany();
+        end;
+        ClearLastError();
+        Observer.Observe('stored', Stored);
+        Other.DeleteAll();
+        Commit();
+    end;
+
+    local procedure StoredBodyInOtherCompany(): Text
+    var
+        Stored: Record "REC RefLm Row";
+    begin
+        Stored.ChangeCompany(OtherCompany());
+        if not Stored.Get(1) then
+            exit('no row');
+        exit(Stored.Body);
+    end;
+
+    local procedure OtherCompany(): Text[30]
+    var
+        Company: Record Company;
+    begin
+        Company.SetFilter(Name, '<>%1', CompanyName());
+        Company.FindFirst();
+        exit(Company.Name);
+    end;
+
     local procedure MakeBuffer(var Row: Record "REC RefLm Row"; Buffer: Text)
     begin
         case Buffer of
             'insert':
                 InsertRow(Row);
+            'insertbeside':
+                begin
+                    InsertOtherRow();
+                    InsertRow(Row);
+                end;
             'insert2':
                 begin
                     InsertRow(Row);
@@ -636,6 +1150,15 @@ codeunit 59519 "REC RefLm Cells"
     local procedure InsertRow(var Row: Record "REC RefLm Row")
     begin
         Row.Id := 1;
+        Row.Body := 'start';
+        Row.Insert(false);
+    end;
+
+    local procedure InsertOtherRow()
+    var
+        Row: Record "REC RefLm Row";
+    begin
+        Row.Id := 2;
         Row.Body := 'start';
         Row.Insert(false);
     end;
@@ -677,6 +1200,30 @@ codeunit 59519 "REC RefLm Cells"
                 end;
             'get':
                 Any.Get(1);
+            'count':
+                if Any.Count() <> 1 then
+                    Error('Not one row.');
+            'findset':
+                if Any.FindSet() then
+                    repeat
+                    until Any.Next() = 0;
+            'modother':
+                begin
+                    Any.Get(2);
+                    Any.Body := 'changed';
+                    Any.Modify(false);
+                end;
+            'modrow':
+                begin
+                    Any.Get(1);
+                    Any.Body := 'changed';
+                    Any.Modify(false);
+                end;
+            'side':
+                begin
+                    Side.Id := 1;
+                    Side.Insert(false);
+                end;
             'find':
                 begin
                     Any.SetRange(Id, 1);
