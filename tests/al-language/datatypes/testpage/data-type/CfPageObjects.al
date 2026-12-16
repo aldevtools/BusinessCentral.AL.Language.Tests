@@ -1,31 +1,6 @@
 // Objects for codeunit 84439 "LT CF Page Leads" (corpus issue 667 items 81, 85, 86, 88, 89, 90).
 // Ids 84420-84435. A SingleInstance log records which triggers ran, in order.
 
-codeunit 84435 "LT CF P Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Lines <> '' then
-            Lines += ',';
-        Lines += Entry;
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Lines);
-    end;
-}
-
 table 84420 "LT CF P Row"
 {
     DataClassification = SystemMetadata;
@@ -38,7 +13,7 @@ table 84420 "LT CF P Row"
             FieldClass = FlowFilter;
             trigger OnValidate()
             var
-                Log: Codeunit "LT CF P Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('DateFilter.OnValidate');
             end;
@@ -50,7 +25,7 @@ table 84420 "LT CF P Row"
             Editable = true;
             trigger OnValidate()
             var
-                Log: Codeunit "LT CF P Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('Amount.OnValidate:' + Format(Amount) + '/' + Format(xRec.Amount));
             end;
@@ -60,14 +35,14 @@ table 84420 "LT CF P Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Row.OnInsert');
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Row.OnModify');
     end;
@@ -87,7 +62,7 @@ table 84421 "LT CF P Entry"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Entry.OnInsert');
     end;
@@ -106,14 +81,14 @@ table 84422 "LT CF P Api Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ApiRow.OnInsert:' + Format(Id) + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ApiRow.OnModify:' + Format(Id) + '/' + Name);
     end;
@@ -145,7 +120,7 @@ page 84423 "LT CF P Api False"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsertRecord');
         Rec.Insert(true);
@@ -179,7 +154,7 @@ page 84424 "LT CF P Api True"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsertRecord');
         Rec.Insert(true);
@@ -198,7 +173,7 @@ table 84425 "LT CF P Doc"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT CF P Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('Description.OnValidate');
             end;
@@ -208,7 +183,7 @@ table 84425 "LT CF P Doc"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         if "No." = '' then
             "No." := 'DOC1';
@@ -217,7 +192,7 @@ table 84425 "LT CF P Doc"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Doc.OnModify:' + "No." + '/' + Description);
     end;
@@ -241,7 +216,7 @@ page 84426 "LT CF P New Card"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord');
         if Rec."No." = '' then
@@ -250,7 +225,7 @@ page 84426 "LT CF P New Card"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsertRecord:' + Rec."No.");
         exit(true);
@@ -258,7 +233,7 @@ page 84426 "LT CF P New Card"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModifyRecord:' + Rec."No.");
         exit(true);
@@ -409,7 +384,7 @@ page 84434 "LT CF P Row Card"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModifyRecord');
         exit(true);
