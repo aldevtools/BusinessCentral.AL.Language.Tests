@@ -123,6 +123,7 @@ codeunit 70133 "LT PnG Log"
         Row: Record "LT PnG Log Row";
     begin
         Row.SetRange(Kind, 0);
+        Row.SetRange("Session Id", SessionId());
         exit(Row.Count());
     end;
 
@@ -132,6 +133,7 @@ codeunit 70133 "LT PnG Log"
         Result: Text;
     begin
         Row.SetRange(Kind, 0);
+        Row.SetRange("Session Id", SessionId());
         if Row.FindSet() then
             repeat
                 if Result <> '' then
