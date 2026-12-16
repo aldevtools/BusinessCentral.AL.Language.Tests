@@ -40,9 +40,16 @@
 //   G5  trigger table: OnModify of the Modify commits                                          raised
 //   G6  event table: control                                                                   raised
 //   G7  event table: ModifyAll(Body, value) over both T rows                                   written
+// The last cells use the trigger table too, with other steps before the Modify:
+//   G8  the rows are committed before the read; OnModify modifies T/10000                      raised
+//   G9  the buffer modified S/10000 after the read; OnModify modifies T/10000                  written
+//   G10 OnModify runs ModifyAll(Body, value) over T/10000                                      raised
+//   X5  T/10000 is the last row; an Insert on T/5000 failed before the one on T/10000          written
+//   X6  as X5, T/10000 was T/15000 and was renamed after the read, the result of the Modify is used written
+//   X7  T/10000 is the last row; the Insert on it failed twice                                 written
 // Readings: insert, modify|code ('none' when it returned), stored (the Body of the row with the key of the buffer), read inside the asserterror when the
 //   Modify returned and after its rollback when it raised.
-// PREDICTED, not measured yet. Weak: all W cells, R3, K1, K2, Q3 to Q5, G2, G4, G5, G7.
+// PREDICTED, not measured yet. Weak: all W cells, R3, K1, K2, Q3 to Q5, G2, G4, G5, G7, G8 to G10, X6.
 // BC versions: 27, 28, 29 by CI
 
 table 59277 "REC FailOb Row"
@@ -125,9 +132,25 @@ table 59279 "REC FailOb Trigger Row"
     end;
 
     trigger OnModify()
+    var
+        Target: Record "REC FailOb Trigger Row";
     begin
-        if Act = 'modify' then
-            Commit();
+        case Act of
+            'modify':
+                Commit();
+            'target':
+                begin
+                    Target.Get(Grp, "Line No.");
+                    Target.Body := 'trigger';
+                    Target.Modify();
+                end;
+            'all':
+                begin
+                    Target.SetRange(Grp, Grp);
+                    Target.SetRange("Line No.", "Line No.");
+                    Target.ModifyAll(Body, 'trigger');
+                end;
+        end;
     end;
 }
 
@@ -504,6 +527,151 @@ codeunit 59277 "REC FailOb Tests"
         Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G8_TriggerChangesTarget_ReadBeforeWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerSteps(Observer, 'committed two', 'target');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'start');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G9_TriggerChangesTarget_OwnModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerSteps(Observer, 'own two', 'target');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G10_TriggerModifyAllOfTarget()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerSteps(Observer, 'two', 'all');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_X5_TargetLast_Trigger_SecondFailure()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerSteps(Observer, 'second', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_X6_TargetLast_AllFour()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerSteps(Observer, 'second rename used', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_X7_TargetLast_SameKeyTwice()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerSteps(Observer, 'twice', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    // One of the last cells. Steps has the words of it: committed (Commit before the read), two (a row T/20000 follows), own (the buffer
+    //   modified its row), rename (T/15000 becomes T/10000 after the read), second and twice (an Insert failed before), used.
+    local procedure ObserveTriggerSteps(var Observer: Codeunit "Probe Observer"; Steps: Text; Act: Text)
+    var
+        Buffer: Record "REC FailOb Trigger Row";
+        Stored: Record "REC FailOb Trigger Row";
+        Other: Record "REC FailOb Trigger Row";
+        Failed: Text;
+        StoredText: Text;
+    begin
+        Other.DeleteAll();
+        Commit();
+        AddTriggerRow(SourceTok, 10000);
+        AddTriggerRow(TargetTok, 5000);
+        if Steps.Contains('rename') then
+            AddTriggerRow(TargetTok, 15000)
+        else
+            AddTriggerRow(TargetTok, 10000);
+        if Steps.Contains('two') then
+            AddTriggerRow(TargetTok, 20000);
+        if Steps.Contains('committed') then
+            Commit();
+        Buffer.Get(SourceTok, 10000);
+        if Steps.Contains('rename') then begin
+            Other.Get(TargetTok, 15000);
+            Other.Rename(TargetTok, 10000);
+        end;
+        if Steps.Contains('own') then begin
+            Buffer.Body := 'own';
+            Buffer.Modify();
+        end;
+        Buffer.Grp := TargetTok;
+        Buffer.Act := CopyStr(Act, 1, MaxStrLen(Buffer.Act));
+        Failed := 'done';
+        if Steps.Contains('second') then begin
+            Buffer."Line No." := 5000;
+            if Buffer.Insert(true) then
+                Failed := 'first';
+            Buffer."Line No." := 10000;
+        end;
+        if Steps.Contains('twice') then
+            if Buffer.Insert(true) then
+                Failed := 'first';
+        if not Buffer.Insert(true) then
+            if Failed = 'done' then
+                Failed := 'failed';
+        Observer.Observe('insert', Failed);
+        Buffer.Body := 'changed';
+        asserterror begin
+            if Steps.Contains('used') then begin
+                if not Buffer.Modify(true) then
+                    Error('false');
+            end else
+                Buffer.Modify(true);
+            if Stored.Get(TargetTok, 10000) then
+                StoredText := Stored.Body;
+            Error(NoErrorTxt);
+        end;
+        if GetLastErrorText() = NoErrorTxt then
+            Observer.Observe('modify|code', 'none')
+        else begin
+            Observer.Observe('modify|code', GetLastErrorCode());
+            StoredText := 'no row';
+            if Stored.Get(TargetTok, 10000) then
+                StoredText := Stored.Body;
+        end;
+        ClearLastError();
+        Observer.Observe('stored', StoredText);
+        Other.Reset();
+        Other.DeleteAll();
+        Commit();
     end;
 
     // One G cell in a transaction of its own; All: the RunTrigger of the ModifyAll over the T rows, or none.
