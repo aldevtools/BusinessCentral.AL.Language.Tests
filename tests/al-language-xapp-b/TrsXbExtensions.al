@@ -71,7 +71,7 @@ tableextension 65048 "REC TRS T5 Ext" extends "REC TRS Tgt Text5"
     }
 }
 
-tableextension 65049 "REC TRS T2048 Ext" extends "REC TRS Tgt Text2048"
+tableextension 65249 "REC TRS T2048 Ext" extends "REC TRS Tgt Text2048"
 {
     fields
     {
@@ -84,7 +84,7 @@ tableextension 65049 "REC TRS T2048 Ext" extends "REC TRS Tgt Text2048"
     }
 }
 
-tableextension 65050 "REC TRS Live Ext" extends "REC TRS Tgt Live"
+tableextension 65247 "REC TRS Live Ext" extends "REC TRS Tgt Live"
 {
     fields
     {
@@ -98,7 +98,7 @@ tableextension 65050 "REC TRS Live Ext" extends "REC TRS Tgt Live"
     }
 }
 
-tableextension 65051 "REC TRS Rem Ext" extends "REC TRS Tgt Removed"
+tableextension 65248 "REC TRS Rem Ext" extends "REC TRS Tgt Removed"
 {
     fields
     {
@@ -113,7 +113,7 @@ tableextension 65051 "REC TRS Rem Ext" extends "REC TRS Tgt Removed"
 }
 
 // The two Base Application tables of the real chain: the removed Code[10] field of the customer and the live Code[20] field of the contact.
-tableextension 65052 "REC TRS Customer Ext" extends Customer
+tableextension 65245 "REC TRS Customer Ext" extends Customer
 {
     fields
     {
@@ -121,10 +121,55 @@ tableextension 65052 "REC TRS Customer Ext" extends Customer
     }
 }
 
-tableextension 65053 "REC TRS Contact Ext" extends Contact
+tableextension 65246 "REC TRS Contact Ext" extends Contact
 {
     fields
     {
         field(65030; "TRS Prior No."; Code[20]) { DataClassification = CustomerContent; }
+    }
+}
+
+// ---- round 2 ----
+
+tableextension 65240 "REC TRS Frm Src Ext" extends "REC TRS Frm Src"
+{
+    fields
+    {
+        field(65030; "TRS Group No."; Code[10]) { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+tableextension 65241 "REC TRS Frm Tgt Ext" extends "REC TRS Frm Tgt"
+{
+    fields
+    {
+        field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 65242 "REC TRS Enum Src Ext" extends "REC TRS Enum Src"
+{
+    fields
+    {
+        field(65040; "TRS E1"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(65041; "TRS E2"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 65243 "REC TRS Enum Live Ext" extends "REC TRS Enum Live"
+{
+    fields
+    {
+        field(65040; "TRS E1"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; }
+        field(65041; "TRS E2"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 65244 "REC TRS Enum Rem Ext" extends "REC TRS Enum Rem"
+{
+    fields
+    {
+        field(65040; "TRS E1"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(65041; "TRS E2"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; }
     }
 }
