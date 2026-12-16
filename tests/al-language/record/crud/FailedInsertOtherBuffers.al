@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/optimize-sql-bulk-inserts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 59277 and 59278, XMLport 59277, codeunit 59277
+// Fixtures used: Probe Observer (codeunit 69160); own tables 59277 to 59280, XMLport 59277, codeunits 59277 and 59278
 // local object: the cells need a table that nothing else reads or writes, because any access may send waiting rows
 // Probe (AL Runner issue 10598): where the buffer of a failed Insert got its row version, and what ran while the rows waited. The shapes that corpus pull
 //   requests 2275, 2285, 2293, 2314 to 2316 and 2325 (FailedInsertEdgeShapes.al) do not have.
@@ -29,9 +29,20 @@
 //   L1  a RecordRef with ReadIsolation UpdLock read the table                                  raised
 //   L2  a RecordRef locked the table                                                           written
 //   O1  all rows and the buffer are in the other company                                       raised
+//   R4  without T/20000: the buffer got S/10000 by Get, GetTable and SetTable                  written
+// The G cells insert S/10000, T/10000 and T/20000, read S/10000 by Get and go on as above, on two tables with code of their own. The trigger table
+//   has an OnInsert and an OnModify that Commit when Act of the buffer says so; a subscriber that does nothing hears OnBeforeModifyEvent of
+//   the event table, so that ModifyAll may write row by row there.
+//   G1  trigger table: control                                                                 raised
+//   G2  trigger table: ModifyAll(Body, value, true) over both T rows                           written
+//   G3  trigger table: ModifyAll(Body, value) over both T rows                                 raised
+//   G4  trigger table: OnInsert of the failed Insert commits                                   raised
+//   G5  trigger table: OnModify of the Modify commits                                          raised
+//   G6  event table: control                                                                   raised
+//   G7  event table: ModifyAll(Body, value) over both T rows                                   written
 // Readings: insert, modify|code ('none' when it returned), stored (the Body of the row with the key of the buffer), read inside the asserterror when the
 //   Modify returned and after its rollback when it raised.
-// PREDICTED, not measured yet. Weak: all W cells, R3, K1, K2, Q3 to Q5.
+// PREDICTED, not measured yet. Weak: all W cells, R3, K1, K2, Q3 to Q5, G2, G4, G5, G7.
 // BC versions: 27, 28, 29 by CI
 
 table 59277 "REC FailOb Row"
@@ -88,6 +99,63 @@ xmlport 59277 "REC FailOb Import"
             }
         }
     }
+}
+
+table 59279 "REC FailOb Trigger Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Grp; Code[10]) { }
+        field(2; "Line No."; Integer) { }
+        field(3; Body; Text[30]) { }
+        field(4; Act; Text[10]) { }
+    }
+
+    keys
+    {
+        key(PK; Grp, "Line No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    begin
+        if Act = 'insert' then
+            Commit();
+    end;
+
+    trigger OnModify()
+    begin
+        if Act = 'modify' then
+            Commit();
+    end;
+}
+
+table 59280 "REC FailOb Event Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Grp; Code[10]) { }
+        field(2; "Line No."; Integer) { }
+        field(3; Body; Text[30]) { }
+        field(4; Act; Text[10]) { }
+    }
+
+    keys
+    {
+        key(PK; Grp, "Line No.") { Clustered = true; }
+    }
+}
+
+codeunit 59278 "REC FailOb Subscriber"
+{
+    // local object: it hears the event of a table of this probe.
+    [EventSubscriber(ObjectType::Table, Database::"REC FailOb Event Row", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure HearModify(var Rec: Record "REC FailOb Event Row")
+    begin
+    end;
 }
 
 codeunit 59277 "REC FailOb Tests"
@@ -343,6 +411,222 @@ codeunit 59277 "REC FailOb Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure FailedInsert_R4_Get_SetTable_TargetLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, 'R4');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+    [Test]
+    procedure FailedInsert_G1_TriggerTable_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerTable(Observer, 'none', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G2_TriggerTable_ModifyAllTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerTable(Observer, 'true', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G3_TriggerTable_ModifyAllFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerTable(Observer, 'false', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G4_TriggerTable_InsertCommits()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerTable(Observer, 'none', 'insert');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'start');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G5_TriggerTable_ModifyCommits()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveTriggerTable(Observer, 'none', 'modify');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'start');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G6_EventTable_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveEventTable(Observer, 'none', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'no row');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FailedInsert_G7_EventTable_ModifyAll()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveEventTable(Observer, 'false', '');
+        Observer.Expect('insert', 'failed');
+        Observer.Expect('modify|code', 'none');
+        Observer.Expect('stored', 'changed');
+        Observer.Verify();
+    end;
+
+    // One G cell in a transaction of its own; All: the RunTrigger of the ModifyAll over the T rows, or none.
+    local procedure ObserveTriggerTable(var Observer: Codeunit "Probe Observer"; All: Text; Act: Text)
+    var
+        Buffer: Record "REC FailOb Trigger Row";
+        Stored: Record "REC FailOb Trigger Row";
+        Other: Record "REC FailOb Trigger Row";
+        Failed: Text;
+        StoredText: Text;
+    begin
+        Other.DeleteAll();
+        Commit();
+        AddTriggerRow(SourceTok, 10000);
+        AddTriggerRow(TargetTok, 10000);
+        AddTriggerRow(TargetTok, 20000);
+        Buffer.Get(SourceTok, 10000);
+        Other.SetRange(Grp, TargetTok);
+        case All of
+            'true':
+                Other.ModifyAll(Body, 'all', true);
+            'false':
+                Other.ModifyAll(Body, 'all');
+        end;
+        Buffer.Grp := TargetTok;
+        Buffer.Act := CopyStr(Act, 1, MaxStrLen(Buffer.Act));
+        Failed := 'done';
+        if not Buffer.Insert(true) then
+            Failed := 'failed';
+        Observer.Observe('insert', Failed);
+        Buffer.Body := 'changed';
+        asserterror begin
+            Buffer.Modify(true);
+            if Stored.Get(TargetTok, 10000) then
+                StoredText := Stored.Body;
+            Error(NoErrorTxt);
+        end;
+        if GetLastErrorText() = NoErrorTxt then
+            Observer.Observe('modify|code', 'none')
+        else begin
+            Observer.Observe('modify|code', GetLastErrorCode());
+            StoredText := 'no row';
+            if Stored.Get(TargetTok, 10000) then
+                StoredText := Stored.Body;
+        end;
+        ClearLastError();
+        Observer.Observe('stored', StoredText);
+        Other.Reset();
+        Other.DeleteAll();
+        Commit();
+    end;
+
+    local procedure AddTriggerRow(Grp: Code[10]; LineNo: Integer)
+    var
+        Row: Record "REC FailOb Trigger Row";
+    begin
+        Row.Grp := Grp;
+        Row."Line No." := LineNo;
+        Row.Body := 'start';
+        Row.Insert();
+    end;
+
+    // One G cell in a transaction of its own; All: the RunTrigger of the ModifyAll over the T rows, or none.
+    local procedure ObserveEventTable(var Observer: Codeunit "Probe Observer"; All: Text; Act: Text)
+    var
+        Buffer: Record "REC FailOb Event Row";
+        Stored: Record "REC FailOb Event Row";
+        Other: Record "REC FailOb Event Row";
+        Failed: Text;
+        StoredText: Text;
+    begin
+        Other.DeleteAll();
+        Commit();
+        AddEventRow(SourceTok, 10000);
+        AddEventRow(TargetTok, 10000);
+        AddEventRow(TargetTok, 20000);
+        Buffer.Get(SourceTok, 10000);
+        Other.SetRange(Grp, TargetTok);
+        case All of
+            'true':
+                Other.ModifyAll(Body, 'all', true);
+            'false':
+                Other.ModifyAll(Body, 'all');
+        end;
+        Buffer.Grp := TargetTok;
+        Buffer.Act := CopyStr(Act, 1, MaxStrLen(Buffer.Act));
+        Failed := 'done';
+        if not Buffer.Insert(true) then
+            Failed := 'failed';
+        Observer.Observe('insert', Failed);
+        Buffer.Body := 'changed';
+        asserterror begin
+            Buffer.Modify(true);
+            if Stored.Get(TargetTok, 10000) then
+                StoredText := Stored.Body;
+            Error(NoErrorTxt);
+        end;
+        if GetLastErrorText() = NoErrorTxt then
+            Observer.Observe('modify|code', 'none')
+        else begin
+            Observer.Observe('modify|code', GetLastErrorCode());
+            StoredText := 'no row';
+            if Stored.Get(TargetTok, 10000) then
+                StoredText := Stored.Body;
+        end;
+        ClearLastError();
+        Observer.Observe('stored', StoredText);
+        Other.Reset();
+        Other.DeleteAll();
+        Commit();
+    end;
+
+    local procedure AddEventRow(Grp: Code[10]; LineNo: Integer)
+    var
+        Row: Record "REC FailOb Event Row";
+    begin
+        Row.Grp := Grp;
+        Row."Line No." := LineNo;
+        Row.Body := 'start';
+        Row.Insert();
+    end;
+
+
     // One cell in a transaction of its own.
     local procedure ObserveCell(var Observer: Codeunit "Probe Observer"; Cell: Text)
     var
@@ -492,6 +776,12 @@ codeunit 59277 "REC FailOb Tests"
                     AddInOther();
                     Source.Get(SourceTok, 10000);
                     Buffer.Get(SourceTok, 10000);
+                end;
+            'R4':
+                begin
+                    AddRow(TargetTok, 10000);
+                    Buffer.Get(SourceTok, 10000);
+                    ThroughRef(Buffer);
                 end;
             else
                 Error('Unknown cell %1.', Cell);
@@ -644,6 +934,17 @@ codeunit 59277 "REC FailOb Tests"
         Ref.FindFirst();
         Ref.SetTable(Buffer);
         Buffer.Reset();
+    end;
+
+    local procedure ThroughRef(var Buffer: Record "REC FailOb Row")
+    var
+        Read: Record "REC FailOb Row";
+        Ref: RecordRef;
+    begin
+        Read := Buffer;
+        Clear(Buffer);
+        Ref.GetTable(Read);
+        Ref.SetTable(Buffer);
     end;
 
     local procedure SetOtherRow(var Buffer: Record "REC FailOb Row")
