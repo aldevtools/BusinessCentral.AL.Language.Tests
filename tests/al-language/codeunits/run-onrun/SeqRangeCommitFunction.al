@@ -43,7 +43,7 @@
 //     row of A there, because the test cannot (TestWriteTxTestBoundary.al).
 //     'report ran', 'xmlport ran' and 'page opened' come from a trigger of the object, so they show that it ran.
 //   "SQRC Cross" (86653) reads every sequence of R to U and the rows again in a later codeunit, "SQRC Cross V To Y" (88747) those of V to Y.
-// Measured on 27.5, 28.5 and 29.0 (CI run 49188670447: R1 to R12, T1, T2, P1 to P7, K1 to K3; CI run 49191734703: T3 to T7, U1 to U5):
+// Measured on 27.5, 28.5 and 29.0 (the CI run of the last head of pull request 2242, for every cell of this file):
 //   - The numbers are the same on every version, so under Function and under Codeunit isolation, and for both kinds of sequence. No
 //     Range and no Next is undone: the first draw gives the seed, B reads Current at the last number that A drew (S+2 after a first
 //     Range(3), S+9 after Range(10)) and takes the number after it, and C continues after B. It does not matter whether A is the first or
@@ -52,8 +52,8 @@
 //   - The next codeunit reads Current at the last number that C drew, and no row of any cell, on every version.
 //   - Rows: a=1 b=0 c=0 z=0 on 28.5 and 29.0 (the end of every test rolled back, A's committed row included), a=1 b=1 c=2 z=3 on 27.5. With
 //     the second row of U1 to U5: a=2 b=0 c=0 z=0 and a=2 b=2 c=3 z=4.
-//   - U6 to U9 (CI run 49194067609) read the same as the cells with the same draws and as many rows.
-//   - V1 to V6, W1 to W6, X1 to X11, Y1 to Y11 and "SQRC Cross V To Y" (CI run 49307651796): no draw is undone here either. A guarded run
+//   - U6 to U9 read the same as the cells with the same draws and as many rows.
+//   - V1 to V6, W1 to W6, X1 to X11, Y1 to Y11 and "SQRC Cross V To Y": no draw is undone here either. A guarded run
 //     that fails keeps its draw, with or without a Commit() after it and with or without a row (V1 to V3, V5, V6 and the same W cells).
 //     A report, an XMLport or a TestPage beside the draw changes nothing, with or without a transaction of its own. The rows are as above,
 //     with a second row in V5 and W5.
@@ -71,11 +71,11 @@
 // Values: S = the first number the cell drew, every later number relative to it (S+3). seedoff = S relative to the seed 100; another
 //   value than S+0 means that the sequence was used before, for example by a repeated run. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current. 'missing' = the sequence does not exist, and then no draw and no read is made.
-// Not measured: U6, U7 and U9 in the second test or with a Range through a TryFunction; a commit inside the subscriber; a test that
+// Not measured: U6, U7 and U9 in the second test or with a Range through a TryFunction; a test that
 //   fails; Restart, Delete and Insert in a test; IsolatedStorage; a sequence made in a test or in OnRun. Of V to Y: the second test; an
 //   unguarded run that fails; a draw inside the report, the XMLport or the page; an operation that writes rows (but for 11); a request page.
-// Object ids 86576-86579, 86581-86638, 86649-86653, 88666-88717, 88725-88747, 89442-89489 (the cells Q1 to Q22) and 89501-89518
-//   (the cells Q23 to Q30). The Q cells have headers of their own at the end of this file.
+// Object ids 86576-86579, 86581-86638, 86649-86653, 88666-88717, 88725-88747, 89442-89489 (the cells Q1 to Q22) and 89501, 89504-89509
+//   and 89512-89518 (the cells Q25 to Q30). The Q cells have headers of their own at the end of this file.
 // BC versions: 27, 28, 29 by CI
 
 table 86581 "SQRC Row"
@@ -7867,13 +7867,13 @@ codeunit 88747 "SQRC Cross V To Y"
 //   - Commit() and a guarded run that inserts a row, in one test: Q16 Commit(), Range(3), the run. Q17 Commit(), the run, Range(3). Q18
 //     Commit(), Next, the run. Q19 Commit(), the run, Next. Q22 Range(3), the run, Commit().
 //   - The guarded run between two draws: Q20 Next, the run, Next. Q21 Range(3), the run, Range(3).
-// Measured: Q1 to Q22 and "SQRC Cross Q" on 28.5 and 29.0 (CI runs 49343992902 and 49366535411) and on 27.5 (CI run 49366535411). No draw
+// Measured: Q1 to Q22 and "SQRC Cross Q" on 27.5, 28.5 and 29.0 (that run). No draw
 //   is undone on any version, and no prediction changed.
 //   Under Function isolation (28.5 and 29.0) every test end rolls the rows back. Under Codeunit isolation (27.5) the rows stay between the
 //   tests. Both are as in the cells above, so the 27.5 reading is no Function-isolation reading here either.
 // Rows: a=1 b=0 c=0 z=0 where test A writes one row and every test end rolls back. A has a second row in the cells with a run or an event
 //   that inserts one. In Q13 the rows of B are counted at its end.
-// Not measured: the Q cells with another number of draws, or with an unguarded run where they have a guarded one (Q23 to Q28
+// Not measured: the Q cells with another number of draws, or with an unguarded run where they have a guarded one (Q25 to Q28
 //   below have larger numbers, U1 and Q29 have an unguarded run after a Range); a commit of a run inside
 //   an event subscriber; OnRun with an isolated event, a report or an XMLport; a Range after the report or the import (X3 and X6 have the
 //   Range before it).
@@ -10715,17 +10715,16 @@ codeunit 89489 "SQRC Cross Q"
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------
-// The cells Q23 to Q30 (AL Runner PR 10827): larger numbers of commits, tests and draws than in the cells above, and two shapes that they do
+// The cells Q25 to Q30 (AL Runner PR 10827): larger numbers of commits, tests and draws than in the cells above, and two shapes that they do
 //   not have. They have the same helpers, the same readings and the same witness rows, and both kinds of sequence (C and F).
-//   - Many commits beside one draw, in the first test: Q23 Commit() twenty times, Range(3). Q24 Commit() twenty times, Next. Q25 Range(3),
-//     Commit() twenty times.
+//   - Many commits after one draw, in the first test: Q25 Range(3), Commit() twenty times. Q3 and Q4 have many commits before the draw.
 //   - Many tests that draw: Q26 ten tests, each with a Range(3). Q27 ten tests, each with Commit(), Next. They are 't1' to 't10' in the log,
 //     and B, C and Z come after them. Each of the ten first reads the rows and Current, so that an undone draw shows at the test where it
 //     happens. In Q27 that reading is before the Commit(), so nothing stands between the Commit() and the Next.
 //   - Many draws in one test: Q28 Range(3) and Next in turn, 25 times each, so 50 draws and 100 numbers.
 //   - Q29, in the second test, after an empty test: Range(3), an unguarded run of a codeunit that inserts a row.
 //   - Q30 Range(3), then two runs of the report with TransactionType = Update.
-// Measured: Q23 to Q30 and "SQRC Cross Q 2" on 27.5, 28.5 and 29.0 (CI run 49399299805). No draw is undone on any version, and no
+// Measured: Q25 to Q30 and "SQRC Cross Q 2" on 27.5, 28.5 and 29.0 (that run). No draw is undone on any version, and no
 //   prediction changed. Every test end rolls the rows back under Function isolation (28.5 and 29.0). The 27.5 reading is one of Codeunit
 //   isolation, as in the cells above.
 // Rows: as above, with a second row of A in Q29. In Q26 and Q27 the rows are counted at the start of each test, so under Function isolation
@@ -10733,10 +10732,10 @@ codeunit 89489 "SQRC Cross Q"
 // Values: 'nostart;cur-seed=S+0' in 't1' of Q26 and Q27 is Current before the first draw, relative to the seed: nothing was drawn yet.
 //   The numbers of Q26, Q27 and Q28 are compared in parts, one test for each, so that each failure message shows its whole text.
 // Not measured: more than 20 commits, 10 tests or 50 draws; Q30 in the second test (U1 is Q29 in the first test).
-// Object ids 89501-89518. "SQRC Q Setup 2" (89501) makes the sequences, "SQRC Cross Q 2" (89518) runs last.
+// Object ids 89501, 89504-89509 and 89512-89518. "SQRC Q Setup 2" (89501) makes the sequences, "SQRC Cross Q 2" (89518) runs last.
 // ------------------------------------------------------------------------------------------------------------------------------------
 
-// Makes the sequences of Q23 to Q30, as "SQRC Q Setup" does for Q1 to Q22.
+// Makes the sequences of Q25 to Q30, as "SQRC Q Setup" does for Q1 to Q22.
 codeunit 89501 "SQRC Q Setup 2"
 {
     Subtype = Test;
@@ -10751,8 +10750,8 @@ codeunit 89501 "SQRC Q Setup 2"
 
     procedure AllCells() Names: List of [Text]
     begin
-        Names.AddRange('Q23C', 'Q24C', 'Q25C', 'Q26C', 'Q27C', 'Q28C', 'Q29C', 'Q30C');
-        Names.AddRange('Q23F', 'Q24F', 'Q25F', 'Q26F', 'Q27F', 'Q28F', 'Q29F', 'Q30F');
+        Names.AddRange('Q25C', 'Q26C', 'Q27C', 'Q28C', 'Q29C', 'Q30C');
+        Names.AddRange('Q25F', 'Q26F', 'Q27F', 'Q28F', 'Q29F', 'Q30F');
     end;
 
     local procedure MakeAll()
@@ -10778,128 +10777,6 @@ codeunit 89501 "SQRC Q Setup 2"
                 Missing += Name + ' ';
         Observer.Observe('missing', Missing);
         Observer.Expect('missing', '');
-        Observer.Verify();
-    end;
-}
-
-codeunit 89502 "SQRC Q23 C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-    RequiredTestIsolation = Function;
-
-    var
-        Cell: Codeunit "SQRC Cell";
-
-    // Commit() twenty times, then Range(3).
-    [Test]
-    procedure A_Draw()
-    var
-        Index: Integer;
-    begin
-        Cell.Open('Q23C', 'a');
-        for Index := 1 to 20 do
-            Commit();
-        Cell.TakeRange(3);
-        Cell.InsertRow();
-        Cell.CloseDraw();
-    end;
-
-    [Test]
-    procedure B_Read()
-    begin
-        Cell.ReadThenNext('Q23C', 'b');
-    end;
-
-    [Test]
-    procedure C_Read()
-    begin
-        Cell.ReadThenNext('Q23C', 'c');
-    end;
-
-    [Test]
-    procedure Z_Numbers()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Cell.CloseCell('Q23C');
-        Observer.Observe('numbers', Cell.Numbers());
-        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Z_Rows()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.Observe('rows', Cell.RowsOf('Q23C'));
-#if BC28PLUS
-        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
-#else
-        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
-#endif
-        Observer.Verify();
-    end;
-}
-
-codeunit 89503 "SQRC Q24 C"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-    RequiredTestIsolation = Function;
-
-    var
-        Cell: Codeunit "SQRC Cell";
-
-    // Commit() twenty times, then Next.
-    [Test]
-    procedure A_Draw()
-    var
-        Index: Integer;
-    begin
-        Cell.Open('Q24C', 'a');
-        for Index := 1 to 20 do
-            Commit();
-        Cell.TakeNext();
-        Cell.InsertRow();
-        Cell.CloseDraw();
-    end;
-
-    [Test]
-    procedure B_Read()
-    begin
-        Cell.ReadThenNext('Q24C', 'b');
-    end;
-
-    [Test]
-    procedure C_Read()
-    begin
-        Cell.ReadThenNext('Q24C', 'c');
-    end;
-
-    [Test]
-    procedure Z_Numbers()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Cell.CloseCell('Q24C');
-        Observer.Observe('numbers', Cell.Numbers());
-        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Z_Rows()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.Observe('rows', Cell.RowsOf('Q24C'));
-#if BC28PLUS
-        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
-#else
-        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
-#endif
         Observer.Verify();
     end;
 }
@@ -11436,128 +11313,6 @@ codeunit 89509 "SQRC Q30 C"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('rows', Cell.RowsOf('Q30C'));
-#if BC28PLUS
-        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
-#else
-        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
-#endif
-        Observer.Verify();
-    end;
-}
-
-codeunit 89510 "SQRC Q23 F"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-    RequiredTestIsolation = Function;
-
-    var
-        Cell: Codeunit "SQRC Cell";
-
-    // Commit() twenty times, then Range(3).
-    [Test]
-    procedure A_Draw()
-    var
-        Index: Integer;
-    begin
-        Cell.Open('Q23F', 'a');
-        for Index := 1 to 20 do
-            Commit();
-        Cell.TakeRange(3);
-        Cell.InsertRow();
-        Cell.CloseDraw();
-    end;
-
-    [Test]
-    procedure B_Read()
-    begin
-        Cell.ReadThenNext('Q23F', 'b');
-    end;
-
-    [Test]
-    procedure C_Read()
-    begin
-        Cell.ReadThenNext('Q23F', 'c');
-    end;
-
-    [Test]
-    procedure Z_Numbers()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Cell.CloseCell('Q23F');
-        Observer.Observe('numbers', Cell.Numbers());
-        Observer.Expect('numbers', 'a:seedoff=S+0;range(3)=S+0;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Z_Rows()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.Observe('rows', Cell.RowsOf('Q23F'));
-#if BC28PLUS
-        Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
-#else
-        Observer.Expect('rows', 'a=1 b=1 c=2 z=3');
-#endif
-        Observer.Verify();
-    end;
-}
-
-codeunit 89511 "SQRC Q24 F"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-    RequiredTestIsolation = Function;
-
-    var
-        Cell: Codeunit "SQRC Cell";
-
-    // Commit() twenty times, then Next.
-    [Test]
-    procedure A_Draw()
-    var
-        Index: Integer;
-    begin
-        Cell.Open('Q24F', 'a');
-        for Index := 1 to 20 do
-            Commit();
-        Cell.TakeNext();
-        Cell.InsertRow();
-        Cell.CloseDraw();
-    end;
-
-    [Test]
-    procedure B_Read()
-    begin
-        Cell.ReadThenNext('Q24F', 'b');
-    end;
-
-    [Test]
-    procedure C_Read()
-    begin
-        Cell.ReadThenNext('Q24F', 'c');
-    end;
-
-    [Test]
-    procedure Z_Numbers()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Cell.CloseCell('Q24F');
-        Observer.Observe('numbers', Cell.Numbers());
-        Observer.Expect('numbers', 'a:seedoff=S+0;next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Z_Rows()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.Observe('rows', Cell.RowsOf('Q24F'));
 #if BC28PLUS
         Observer.Expect('rows', 'a=1 b=0 c=0 z=0');
 #else
@@ -12108,7 +11863,7 @@ codeunit 89517 "SQRC Q30 F"
     end;
 }
 
-// Runs after Q23 to Q30: Current of their sequences relative to the seed, and the rows of each cell.
+// Runs after Q25 to Q30: Current of their sequences relative to the seed, and the rows of each cell.
 codeunit 89518 "SQRC Cross Q 2"
 {
     Subtype = Test;
@@ -12116,15 +11871,15 @@ codeunit 89518 "SQRC Cross Q 2"
     RequiredTestIsolation = Function;
 
     [Test]
-    procedure Z_Cross_Q23ToQ30_C()
+    procedure Z_Cross_Q25ToQ30_C()
     begin
-        CrossOf(1, 'Q23C=S+4/0 Q24C=S+2/0 Q25C=S+4/0 Q26C=S+31/0 Q27C=S+11/0 Q28C=S+101/0 Q29C=S+4/0 Q30C=S+4/0');
+        CrossOf(1, 'Q25C=S+4/0 Q26C=S+31/0 Q27C=S+11/0 Q28C=S+101/0 Q29C=S+4/0 Q30C=S+4/0');
     end;
 
     [Test]
-    procedure Z_Cross_Q23ToQ30_F()
+    procedure Z_Cross_Q25ToQ30_F()
     begin
-        CrossOf(9, 'Q23F=S+4/0 Q24F=S+2/0 Q25F=S+4/0 Q26F=S+31/0 Q27F=S+11/0 Q28F=S+101/0 Q29F=S+4/0 Q30F=S+4/0');
+        CrossOf(7, 'Q25F=S+4/0 Q26F=S+31/0 Q27F=S+11/0 Q28F=S+101/0 Q29F=S+4/0 Q30F=S+4/0');
     end;
 
     local procedure CrossOf(First: Integer; Expected: Text)
@@ -12133,7 +11888,7 @@ codeunit 89518 "SQRC Cross Q 2"
         Setup: Codeunit "SQRC Q Setup 2";
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('log', Cell.Cross(Setup.AllCells().GetRange(First, 8)));
+        Observer.Observe('log', Cell.Cross(Setup.AllCells().GetRange(First, 6)));
         Observer.Expect('log', Expected);
         Observer.Verify();
     end;
