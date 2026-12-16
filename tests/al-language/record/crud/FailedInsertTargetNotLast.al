@@ -151,7 +151,7 @@
 //   N1, N2     an Insert with its result used, for the target or the row after it. N3, for the source row, leaves the two together
 //   M5 to M7   an Insert, a read or a Modify of another table does not split it
 //   In the cells of this file the LockTable is before the read of the source row, and so also before the Modify: they alone do not tell
-//   which of the two counts, M14 to M16 do. StaleRuleMatrix.al:634 (lk_ki) has a LockTable after the buffer got its version, without a
+//   which of the two counts, M14 to M16 do. RECStaleMxOps.Codeunit.al (lk_ki, datatypes/record/modify) has a LockTable after the buffer got its version, without a
 //   failed Insert, and is written. R1 and R1b of TestRecordFailedInsertMovedKey.al, a LockTable and then a Get, fit step 0 too.
 //   Three cells of that file have a target that was first sent in one batch with a later row, and they fit: S2a (the buffer is newer:
 //   written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted again, alone in its batch:
