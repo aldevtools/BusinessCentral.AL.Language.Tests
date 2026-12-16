@@ -10,8 +10,8 @@
 //   assigned by an earlier call (also through a used TryFunction); a global never assigned (empty text); a global Code variable.
 //   The pinned base shape is in SnLastErrorTextMoreForms.al (ErrorOfGlobalFieldCallAndLocalLabel_ExcludeFlag, `global`).
 //   Transfers into the raise (round 3 of runtime PR 10880): a table field's OnValidate through Validate, a page procedure, a page's
-//   OnAfterGetRecord through TestPage.OpenView, a direct asserterror in the test codeunit, a library raise, a table OnRename trigger
-//   and a library raise inside an xmlport's OnPreXmlPort through Xmlport.Export give the flag text. Different: a page action through
+//   OnAfterGetRecord through TestPage.OpenView, a direct asserterror in the test codeunit, a library raise, a table OnRename trigger,
+//   DeleteAll with an OnDelete trigger and a library raise inside an xmlport's OnPreXmlPort through Xmlport.Export give the flag text. Different: a page action through
 //   TestPage.Invoke and a page field through TestPage.SetValue (wrapped text and code TestWrapped:Dialog or TestValidation), a page
 //   OnNewRecord through TestPage.OpenNew (code Dialog:TargetInvocation).
 // BC versions: 27, 28 and 29 (local standalone app, 2026-12-16)
@@ -242,6 +242,12 @@ table 89387 "LT GTE Row2"
 
     var
         FieldMsg: Text;
+
+    trigger OnDelete()
+    begin
+        FieldMsg := 'Table delete message';
+        Error(FieldMsg);
+    end;
 
     trigger OnRename()
     begin
@@ -997,6 +1003,24 @@ codeunit 89384 "LT GTE Forms"
         Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
         Observer.Expect('c_false', 'Assigned message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableDeleteAll_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row2";
+    begin
+        ClearLastError();
+        Row.Id := 1;
+        Row.Insert();
+        ClearLastError();
+        asserterror Row.DeleteAll(true);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Table delete message');
         Observer.Expect('c_code', 'Dialog');
         Observer.Verify();
     end;
