@@ -66,7 +66,7 @@ ALLOWED = {
     # The range runs from Codeunit::"Test Codeunit Metadata Virt T" (60962) to Codeunit::"Test Second Id Range" (67000), and
     # the test asserts only that FindFirst returns the low bound and FindLast the high bound. A codeunit another file adds
     # lies between them and cannot change either; a change to a bound selects this test, because it names both.
-    'tests/al-language/codeunits/TestSecondIdRange.al Codeunit_SecondIdRange_FilterAcrossBothRanges_ReturnsRowsFromBoth',
+    'tests/al-language/app-lifecycle/app-json/TestSecondIdRange.Codeunit.al Codeunit_SecondIdRange_FilterAcrossBothRanges_ReturnsRowsFromBoth',
 }
 
 NAME = r'(?:"[^"\n]+"|[A-Za-z_]\w*)'
