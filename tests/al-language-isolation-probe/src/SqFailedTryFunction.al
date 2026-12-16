@@ -29,8 +29,9 @@
 // An Insert into a table of the database: with the service tier's default, DisableWriteInsideTryFunctions = true, the Insert raises TryFunctionWrite and the
 //   TryFunction does not trap it (CuTryTests.al, LTR7143Writer.Codeunit.al). So a test that goes on after it has an asserterror around it (TB1, TB2), and a
 //   TryFunction that inserts, raises and returns false has a temporary record (TI1, TI2).
-// PREDICTED, not measured yet: no draw is undone, in the failed TryFunction or before it, and also not by the rollback of the asserterror. A row written
-//   before a failed TryFunction stays in test A and is rolled back at the end of the test, as in the two other files.
+// MEASURED in run 49747081773 (head c0d01547), jobs "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone, in the
+//   failed TryFunction or before it, and also not by the rollback of the asserterror. A row written before a failed TryFunction stays in test A and is
+//   rolled back at the end of the test, as in the two other files.
 // Not measured: a failed draw in a TryFunction (a Range(0) gives no result in this session, SqRangeSpreadFunction.al); a write that the service tier
 //   allows in a TryFunction; a run in a failed TryFunction; a nested TryFunction.
 // Object ids 65563-65583: the helper, then the cells in the order above.
