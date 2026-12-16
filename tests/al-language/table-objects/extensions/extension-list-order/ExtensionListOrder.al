@@ -65,12 +65,11 @@
 //   the lowest ordinal of the extension   Cap H,Cap G,Cap C,Cap D,Cap A,Cap B,Cap E,Cap F
 //   the caption                           Cap A,Cap B,Cap C,Cap D,Cap E,Cap F,Cap G,Cap H
 //   the names instead of the captions     V20,V5,V41,V40,V31,V30,V11,V10
-// Measured by CI on BC 27.5 and 28.5: all tests but those of the next paragraph. The enum values come by the object id, in every reader; the keys by file and place,
-//   as the fields of a table; the page triggers by object id. BC 29.0 has read the same for Enum.Ordinals, GetEnumValueOrdinal, the keys and the page triggers only.
-// EXPECTED, not measured yet: EnumIndexCaptions_OneFile, _Files and _Captions (GetEnumValueCaption), EnumOptionString_OneFile and _Files (OptionString of a
-//   FieldRef) and EnumOptionCaptions_Captions. Predicted from the other readers: the object id.
+// CONFIRMED by CI run 49913450442 on BC 27.5, 28.5 and 29.0, every test, the same on all three:
+//   Enum..: the object id of the extension, in every reader. Keys_: the file, upper and lower case alike, then the place in the file, as for the fields of a
+//   table. Pages_: the object id, as for the triggers of table extensions.
 // Not measured: extensions of several apps, an extension of an object of another app.
-// BC versions: 27, 28, 29 by CI
+// BC versions: 27, 28, 29
 
 enum 59530 "LT XLO One Enum"
 {
