@@ -128,6 +128,25 @@ jobs:
             echo "::endgroup::"
           done
 
+  # Runs cited in lines this pull request adds, and in its body, must be green runs of the PR branch (.github/scripts/check-cited-runs.py).
+  cited-runs-green:
+    name: Cited CI runs are green runs of this branch
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/check-cited-runs.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+
   object-ids:
     # Fast gate, seconds not minutes: two PRs can each declare the SAME object id,
     # each compile green in isolation, and break master the moment both merge --
@@ -260,49 +279,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      # Test selection (CONTRIBUTING.md, "Test selection in CI"). "Run AL tests" is about 21 of the 26 minutes of a
-      # BC leg, so a pull request runs only the test codeunits its change can affect; .github/scripts/select-tests.py
-      # decides which, or falls back to a full run, and writes why into this job's summary. Always a full run: a
-      # scheduled run (master), a corpus bump pull request (head al-runtime-rs-staging), a pull request with
-      # the label full-run, and a manual dispatch without select_base. A failure of this step also means a full run, never a red check.
-      # A dispatch with select_codeunits (the corpus CI batcher: the union of the selections of the branches it merged,
-      # because the merged diff has too many files to select from) runs that list as it is; select_base is then ignored.
-      - id: select
-        name: Select the test codeunits to run
-        continue-on-error: true
-        env:
-          EVENT: ${{ github.event_name }}
-          HEAD_REF: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          LABELED_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-run') }}
-          SELECT_BASE: ${{ github.event.inputs.select_base }}
-          SELECT_CODEUNITS: ${{ github.event.inputs.select_codeunits }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          FULL='' BASE='' GIVEN=''
-          case "$EVENT" in
-            pull_request)
-              # labels from the API, not only the event payload: "Re-run all jobs" after adding the label then works
-              LABELS=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name' 2>/dev/null || true)
-              if [ "$HEAD_REF" = "al-runtime-rs-staging" ]; then FULL='corpus bump pull request (head branch al-runtime-rs-staging): always a full run'
-              elif [ "$LABELED_FULL" = "true" ] || grep -qx 'full-run' <<< "$LABELS"; then FULL='the pull request has the label full-run'
-              else BASE=$(git rev-parse HEAD^1); fi ;;
-            workflow_dispatch)
-              if [ -n "${SELECT_CODEUNITS:-}" ]; then GIVEN=1
-              elif [ -z "$SELECT_BASE" ]; then FULL='manual run without select_base: always a full run'
-              elif git fetch --no-tags --quiet --depth=1 origin "$SELECT_BASE"; then BASE=$(git rev-parse FETCH_HEAD)
-              else FULL="select_base $SELECT_BASE could not be fetched"; fi ;;
-            *) FULL="$EVENT on $GITHUB_REF: always a full run" ;;
-          esac
-          if [ -n "$FULL" ]; then
-            python3 .github/scripts/select-tests.py --full-reason "$FULL" --github --json "$RUNNER_TEMP/selection.json"
-          elif [ -n "$GIVEN" ]; then
-            python3 .github/scripts/select-tests.py --codeunits "$SELECT_CODEUNITS" --github --json "$RUNNER_TEMP/selection.json"
-          else
-            python3 .github/scripts/select-tests.py --base "$BASE" --head HEAD --github --json "$RUNNER_TEMP/selection.json"
-          fi || { echo "::warning title=Test selection::select-tests.py failed; every test runs"; echo 'subset={}' >> "$GITHUB_OUTPUT"; }
-
+      # The BC build of each version, resolved first: the names step below needs it, and the select step reads its result.
       - id: set
         env:
           OVERRIDE: ${{ github.event.inputs.bc_version }}
@@ -326,6 +303,84 @@ jobs:
           # fails this job, so no leg starts.
           JSON=$(python3 .github/scripts/provenance.py resolve --versions "$JSON" --github) || exit 1
           echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
+
+      # The names of the Microsoft objects (select-tests.py: a corpus subscriber whose publisher has the same name as a Microsoft
+      # object can run in any test). This job has no symbol packages; the legs stage them from the BC artifact. This step reads
+      # the same artifact's platform zip by range requests (ms-object-names.py, about 150 MB per build, 5 to 60 s) and keeps only
+      # the names. The cache key is the builds and the two scripts that decide the file's content (ms-object-names.py and
+      # select-tests.py, which reads the packages), so a run hits the cache until Microsoft ships a new build of a version in
+      # the matrix or one of the scripts changes. The key steps run on pull_request and workflow_dispatch, not on schedule: a
+      # scheduled run is always full and never saves it. A pull request reads the cache of the default branch, so a
+      # workflow_dispatch on master saves it for every pull request; a pull request's own run saves it for that pull request only.
+      # Not needed when the run is always a full run. A failure leaves no file, and select-tests.py then runs every test that a
+      # Microsoft publisher name could reach. test-select-tests.py pins the order and the key of these steps.
+      - id: msnames-key
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        env:
+          MATRIX: ${{ steps.set.outputs.matrix }}
+        run: |
+          echo "key=ms-object-names-v1-$(python3 -c 'import hashlib,json,sys; print(hashlib.sha256(" ".join(sorted(e["bc_build"] for e in json.loads(sys.argv[1])["include"])).encode()).hexdigest()[:16])' "$MATRIX")-${{ hashFiles('.github/scripts/ms-object-names.py', '.github/scripts/select-tests.py') }}" >> "$GITHUB_OUTPUT"
+      - id: msnames-cache
+        if: steps.msnames-key.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ms-object-names.txt
+          key: ${{ steps.msnames-key.outputs.key }}
+      - id: msnames-fetch
+        name: Read the names of the Microsoft objects
+        if: steps.msnames-cache.outcome == 'success' && steps.msnames-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          MATRIX: ${{ steps.set.outputs.matrix }}
+        run: python3 .github/scripts/ms-object-names.py fetch --matrix "$MATRIX" --out "$RUNNER_TEMP/ms-object-names.txt"
+
+      # Test selection (CONTRIBUTING.md, "Test selection in CI"). "Run AL tests" is about 21 of the 26 minutes of a
+      # BC leg, so a pull request runs only the test codeunits its change can affect; .github/scripts/select-tests.py
+      # decides which, or falls back to a full run, and writes why into this job's summary. Always a full run: a
+      # scheduled run (master), a corpus bump pull request (head al-runtime-rs-staging), a pull request with
+      # the label full-run, and a manual dispatch without select_base. A failure of this step also means a full run, never a red check.
+      # A dispatch with select_codeunits (the corpus CI batcher: the union of the selections of the branches it merged,
+      # because the merged diff has too many files to select from) runs that list as it is; select_base is then ignored.
+      - id: select
+        name: Select the test codeunits to run
+        continue-on-error: true
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LABELED_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-run') }}
+          SELECT_BASE: ${{ github.event.inputs.select_base }}
+          SELECT_CODEUNITS: ${{ github.event.inputs.select_codeunits }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          FULL='' BASE='' GIVEN=''
+          NAMES=()
+          [ -s "$RUNNER_TEMP/ms-object-names.txt" ] && NAMES=(--ms-names "$RUNNER_TEMP/ms-object-names.txt")
+          case "$EVENT" in
+            pull_request)
+              # labels from the API, not only the event payload: "Re-run all jobs" after adding the label then works
+              LABELS=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name' 2>/dev/null || true)
+              if [ "$HEAD_REF" = "al-runtime-rs-staging" ]; then FULL='corpus bump pull request (head branch al-runtime-rs-staging): always a full run'
+              elif [ "$LABELED_FULL" = "true" ] || grep -qx 'full-run' <<< "$LABELS"; then FULL='the pull request has the label full-run'
+              else BASE=$(git rev-parse HEAD^1); fi ;;
+            workflow_dispatch)
+              if [ -n "${SELECT_CODEUNITS:-}" ]; then GIVEN=1
+              elif [ -z "$SELECT_BASE" ]; then FULL='manual run without select_base: always a full run'
+              elif git fetch --no-tags --quiet --depth=1 origin "$SELECT_BASE"; then BASE=$(git rev-parse FETCH_HEAD)
+              else FULL="select_base $SELECT_BASE could not be fetched"; fi ;;
+            *) FULL="$EVENT on $GITHUB_REF: always a full run" ;;
+          esac
+          if [ -n "$FULL" ]; then
+            python3 .github/scripts/select-tests.py --full-reason "$FULL" --github --json "$RUNNER_TEMP/selection.json"
+          elif [ -n "$GIVEN" ]; then
+            python3 .github/scripts/select-tests.py --codeunits "$SELECT_CODEUNITS" --github --json "$RUNNER_TEMP/selection.json"
+          else
+            python3 .github/scripts/select-tests.py --base "$BASE" --head HEAD ${NAMES[@]+"${NAMES[@]}"} --github --json "$RUNNER_TEMP/selection.json"
+          fi || { echo "::warning title=Test selection::select-tests.py failed; every test runs"; echo 'subset={}' >> "$GITHUB_OUTPUT"; }
 
       # A scheduled run has nothing new to test when a green full master run (scheduled, by hand, or a push run from
       # before 2026-12-02) of the same commit already tested the same BC builds (provenance.py tested-by: its manifest
@@ -381,8 +436,8 @@ jobs:
         run: |
           python3 .github/scripts/slim-app.py plan --selection "$RUNNER_TEMP/selection.json" --base "$(git rev-parse HEAD^1)" --github
 
-      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in two shards plus two company
-      # shards, each a container of its own; the company shards hold the codeunits that copy, delete or lock a company (issue 1919).
+      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in the shards of .github/ci-shards.json
+      # (BC 27.5 four, 28.5 and 29.0 three) plus three company shards, each a container of its own; the company shards hold the codeunits that copy, delete or lock a company (issue 1919).
       # The selection file is missing when select-tests.py failed: then a full run, as above.
       - id: shards
         name: Plan the shards of each leg
@@ -410,7 +465,7 @@ jobs:
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       # The company shards copy a company dozens of times in one container, each copy a table per table of the app. At
       # bc-linux's default of 2048 MB, SQL Server fails them with error 701 after 12 to 18 copies (issue 1919). The runner has 16 GB.
       sql_memory_limit_mb:  4096
@@ -464,8 +519,10 @@ jobs:
       # Raised from 70 to 100 when the 27.5 job reached 70 minutes (run 41222674216, at codeunit 2630 of 2903). BC 27.5 has
       # no TestRunnerHub, so all codeunits run one by one on the websocket runner (3435 s for 2869 codeunits in run
       # 41193457271, against 2757 s on 29.0 and 2332 s on 28.5, which run most codeunits on the hub), and the same step
-      # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests takes
-      # about 8 minutes.
+      # varies from 1885 s to 3465 s between runs for about the same number of codeunits. Setup before the tests now takes
+      # 24 to 41 minutes per shard (master run 49085348360, PR run 49042860087; publish alone 21 to 23). Do not raise this
+      # limit when a shard nears it: measure the shards again with ci-shards.py measure --max-minutes 30 (CONTRIBUTING.md,
+      # "Shards in CI"), which adds shards until each one fits.
       timeout_minutes:      100
       # Each test phase (hub, websocket) has its own limit, the runner's --timeout (bc-linux input
       # test_timeout_minutes, default 30). The BC 28.5 hub phase reached the 30-minute limit in run 39322214364
@@ -523,13 +580,13 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is a production app HERE only in the sense that it has to be
       # published for al-language-onprem's dependency on the shared Assert fixture to
       # resolve. Its own tests are not run in this job - the test job above owns them.
-      # G, H, J and K (app logos of other JPEG sizes, read only by session-system/UsAppLogoJpegSizes.al of this app) are
+      # G, H, J and K (app logos of other JPEG sizes, read only by app-lifecycle/app-json/LTUSAppLogoJpegSizes.Codeunit.al of this app) are
       # published only in this job, after E and before M and F: nothing depends on them and no other job reads them.
       app_dirs: |
         tests/al-language-internals-fixture
@@ -584,7 +641,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-onprem-dotnet']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       app_dirs: |
@@ -641,8 +698,8 @@ jobs:
   # rulesets list only "BC <ver> / test" (add them there once the job has run green for a while).
   test-testlibraries:
     name: BC TestLibraries ${{ matrix.bc_version }}
-    # Second wave: starts when the OnPrem legs are done, so that a full run holds at most 16 BC containers at once
-    # (10 al-language shards + OnPrem + OnPrem DotNet). The organization has 20 concurrent jobs for this repository and
+    # Second wave: starts when the OnPrem legs are done, so that a full run holds fewer BC containers at once
+    # (19 al-language shards + OnPrem + OnPrem DotNet). The organization has 20 concurrent jobs for this repository and
     # al-runtime-rs together. It runs whatever the OnPrem legs' result.
     needs: [prepare, test-onprem]
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
@@ -658,13 +715,13 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-testlibraries']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published only because the test app depends on it (Probe Observer). Its own tests run in the
       # test job above.
       # The tests/al-language-xhandler-* apps hold default test handlers (DefaultTestHandler extensions) for the cross-app
-      # handler probes (BiTestHandlerCrossApp.al). They are published in this job only: a default handler of an installed
+      # handler probes (LTBIXHPlain.Codeunit.al in al-language-testlibraries). They are published in this job only: a default handler of an installed
       # app may run for the test codeunits of other apps, so the other jobs must not install them.
       app_dirs: |
         tests/al-language-internals-fixture
@@ -725,7 +782,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-trywrite-allowed']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # The test app depends on the support app (Probe Observer, LT CU Row), not on al-language: al-language is not published here.
@@ -799,7 +856,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: b657927202fbffd543c38661255a2a532dbb62aa
+          ref: b1d553bd533df6d89e98b1643b42934c8ba20306
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
@@ -816,7 +873,7 @@ jobs:
           RUNTIME_VERSION: ${{ matrix.runtime }}
           PREPROCESSOR_SYMBOLS: ${{ matrix.preprocessor_symbols }}
           AL_TOOL_VERSION: "30.0.43.45776-beta"
-          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
           BC_SQL_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
           JUNIT_OUT: ${{ runner.temp }}/junit-webservice.xml
           WS_TEST_APPS: |
@@ -856,7 +913,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # al-language is published because the test app depends on it (Probe Observer); XApp A because the probe reads its
@@ -908,7 +965,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-session']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Same publish order as test-install-session (al-language holds Probe Observer), then the six login-matrix fixture apps.
@@ -966,7 +1023,7 @@ jobs:
       actions: write
     with:
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-implied-app']) }}
-      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
       # Same publish order as test-install-session (al-language holds Probe Observer), then the fixture apps in the order the
