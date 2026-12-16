@@ -61,6 +61,17 @@ codeunit 53001 "SH Trace"
             Result += Line + ';';
     end;
 
+    procedure Count(): Integer
+    begin
+        exit(Lines.Count());
+    end;
+
+    /// The line at Index (1-based).
+    procedure Get(Index: Integer): Text
+    begin
+        exit(Lines.Get(Index));
+    end;
+
     /// The lines as Joined(), then the trace is emptied (the answers stay).
     procedure Take() Result: Text
     begin

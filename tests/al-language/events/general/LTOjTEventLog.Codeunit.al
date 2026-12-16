@@ -1,37 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), publisher 71063, static subscribers 71064 and 71065, log 71062 (used by exactly one test codeunit, 71066)
+// Fixtures used: Probe Observer (codeunit 69160), publisher 71063, static subscribers 71064 and 71065, the shared trace "SH Trace" (53001), test codeunit 71066
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: BusinessEvent / IntegrationEvent with static [EventSubscriber]: order through a log, IsHandled, var parameters, errors in subscribers
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71062 "LT OjT Event Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Lines.Count());
-    end;
-
-    procedure Get(Index: Integer): Text
-    begin
-        exit(Lines.Get(Index));
-    end;
-}
 
 codeunit 71063 "LT OjT Event Pub"
 {
@@ -117,7 +89,7 @@ codeunit 71063 "LT OjT Event Pub"
 codeunit 71064 "LT OjT Subs A"
 {
     var
-        Log: Codeunit "LT OjT Event Log";
+        Log: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT OjT Event Pub", 'OnBusiness', '', false, false)]
     local procedure BusinessA(var Value: Integer; Name: Text)
@@ -160,7 +132,7 @@ codeunit 71064 "LT OjT Subs A"
 codeunit 71065 "LT OjT Subs B"
 {
     var
-        Log: Codeunit "LT OjT Event Log";
+        Log: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT OjT Event Pub", 'OnBusiness', '', false, false)]
     local procedure BusinessB(var Value: Integer; Name: Text)
@@ -205,7 +177,7 @@ codeunit 71066 "LT OjT Events Static"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT OjT Event Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Dump(var Observer: Codeunit "Probe Observer")
     var
