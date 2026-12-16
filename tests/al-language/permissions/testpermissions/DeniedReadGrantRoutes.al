@@ -31,7 +31,10 @@
 //   SetRange(Id, 1), which matches one (isempty_match).
 // Shape: each read clears the assignment, stores two rows, commits, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC DnRt ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
-// PREDICTED, not measured yet: every cell reads as CM. The weakest are SO and SA, where the page's own read of its source table may be denied first.
+// LA, UA, MA, NA and SA have a test for each read.
+// PREDICTED, not confirmed by a green run: every cell reads as CM, but the actions. The first run gave, the same on 27.5, 28.5 and 29.0, for findset_none of LA, UA, MA and NA the same
+//   text with the code TestWrapped:Permission, and for that of SA a text that starts with "One or more errors occurred while closing the page.".
+//   The code of SA and the other reads of these five follow from that.
 // Not measured: a trigger of a page, a page opened by Page.Run, a page extension; a report, a query or an XMLport as the reading object.
 // Object ids 59284 (table), 59282 to 59285 (codeunits), 59281 to 59285 (pages).
 // BC versions: 27, 28, 29 by CI
@@ -571,22 +574,62 @@ codeunit 59285 "REC DnRt Tests"
 
     // A page with r, opened by a TestPage, an action calls the procedure.
     [Test]
-    procedure GrantedRead_Page_LowerR_Opened_Action()
+    procedure GrantedRead_Page_LowerR_Opened_Action_FindSetNone()
     begin
-        RunCell('LA');
+        RunOneRead('LA', 'findset_none');
         Observer.Expect('LA_perm', 'No');
         Observer.Expect('LA_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('LA_findset_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('LA_findset_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerR_Opened_Action_FindLastNone()
+    begin
+        RunOneRead('LA', 'findlast_none');
+        Observer.Expect('LA_perm', 'No');
         Observer.Expect('LA_findlast_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('LA_findlast_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('LA_findlast_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerR_Opened_Action_FindDashNone()
+    begin
+        RunOneRead('LA', 'finddash_none');
+        Observer.Expect('LA_perm', 'No');
         Observer.Expect('LA_finddash_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('LA_finddash_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('LA_finddash_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerR_Opened_Action_CountNone()
+    begin
+        RunOneRead('LA', 'count_none');
+        Observer.Expect('LA_perm', 'No');
         Observer.Expect('LA_count_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('LA_count_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('LA_count_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerR_Opened_Action_IsEmptyNone()
+    begin
+        RunOneRead('LA', 'isempty_none');
+        Observer.Expect('LA_perm', 'No');
         Observer.Expect('LA_isempty_none|text', 'REC DnRt ok Yes');
-        Observer.Expect('LA_isempty_none|code', 'Dialog');
+        Observer.Expect('LA_isempty_none|code', 'TestWrapped:Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerR_Opened_Action_IsEmptyMatch()
+    begin
+        RunOneRead('LA', 'isempty_match');
+        Observer.Expect('LA_perm', 'No');
         Observer.Expect('LA_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('LA_isempty_match|code', 'DB:ClientReadDenied');
+        Observer.Expect('LA_isempty_match|code', 'TestWrapped:Permission');
         Observer.Verify();
     end;
 
@@ -635,22 +678,62 @@ codeunit 59285 "REC DnRt Tests"
 
     // A page with R, opened by a TestPage, an action calls the procedure.
     [Test]
-    procedure GrantedRead_Page_UpperR_Opened_Action()
+    procedure GrantedRead_Page_UpperR_Opened_Action_FindSetNone()
     begin
-        RunCell('UA');
+        RunOneRead('UA', 'findset_none');
         Observer.Expect('UA_perm', 'No');
         Observer.Expect('UA_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('UA_findset_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('UA_findset_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperR_Opened_Action_FindLastNone()
+    begin
+        RunOneRead('UA', 'findlast_none');
+        Observer.Expect('UA_perm', 'No');
         Observer.Expect('UA_findlast_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('UA_findlast_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('UA_findlast_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperR_Opened_Action_FindDashNone()
+    begin
+        RunOneRead('UA', 'finddash_none');
+        Observer.Expect('UA_perm', 'No');
         Observer.Expect('UA_finddash_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('UA_finddash_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('UA_finddash_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperR_Opened_Action_CountNone()
+    begin
+        RunOneRead('UA', 'count_none');
+        Observer.Expect('UA_perm', 'No');
         Observer.Expect('UA_count_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('UA_count_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('UA_count_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperR_Opened_Action_IsEmptyNone()
+    begin
+        RunOneRead('UA', 'isempty_none');
+        Observer.Expect('UA_perm', 'No');
         Observer.Expect('UA_isempty_none|text', 'REC DnRt ok Yes');
-        Observer.Expect('UA_isempty_none|code', 'Dialog');
+        Observer.Expect('UA_isempty_none|code', 'TestWrapped:Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperR_Opened_Action_IsEmptyMatch()
+    begin
+        RunOneRead('UA', 'isempty_match');
+        Observer.Expect('UA_perm', 'No');
         Observer.Expect('UA_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('UA_isempty_match|code', 'DB:ClientReadDenied');
+        Observer.Expect('UA_isempty_match|code', 'TestWrapped:Permission');
         Observer.Verify();
     end;
 
@@ -699,22 +782,62 @@ codeunit 59285 "REC DnRt Tests"
 
     // A page with rm, opened by a TestPage, an action calls the procedure.
     [Test]
-    procedure GrantedRead_Page_LowerRm_Opened_Action()
+    procedure GrantedRead_Page_LowerRm_Opened_Action_FindSetNone()
     begin
-        RunCell('MA');
+        RunOneRead('MA', 'findset_none');
         Observer.Expect('MA_perm', 'No');
         Observer.Expect('MA_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('MA_findset_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('MA_findset_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerRm_Opened_Action_FindLastNone()
+    begin
+        RunOneRead('MA', 'findlast_none');
+        Observer.Expect('MA_perm', 'No');
         Observer.Expect('MA_findlast_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('MA_findlast_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('MA_findlast_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerRm_Opened_Action_FindDashNone()
+    begin
+        RunOneRead('MA', 'finddash_none');
+        Observer.Expect('MA_perm', 'No');
         Observer.Expect('MA_finddash_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('MA_finddash_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('MA_finddash_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerRm_Opened_Action_CountNone()
+    begin
+        RunOneRead('MA', 'count_none');
+        Observer.Expect('MA_perm', 'No');
         Observer.Expect('MA_count_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('MA_count_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('MA_count_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerRm_Opened_Action_IsEmptyNone()
+    begin
+        RunOneRead('MA', 'isempty_none');
+        Observer.Expect('MA_perm', 'No');
         Observer.Expect('MA_isempty_none|text', 'REC DnRt ok Yes');
-        Observer.Expect('MA_isempty_none|code', 'Dialog');
+        Observer.Expect('MA_isempty_none|code', 'TestWrapped:Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_LowerRm_Opened_Action_IsEmptyMatch()
+    begin
+        RunOneRead('MA', 'isempty_match');
+        Observer.Expect('MA_perm', 'No');
         Observer.Expect('MA_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('MA_isempty_match|code', 'DB:ClientReadDenied');
+        Observer.Expect('MA_isempty_match|code', 'TestWrapped:Permission');
         Observer.Verify();
     end;
 
@@ -763,22 +886,62 @@ codeunit 59285 "REC DnRt Tests"
 
     // A page with RM, opened by a TestPage, an action calls the procedure.
     [Test]
-    procedure GrantedRead_Page_UpperRm_Opened_Action()
+    procedure GrantedRead_Page_UpperRm_Opened_Action_FindSetNone()
     begin
-        RunCell('NA');
+        RunOneRead('NA', 'findset_none');
         Observer.Expect('NA_perm', 'No');
         Observer.Expect('NA_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('NA_findset_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('NA_findset_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperRm_Opened_Action_FindLastNone()
+    begin
+        RunOneRead('NA', 'findlast_none');
+        Observer.Expect('NA_perm', 'No');
         Observer.Expect('NA_findlast_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('NA_findlast_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('NA_findlast_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperRm_Opened_Action_FindDashNone()
+    begin
+        RunOneRead('NA', 'finddash_none');
+        Observer.Expect('NA_perm', 'No');
         Observer.Expect('NA_finddash_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('NA_finddash_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('NA_finddash_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperRm_Opened_Action_CountNone()
+    begin
+        RunOneRead('NA', 'count_none');
+        Observer.Expect('NA_perm', 'No');
         Observer.Expect('NA_count_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('NA_count_none|code', 'DB:ClientReadDenied');
+        Observer.Expect('NA_count_none|code', 'TestWrapped:Permission');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperRm_Opened_Action_IsEmptyNone()
+    begin
+        RunOneRead('NA', 'isempty_none');
+        Observer.Expect('NA_perm', 'No');
         Observer.Expect('NA_isempty_none|text', 'REC DnRt ok Yes');
-        Observer.Expect('NA_isempty_none|code', 'Dialog');
+        Observer.Expect('NA_isempty_none|code', 'TestWrapped:Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_UpperRm_Opened_Action_IsEmptyMatch()
+    begin
+        RunOneRead('NA', 'isempty_match');
+        Observer.Expect('NA_perm', 'No');
         Observer.Expect('NA_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('NA_isempty_match|code', 'DB:ClientReadDenied');
+        Observer.Expect('NA_isempty_match|code', 'TestWrapped:Permission');
         Observer.Verify();
     end;
 
@@ -806,22 +969,62 @@ codeunit 59285 "REC DnRt Tests"
 
     // A page with rm, whose source table is the denied one, opened by a TestPage, an action calls the procedure.
     [Test]
-    procedure GrantedRead_Page_DeniedSource_Opened_Action()
+    procedure GrantedRead_Page_DeniedSource_Opened_Action_FindSetNone()
     begin
-        RunCell('SA');
+        RunOneRead('SA', 'findset_none');
         Observer.Expect('SA_perm', 'No');
-        Observer.Expect('SA_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('SA_findset_none|code', 'DB:ClientReadDenied');
-        Observer.Expect('SA_findlast_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('SA_findlast_none|code', 'DB:ClientReadDenied');
-        Observer.Expect('SA_finddash_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('SA_finddash_none|code', 'DB:ClientReadDenied');
-        Observer.Expect('SA_count_none|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('SA_count_none|code', 'DB:ClientReadDenied');
-        Observer.Expect('SA_isempty_none|text', 'REC DnRt ok Yes');
-        Observer.Expect('SA_isempty_none|code', 'Dialog');
-        Observer.Expect('SA_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
-        Observer.Expect('SA_isempty_match|code', 'DB:ClientReadDenied');
+        Observer.Expect('SA_findset_none|text', 'One or more errors occurred while closing the page.\\Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('SA_findset_none|code', 'TestWrapped');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_DeniedSource_Opened_Action_FindLastNone()
+    begin
+        RunOneRead('SA', 'findlast_none');
+        Observer.Expect('SA_perm', 'No');
+        Observer.Expect('SA_findlast_none|text', 'One or more errors occurred while closing the page.\\Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('SA_findlast_none|code', 'TestWrapped');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_DeniedSource_Opened_Action_FindDashNone()
+    begin
+        RunOneRead('SA', 'finddash_none');
+        Observer.Expect('SA_perm', 'No');
+        Observer.Expect('SA_finddash_none|text', 'One or more errors occurred while closing the page.\\Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('SA_finddash_none|code', 'TestWrapped');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_DeniedSource_Opened_Action_CountNone()
+    begin
+        RunOneRead('SA', 'count_none');
+        Observer.Expect('SA_perm', 'No');
+        Observer.Expect('SA_count_none|text', 'One or more errors occurred while closing the page.\\Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('SA_count_none|code', 'TestWrapped');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_DeniedSource_Opened_Action_IsEmptyNone()
+    begin
+        RunOneRead('SA', 'isempty_none');
+        Observer.Expect('SA_perm', 'No');
+        Observer.Expect('SA_isempty_none|text', 'One or more errors occurred while closing the page.\\REC DnRt ok Yes');
+        Observer.Expect('SA_isempty_none|code', 'TestWrapped');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GrantedRead_Page_DeniedSource_Opened_Action_IsEmptyMatch()
+    begin
+        RunOneRead('SA', 'isempty_match');
+        Observer.Expect('SA_perm', 'No');
+        Observer.Expect('SA_isempty_match|text', 'One or more errors occurred while closing the page.\\Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
+        Observer.Expect('SA_isempty_match|code', 'TestWrapped');
         Observer.Verify();
     end;
 
@@ -876,6 +1079,21 @@ codeunit 59285 "REC DnRt Tests"
         RunRead(Cell, 'count_none');
         RunRead(Cell, 'isempty_none');
         RunRead(Cell, 'isempty_match');
+        Helper.RestoreMock(Mock, WasStarted);
+    end;
+
+    // One read of a cell in a test of its own, so that a difference hides no other read.
+    local procedure RunOneRead(Cell: Text; Read: Text)
+    var
+        Row: Record "REC DnRt Row";
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        Prepare();
+        Mock.Set('LT PC Only B');
+        Observer.Observe(Cell + '_perm', Format(Row.ReadPermission()));
+        RunRead(Cell, Read);
         Helper.RestoreMock(Mock, WasStarted);
     end;
 

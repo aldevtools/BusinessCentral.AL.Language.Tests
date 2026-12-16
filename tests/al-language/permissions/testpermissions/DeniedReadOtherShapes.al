@@ -31,8 +31,10 @@
 //   The reads of DT filter "No.".
 // Shape: each read clears the assignment, stores two rows, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC DnRd ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
-// PREDICTED, not measured yet: as in the two pull requests for every cell but TR and PR, where the inherent Read allows the three reads.
-//   The weakest ones are SD (Disallowed may raise an error of its own) OC (the error may name something else) and DT (its table has many rows).
+// OC and DT have a test for each read. OC replaces the company name and the session id in the text.
+// PREDICTED, not confirmed by a green run: as in the two pull requests for every cell but TR and PR, where the inherent Read allows the three
+//   reads, and OC and DT. The first run gave, the same on 27.5, 28.5 and 29.0, for findset_none of OC the text that names the company and the session, and for that of DT the app of
+//   this codeunit; the texts of their isempty_match follow from that.
 // A license that limits a table has no cell: a test cannot give the session another license.
 // Not measured: an indirect Read in the assigned sets, an entitlement; the other reads (FindLast, Find('-'), Count).
 // Object ids 59281 to 59283 (tables), 59281 (codeunit).
@@ -231,15 +233,31 @@ codeunit 59281 "REC DnRd Tests"
 
     // ChangeCompany to another company of the database, which holds the same two rows.
     [Test]
-    procedure DeniedRead_OtherCompany()
+    procedure DeniedRead_OtherCompany_FindSetNone()
     begin
-        RunCell('OC');
+        RunOneRead('OC', 'findset_none');
         Observer.Expect('OC_perm', 'No');
-        Observer.Expect('OC_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 59281 REC DnRd Row Read: AL Language Coverage Tests)');
+        Observer.Expect('OC_findset_none|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
         Observer.Expect('OC_findset_none|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_OtherCompany_IsEmptyNone()
+    begin
+        RunOneRead('OC', 'isempty_none');
+        Observer.Expect('OC_perm', 'No');
         Observer.Expect('OC_isempty_none|text', 'REC DnRd ok Yes');
         Observer.Expect('OC_isempty_none|code', 'Dialog');
-        Observer.Expect('OC_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 59281 REC DnRd Row Read: AL Language Coverage Tests)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_OtherCompany_IsEmptyMatch()
+    begin
+        RunOneRead('OC', 'isempty_match');
+        Observer.Expect('OC_perm', 'No');
+        Observer.Expect('OC_isempty_match|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
         Observer.Expect('OC_isempty_match|code', 'DB:ClientReadDenied');
         Observer.Verify();
     end;
@@ -291,15 +309,31 @@ codeunit 59281 "REC DnRd Tests"
 
     // A table of a dependency app with demo rows.
     [Test]
-    procedure DeniedRead_DependencyTable()
+    procedure DeniedRead_DependencyTable_FindSetNone()
     begin
-        RunCell('DT');
+        RunOneRead('DT', 'findset_none');
         Observer.Expect('DT_perm', 'No');
-        Observer.Expect('DT_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 18 Customer Read: Base Application)');
+        Observer.Expect('DT_findset_none|text', 'Sorry, the current permissions prevented the action. (TableData 18 Customer Read: AL Language Coverage Tests)');
         Observer.Expect('DT_findset_none|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_DependencyTable_IsEmptyNone()
+    begin
+        RunOneRead('DT', 'isempty_none');
+        Observer.Expect('DT_perm', 'No');
         Observer.Expect('DT_isempty_none|text', 'REC DnRd ok Yes');
         Observer.Expect('DT_isempty_none|code', 'Dialog');
-        Observer.Expect('DT_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 18 Customer Read: Base Application)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_DependencyTable_IsEmptyMatch()
+    begin
+        RunOneRead('DT', 'isempty_match');
+        Observer.Expect('DT_perm', 'No');
+        Observer.Expect('DT_isempty_match|text', 'Sorry, the current permissions prevented the action. (TableData 18 Customer Read: AL Language Coverage Tests)');
         Observer.Expect('DT_isempty_match|code', 'DB:ClientReadDenied');
         Observer.Verify();
     end;
@@ -641,6 +675,19 @@ codeunit 59281 "REC DnRd Tests"
         Helper.RestoreMock(Mock, WasStarted);
     end;
 
+    // One read of a cell in a test of its own, so that a difference hides no other read.
+    local procedure RunOneRead(Cell: Text; Read: Text)
+    var
+        WasStarted: Boolean;
+    begin
+        Observer.Discard();
+        WasStarted := Helper.StartMock(Mock);
+        Prepare();
+        Observer.Observe(Cell + '_perm', Format(ReadPermissionOf(Cell)));
+        RunRead(Cell, Read);
+        Helper.RestoreMock(Mock, WasStarted);
+    end;
+
     local procedure RunRead(Cell: Text; Read: Text)
     var
         OtherName: Text;
@@ -655,8 +702,23 @@ codeunit 59281 "REC DnRd Tests"
         end;
         Prepare();
         asserterror ReadBy(Cell, Read, OtherName);
-        Observer.ObserveError(Cell + '_' + Read);
+        if Cell = 'OC' then
+            ObserveOtherCompanyError(Cell + '_' + Read, OtherName)
+        else
+            Observer.ObserveError(Cell + '_' + Read);
         Mock.ClearAssignments();
+    end;
+
+    // The text names the company and the id of the session.
+    local procedure ObserveOtherCompanyError(ReadName: Text; OtherName: Text)
+    var
+        Seen: Text;
+    begin
+        Seen := GetLastErrorText().Replace('for company ' + OtherName + '.', 'for company <other company>.');
+        Seen := Seen.Replace('server session ID: ''' + Format(SessionId()) + '''.', 'server session ID: <session id>.');
+        Observer.Observe(ReadName + '|text', Seen);
+        Observer.Observe(ReadName + '|code', GetLastErrorCode());
+        ClearLastError();
     end;
 
     local procedure ReadPermissionOf(Cell: Text): Boolean
