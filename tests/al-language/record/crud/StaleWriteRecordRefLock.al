@@ -22,14 +22,12 @@
 //           ThenCount, ThenFindSet (with Next to the end), ThenModifyOtherRow (row 2), ThenModifyTheRow (row 1, by another variable).
 //   Trigger: the same on a table with an OnModify and an OnDelete of its own. trigger runs: how often one ran, read from the buffer after the write.
 //   OtherCompanyBuffer: the rows, the buffer and the other variable are in another company; the lock is in that company or in the one of the session.
-// MEASURED, the same on 27.5, 28.5 and 29.0: the first 38 tests, up to InsertBuffer_ModifyFalse_ThisRecordRef_ThenOtherTableRecordRef. Every cell with a
-//   RecordRef lock reads as its control with a Record lock. With a lock of the table the write passes, whatever the other lock, the order of the two or the
-//   read beside them is. Without a lock, with a lock of another table only, also with a Get of the row after it, and after the Commit it raises
-//   DB:RecordChanged. Through a GetBuffer it raises under a lock of the table too (RU_Stale_GetBuffer_OtherLockTableGet of
+// MEASURED, all 64 tests, the same on 27.5, 28.5 and 29.0 (run 49887043495). Every cell with a RecordRef lock reads as its control with a Record lock. With a
+//   lock of the table the write passes, whatever the other lock, the order of the two or the read beside them is.
+//   Without a lock, with a lock of another table only, also with a Get of the row after it, and after the Commit it raises DB:RecordChanged. Through a GetBuffer it raises under a lock of the table too (RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al has that with a Get under the lock).
-// PREDICTED, not confirmed by a green run: the 26 tests after them. Each RecordRef cell reads as its Record control. A Modify of the row or of another row of
-//   the table lets the write pass beside a lock of another table too, an Insert into another table does not. The trigger runs once, also before the error.
-//   Weak: trigger runs where the write raises, and the Delete with a trigger. A buffer of another company needs the lock in that company.
+//   A Modify of the row or of another row of the table lets the write pass beside a lock of another table too, an Insert into another table does not.
+//   The trigger runs once, also before the error. A buffer of another company needs the lock in that company.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
