@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-obsoletestate-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // Probe (issue 625): ObsoleteState = Pending, ObsoleteReason and ObsoleteTag on a table field group, page group, repeater, grid, fixed group, system part,
 // user control, action, action group, file upload action, custom action, view, page customization, permission set, profile, query column, query filter,
 // report data item and request page: the object still works. ObsoleteState = Removed is not a value for any of these (AL0169) and the page content and
@@ -38,28 +38,6 @@ table 75050 "LT X Obs Src"
 controladdin "LT X Obs AddIn"
 {
     RequestedHeight = 100;
-}
-
-codeunit 75051 "LT X Obs Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 75052 "LT X Obs List"
@@ -108,7 +86,7 @@ page 75052 "LT X Obs List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT X Obs Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ObsAction');
                 end;
@@ -125,7 +103,7 @@ page 75052 "LT X Obs List"
 
                     trigger OnAction()
                     var
-                        Log: Codeunit "LT X Obs Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('InGroup');
                     end;
@@ -293,7 +271,7 @@ report 75057 "LT X Obs Report"
             column(NameCol; Name) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT X Obs Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('row' + Format(Source.Id) + '/' + Format(Mode));
             end;
@@ -351,10 +329,11 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     procedure ObsoletePending_ListPageRepeaterAndActions_StillWork()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT X Obs Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT X Obs List";
         Rows: Text;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Pg.OpenView();
@@ -382,6 +361,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT X Obs Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(2);
@@ -402,6 +382,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT X Obs Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenView();
         Observer.Observe('opened_id', Pg.Id.Value);
@@ -418,6 +399,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Observer: Codeunit "Probe Observer";
         Src: Record "LT X Obs Src";
     begin
+        Log.Reset();
         Seed();
         Src.FindFirst();
         Observer.Observe('first', Src.Name);
@@ -436,6 +418,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Observer: Codeunit "Probe Observer";
         AllProfile: Record "All Profile";
     begin
+        Log.Reset();
         AllProfile.SetRange("App ID", CurrentAppId());
         AllProfile.SetRange("Profile ID", 'LT X Obs Profile');
         Observer.Observe('row_count', Format(AllProfile.Count()));
@@ -458,6 +441,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         MetaSet: Record "Metadata Permission Set";
         Expanded: Record "Expanded Permission";
     begin
+        Log.Reset();
         MetaSet.SetRange("App ID", CurrentAppId());
         MetaSet.SetRange("Role ID", 'LT X OBS PS');
         Observer.Observe('set_rows', Format(MetaSet.Count()));
@@ -481,6 +465,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
         Obs: Query "LT X Obs Query";
         Rows: Text;
     begin
+        Log.Reset();
         Seed();
         Obs.Open();
         while Obs.Read() do
@@ -509,7 +494,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
 
     local procedure RunReport(var Observer: Codeunit "Probe Observer"; Name: Text; ReportId: Integer)
     var
-        Log: Codeunit "LT X Obs Log";
+        Log: Codeunit "SH Trace";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
         InStr: InStream;
@@ -535,6 +520,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunReport(Observer, 'obsolete_dataitem_and_requestpage', Report::"LT X Obs Report");
         Observer.Expect('obsolete_dataitem_and_requestpage_columns', '[<Column name="IdCol">1</Column>][<Column name="NameCol">one</Column>][<Column name="IdCol">2</Column>][<Column name="NameCol">two</Column>]');
         Observer.Expect('obsolete_dataitem_and_requestpage_rows', 'row1/0;row2/0;');
@@ -546,6 +532,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunReport(Observer, 'plain', Report::"LT X Obs Report Plain");
         Observer.Expect('plain_columns', '[<Column name="IdCol">1</Column>][<Column name="NameCol">one</Column>][<Column name="IdCol">2</Column>][<Column name="NameCol">two</Column>]');
         Observer.Expect('plain_rows', 'row1;row2;');
@@ -557,6 +544,7 @@ codeunit 75058 "LT X Obsolete Pending Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunReport(Observer, 'obsolete_dataitem', Report::"LT X Obs Report Item");
         Observer.Expect('obsolete_dataitem_columns', '[<Column name="IdCol">1</Column>][<Column name="NameCol">one</Column>][<Column name="IdCol">2</Column>][<Column name="NameCol">two</Column>]');
         Observer.Expect('obsolete_dataitem_rows', 'row1;row2;');
@@ -578,7 +566,7 @@ report 75059 "LT X Obs Report Plain"
             column(NameCol; Name) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT X Obs Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('row' + Format(Source.Id));
             end;
@@ -604,7 +592,7 @@ report 75060 "LT X Obs Report Item"
             column(NameCol; Name) { }
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT X Obs Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('row' + Format(Source.Id));
             end;
