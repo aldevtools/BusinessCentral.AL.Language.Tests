@@ -2,12 +2,13 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained objects 89380-89384
 // Probe: runtime PR 10880 (Error of a global Text variable). Values asserted are what a local BC 29.0 run produced (standalone app, 2026-12-16).
-// Facts: GetLastErrorText(true) (ExcludeCustomerContent), GetLastErrorText(false) and GetLastErrorCode for Error(<global Text variable>) of
-//   a codeunit, a SingleInstance codeunit and a table trigger: caught by a TryFunction whose result is used, by a direct asserterror, by
-//   asserterror of a procedure call, and by Codeunit.Run with a Boolean result; with no, one and two substitution arguments; a bounded
-//   Text[20] global; a global assigned by an earlier call; a global never assigned (empty text); a global Code variable.
-//   A TryFunction called as a statement lets the error pass on to its caller (not asserted here). The pinned base shape is in
-//   SnLastErrorTextMoreForms.al (ErrorOfGlobalFieldCallAndLocalLabel_ExcludeFlag, `global`).
+// Facts: GetLastErrorText(true) (ExcludeCustomerContent), GetLastErrorText(false) and GetLastErrorCode for Error(<global Text variable>)
+//   of a codeunit, a SingleInstance codeunit, a table (OnInsert, OnModify and OnDelete triggers, a procedure), a page trigger
+//   (OnOpenPage) and an event subscriber: caught by a TryFunction whose result is used, by a TryFunction called as a statement under an
+//   outer asserterror, by a direct asserterror, by asserterror of a procedure call, and by Codeunit.Run with a Boolean result; with no,
+//   one, two, three, five (Integer, Text, Decimal, Date, Boolean) and ten substitution arguments; a bounded Text[20] global; a global
+//   assigned by an earlier call (also through a used TryFunction); a global never assigned (empty text); a global Code variable.
+//   The pinned base shape is in SnLastErrorTextMoreForms.al (ErrorOfGlobalFieldCallAndLocalLabel_ExcludeFlag, `global`).
 // BC versions: 29 (27 and 28 by CI)
 
 table 89380 "LT GTE Row"
@@ -23,6 +24,56 @@ table 89380 "LT GTE Row"
     begin
         TrigMsg := 'Trigger global message';
         Error(TrigMsg);
+    end;
+
+    trigger OnModify()
+    begin
+        TrigMsg := 'Modify trigger message';
+        Error(TrigMsg);
+    end;
+
+    trigger OnDelete()
+    begin
+        TrigMsg := 'Delete trigger message';
+        Error(TrigMsg);
+    end;
+
+    procedure RaiseInProcedure()
+    begin
+        TrigMsg := 'Table procedure message';
+        Error(TrigMsg);
+    end;
+}
+
+page 89385 "LT GTE Card"
+{
+    PageType = Card;
+    SourceTable = "LT GTE Row";
+
+    layout { area(Content) { field(Name; Rec.Name) { } } }
+
+    var
+        PageMsg: Text;
+
+    trigger OnOpenPage()
+    begin
+        PageMsg := 'Page trigger message';
+        Error(PageMsg);
+    end;
+}
+
+codeunit 89386 "LT GTE Subscriber"
+{
+    EventSubscriberInstance = StaticAutomatic;
+
+    var
+        SubMsg: Text;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT GTE Row", 'OnAfterRenameEvent', '', false, false)]
+    local procedure RaiseOnRename()
+    begin
+        SubMsg := 'Subscriber message';
+        Error(SubMsg);
     end;
 }
 
@@ -77,6 +128,30 @@ codeunit 89381 "LT GTE Lib"
     begin
         BoundMsg := 'Bounded %1';
         Error(BoundMsg, 5);
+    end;
+
+    procedure RaiseAssignThreeArgs()
+    begin
+        GlobalMsg := 'Failed %1 and %2 and %3';
+        Error(GlobalMsg, 7, 'x', 9);
+    end;
+
+    procedure RaiseAssignFiveMixedArgs()
+    begin
+        GlobalMsg := 'F %1 %2 %3 %4 %5';
+        Error(GlobalMsg, 7, 'x', 1.5, 20261231D, true);
+    end;
+
+    procedure RaiseAssignTenArgs()
+    begin
+        GlobalMsg := 'T %1 %2 %3 %4 %5 %6 %7 %8 %9 %10';
+        Error(GlobalMsg, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    end;
+
+    [TryFunction]
+    procedure TryNoAssign()
+    begin
+        Error(GlobalMsg);
     end;
 
     procedure RaiseCode()
@@ -465,6 +540,163 @@ codeunit 89384 "LT GTE Forms"
         Forms('c', Observer);
         Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
         Observer.Expect('c_false', 'CODEVAL');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DiscardedTryFunction_OuterAsserterror_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        ClearLastError();
+        asserterror Lib.TryAssign();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Try message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TryUsed_RetainedGlobal_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        ClearLastError();
+        Lib.SetUnbounded();
+        if not Lib.TryNoAssign() then Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Retained message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ThreeSubstitutionArguments_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        ClearLastError();
+        asserterror Lib.RaiseAssignThreeArgs();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Failed 7 and x and 9');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FiveMixedOperandTypes_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        ClearLastError();
+        asserterror Lib.RaiseAssignFiveMixedArgs();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'F 7 x 1.5 12/31/26 Yes');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TenSubstitutionArguments_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "LT GTE Lib";
+    begin
+        ClearLastError();
+        asserterror Lib.RaiseAssignTenArgs();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'T 1 2 3 4 5 6 7 8 9 10');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableOnModifyTrigger_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row";
+    begin
+        ClearLastError();
+        Row.Id := 2;
+        Row.Insert(false);
+        asserterror Row.Modify(true);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Modify trigger message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableOnDeleteTrigger_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row";
+    begin
+        ClearLastError();
+        Row.Id := 3;
+        Row.Insert(false);
+        asserterror Row.Delete(true);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Delete trigger message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableProcedure_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row";
+    begin
+        ClearLastError();
+        asserterror Row.RaiseInProcedure();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Table procedure message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageOnOpenPageTrigger_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT GTE Card";
+    begin
+        ClearLastError();
+        asserterror Card.OpenView();
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Page trigger message');
+        Observer.Expect('c_code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EventSubscriber_ExcludeFlag()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT GTE Row";
+        Sub: Codeunit "LT GTE Subscriber";
+    begin
+        ClearLastError();
+        Row.Id := 4;
+        Row.Insert(false);
+        asserterror Row.Rename(5);
+        Forms('c', Observer);
+        Observer.Expect('c_true', 'Use ERROR with a text constant to improve telemetry details');
+        Observer.Expect('c_false', 'Subscriber message');
         Observer.Expect('c_code', 'Dialog');
         Observer.Verify();
     end;
