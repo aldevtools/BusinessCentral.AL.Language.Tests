@@ -14,7 +14,7 @@ This repo is useful in two ways:
 
 **As a language reference** — search by type name or method and find a test that documents the exact behavior, including edge cases and error conditions. Every test is a behavioral contract backed by a CI run, not a prose description that may be out of date.
 
-**As a cross-version compatibility map** — the CI matrix runs against BC 27.5, 28.5 and 29.0. Version-gated tests (`#if BC28PLUS`, `#if BC29PLUS`) document which features changed between versions and exactly how. This is the kind of precision that release notes rarely provide.
+**As a cross-version compatibility map** — the CI matrix runs against BC 27.5, 28.5 and 29.1 (the newest minor of each major). Version-gated tests (`#if BC28PLUS`, `#if BC29PLUS`, `#if BC29_1PLUS`) document which features changed between versions and exactly how. This is the kind of precision that release notes rarely provide.
 
 The primary goal is BC Cloud compatibility. Every in-scope AL feature gets at least one positive test proving it works and one negative test proving it fails predictably at the boundary. Cloud-restricted features (file I/O, .NET interop, `HttpClient`) get exactly one negative test confirming the expected error.
 
@@ -24,7 +24,7 @@ The primary goal is BC Cloud compatibility. Every in-scope AL feature gets at le
 
 ## Quick Start
 
-**CI:** Every pull request to `master` runs the matrix: BC 27.5, 28.5 and 29.0 for the Cloud, OnPrem and OnPrem DotNet test apps. On any other branch, start it from **Actions → AL Language Test Suite → Run workflow**. No self-hosted runner is needed. `master` takes changes only through pull requests with these checks green.
+**CI:** Every pull request to `master` runs the matrix: BC 27.5, 28.5 and 29.1 for the Cloud, OnPrem and OnPrem DotNet test apps. On any other branch, start it from **Actions → AL Language Test Suite → Run workflow**. No self-hosted runner is needed. `master` takes changes only through pull requests with these checks green.
 
 **Local development** (requires a bc-linux Docker container at `localhost`):
 

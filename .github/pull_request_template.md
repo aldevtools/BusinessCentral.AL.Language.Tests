@@ -22,4 +22,4 @@ Closes #<!-- issue number, or "n/a" -->
 - [ ] Doc-link comment block is present at the top of each new file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only
 - [ ] Version-gated code uses `#if BC28PLUS` (or equivalent) with an explanatory comment
-- [ ] CI passes on this pull request (all required checks: BC 27.5, 28.5 and 29.0)
+- [ ] CI passes on this pull request (all required checks: legs BC 27, 28 and 29)

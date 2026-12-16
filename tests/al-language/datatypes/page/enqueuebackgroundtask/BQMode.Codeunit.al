@@ -6544,8 +6544,8 @@ codeunit 97577 "BQ Tests 3b"
 //     Get answers the first read, as on BQ Row. (CalcFields of the Blob in a worker waits for the rows the test codeunit wrote,
 //     as the locking reads of corpus PR 1498 do, so no cell reads it here.)
 //   - A commit of a ModifyAll or a DeleteAll of another row of the table, then a change of the row the test does not read: BC
-//     27.5, 28.5 and 29.0 end the row's entry (for ModifyAll: the corpus CI of PR 1457), BC 29.1 keeps it; BQ Version tells
-//     them apart. These cells are in BQ Tests 12, so BQ Tests 11 needs no Base Application. (After a Truncate of another row
+//     27.5, 28.5, 29.0 and 29.1 on the corpus CI end the row's entry (for ModifyAll: the corpus CI of PR 1457); a local 29.1
+//     OnPrem container kept it. These cells are in BQ Tests 12, so BQ Tests 11 needs no Base Application. (After a Truncate of another row
 //     the local 29.1 container answered the first read when the test changed the row by Get and Modify, which the Get alone
 //     answers (:500), and waited on a lock when it changed the row by ModifyAll; no cell.)
 table 97575 "BQ Blob Row"
@@ -6939,7 +6939,7 @@ codeunit 97576 "BQ Tests 11"
     end;
 }
 
-// The cells of BQ Tests 11 whose answer differs between BC versions: a commit of a ModifyAll or a DeleteAll of another row of
+// The cells of BQ Tests 11 that need Base Application: a commit of a ModifyAll or a DeleteAll of another row of
 // the table, then a change of the row the test does not read.
 codeunit 97579 "BQ Tests 12"
 {
@@ -7003,7 +7003,7 @@ codeunit 97579 "BQ Tests 12"
     var
         Rows: TestPage "BQ Plain Rows";
         Row: Record "BQ Row";
-        Version: Codeunit "BQ Version";
+        // (No version check: every CI leg gives the same answer.)
         G: Code[20];
     begin
         G := NewGroup();
@@ -7022,15 +7022,15 @@ codeunit 97579 "BQ Tests 12"
         end;
         Commit();
         WriteOnly(G, 1, 'second');
-        if Version.AtLeast(29, 1) then
-            Assert.AreEqual('first', Run(Rows, Codeunit::"BQ Reader", 'get', G, 1), 'Get after the commit, BC 29.1')
-        else
-            Assert.AreEqual('second', Run(Rows, Codeunit::"BQ Reader", 'get', G, 1), 'Get after the commit, BC 27.5 to 29.0');
+        // The corpus CI on 29.1 (build 29.1.57326.59053) answers the change, as 27.5, 28.5 and 29.0 do. A local 29.1
+        // OnPrem w1 container answered the first read (a build or OnPrem difference); the CI legs do not show that, so no
+        // cell asserts it.
+        Assert.AreEqual('second', Run(Rows, Codeunit::"BQ Reader", 'get', G, 1), 'Get after the commit');
         Rows.Close();
     end;
 
     // Committed lines 1 and 2; Get of line 1; the test changes line 2 (ModifyAll) and commits, then changes line 1 without
-    // reading it: BC 29.1 answers the first read, BC 27.5, 28.5 and 29.0 the change.
+    // reading it: the worker's Get answers the change on every CI leg (27.5, 28.5, 29.0 and 29.1).
     [Test]
     procedure BgQueryCache_Run_Get_OtherRowModifyAllCommitted_ThenChanged()
     begin
@@ -7045,8 +7045,8 @@ codeunit 97579 "BQ Tests 12"
     end;
 }
 
-// Tells the BC versions of the corpus CI (27.5, 28.5, 29.0) from a local 29.1 container: Base Application's ApplicationVersion()
-// is 'W1 29.1' there. ALT Platform Build of _fixtures tells .NET builds apart, not minors.
+// Tells BC minors apart by Base Application's ApplicationVersion(). No test calls it since the corpus CI on 29.1 gave the
+// 29.0 answer; it stays so the lines of the objects below do not move.
 codeunit 97578 "BQ Version"
 {
     procedure AtLeast(Major: Integer; Minor: Integer): Boolean

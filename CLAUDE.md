@@ -51,9 +51,10 @@ positive and one negative test.
 ### Branches
 
 `master` is the default branch. A ruleset protects it: changes come only
-through a pull request whose required checks are green (the `BC <ver> / test`,
-`BC OnPrem <ver> / test` and `BC OnPrem DotNet <ver> / test` legs for 27.5,
-28.5 and 29.0, and `Object IDs must be unique and in range`). Pull requests are
+through a pull request whose required checks are green (the `BC <major> / test`,
+`BC OnPrem <major> / test` and `BC OnPrem DotNet <major> / test` legs for
+majors 27, 28 and 29, each running the newest minor in
+`.github/released-minors.txt`, and `Object IDs must be unique and in range`). Pull requests are
 merged with a merge commit.
 
 Probe tests written for al-runtime-rs go through `al-runtime-rs-staging`:
@@ -278,7 +279,7 @@ The full claim must be readable from the procedure name alone.
 
 ## Version Compatibility
 
-All tests must pass on all versions in the CI matrix (currently 27.5, 28.5 and 29.0).
+All tests must pass on all versions in the CI matrix (the newest minor of each major in `.github/released-minors.txt`: currently 27.5, 28.5 and 29.1).
 
 For features that only exist from a specific BC version onwards, wrap the
 test in a preprocessor guard:
