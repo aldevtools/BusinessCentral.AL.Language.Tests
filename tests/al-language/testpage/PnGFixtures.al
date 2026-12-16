@@ -79,6 +79,7 @@ table 70300 "LT PnG Log Row"
         field(3; Name; Text[100]) { }
         field(4; Value; Text[2000]) { }
         field(5; Flag; Boolean) { }
+        field(6; "Session Id"; Integer) { }
     }
 
     keys
@@ -112,6 +113,7 @@ codeunit 70133 "LT PnG Log"
     begin
         Row."Entry No." := NextNo();
         Row.Kind := 0;
+        Row."Session Id" := SessionId();
         Row.Value := CopyStr(Entry, 1, MaxStrLen(Row.Value));
         Row.Insert();
     end;
