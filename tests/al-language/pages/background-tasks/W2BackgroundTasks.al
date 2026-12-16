@@ -21,13 +21,6 @@ table 68700 "W2 Bg Row"
     }
 }
 
-codeunit 68705 "W2 Bg Noop"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 codeunit 68706 "W2 Bg Failing"
 {
     trigger OnRun()
@@ -76,7 +69,7 @@ codeunit 68702 "W2 Bg Worker"
                 Results.Add('InWriteTx', Format(Database.IsInWriteTransaction()));
             'guardedok':
                 begin
-                    Ok := Codeunit.Run(Codeunit::"W2 Bg Noop");
+                    Ok := Codeunit.Run(Codeunit::"SQFI Empty");
                     Results.Add('GuardedRun', Format(Ok));
                 end;
             'guardedfail':
@@ -86,7 +79,7 @@ codeunit 68702 "W2 Bg Worker"
                     Results.Add('GuardedError', GetLastErrorText());
                 end;
             'unguardedok':
-                Codeunit.Run(Codeunit::"W2 Bg Noop");
+                Codeunit.Run(Codeunit::"SQFI Empty");
             'unguardedfail':
                 Codeunit.Run(Codeunit::"W2 Bg Failing");
         end;
