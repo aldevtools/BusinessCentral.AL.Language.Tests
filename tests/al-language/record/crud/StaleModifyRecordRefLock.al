@@ -21,7 +21,8 @@
 //   F0  no lock                                                              control
 //   F1  Record.LockTable of the table                                        control
 //   F2  RecordRef.LockTable of the table
-// PREDICTED, not measured yet: RecordRef.LockTable counts as Record.LockTable. S0, S4 and F0 raise DB:RecordChanged, every other cell writes the row.
+// MEASURED in run 49728139463 (head 5498a987) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run.
+//   RecordRef.LockTable counts as Record.LockTable: S0, S4 and F0 raise DB:RecordChanged, every other cell writes the row.
 // Not measured: a RecordRef on another company or from GetTable, a lock after the failed Insert, a Delete, a Rename.
 // Object ids 64625 and 64626 (tables), 64627 to 64631 (codeunits).
 // BC versions: 27, 28, 29 by CI
