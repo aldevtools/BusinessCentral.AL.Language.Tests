@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59266 to 59274, tableextensions 59266 and
-//   59273 to 59275; test codeunit 59266
+// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59266 to 59274 and 59286 to 59289,
+//   tableextensions 59266, 59273 to 59275 and 59286 to 59291, one of them of "Entry/Exit Point" (282) of the Base Application; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
 // local object: the place of the primary key among the fields is what the cells need.
 // Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
 //   the key fields first (session-system/W6SessionTimeZone.al), and the FlowFilters and FlowFields last (metadata/platform-tables/CustomReportLayoutColumns.al).
@@ -18,13 +18,26 @@
 //     FlowDeclared (flowdeclared): the key is field 1; field 7, the FlowFields 6 and 3 and the FlowFilters 5 and 2 are declared out of order: 7, 6, 5, 1, 3, 2
 //     ExtensionDeclared (extdeclared): a table with field 59275 and a table extension that declares 59274 and then 59273
 //     TwoExtensions (twoexts): a table with two table extensions, the first adds field 59274 and the second 59273
+//     ThreeKeys (threekeys): five fields; the key has field 4, then field 1, then field 3
+//     ThreeExtensions (threeexts): a table with three table extensions whose ids, places in this file, names and field numbers each give another order:
+//       id 59288, "Ext B", field 59287; then id 59286, "Ext C", field 59286; then id 59287, "Ext A", field 59288
+//     ExtensionFlow (extflow): a table with the key 1, a FlowFilter 2, a FlowField 3 and a field 4; its extension declares the FlowField 59293, the FlowFilter 59292,
+//       the FlowField 59291, the FlowFilter 59290 and the field 59289
+//     ExtensionOfOtherApp (otherapp): "Entry/Exit Point" of the Base Application, with the fields 1 (the key) and 2; an extension of this app declares 59295 and
+//       then 59294
+//     ExtensionKey (extkey): the key is field 3 of 1 to 3; an extension adds field 59296 and a key on it
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// MEASURED by run 49784879598, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
+// MEASURED, the same on 27.5, 28.5 and 29.0, but for the five cells below: the key fields in the order of the key, then the other fields in the order they are
 //   declared (not by number), then the FlowFilters, then the FlowFields, each in the declared order (FlowDeclared: 1, 7, 5, 2, 6, 3). The fields of table
-//   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273, so the extension with the lower id first.
+//   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273, so the extension with the lower id first,
+//   which was also the first in the file and by name.
 //   FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
+// PREDICTED, not confirmed by a green run: ThreeKeys 4, 1, 3, 2, 5 (the order of the key); ThreeExtensions 1, 59286, 59288, 59287 (by the id of the extension;
+//   the file gives 59287, 59286, 59288, the name 59288, 59287, 59286, the number 59286, 59287, 59288); ExtensionFlow 1, 4, 59289, 2, 59292,
+//   59290, 3, 59293, 59291 (the fields, the FlowFilters and the FlowFields of the table and its extension together, those of the table first in each);
+//   ExtensionOfOtherApp 1, 2, 59295, 59294; ExtensionKey 3, 1, 2, 59296 (the first key stays the primary key of the table).
 // Not measured: table extensions of two apps, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
@@ -231,6 +244,146 @@ tableextension 59275 "LT FIX Two Exts Second" extends "LT FIX Two Exts"
     }
 }
 
+table 59286 "LT FIX Three Keys"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+        field(4; D; Integer) { }
+        field(5; E; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; D, A, C) { Clustered = true; }
+    }
+}
+
+table 59287 "LT FIX Three Exts"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; A; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; A) { Clustered = true; }
+    }
+}
+
+// The highest id is the first in the file, and the name that sorts first is the last one.
+tableextension 59288 "LT FIX Three Exts Ext B" extends "LT FIX Three Exts"
+{
+    fields
+    {
+        field(59287; "LT FIX Of Ext B"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 59286 "LT FIX Three Exts Ext C" extends "LT FIX Three Exts"
+{
+    fields
+    {
+        field(59286; "LT FIX Of Ext C"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 59287 "LT FIX Three Exts Ext A" extends "LT FIX Three Exts"
+{
+    fields
+    {
+        field(59288; "LT FIX Of Ext A"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+table 59288 "LT FIX Ext Flow"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; AFilter; Integer) { FieldClass = FlowFilter; }
+        field(3; Rows; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT FIX Key First");
+        }
+        field(4; D; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; A) { Clustered = true; }
+    }
+}
+
+tableextension 59289 "LT FIX Ext Flow Ext" extends "LT FIX Ext Flow"
+{
+    fields
+    {
+        field(59293; "LT FIX Ext Rows B"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT FIX Key First");
+        }
+        field(59292; "LT FIX Ext Filter B"; Integer) { FieldClass = FlowFilter; }
+        field(59291; "LT FIX Ext Rows A"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("LT FIX Key First");
+        }
+        field(59290; "LT FIX Ext Filter A"; Integer) { FieldClass = FlowFilter; }
+        field(59289; "LT FIX Ext Plain"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+tableextension 59290 "LT FIX Entry Exit Ext" extends "Entry/Exit Point"
+{
+    fields
+    {
+        field(59295; "LT FIX Other App B"; Integer) { DataClassification = SystemMetadata; }
+        field(59294; "LT FIX Other App A"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+table 59289 "LT FIX Ext Key"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+tableextension 59291 "LT FIX Ext Key Ext" extends "LT FIX Ext Key"
+{
+    fields
+    {
+        field(59296; "LT FIX Keyed"; Integer) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(LTFIXByKeyed; "LT FIX Keyed") { }
+    }
+}
+
 codeunit 59266 "LT FIX Field Index Tests"
 {
     Subtype = Test;
@@ -388,6 +541,56 @@ codeunit 59266 "LT FIX Field Index Tests"
     begin
         RR.Open(Database::"LT FIX Two Exts");
         CheckOrder(RR, 'twoexts', '3', '1,59274,59273');
+    end;
+
+    // The key has field 4, then field 1, then field 3, of five fields.
+    [Test]
+    procedure Order_ThreeKeys()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Three Keys");
+        CheckOrder(RR, 'threekeys', '5', '4,1,3,2,5');
+    end;
+
+    // Three table extensions whose ids, places in the file, names and field numbers each give another order.
+    [Test]
+    procedure Order_ThreeExtensions()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Three Exts");
+        CheckOrder(RR, 'threeexts', '4', '1,59286,59288,59287');
+    end;
+
+    // A table extension adds two FlowFields, two FlowFilters and a field, by descending number, to a table that has each of them.
+    [Test]
+    procedure Order_ExtensionFlow()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Ext Flow");
+        CheckOrder(RR, 'extflow', '9', '1,4,59289,2,59292,59290,3,59293,59291');
+    end;
+
+    // A table of the Base Application; an extension of this app declares two fields by descending number.
+    [Test]
+    procedure Order_ExtensionOfOtherApp()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"Entry/Exit Point");
+        CheckOrder(RR, 'otherapp', '4', '1,2,59295,59294');
+    end;
+
+    // The key is field 3; an extension adds a field and a key on it.
+    [Test]
+    procedure Order_ExtensionKey()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Ext Key");
+        CheckOrder(RR, 'extkey', '4', '3,1,2,59296');
     end;
 
     // The table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2.

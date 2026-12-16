@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 81840 "LT FKS Second Row" and 81841 "LT FKS Keys Row"; test codeunit 81840
+// Fixtures used: Probe Observer (69160); own tables 81840 "LT FKS Second Row" and 81841 "LT FKS Keys Row"; test codeunit 81840.
+//   Table 81840 is also used by the tests Order_DateSecond and Write_ of recordref/FieldIndexKeyOrder.al
 // local object: the place of the Date among the fields and the keys of the tables are what the cells need.
 // Probe (AL Runner issue 9264, the third review of AL Runner pull request 10784): do the steps before the write matter, when a typed Integer is written
 //   through a FieldRef into a Date field of the primary key? Corpus pull requests 2220, 2259, 2273 and 2276 vary the record state, the route to the field,
