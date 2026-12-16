@@ -21,11 +21,11 @@
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// MEASURED, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are declared (not by number),
-//   the FlowFilters and FlowFields last. FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
-// PREDICTED, not measured yet: FlowDeclared, ExtensionDeclared and TwoExtensions. The FlowFilters before the FlowFields, each in the declared order; the
-//   fields of a table extension after those of the table, in the declared order; two table extensions in the order of their ids (weak).
-// Not measured: KeyRef.FieldIndex, disabled and Removed fields, system fields.
+// MEASURED by run 49784879598, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
+//   declared (not by number), then the FlowFilters, then the FlowFields, each in the declared order (FlowDeclared: 1, 7, 5, 2, 6, 3). The fields of table
+//   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273, so the extension with the lower id first.
+//   FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
+// Not measured: table extensions of two apps, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
 {
