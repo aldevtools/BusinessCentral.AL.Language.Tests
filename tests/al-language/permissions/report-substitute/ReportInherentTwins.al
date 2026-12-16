@@ -13172,6 +13172,593 @@ codeunit 64105 "LT RIT Twin Tests"
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
+
+    // ---- Round 8: SaveAs to Xml with the result dropped or used through a helper in the form of a test library (the RecordRef taken from a Variant, an if-else between
+    // the form with and without it), over the real shapes: C2 (with a Sales Header, an Integer and a Customer record in the Variant), a report with OnPreReport (R9) and a report with
+    // two data items, one temporary, RequestFilterFields and local procedures (R8). The fail cells raise an error inside the report (OnPreReport of R9, OnAfterGetRecord of R8).
+    // The call runs in a TryFunction so that the cell records whether the error came out of the call, its code, and what the stream holds afterwards.
+    // Facts (BC 29.0; BC 27.5 and 28.5 in the CI run):
+    //   - Every cell equals its twin (X, E and B against N).
+    //   - Without an error the dropped and the used call write the same Xml; the used call returns true. C2 with a Sales Header in the Variant: both data items run (the filter reaches the Sales Header item only);
+    //     with an Integer: the Integer item runs for the one filtered row. R9 runs OnPreReport, then the rows of the filtered item. R8 runs OnPreReport (fills the temporary item), the Sales Header item, then the temporary one.
+    //   - An error raised inside the report (OnPreReport of R9, OnAfterGetRecord of R8) comes out of the call with the result dropped (error code Dialog, the report's own text), and nothing is written to the stream;
+    //     with the result used it does not come out: the call returns false and the stream is empty.
+    //   - A Variant with a record of a table that no data item of the report has (Customer for C2): dropped, the call raises ReportNoDataItem; used, it returns false; nothing is written either way.
+
+    local procedure Outcome9(OpName: Text; V: Text) Result: Text
+    var
+        Verdict: Text;
+    begin
+        Log.Take();
+        OpResult := '';
+        ClearLastError();
+        asserterror Dispatch9(OpName, V);
+        if GetLastErrorText() = 'LT RIT no error' then
+            Verdict := 'ok'
+        else
+            Verdict := 'error ' + GetLastErrorCode();
+        ClearLastError();
+        Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
+    end;
+
+    local procedure Twin9(OpName: Text; A: Text; B: Text)
+    var
+        OutcomeA: Text;
+        OutcomeB: Text;
+    begin
+        OutcomeA := Outcome9(OpName, A);
+        OutcomeB := Outcome9(OpName, B);
+        Observer.Observe('twin N', OutcomeA);
+        Observer.Observe('declaring ' + B, OutcomeB);
+        Observer.Observe('equal', Format(OutcomeA = OutcomeB));
+    end;
+
+    local procedure Dispatch9(OpName: Text; V: Text)
+    begin
+        case OpName of
+            'C2R8Drop':
+                OpR8('C2', V, false, false);
+            'C2R8Used':
+                OpR8('C2', V, false, true);
+            'C2R8IDrop':
+                OpR8('C2I', V, false, false);
+            'C2R8IUsed':
+                OpR8('C2I', V, false, true);
+            'C2R8WDrop':
+                OpR8('C2W', V, false, false);
+            'C2R8WUsed':
+                OpR8('C2W', V, false, true);
+            'R9Drop':
+                OpR8('R9', V, false, false);
+            'R9Used':
+                OpR8('R9', V, false, true);
+            'R9DropFail':
+                OpR8('R9', V, true, false);
+            'R9UsedFail':
+                OpR8('R9', V, true, true);
+            'R8Drop':
+                OpR8('R8', V, false, false);
+            'R8Used':
+                OpR8('R8', V, false, true);
+            'R8DropFail':
+                OpR8('R8', V, true, false);
+            'R8UsedFail':
+                OpR8('R8', V, true, true);
+        end;
+    end;
+
+    local procedure R8Id(Kind: Text; V: Text): Integer
+    begin
+        case Kind of
+            'C2', 'C2I', 'C2W':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT C2 N");
+                    'X':
+                        exit(Report::"LT RIT C2 X");
+                    'E':
+                        exit(Report::"LT RIT C2 E");
+                    'B':
+                        exit(Report::"LT RIT C2 B");
+                end;
+            'R9':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT R9 N");
+                    'X':
+                        exit(Report::"LT RIT R9 X");
+                    'E':
+                        exit(Report::"LT RIT R9 E");
+                    'B':
+                        exit(Report::"LT RIT R9 B");
+                end;
+            'R8':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT R8 N");
+                    'X':
+                        exit(Report::"LT RIT R8 X");
+                    'E':
+                        exit(Report::"LT RIT R8 E");
+                    'B':
+                        exit(Report::"LT RIT R8 B");
+                end;
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TrySave9(ReportId: Integer; RecVar: Variant; Used: Boolean; var Bln: Boolean)
+    var
+        Saver: Codeunit "LT RIT R8 Saver";
+    begin
+        if Used then
+            Bln := Saver.RunReportAndLoadUsed(ReportId, RecVar, '', Blob)
+        else
+            Saver.RunReportAndLoad(ReportId, RecVar, '', Blob);
+    end;
+
+    // One cell: the helper in the form of a test library over the report of the kind and the variant; the error (if any) is caught by a TryFunction.
+    local procedure OpR8(Kind: Text; V: Text; Fail: Boolean; Used: Boolean)
+    var
+        Switch: Codeunit "LT RIT R8 Switch";
+        Hdr: Record "Sales Header";
+        Ri: Record Integer;
+        Cu: Record Customer;
+        Ok: Boolean;
+        Bln: Boolean;
+        ErrCode: Text;
+        Raised: Text;
+    begin
+        SeedHdr();
+        Switch.SetFail(Fail);
+        Clear(Blob);
+        case Kind of
+            'C2', 'R8':
+                begin
+                    Hdr.Get(Hdr."Document Type"::Order, 'ZZLTRIT1');
+                    Hdr.SetRecFilter();
+                    Ok := TrySave9(R8Id(Kind, V), Hdr, Used, Bln);
+                end;
+            'C2I', 'R9':
+                begin
+                    Ri.Get(2);
+                    Ri.SetRecFilter();
+                    Ok := TrySave9(R8Id(Kind, V), Ri, Used, Bln);
+                end;
+            'C2W':
+                begin
+                    Cu.SetFilter("No.", 'ZZLTRITNONE');
+                    Ok := TrySave9(R8Id(Kind, V), Cu, Used, Bln);
+                end;
+        end;
+        if not Ok then begin
+            ErrCode := GetLastErrorCode();
+            Raised := ' own=' + Format(StrPos(GetLastErrorText(), 'LT RIT R8 boom') > 0);
+        end;
+        Switch.SetFail(false);
+        Res('raised=' + Format(not Ok) + ' code=' + ErrCode + Raised + ' ret=' + Format(Bln) + ' written=' + Format(Blob.Length() > 0) + ' xml=' + XmlText3('R8'));
+        Error('LT RIT no error');
+    end;
+
+    [Test]
+    procedure R8_C2R8Drop_X_vs_N()
+    begin
+        Twin9('C2R8Drop', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring X', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8Drop_E_vs_N()
+    begin
+        Twin9('C2R8Drop', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring E', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8Drop_B_vs_N()
+    begin
+        Twin9('C2R8Drop', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring B', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8Used_X_vs_N()
+    begin
+        Twin9('C2R8Used', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring X', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8Used_E_vs_N()
+    begin
+        Twin9('C2R8Used', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring E', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8Used_B_vs_N()
+    begin
+        Twin9('C2R8Used', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring B', 'ok | log=fill 2;rec 1 No;tmp 2;fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=1 C:LocCol=2 C:ArrCol=L1 C:BoolCol=False C:FmtCol=001 C:GlobCol=100 ( D:LT_RIT_F_T8 C:TmpId=2 C:TmpBlob=YmxvYjI= C:OuterNum=1 ) D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8IDrop_X_vs_N()
+    begin
+        Twin9('C2R8IDrop', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring X', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8IDrop_E_vs_N()
+    begin
+        Twin9('C2R8IDrop', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring E', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8IDrop_B_vs_N()
+    begin
+        Twin9('C2R8IDrop', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring B', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=No written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8IUsed_X_vs_N()
+    begin
+        Twin9('C2R8IUsed', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring X', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8IUsed_E_vs_N()
+    begin
+        Twin9('C2R8IUsed', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring E', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8IUsed_B_vs_N()
+    begin
+        Twin9('C2R8IUsed', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('declaring B', 'ok | log=fill 4;rec 2 Yes;tmp 4;hdr ZZLTRIT1 Name|Street 1 6; | raised=No code= ret=Yes written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:Lbl1=Label 1 L:Lbl2=Label 2 L:Lbl3=Label 3 L:Lbl4=Label 4 L:Lbl5=Label 5 L:Lbl6=Label 6 L:Lbl7=Label 7 L:Lbl8=Label 8 L:Lbl9=Label 9 L:Lbl10=Label 10 L:Lbl11=Label 11 L:Lbl12=Label 12 L:Lbl13=Label 13 L:LblPlace=Total {0} ] ( D:Row C:Num=2 C:LocCol=4 C:ArrCol=L2 C:BoolCol=True C:FmtCol=002 C:GlobCol=200 ( D:LT_RIT_F_T8 C:TmpId=4 C:TmpBlob=YmxvYjQ= C:OuterNum=2 ) D:Hdr C:HdrNo=ZZLTRIT1 C:HdrType=1 C:HdrTypeText=Order C:HdrAddr1=Name C:HdrAddr2=Street 1 C:HdrFee=0 C:HdrBlobLen=6 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8WDrop_X_vs_N()
+    begin
+        Twin9('C2R8WDrop', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log= | raised=Yes code=ReportNoDataItem own=No ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log= | raised=Yes code=ReportNoDataItem own=No ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8WDrop_E_vs_N()
+    begin
+        Twin9('C2R8WDrop', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log= | raised=Yes code=ReportNoDataItem own=No ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log= | raised=Yes code=ReportNoDataItem own=No ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8WDrop_B_vs_N()
+    begin
+        Twin9('C2R8WDrop', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log= | raised=Yes code=ReportNoDataItem own=No ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log= | raised=Yes code=ReportNoDataItem own=No ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8WUsed_X_vs_N()
+    begin
+        Twin9('C2R8WUsed', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log= | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log= | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8WUsed_E_vs_N()
+    begin
+        Twin9('C2R8WUsed', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log= | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log= | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_C2R8WUsed_B_vs_N()
+    begin
+        Twin9('C2R8WUsed', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log= | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log= | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9Drop_X_vs_N()
+    begin
+        Twin9('R9Drop', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 2; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9Drop_E_vs_N()
+    begin
+        Twin9('R9Drop', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 2; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9Drop_B_vs_N()
+    begin
+        Twin9('R9Drop', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 2; | raised=No code= ret=No written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9Used_X_vs_N()
+    begin
+        Twin9('R9Used', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 2; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9Used_E_vs_N()
+    begin
+        Twin9('R9Used', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 2; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9Used_B_vs_N()
+    begin
+        Twin9('R9Used', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 2; | raised=No code= ret=Yes written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9DropFail_X_vs_N()
+    begin
+        Twin9('R9DropFail', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9DropFail_E_vs_N()
+    begin
+        Twin9('R9DropFail', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9DropFail_B_vs_N()
+    begin
+        Twin9('R9DropFail', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9UsedFail_X_vs_N()
+    begin
+        Twin9('R9UsedFail', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9UsedFail_E_vs_N()
+    begin
+        Twin9('R9UsedFail', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R9UsedFail_B_vs_N()
+    begin
+        Twin9('R9UsedFail', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8Drop_X_vs_N()
+    begin
+        Twin9('R8Drop', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=No written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=No written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8Drop_E_vs_N()
+    begin
+        Twin9('R8Drop', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=No written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=No written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8Drop_B_vs_N()
+    begin
+        Twin9('R8Drop', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=No written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=No written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8Used_X_vs_N()
+    begin
+        Twin9('R8Used', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=Yes written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=Yes written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8Used_E_vs_N()
+    begin
+        Twin9('R8Used', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=Yes written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=Yes written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8Used_B_vs_N()
+    begin
+        Twin9('R8Used', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=Yes written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;hdr ZZLTRIT1;line 1;line 2; | raised=No code= ret=Yes written=Yes xml=( D:Hdr C:HdrNo=ZZLTRIT1 C:HdrText=D2 D:Lines C:LineId=1 D:Lines C:LineId=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8DropFail_X_vs_N()
+    begin
+        Twin9('R8DropFail', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre;hdr ZZLTRIT1; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8DropFail_E_vs_N()
+    begin
+        Twin9('R8DropFail', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre;hdr ZZLTRIT1; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8DropFail_B_vs_N()
+    begin
+        Twin9('R8DropFail', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre;hdr ZZLTRIT1; | raised=Yes code=Dialog own=Yes ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8UsedFail_X_vs_N()
+    begin
+        Twin9('R8UsedFail', 'N', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8UsedFail_E_vs_N()
+    begin
+        Twin9('R8UsedFail', 'N', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure R8_R8UsedFail_B_vs_N()
+    begin
+        Twin9('R8UsedFail', 'N', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre;hdr ZZLTRIT1; | raised=No code= ret=No written=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
 }
 #pragma warning restore AL0667
 
@@ -24640,4 +25227,473 @@ report 64484 "LT RIT S1 B"
 
         }
     }
+}
+
+// local object: helper codeunit in the form of Microsoft's test library "Library - Report Dataset" RunReportAndLoad: a Temp Blob out stream, the RecordRef from a Variant, SaveAs to Xml with or without the record
+codeunit 64495 "LT RIT R8 Saver"
+{
+    procedure RunReportAndLoad(ReportID: Integer; RecordVariant: Variant; RequestPageParametersXML: Text; var TempBlob: Codeunit "Temp Blob")
+    var
+        DataTypeManagement: Codeunit "Data Type Management";
+        ReportRecordRef: RecordRef;
+        ReportOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(ReportOutStream);
+
+        if DataTypeManagement.GetRecordRef(RecordVariant, ReportRecordRef) then
+            REPORT.SaveAs(ReportID, RequestPageParametersXML, REPORTFORMAT::Xml, ReportOutStream, ReportRecordRef)
+        else
+            REPORT.SaveAs(ReportID, RequestPageParametersXML, REPORTFORMAT::Xml, ReportOutStream);
+    end;
+
+    procedure RunReportAndLoadUsed(ReportID: Integer; RecordVariant: Variant; RequestPageParametersXML: Text; var TempBlob: Codeunit "Temp Blob"): Boolean
+    var
+        DataTypeManagement: Codeunit "Data Type Management";
+        ReportRecordRef: RecordRef;
+        ReportOutStream: OutStream;
+        Result: Boolean;
+    begin
+        TempBlob.CreateOutStream(ReportOutStream);
+
+        if DataTypeManagement.GetRecordRef(RecordVariant, ReportRecordRef) then
+            Result := REPORT.SaveAs(ReportID, RequestPageParametersXML, REPORTFORMAT::Xml, ReportOutStream, ReportRecordRef)
+        else
+            Result := REPORT.SaveAs(ReportID, RequestPageParametersXML, REPORTFORMAT::Xml, ReportOutStream);
+        exit(Result);
+    end;
+}
+
+// local object: the switch that makes the round 8 reports raise an error (a SingleInstance codeunit, so that it survives an asserterror)
+codeunit 64496 "LT RIT R8 Switch"
+{
+    SingleInstance = true;
+
+    var
+        FailNow: Boolean;
+
+    procedure SetFail(Value: Boolean)
+    begin
+        FailNow := Value;
+    end;
+
+    procedure Fail(): Boolean
+    begin
+        exit(FailNow);
+    end;
+}
+
+// local object: RDLC report with OnPreReport and OnAfterGetRecord over an Integer data item, the result of SaveAs dropped or used; twin without Inherent properties
+report 64487 "LT RIT R9 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64487.rdlc';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        if Switch.Fail() then
+            Error('LT RIT R8 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with OnPreReport and OnAfterGetRecord over an Integer data item, the result of SaveAs dropped or used; InherentPermissions = X
+report 64488 "LT RIT R9 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64488.rdlc';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        if Switch.Fail() then
+            Error('LT RIT R8 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with OnPreReport and OnAfterGetRecord over an Integer data item, the result of SaveAs dropped or used; InherentEntitlements = X
+report 64489 "LT RIT R9 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64489.rdlc';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        if Switch.Fail() then
+            Error('LT RIT R8 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with OnPreReport and OnAfterGetRecord over an Integer data item, the result of SaveAs dropped or used; both properties
+report 64490 "LT RIT R9 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64490.rdlc';
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        if Switch.Fail() then
+            Error('LT RIT R8 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with two data items (Sales Header with RequestFilterFields, and a UseTemporary item), OnPreReport, OnAfterGetRecord and local procedures, the result of SaveAs dropped or used; twin without Inherent properties
+report 64491 "LT RIT R8 N"
+{
+    UsageCategory = None;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64491.rdlc';
+    dataset
+    {
+        dataitem(Hdr; "Sales Header")
+        {
+            DataItemTableView = sorting("Document Type", "No.") where("Document Type" = const(Order));
+            RequestFilterFields = "No.", "Sell-to Customer No.";
+            column(HdrNo; "No.") { }
+            column(HdrText; Describe()) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetFilter("No.", 'ZZLTRIT*');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Note("No.");
+                if Switch.Fail() then
+                    Error('LT RIT R8 boom');
+            end;
+        }
+        dataitem(Lines; "LT RIT F T1")
+        {
+            UseTemporary = true;
+            DataItemTableView = sorting(Id);
+            column(LineId; Id) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('line ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        FillLines();
+        Log.Add('pre');
+    end;
+
+    local procedure FillLines()
+    begin
+        Lines.Id := 1;
+        Lines.Insert();
+        Lines.Id := 2;
+        Lines.Insert();
+    end;
+
+    local procedure Describe(): Text
+    begin
+        exit('D' + Format(Lines.Count()));
+    end;
+
+    local procedure Note(No: Code[20])
+    begin
+        Log.Add('hdr ' + No);
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with two data items (Sales Header with RequestFilterFields, and a UseTemporary item), OnPreReport, OnAfterGetRecord and local procedures, the result of SaveAs dropped or used; InherentPermissions = X
+report 64492 "LT RIT R8 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64492.rdlc';
+    dataset
+    {
+        dataitem(Hdr; "Sales Header")
+        {
+            DataItemTableView = sorting("Document Type", "No.") where("Document Type" = const(Order));
+            RequestFilterFields = "No.", "Sell-to Customer No.";
+            column(HdrNo; "No.") { }
+            column(HdrText; Describe()) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetFilter("No.", 'ZZLTRIT*');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Note("No.");
+                if Switch.Fail() then
+                    Error('LT RIT R8 boom');
+            end;
+        }
+        dataitem(Lines; "LT RIT F T1")
+        {
+            UseTemporary = true;
+            DataItemTableView = sorting(Id);
+            column(LineId; Id) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('line ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        FillLines();
+        Log.Add('pre');
+    end;
+
+    local procedure FillLines()
+    begin
+        Lines.Id := 1;
+        Lines.Insert();
+        Lines.Id := 2;
+        Lines.Insert();
+    end;
+
+    local procedure Describe(): Text
+    begin
+        exit('D' + Format(Lines.Count()));
+    end;
+
+    local procedure Note(No: Code[20])
+    begin
+        Log.Add('hdr ' + No);
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with two data items (Sales Header with RequestFilterFields, and a UseTemporary item), OnPreReport, OnAfterGetRecord and local procedures, the result of SaveAs dropped or used; InherentEntitlements = X
+report 64493 "LT RIT R8 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64493.rdlc';
+    dataset
+    {
+        dataitem(Hdr; "Sales Header")
+        {
+            DataItemTableView = sorting("Document Type", "No.") where("Document Type" = const(Order));
+            RequestFilterFields = "No.", "Sell-to Customer No.";
+            column(HdrNo; "No.") { }
+            column(HdrText; Describe()) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetFilter("No.", 'ZZLTRIT*');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Note("No.");
+                if Switch.Fail() then
+                    Error('LT RIT R8 boom');
+            end;
+        }
+        dataitem(Lines; "LT RIT F T1")
+        {
+            UseTemporary = true;
+            DataItemTableView = sorting(Id);
+            column(LineId; Id) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('line ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        FillLines();
+        Log.Add('pre');
+    end;
+
+    local procedure FillLines()
+    begin
+        Lines.Id := 1;
+        Lines.Insert();
+        Lines.Id := 2;
+        Lines.Insert();
+    end;
+
+    local procedure Describe(): Text
+    begin
+        exit('D' + Format(Lines.Count()));
+    end;
+
+    local procedure Note(No: Code[20])
+    begin
+        Log.Add('hdr ' + No);
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
+}
+
+// local object: RDLC report with two data items (Sales Header with RequestFilterFields, and a UseTemporary item), OnPreReport, OnAfterGetRecord and local procedures, the result of SaveAs dropped or used; both properties
+report 64494 "LT RIT R8 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitR64494.rdlc';
+    dataset
+    {
+        dataitem(Hdr; "Sales Header")
+        {
+            DataItemTableView = sorting("Document Type", "No.") where("Document Type" = const(Order));
+            RequestFilterFields = "No.", "Sell-to Customer No.";
+            column(HdrNo; "No.") { }
+            column(HdrText; Describe()) { }
+
+            trigger OnPreDataItem()
+            begin
+                SetFilter("No.", 'ZZLTRIT*');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Note("No.");
+                if Switch.Fail() then
+                    Error('LT RIT R8 boom');
+            end;
+        }
+        dataitem(Lines; "LT RIT F T1")
+        {
+            UseTemporary = true;
+            DataItemTableView = sorting(Id);
+            column(LineId; Id) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('line ' + Format(Id));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        FillLines();
+        Log.Add('pre');
+    end;
+
+    local procedure FillLines()
+    begin
+        Lines.Id := 1;
+        Lines.Insert();
+        Lines.Id := 2;
+        Lines.Insert();
+    end;
+
+    local procedure Describe(): Text
+    begin
+        exit('D' + Format(Lines.Count()));
+    end;
+
+    local procedure Note(No: Code[20])
+    begin
+        Log.Add('hdr ' + No);
+    end;
+
+    var
+        Log: Codeunit "LT RIT Log";
+        Switch: Codeunit "LT RIT R8 Switch";
 }
