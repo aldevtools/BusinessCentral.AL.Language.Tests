@@ -45,10 +45,10 @@
 // One test: each test codeunit has one test, so each cell starts in a transaction of its own under every test isolation. No test commits, and
 //   every test empties its tables before it compares.
 //
-// PREDICTED, not measured yet, except the controls: C1, C2 and C3 repeat the cells A1, A3 and M3 of corpus pull request 2275, and T0 the cell Y2 of
-//   2293. The predictions: every read and every bulk write sends the rows, with or without a match; only the version that the buffer itself holds counts,
-//   not how its source row was read nor where its other fields come from; and a trigger that writes counts as such a write outside it: only a
-//   write of the target row ends the "sent together" (D1, D2, D5, D6 and P2 of those pull requests).
+// MEASURED in run 49725788288 (head ffbc8a41) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run. The controls C1,
+//   C2 and C3 repeat the cells A1, A3 and M3 of corpus pull request 2275, and T0 the cell Y2 of 2293. What the cells show: each of these reads and bulk
+//   writes sends the waiting rows, in the N cells without a match; only the version that the buffer itself holds counts, not how its source row was read nor
+//   where its other fields come from; and of the writes of a trigger only one of the target row ends the "sent together".
 //   raised = 'Sorry, we just updated this page. Reopen it, and try again.' with the code DB:RecordChanged
 //       sequence                                                                                 Modify
 //   C1  S/10000 T/10000 findset insert(true) transfer modify(true)                               written
@@ -99,6 +99,8 @@
 //   T6  OnModify modifies T/10000                     written
 // Not measured: a trigger that commits; a Commit between the read and the Modify in these cells; a Copy, a by-value parameter or RecordRef.GetTable for the
 //   source row; a read of the source row through a RecordRef; rows with a given SystemId or inserted through a RecordRef; subscribers; another company.
+//   Of the sending reads: a Get, a Find method or a TableRelation check that finds no row, a FlowField, Query or CountApprox over no row, a read through a
+//   RecordRef other than GetBySystemId, and SetAscending.
 // Object ids 65310 to 65314 (tables), 65310 (query), 65310 and 65311 (helper codeunits), 65420 to 65464 (test codeunits).
 // BC versions: 27, 28, 29 by CI
 table 65310 "REC FailSnd Row"
