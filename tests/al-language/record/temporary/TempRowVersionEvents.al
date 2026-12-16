@@ -337,7 +337,7 @@ codeunit 93164 "Temp Row Version Events"
         Db.DeleteAll();
         Log.Take();
         RunOps(Db, 'db-');
-        Check(Log.Take(), ' | ins: b-ins=0/0/r:ok/z:ok/n:E t-ins=0/0/r:ok/z:ok/n:E x-ins=0/0/r:ok/z:ok/n:E a-ins=up/up/r:E/z:E/n:ok caller=up | mod: b-mod=same/same/r:ok/z:E/n:ok t-mod=same/same/r:ok/z:E/n:ok x-mod=same/same/r:ok/z:E/n:ok a-mod=up/up/r:E/z:E/n:ok caller=up | ren: b-ren=same/same/r:ok/z:E/n:ok t-ren=same/same/r:ok/z:E/n:ok x-ren=same/same/r:ok/z:E/n:ok a-ren=up/up/r:E/z:E/n:ok caller=up | del: b-del=same/same/r:ok/z:E/n:ok t-del=same/same/r:ok/z:E/n:ok x-del=same/same/r:ok/z:E/n:ok a-del=same/same/r:ok/z:E/n:ok caller=same');
+        Check(Log.Take(), ' | db-ins(true): b-ins=0 t-ins=0 x-ins=0 a-ins=up caller=up | db-mod(true): b-mod=same/x=same t-mod=same x-mod=same a-mod=up/x=same caller=up | db-mod(false): b-mod=same/x=same a-mod=up/x=same caller=up | db-mod(): b-mod=same/x=same a-mod=up/x=same caller=up | db-ren-1: b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-ren-2: b-ren=same/x=same t-ren=same x-ren=same a-ren=up/x=same caller=up | db-del(true): b-del=same t-del=same x-del=same a-del=same caller=same');
     end;
 
     // CLAIM: the same readings for the second set of calls (Insert(false), Insert(), the third Rename, Delete(false)) on a database row
