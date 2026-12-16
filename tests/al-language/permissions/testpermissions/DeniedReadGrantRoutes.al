@@ -32,9 +32,10 @@
 // Shape: each read clears the assignment, stores two rows, commits, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC DnRt ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
 // LA, UA, MA, NA and SA have a test for each read.
-// PREDICTED, not confirmed by a green run: every cell reads as CM, but the actions. The first run gave, the same on 27.5, 28.5 and 29.0, for findset_none of LA, UA, MA and NA the same
-//   text with the code TestWrapped:Permission, and for that of SA a text that starts with "One or more errors occurred while closing the page.".
-//   The code of SA and the other reads of these five follow from that.
+// MEASURED on 28.5 and 29.0, the same on both: every cell reads as CM, but the actions. LA, UA, MA and NA raise the same text with the code
+//   TestWrapped:Permission. In SA all six reads, also IsEmpty without a match, raise a text that starts with "One or more errors occurred while closing the
+//   page." and names the table, with the code TestWrapped: that is a read of the page itself, not the one of the action. On 27.5 the actions are measured
+//   for the text of findset_none only, the same, and all other cells.
 // Not measured: a trigger of a page, a page opened by Page.Run, a page extension; a report, a query or an XMLport as the reading object.
 // Object ids 59284 (table), 59282 to 59285 (codeunits), 59281 to 59285 (pages).
 // BC versions: 27, 28, 29 by CI
@@ -1013,7 +1014,7 @@ codeunit 59285 "REC DnRt Tests"
     begin
         RunOneRead('SA', 'isempty_none');
         Observer.Expect('SA_perm', 'No');
-        Observer.Expect('SA_isempty_none|text', 'One or more errors occurred while closing the page.\\REC DnRt ok Yes');
+        Observer.Expect('SA_isempty_none|text', 'One or more errors occurred while closing the page.\\Sorry, the current permissions prevented the action. (TableData 59284 REC DnRt Row IndirectRead: AL Language Coverage Tests)');
         Observer.Expect('SA_isempty_none|code', 'TestWrapped');
         Observer.Verify();
     end;

@@ -28,13 +28,14 @@
 //   HF, HP, HW  the same three in a local procedure that the test method calls
 //   FF, FP, FW  the same three in a local procedure called by another one that only passes the Record on
 // Reads: findset_none and isempty_none with SetRange(Id, 100), which matches no row, isempty_match with SetRange(Id, 1), which matches one.
-//   The reads of DT filter "No.".
+//   The reads of DT filter "No.". OC has four more with SetRange(Id, 1): get_match, findfirst_match, findset_match and count_match.
 // Shape: each read clears the assignment, stores two rows, assigns the set "LT PC Only B", and runs inside asserterror, which ends with
 //   the own error 'REC DnRd ok <result>'; text and code are observed. `perm` is ReadPermission() of the table in the test codeunit under that set.
 // OC and DT have a test for each read. OC replaces the company name and the session id in the text.
-// PREDICTED, not confirmed by a green run: as in the two pull requests for every cell but TR and PR, where the inherent Read allows the three
-//   reads, and OC and DT. The first run gave, the same on 27.5, 28.5 and 29.0, for findset_none of OC the text that names the company and the session, and for that of DT the app of
-//   this codeunit; the texts of their isempty_match follow from that.
+// MEASURED on 28.5 and 29.0, the same on both: as in the two pull requests for every cell but TR and PR, where the inherent Read allows the three reads, and OC,
+//   whose errors have another text, which names the company and the session, with the same code. The error of DT names the app of this codeunit, not the
+//   app of the table. On 27.5 OC and DT are measured for the text of findset_none only, the same, and all other cells.
+// PREDICTED, not confirmed by a green run: the four reads with a match that OC has besides, with the text of its other two errors.
 // A license that limits a table has no cell: a test cannot give the session another license.
 // Not measured: an indirect Read in the assigned sets, an entitlement; the other reads (FindLast, Find('-'), Count).
 // Object ids 59281 to 59283 (tables), 59281 (codeunit).
@@ -259,6 +260,46 @@ codeunit 59281 "REC DnRd Tests"
         Observer.Expect('OC_perm', 'No');
         Observer.Expect('OC_isempty_match|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
         Observer.Expect('OC_isempty_match|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_OtherCompany_GetMatch()
+    begin
+        RunOneRead('OC', 'get_match');
+        Observer.Expect('OC_perm', 'No');
+        Observer.Expect('OC_get_match|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
+        Observer.Expect('OC_get_match|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_OtherCompany_FindFirstMatch()
+    begin
+        RunOneRead('OC', 'findfirst_match');
+        Observer.Expect('OC_perm', 'No');
+        Observer.Expect('OC_findfirst_match|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
+        Observer.Expect('OC_findfirst_match|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_OtherCompany_FindSetMatch()
+    begin
+        RunOneRead('OC', 'findset_match');
+        Observer.Expect('OC_perm', 'No');
+        Observer.Expect('OC_findset_match|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
+        Observer.Expect('OC_findset_match|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeniedRead_OtherCompany_CountMatch()
+    begin
+        RunOneRead('OC', 'count_match');
+        Observer.Expect('OC_perm', 'No');
+        Observer.Expect('OC_count_match|text', 'You do not have the following permissions on TableData 59281 REC DnRd Row: Read for company <other company>.\\To view details about your permissions, see the Effective Permissions page. To report a problem, refer to the following server session ID: <session id>.');
+        Observer.Expect('OC_count_match|code', 'DB:ClientReadDenied');
         Observer.Verify();
     end;
 
@@ -855,8 +896,16 @@ codeunit 59281 "REC DnRd Tests"
                 end;
             else begin
                 Row.SetRange(Id, RowId);
-                if Method = 'findset' then
-                    Error('REC DnRd ok %1', Row.FindSet());
+                case Method of
+                    'get':
+                        Error('REC DnRd ok %1', Row.Get(RowId));
+                    'findfirst':
+                        Error('REC DnRd ok %1', Row.FindFirst());
+                    'findset':
+                        Error('REC DnRd ok %1', Row.FindSet());
+                    'count':
+                        Error('REC DnRd ok %1', Row.Count());
+                end;
                 Error('REC DnRd ok %1', Row.IsEmpty());
             end;
         end;
