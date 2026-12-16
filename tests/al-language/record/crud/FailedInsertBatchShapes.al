@@ -18,9 +18,10 @@
 //   P1  T/10000, a page inserts A/20000, then T/20000                                                   written
 //   E1  a table whose OnModify deletes the target                                                       raised, DB:RecordNotFound
 // The buffer reads S/10000 by FindSet after the rows, but in O1 and O2.
-// Readings: insert, modify|code and modify|text ('none' when it returned), stored (the Body of the target), read inside the asserterror when the Modify returned and
+// Readings: insert, modify|text and modify|code ('none' when it returned), stored (the Body of the target), read inside the asserterror when the Modify returned and
 //   after its rollback when it raised.
-// PREDICTED, not measured yet. Weak: N2 and N4 (does an imported row count as one of the five?), O1 and P1 (does the page's row end the batch?), and E1.
+// The first run of this pull request (head 1d3735a1) read modify|text of every cell, the same on 27.5, 28.5 and 29.0 and as listed. It is red, because the tests
+//   expected the code before the text. PREDICTED, not confirmed by a green run: modify|code and stored, which follow from the text.
 // BC versions: 27, 28, 29 by CI
 
 table 55706 "REC FailBt Row"
@@ -119,8 +120,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'N1');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
         Observer.Expect('modify|text', ShortTxt);
+        Observer.Expect('modify|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -132,8 +133,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'N2');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'none');
         Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -145,8 +146,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'N3');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'none');
         Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -158,8 +159,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'N4');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'none');
         Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -171,8 +172,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'N5');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
         Observer.Expect('modify|text', ShortTxt);
+        Observer.Expect('modify|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -184,8 +185,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'O1');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'DB:RecordChanged');
         Observer.Expect('modify|text', ShortTxt);
+        Observer.Expect('modify|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
@@ -197,8 +198,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'O2');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'none');
         Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -210,8 +211,8 @@ codeunit 55706 "REC FailBt Tests"
     begin
         ObserveCell(Observer, 'P1');
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'none');
         Observer.Expect('modify|text', 'none');
+        Observer.Expect('modify|code', 'none');
         Observer.Expect('stored', 'changed');
         Observer.Verify();
     end;
@@ -252,8 +253,8 @@ codeunit 55706 "REC FailBt Tests"
         Source.DeleteAll();
         Commit();
         Observer.Expect('insert', 'failed');
-        Observer.Expect('modify|code', 'DB:RecordNotFound');
         Observer.Expect('modify|text', 'The REC FailBt Delete Row does not exist. Identification fields and values: Grp=''T'',Line No.=''10000''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
         Observer.Expect('stored', 'no row');
         Observer.Verify();
     end;
