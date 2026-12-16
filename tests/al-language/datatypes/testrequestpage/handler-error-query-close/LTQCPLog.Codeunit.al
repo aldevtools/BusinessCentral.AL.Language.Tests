@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-test-requestpage
 // Scope: in-scope
-// Fixtures used: LT QCP Log (99633), LT QCP With Query Close (99635), LT QCP Without Query Close (99636)
+// Fixtures used: LT QCP Log (99637), LT QCP With Query Close (99635), LT QCP Without Query Close (99636)
 //
 // A [RequestPageHandler] that raises while the request page has an OnQueryClosePage trigger (runner issue 8194, repro by SShadowS).
 // Cells: handler mode (SetValue(0D) so the field's OnValidate raises / valid SetValue then Error in the handler /
@@ -11,7 +11,7 @@
 // Probe: written against a local BC 27.5, 28.5 and 29.0 service tier; every literal asserted below is what those tiers produced.
 // BC versions: 27, 28, 29 (identical on all three)
 
-codeunit 99633 "LT QCP Log"
+codeunit 99637 "LT QCP Log"
 {
     SingleInstance = true;
 
