@@ -35,7 +35,8 @@
 // One transaction per cell: each cell empties the tables and commits before its first step, and again after its last reading. C2 and C3 repeat two
 //   cells of corpus pull request 2314 that have a test codeunit and a first transaction of their own, and show that this start changes nothing.
 //
-// PREDICTED, not measured yet, except the controls C2 and C3: every one of these reads sends the waiting rows, and the order of the source read does not matter.
+// MEASURED in run 49732924914 (head 8e20f51a) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run: each of these
+//   reads sends the waiting rows, and the order of the source read does not matter. The controls C2 and C3 read as in corpus pull request 2314.
 //   raised = 'Sorry, we just updated this page. Reopen it, and try again.' with the code DB:RecordChanged
 //       sequence                                                                                 Modify
 //   C2  S/10000 T/10000 T/20000 findset insert(true) transfer modify(true)                       raised
@@ -54,7 +55,7 @@
 //   R3  S/10000 T/10000 read:refisemptynone T/20000 findset insert(true) transfer modify(true)   written
 //   D1  S/10000 T/10000 read:setascending T/20000 findset insert(true) transfer modify(true)     written
 //   D2  S/10000 T/10000 T/20000 read:all source:setascending insert(true) transfer modify(true)  raised
-// Not measured: the other Find methods and Next without a row; ModifyAll and DeleteAll through a RecordRef; a temporary table; another company.
+// Not measured: the other Find methods and Next without a row; DeleteAll through a RecordRef; a temporary table; another company.
 // Object ids 64632 and 64633 (tables), 64632 (query), 64632 and 64633 (codeunits).
 // BC versions: 27, 28, 29 by CI
 table 64632 "REC FailRd Row"
