@@ -24,7 +24,6 @@ tests/al-language/testpage/parts/OkpLine.Table.al	table	60761	OKP Line
 tests/al-language/testpage/parts/TestPartHost.Page.al	page	60344	ALT TestPart Host
 tests/al-language/testpage/parts/TestPartRow.Table.al	table	60341	ALT TestPart Row
 tests/al-language/types/TestEnumExtActionType.Enum.al	enum	60886	EEM Action Type
-tests/al-language/types/TestEnumExtStatus.Enum.al	enum	60880	EEM Status
 tests/al-language/types/decimal-integer/DecimalOverflowCells.al	codeunit	73590	LT DOV Probe
 tests/al-language/ui-handlers/MqcRow.Table.al	table	60272	MQC Row
 tests/al-language/ui-handlers/MqcTrace.Table.al	table	60271	MQC Trace

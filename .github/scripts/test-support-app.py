@@ -145,6 +145,17 @@ class SplitAndCheck(unittest.TestCase):
             put(root, 'tests/al-language-support/H.al', 'codeunit 50000 "Helper2"\n{\n}\n')
             self.assertEqual(sa.cmd_check(self.args(root)), 1)
 
+    def test_check_reports_a_test_that_pins_an_object_to_the_app_of_the_test(self):
+        # a test that asserts "same App Runtime Package ID as a table of this app" must keep the object in this app
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n procedure P()\n var A: Record AllObj;\n begin\n'
+                                  '  A.Get(A."Object Type"::Enum, 50000);\n  Assert(A."App Runtime Package ID" = 1);\n end;\n}\n'}, {})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'publisher': 'S', 'dependencies': []}))
+            put(root, 'tests/al-language-support/E.al', 'enum 50000 "RX Status"\n{\n value(0; A) {}\n}\n')
+            self.assertEqual(sa.cmd_check(self.args(root)), 1)
+            put(root, sa.IDENTITY_REVIEWED, 'tests/al-language/a/T1.al\tRX Status\treviewed\n')
+            self.assertEqual(sa.cmd_check(self.args(root)), 0)
+
     def test_translated_object_stays(self):
         with tempfile.TemporaryDirectory() as root:
             tree(root, {'a/Status.al': 'enum 50000 "RX Status"\n{\n value(0; Draft) { Caption = \'Draft\'; }\n}\n',

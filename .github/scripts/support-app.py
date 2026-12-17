@@ -523,8 +523,54 @@ def cmd_check(a):
                     '(NAV App Installed App, R7169) would count it')
     for b in sorted(bad):
         print('support app edge back into al-language: ' + b)
-    print('support app: %d objects in %d files; edges back into al-language: %d' % (len(sup.objs), len(sup.files), len(bad)))
-    return 1 if bad else 0
+    pins = identity_pins(a.repo, sup.objs)
+    for p, o in pins:
+        print('app identity pin: %s reads an app identity and names %s of the support app: keep the object beside it, or list the pair in %s after reading the test' % (p, o, IDENTITY_REVIEWED))
+    print('support app: %d objects in %d files; edges back into al-language: %d; app identity pins: %d' % (len(sup.objs), len(sup.files), len(bad), len(pins)))
+    return 1 if bad or pins else 0
+
+
+IDENTITY_READ = re.compile(r'App\s+(?:Runtime\s+)?Package\s+ID|Runtime\s+Package\s+ID|GetCurrentModuleInfo|GetCallerModuleInfo|GetModuleInfo', re.I)
+IDENTITY_REVIEWED = '.github/restructure/identity-reviewed.tsv'
+
+
+def load_identity_reviewed(root):
+    """{(path, object name lower)}: pairs a person read and found that the test does not compare the object's app with another app."""
+    out = set()
+    p = os.path.join(root, IDENTITY_REVIEWED)
+    if os.path.isfile(p):
+        with open(p, encoding='utf-8') as f:
+            for line in f:
+                if line.strip() and not line.startswith('#'):
+                    path, name = line.rstrip('\n').split('\t')[:2]
+                    out.add((path, name.lower()))
+    return out
+
+
+def identity_pins(root, sup_objs):
+    """Files of the other test apps that read an app identity (an App Package ID column, ModuleInfo, NavApp ...) and name an
+    object of the support app: [(path, object)]. Such a test may assert that the object belongs to the app of the test (the
+    same App Runtime Package ID as a table of the test app), so the object must stay in that app. An object that more than
+    UBIQUITOUS of these files name is a helper, not a subject, and is not listed. A pair in IDENTITY_REVIEWED is skipped."""
+    reviewed = load_identity_reviewed(root)
+    texts = all_texts(root)
+    named = collections.defaultdict(set)
+    hits = []
+    for p, t in texts.items():
+        if p.startswith(SUPPORT + '/'):
+            continue
+        code = strip_comments(t)
+        if not IDENTITY_READ.search(code):
+            continue
+        lits = literals(t)
+        toks = set().union(*[o.tokens for o in st.parse_al(p, t)] or [set()])
+        for o in sup_objs:
+            if o.name in toks or (o.id and o.id in toks) or names_in(o, lits):
+                named[key(o)].add(p)
+                if p != o.path:
+                    hits.append((p, o))
+    return sorted((p, label(o)) for p, o in hits
+                  if len(named[key(o)]) <= UBIQUITOUS and (p, (o.display or '').lower()) not in reviewed)
 
 
 def label_in(o, base):
