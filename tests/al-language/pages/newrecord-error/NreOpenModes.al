@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-onnewrecord
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 99530 (table), 99531 (log), 99532 (opener), 99533 (subscriber), 99534-99537 (pages), 99538 (tests)
+// Fixtures used: Probe Observer (69160); own objects 91170 (table), 91171 (log), 91172 (opener), 91173 (subscriber), 91174-91177 (pages), 91178 (tests)
 // local object: SingleInstance log used by one test codeunit; the pages hold the triggers under test
 // Probe: al-runner issue 6924; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: a TestPage opened on a page whose OnOpenPage filters the table to no rows or to rows, and whose OnNewRecord trigger raises an
@@ -14,7 +14,7 @@
 //   OpenNew runs it once on List, Card and the subscriber List (rows or not); there an error it raises DOES come out of OpenNew (asserterror
 //   catches it; without asserterror the opener's Codeunit.Run did not return and the test aborted with a FormAbortException, not assertable).
 
-table 99530 "NRE Row"
+table 91170 "NRE Row"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 99530 "NRE Row"
     }
 }
 
-codeunit 99531 "NRE Log"
+codeunit 91171 "NRE Log"
 {
     SingleInstance = true;
 
@@ -101,7 +101,7 @@ codeunit 99531 "NRE Log"
     end;
 }
 
-codeunit 99533 "NRE Subscriber"
+codeunit 91173 "NRE Subscriber"
 {
     [EventSubscriber(ObjectType::Page, Page::"NRE List Sub", 'OnOpenPageEvent', '', false, false)]
     local procedure OnOpenPageSub(var Rec: Record "NRE Row")
@@ -114,7 +114,7 @@ codeunit 99533 "NRE Subscriber"
     end;
 }
 
-page 99534 "NRE List"
+page 91174 "NRE List"
 {
     PageType = List;
     SourceTable = "NRE Row";
@@ -150,7 +150,7 @@ page 99534 "NRE List"
     end;
 }
 
-page 99535 "NRE List RO"
+page 91175 "NRE List RO"
 {
     PageType = List;
     SourceTable = "NRE Row";
@@ -187,7 +187,7 @@ page 99535 "NRE List RO"
     end;
 }
 
-page 99536 "NRE Card"
+page 91176 "NRE Card"
 {
     PageType = Card;
     SourceTable = "NRE Row";
@@ -223,7 +223,7 @@ page 99536 "NRE Card"
     end;
 }
 
-page 99537 "NRE List Sub"
+page 91177 "NRE List Sub"
 {
     PageType = List;
     SourceTable = "NRE Row";
@@ -250,7 +250,7 @@ page 99537 "NRE List Sub"
     end;
 }
 
-codeunit 99532 "NRE Opener"
+codeunit 91172 "NRE Opener"
 {
     trigger OnRun()
     var
@@ -349,7 +349,7 @@ codeunit 99532 "NRE Opener"
     end;
 }
 
-codeunit 99538 "NRE Open Tests"
+codeunit 91178 "NRE Open Tests"
 {
     Subtype = Test;
 
