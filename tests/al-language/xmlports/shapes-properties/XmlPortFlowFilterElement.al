@@ -15,26 +15,12 @@ table 71448 "LT XpFlow Parent Filter"
         {
             FieldClass = FlowField;
             Editable = false;
-            CalcFormula = count("LT XpFlow Child Filter" where(ParentId = field(Id), Seq = field("Seq Filter")));
+            CalcFormula = count("LT XpFlow Child Field" where(ParentId = field(Id), Seq = field("Seq Filter")));
         }
         field(4; "Seq Filter"; Integer)
         {
             FieldClass = FlowFilter;
         }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 71449 "LT XpFlow Child Filter"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; ParentId; Integer) { }
-        field(3; Seq; Integer) { }
     }
     keys
     {
@@ -183,7 +169,7 @@ codeunit 71455 "LT XpFlow Filter"
     local procedure Seed()
     var
         Parent: Record "LT XpFlow Parent Filter";
-        Child: Record "LT XpFlow Child Filter";
+        Child: Record "LT XpFlow Child Field";
     begin
         Parent.DeleteAll();
         Child.DeleteAll();
@@ -202,7 +188,7 @@ codeunit 71455 "LT XpFlow Filter"
 
     local procedure AddChild(ChildId: Integer; ParentNo: Integer; SeqNo: Integer)
     var
-        Child: Record "LT XpFlow Child Filter";
+        Child: Record "LT XpFlow Child Field";
     begin
         Child.Id := ChildId;
         Child.ParentId := ParentNo;

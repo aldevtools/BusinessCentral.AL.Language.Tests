@@ -1,31 +1,3 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-request-pages
-// Scope: in-scope
-// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 53001 is used only by test codeunit 92731; SH Trace (codeunit 53001)
-// Writer Y40 (2026-10-31): an xmlport whose request page has content (a field bound to a global of the xmlport, OnOpenPage and
-// OnQueryClosePage triggers), the shape of the e-document xmlports Microsoft's tests export from code. Export and Import from code
-// (static and instance, does the page open, what the global holds), Xmlport.Run with and without the request window and the
-// instance Run (no handler can take an xmlport request page: TestRequestPage takes a report only, must-not-compile case 2513).
-// Empty request page sections are xmlport/lt-ra-xmlport/RaXmlPortExport.al and platform/lt-ag-contoso/AgXmlPortImport.al.
-// BC (CI 27.5/28.5/29.0, same values): Export and Import from code (instance and static) never open the request page and run with
-//   the globals as code set them. Xmlport.Run(Id, false, false) runs without the page. Xmlport.Run(Id, true, false) and the instance
-//   Run() open the page: OnInitXmlPort runs, then 'Unhandled UI: RequestPage 92728' (MissingUIHandler), also outside a TryFunction.
-// BC versions: 27 - 29
-table 92726 "LT Y40 XRP Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 xmlport 92728 "LT Y40 XRP Export"
 {
     Direction = Export;
@@ -35,7 +7,7 @@ xmlport 92728 "LT Y40 XRP Export"
     {
         textelement(Root)
         {
-            tableelement(Row; "LT Y40 XRP Row")
+            tableelement(Row; "LT P128 PE Row")
             {
                 fieldelement(Id; Row.Id) { }
                 fieldelement(Name; Row.Name) { }
@@ -126,7 +98,7 @@ xmlport 92729 "LT Y40 XRP Import"
     {
         textelement(Root)
         {
-            tableelement(Row; "LT Y40 XRP Row")
+            tableelement(Row; "LT P128 PE Row")
             {
                 fieldelement(Id; Row.Id) { }
                 fieldelement(Name; Row.Name) { MinOccurs = Zero; }
@@ -185,7 +157,7 @@ codeunit 92731 "LT Y40 XRP Tests"
 
     local procedure Seed()
     var
-        R: Record "LT Y40 XRP Row";
+        R: Record "LT P128 PE Row";
         I: Integer;
     begin
         R.DeleteAll();
@@ -199,7 +171,7 @@ codeunit 92731 "LT Y40 XRP Tests"
 
     local procedure Rows(): Text
     var
-        R: Record "LT Y40 XRP Row";
+        R: Record "LT P128 PE Row";
         Result: Text;
     begin
         if R.FindSet() then
@@ -316,7 +288,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     [Test]
     procedure Y40_Import_FromCode()
     var
-        R: Record "LT Y40 XRP Row";
+        R: Record "LT P128 PE Row";
         Observer: Codeunit "Probe Observer";
     begin
         Log.Reset();
