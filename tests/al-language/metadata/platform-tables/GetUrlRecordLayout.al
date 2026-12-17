@@ -6,25 +6,10 @@
 // BC versions: 29
 // Tag: P95
 
-table 73988 "LT P95 U73988"
-{
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[50]) { }
-        field(3; Qty; Integer) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-        key(K2; Name) { }
-    }
-}
-
 page 73989 "LT P95 U73989"
 {
     PageType = List;
-    SourceTable = "LT P95 U73988";
+    SourceTable = "LT P95 U73982";
     ApplicationArea = All;
     layout
     {
@@ -67,12 +52,12 @@ codeunit 73990 "LT P95 GetUrl Layout"
 
 
     [TryFunction]
-    local procedure TryL(var Row: Record "LT P95 U73988"; Layout: Text; var R: Text)
+    local procedure TryL(var Row: Record "LT P95 U73982"; Layout: Text; var R: Text)
     begin
         R := GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, 73989, Row, true, Layout);
     end;
 
-    local procedure Seed(var Row: Record "LT P95 U73988")
+    local procedure Seed(var Row: Record "LT P95 U73982")
     begin
         Row.DeleteAll();
         Row.Init(); Row."No." := 'A1'; Row.Name := 'Alpha'; Row.Qty := 1; Row.Insert();
@@ -84,7 +69,7 @@ codeunit 73990 "LT P95 GetUrl Layout"
     procedure GetUrl_Record_Layout()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P95 U73988";
+        Row: Record "LT P95 U73982";
         R: Text;
         RPlain: Text;
     begin
