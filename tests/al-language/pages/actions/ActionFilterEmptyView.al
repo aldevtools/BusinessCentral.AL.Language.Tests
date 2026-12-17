@@ -17,25 +17,10 @@
 //   from the first one, read as at open. A filter that keeps rows behaves as the pinned cases (pages/list-order/AiListOrderTests.al).
 // BC versions: 27, 28, 29
 
-table 95427 "PAG ActEmpty Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Included; Boolean) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 95429 "PAG ActEmpty List"
 {
     PageType = List;
-    SourceTable = "PAG ActEmpty Row";
+    SourceTable = "LT Y15 NV Row";
     ApplicationArea = All;
     UsageCategory = None;
     Editable = false;
@@ -154,7 +139,7 @@ codeunit 95430 "PAG ActEmpty Tests"
 
     local procedure Seed()
     var
-        Row: Record "PAG ActEmpty Row";
+        Row: Record "LT Y15 NV Row";
         i: Integer;
     begin
         Row.DeleteAll();
@@ -194,7 +179,7 @@ codeunit 95430 "PAG ActEmpty Tests"
 
     local procedure GoTo(var P: TestPage "PAG ActEmpty List"; Id: Integer)
     var
-        Row: Record "PAG ActEmpty Row";
+        Row: Record "LT Y15 NV Row";
     begin
         Row.Get(Id);
         Observer.Observe('goto ' + Format(Id), Format(P.GoToRecord(Row)) + Shows(P));

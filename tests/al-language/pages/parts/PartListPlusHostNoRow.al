@@ -14,21 +14,6 @@
 // (Visible = false) runs neither trigger.
 // BC versions: 27+
 
-table 95440 "LT R6953 Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 95441 "LT R6953 Line"
 {
     DataClassification = SystemMetadata;
@@ -117,7 +102,7 @@ page 95443 "LT R6953 Lines"
 page 95444 "LT R6953 Host"
 {
     PageType = ListPlus;
-    SourceTable = "LT R6953 Head";
+    SourceTable = "PG NV Head";
     Caption = 'LT R6953 Host';
     ApplicationArea = All;
     UsageCategory = None;
@@ -177,7 +162,7 @@ page 95444 "LT R6953 Host"
 page 95445 "LT R6953 Host Hidden"
 {
     PageType = ListPlus;
-    SourceTable = "LT R6953 Head";
+    SourceTable = "PG NV Head";
     Caption = 'LT R6953 Host Hidden';
     ApplicationArea = All;
     UsageCategory = None;
@@ -210,7 +195,7 @@ page 95445 "LT R6953 Host Hidden"
 page 95446 "LT R6953 Host Group"
 {
     PageType = ListPlus;
-    SourceTable = "LT R6953 Head";
+    SourceTable = "PG NV Head";
     Caption = 'LT R6953 Host Group';
     ApplicationArea = All;
     UsageCategory = None;
@@ -250,7 +235,7 @@ codeunit 95449 "LT R6953 Tests"
 
     local procedure Seed()
     var
-        Head: Record "LT R6953 Head";
+        Head: Record "PG NV Head";
         Line: Record "LT R6953 Line";
         Log: Codeunit "LT R6953 Log";
     begin
@@ -261,7 +246,7 @@ codeunit 95449 "LT R6953 Tests"
 
     local procedure Stored(var Observer: Codeunit "Probe Observer")
     var
-        Head: Record "LT R6953 Head";
+        Head: Record "PG NV Head";
         Line: Record "LT R6953 Line";
     begin
         Observer.Observe('stored_heads', Format(Head.Count()));

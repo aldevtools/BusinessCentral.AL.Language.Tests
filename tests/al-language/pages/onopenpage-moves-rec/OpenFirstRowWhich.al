@@ -118,22 +118,8 @@
 //   of the test changes the read or the reopen, on any of the tables and row counts above.
 // BC versions: 27, 28, 29
 
-table 68770 "LT OFR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 // A table of its own with no code, for the test's Insert between two reads.
+
 table 68771 "LT OFR Other"
 {
     DataClassification = SystemMetadata;
@@ -253,9 +239,9 @@ codeunit 68771 "LT OFR Log"
         exit(Mode = Mode::FirstRow);
     end;
 
-    procedure Fill(var Row: Record "LT OFR Row")
+    procedure Fill(var Row: Record "LT FB Row")
     var
-        Buffer: Record "LT OFR Row" temporary;
+        Buffer: Record "LT FB Row" temporary;
     begin
         if Mode = Mode::CopyShared then begin
             Insert(Buffer, 'R1', 'alpha');
@@ -283,7 +269,7 @@ codeunit 68771 "LT OFR Log"
         Position(Row);
     end;
 
-    procedure Position(var Row: Record "LT OFR Row")
+    procedure Position(var Row: Record "LT FB Row")
     begin
         case Mode of
             Mode::FirstRow, Mode::OneRowFirst:
@@ -314,14 +300,14 @@ codeunit 68771 "LT OFR Log"
         end;
     end;
 
-    procedure InsertRows(var Row: Record "LT OFR Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT OFR Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -331,13 +317,13 @@ codeunit 68771 "LT OFR Log"
             FirstRowId := Row.SystemId;
     end;
 
-    procedure Find(var Row: Record "LT OFR Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT OFR Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -347,7 +333,7 @@ codeunit 68771 "LT OFR Log"
 page 68772 "LT OFR List"
 {
     PageType = List;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -396,7 +382,7 @@ page 68772 "LT OFR List"
 page 68773 "LT OFR Part"
 {
     PageType = ListPart;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -460,7 +446,7 @@ page 68773 "LT OFR Part"
 page 68774 "LT OFR Host"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -486,7 +472,7 @@ page 68774 "LT OFR Host"
 page 68776 "LT OFR Real List"
 {
     PageType = List;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -535,7 +521,7 @@ page 68776 "LT OFR Real List"
 page 68777 "LT OFR Cold List"
 {
     PageType = List;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -585,7 +571,7 @@ page 68777 "LT OFR Cold List"
 page 68778 "LT OFR Cold List 2"
 {
     PageType = List;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -635,7 +621,7 @@ page 68778 "LT OFR Cold List 2"
 page 68779 "LT OFR Host No Row"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -654,7 +640,7 @@ page 68779 "LT OFR Host No Row"
 page 68780 "LT OFR Host Empty AGR"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -684,7 +670,7 @@ page 68780 "LT OFR Host Empty AGR"
 page 68781 "LT OFR Host Move"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -715,7 +701,7 @@ page 68781 "LT OFR Host Move"
 page 68782 "LT OFR Host Update"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -746,7 +732,7 @@ page 68782 "LT OFR Host Update"
 page 68783 "LT OFR Real Init List"
 {
     PageType = List;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -805,7 +791,7 @@ page 68783 "LT OFR Real Init List"
 page 68784 "LT OFR Host Field Update"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -838,7 +824,7 @@ page 68784 "LT OFR Host Field Update"
 page 68785 "LT OFR Host Two Parts"
 {
     PageType = Card;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -865,7 +851,7 @@ page 68785 "LT OFR Host Two Parts"
 page 68786 "LT OFR Part B"
 {
     PageType = ListPart;
-    SourceTable = "LT OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -903,7 +889,7 @@ codeunit 68775 "LT OFR Tests"
     // SingleInstance codeunit.
     local procedure Initialize()
     var
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Clear();
@@ -1092,7 +1078,7 @@ codeunit 68775 "LT OFR Tests"
     [Test]
     procedure RealList_OpenView_FirstRow()
     var
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
         P: TestPage "LT OFR Real List";
     begin
         Initialize();
@@ -1279,7 +1265,7 @@ codeunit 68775 "LT OFR Tests"
     [Test]
     procedure RealListInit_OpenView_FirstRow_OnOpenPageKeepsRec()
     var
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
         P: TestPage "LT OFR Real Init List";
     begin
         Initialize();
@@ -1300,7 +1286,7 @@ codeunit 68775 "LT OFR Tests"
     [Test]
     procedure RealListInit_OpenView_FirstRow_OnOpenPageFindsFirst()
     var
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
         P: TestPage "LT OFR Real Init List";
     begin
         Initialize();
@@ -3246,7 +3232,7 @@ codeunit 68775 "LT OFR Tests"
     procedure HostFieldUpdatesPart_Reopen_PageTableInsert_FieldRead()
     var
         H: TestPage "LT OFR Host Field Update";
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.SetMode(Mode::FirstRow);
@@ -3928,7 +3914,7 @@ codeunit 68775 "LT OFR Tests"
     procedure HostFieldUpdatesPart_Reopen_PageTableModify_FieldRead()
     var
         H: TestPage "LT OFR Host Field Update";
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Row.DeleteAll();
@@ -3973,7 +3959,7 @@ codeunit 68775 "LT OFR Tests"
     procedure HostFieldUpdatesPart_Reopen_PageTableDelete_FieldRead()
     var
         H: TestPage "LT OFR Host Field Update";
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Row.DeleteAll();
@@ -4017,7 +4003,7 @@ codeunit 68775 "LT OFR Tests"
     procedure HostFieldUpdatesPart_Reopen_PageTableModifyAll_FieldRead()
     var
         H: TestPage "LT OFR Host Field Update";
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Row.DeleteAll();
@@ -4060,7 +4046,7 @@ codeunit 68775 "LT OFR Tests"
     procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAll_FieldRead()
     var
         H: TestPage "LT OFR Host Field Update";
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Row.DeleteAll();
@@ -4103,7 +4089,7 @@ codeunit 68775 "LT OFR Tests"
     procedure HostFieldUpdatesPart_Reopen_PageTableRecRefModify_FieldRead()
     var
         H: TestPage "LT OFR Host Field Update";
-        Row: Record "LT OFR Row";
+        Row: Record "LT FB Row";
         RecRef: RecordRef;
     begin
         Initialize();
@@ -4121,7 +4107,7 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Log.Clear();
         Observer.Observe('host', H.HostNo.Value());
-        RecRef.Open(Database::"LT OFR Row");
+        RecRef.Open(Database::"LT FB Row");
         RecRef.FindFirst();
         RecRef.Field(2).Value := 'Z';
         RecRef.Modify();

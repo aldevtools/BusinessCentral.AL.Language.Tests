@@ -28,15 +28,6 @@ enum 81150 "LT BE Blank Enum Compat"
     value(2; Beta) { Caption = 'Beta'; }
 }
 
-enum 81151 "LT BE Blank Enum Strict"
-{
-    Extensible = false;
-
-    value(0; " ") { Caption = ' '; }
-    value(1; Alpha) { Caption = 'Alpha'; }
-    value(2; Beta) { Caption = 'Beta'; }
-}
-
 enum 81152 "LT BE Plain Enum"
 {
     Extensible = false;
@@ -54,7 +45,7 @@ table 81150 "LT BE Enum Row"
     {
         field(1; Id; Integer) { }
         field(2; ECompat; Enum "LT BE Blank Enum Compat") { }
-        field(3; EStrict; Enum "LT BE Blank Enum Strict") { }
+        field(3; EStrict; Enum "LT Y86 Blank Enum") { }
         field(4; EPlain; Enum "LT BE Plain Enum") { }
         field(5; Opt; Option) { OptionMembers = " ",Alpha,Beta; OptionCaption = ' ,Alpha,Beta'; }
     }
@@ -155,7 +146,7 @@ page 81150 "LT BE Enum Card"
     var
         Log: Codeunit "SH Trace";
         VarCompat: Enum "LT BE Blank Enum Compat";
-        VarStrict: Enum "LT BE Blank Enum Strict";
+        VarStrict: Enum "LT Y86 Blank Enum";
         VarPlain: Enum "LT BE Plain Enum";
         VarOpt: Option " ",Alpha,Beta;
 }
@@ -1002,7 +993,7 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         RunCase(Observer, 'FStrict', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FStrict', false, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'FStrict', false, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'FStrict', false, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'FStrict', false, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space', 'No');
         Observer.Expect('space-err|text', 'The value " " can''t be evaluated into type Option.');
@@ -1233,7 +1224,7 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         RunCase(Observer, 'FStrict', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'FStrict', true, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'FStrict', true, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'FStrict', true, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'FStrict', true, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space-start', '[Beta]');
         Observer.Expect('space', 'No');
@@ -2902,7 +2893,7 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         RunCase(Observer, 'VStrict', false, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VStrict', false, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'VStrict', false, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'VStrict', false, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'VStrict', false, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space', 'No');
         Observer.Expect('space-err|text', 'The value " " can''t be evaluated into type Option.');
@@ -3105,7 +3096,7 @@ codeunit 81160 "LT BE Enum SetValue Tests"
         RunCase(Observer, 'VStrict', true, 'empty', 'V', '', '', 0, '');
         RunCase(Observer, 'VStrict', true, 'digit1', 'V', '1', '', 0, '');
         RunCase(Observer, 'VStrict', true, 'capAlpha', 'V', 'Alpha', '', 0, '');
-        RunCase(Observer, 'VStrict', true, 'member0', 'V', "LT BE Blank Enum Strict"::" ", '', 0, '');
+        RunCase(Observer, 'VStrict', true, 'member0', 'V', "LT Y86 Blank Enum"::" ", '', 0, '');
 #if BC28PLUS
         Observer.Expect('space-start', '[Beta]');
         Observer.Expect('space', 'No');

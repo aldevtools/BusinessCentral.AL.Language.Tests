@@ -33,21 +33,6 @@
 //   with one (F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;, R1 shown).
 // BC versions: 27, 28, 29
 
-table 68833 "LT OFC Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 68834 "LT OFC Log"
 {
     SingleInstance = true;
@@ -89,9 +74,9 @@ codeunit 68834 "LT OFC Log"
     end;
 
     // The temporary List and the part: their own rows, then the record is positioned by the mode.
-    procedure Fill(var Row: Record "LT OFC Row")
+    procedure Fill(var Row: Record "LT FB Row")
     var
-        Buffer: Record "LT OFC Row" temporary;
+        Buffer: Record "LT FB Row" temporary;
     begin
         InsertRows(Row);
         case Mode of
@@ -112,9 +97,9 @@ codeunit 68834 "LT OFC Log"
     end;
 
     // The List over the normal table: the test inserted the rows.
-    procedure Position(var Row: Record "LT OFC Row")
+    procedure Position(var Row: Record "LT FB Row")
     var
-        Buffer: Record "LT OFC Row";
+        Buffer: Record "LT FB Row";
     begin
         case Mode of
             Mode::CopyNoShare, Mode::CopyNoShareSecond:
@@ -127,7 +112,7 @@ codeunit 68834 "LT OFC Log"
         end;
     end;
 
-    local procedure PositionBuffer(var Buffer: Record "LT OFC Row")
+    local procedure PositionBuffer(var Buffer: Record "LT FB Row")
     begin
         if Mode = Mode::CopyNoShareSecond then
             Buffer.Get('R2')
@@ -135,14 +120,14 @@ codeunit 68834 "LT OFC Log"
             Buffer.FindFirst();
     end;
 
-    procedure InsertRows(var Row: Record "LT OFC Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT OFC Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -150,7 +135,7 @@ codeunit 68834 "LT OFC Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT OFC Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         if Flag = '' then
@@ -159,7 +144,7 @@ codeunit 68834 "LT OFC Log"
             Add('F:' + Which + '=' + Format(Found) + '@' + Flag);
     end;
 
-    procedure Next(var Row: Record "LT OFC Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -169,7 +154,7 @@ codeunit 68834 "LT OFC Log"
 page 68835 "LT OFC List"
 {
     PageType = List;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -219,7 +204,7 @@ page 68835 "LT OFC List"
 page 68836 "LT OFC Real List"
 {
     PageType = List;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -267,7 +252,7 @@ page 68836 "LT OFC Real List"
 page 68837 "LT OFC Part"
 {
     PageType = ListPart;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -338,7 +323,7 @@ page 68837 "LT OFC Part"
 page 68838 "LT OFC Host"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -364,7 +349,7 @@ page 68838 "LT OFC Host"
 page 68839 "LT OFC Host Move First"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -395,7 +380,7 @@ page 68839 "LT OFC Host Move First"
 page 68840 "LT OFC Host Move Second"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -426,7 +411,7 @@ page 68840 "LT OFC Host Move Second"
 page 68841 "LT OFC Host Move Third"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -457,7 +442,7 @@ page 68841 "LT OFC Host Move Third"
 page 68842 "LT OFC Host Two Parts Ext"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -484,7 +469,7 @@ page 68842 "LT OFC Host Two Parts Ext"
 page 68843 "LT OFC Part B Ext Base"
 {
     PageType = ListPart;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -512,7 +497,7 @@ page 68843 "LT OFC Part B Ext Base"
 page 68844 "LT OFC Part B"
 {
     PageType = ListPart;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -540,7 +525,7 @@ page 68844 "LT OFC Part B"
 page 68845 "LT OFC Host Two Parts"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -567,7 +552,7 @@ page 68845 "LT OFC Host Two Parts"
 page 68846 "LT OFC Part B Flag"
 {
     PageType = ListPart;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -609,7 +594,7 @@ pageextension 68847 "LT OFC Part B Ext" extends "LT OFC Part B Ext Base"
 page 68848 "LT OFC Host Two Parts Flag"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -636,7 +621,7 @@ page 68848 "LT OFC Host Two Parts Flag"
 page 68595 "LT OFC Host Three Parts"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -664,7 +649,7 @@ page 68595 "LT OFC Host Three Parts"
 page 68596 "LT OFC Host Four Parts"
 {
     PageType = Card;
-    SourceTable = "LT OFC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -702,7 +687,7 @@ codeunit 68849 "LT OFC Tests"
     // The rows of the temporary pages are their own (each fills them in OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
     var
-        Row: Record "LT OFC Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Clear();
@@ -715,7 +700,7 @@ codeunit 68849 "LT OFC Tests"
     procedure RealList_OpenView_CopyNoShareFirstRow()
     var
         H: TestPage "LT OFC Real List";
-        Row: Record "LT OFC Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);
@@ -736,7 +721,7 @@ codeunit 68849 "LT OFC Tests"
     procedure RealList_OpenView_CopyNoShareSecondRow()
     var
         H: TestPage "LT OFC Real List";
-        Row: Record "LT OFC Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);
@@ -757,7 +742,7 @@ codeunit 68849 "LT OFC Tests"
     procedure RealList_OpenView_FirstRow()
     var
         H: TestPage "LT OFC Real List";
-        Row: Record "LT OFC Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);

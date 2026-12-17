@@ -12,7 +12,7 @@ codeunit 71483 "LT NeverRan ReadRec"
 
     local procedure Seed()
     var
-        Line: Record "LT NeverRan Line";
+        Line: Record "LT ListRows ActionEdit Row";
     begin
         Line.DeleteAll();
         Line.Id := 1;

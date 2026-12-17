@@ -5,21 +5,11 @@
 // Facts: the page control Code and a local Integer of the same name (a type that cannot be a TestField argument); COMPILE RISK: if the local variable wins, the call may not compile (drop this file).
 // BC versions: 29 (27 and 28 by CI)
 
-table 73458 "LT P164 C Rec"
-{
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-        field(2; Name; Text[50]) { }
-    }
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 page 73459 "LT P164 C List"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT P164 C Rec";
+    SourceTable = "LT P164 A Rec";
     layout
     {
         area(Content)
@@ -40,7 +30,7 @@ codeunit 73460 "LT P164 C Find"
 
     local procedure Seed()
     var
-        Row: Record "LT P164 C Rec";
+        Row: Record "LT P164 A Rec";
     begin
         Row.DeleteAll();
         Row.Init();

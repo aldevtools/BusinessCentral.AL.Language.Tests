@@ -15,19 +15,6 @@
 // Measured by the corpus CI matrix (BC 27.5, 28.5, 29.0, run 43078862011); the values are the same on all three.
 // BC versions: 27, 28, 29
 
-table 76730 "PXT Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 table 76731 "PXT Line"
 {
     DataClassification = SystemMetadata;
@@ -146,7 +133,7 @@ page 76733 "PXT Lines"
 page 76734 "PXT Doc"
 {
     PageType = Document;
-    SourceTable = "PXT Head";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -243,7 +230,7 @@ codeunit 76737 "PXT Part Triggers Save Tests"
     // Document H1 has the lines 10000 and 20000 (quantities 1 and 2).
     local procedure Seed()
     var
-        Head: Record "PXT Head";
+        Head: Record "LT Y41 GK Row";
         Line: Record "PXT Line";
     begin
         Head.DeleteAll();

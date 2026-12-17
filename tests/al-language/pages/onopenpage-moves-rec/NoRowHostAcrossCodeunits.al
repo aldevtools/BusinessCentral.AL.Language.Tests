@@ -20,21 +20,6 @@
 //   runs after it (a_ran Yes), and its first open of the page reads the same and shows R1.
 // BC versions: 27, 28, 29
 
-table 67269 "LT NRA Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 67270 "LT NRA Log"
 {
     SingleInstance = true;
@@ -64,14 +49,14 @@ codeunit 67270 "LT NRA Log"
         exit(ARan);
     end;
 
-    procedure InsertRows(var Row: Record "LT NRA Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT NRA Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -79,13 +64,13 @@ codeunit 67270 "LT NRA Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NRA Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NRA Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -96,7 +81,7 @@ codeunit 67270 "LT NRA Log"
 page 67271 "LT NRA Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRA Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -147,7 +132,7 @@ page 67271 "LT NRA Part"
 page 67272 "LT NRA Host"
 {
     PageType = Card;
-    SourceTable = "LT NRA Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -174,7 +159,7 @@ codeunit 67273 "LT NRA Tests A"
 
     local procedure Initialize()
     var
-        Row: Record "LT NRA Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Take();
@@ -222,7 +207,7 @@ codeunit 67274 "LT NRA Tests B"
 
     local procedure Initialize()
     var
-        Row: Record "LT NRA Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Take();

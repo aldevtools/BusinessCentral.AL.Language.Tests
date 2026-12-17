@@ -7,24 +7,12 @@
 //   the extension actions invoked from a TestPage and their state. RISKY: compile of Category_Category4 as an anchor is not known; keep in its own file.
 // BC versions: 29 (27 and 28 by CI)
 
-table 70646 "LT PCat Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 page 70647 "LT PCat Card"
 {
     PageType = Card;
     ApplicationArea = All;
     UsageCategory = None;
-    SourceTable = "LT PCat Row";
+    SourceTable = "LT UJ Bg Row";
 
     layout
     {
@@ -105,7 +93,7 @@ codeunit 70650 "LT PCat Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
-        R: Record "LT PCat Row";
+        R: Record "LT UJ Bg Row";
         P: TestPage "LT PCat Card";
     begin
         Log.Reset();

@@ -16,19 +16,6 @@
 // Observation form: every test ends in Finish(), so the run fails on purpose and the failure message carries what BC produced.
 // BC versions: 27, 28, 29
 
-table 61810 "PAG XRec Part Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 table 61811 "PAG XRec Part Line"
 {
     DataClassification = SystemMetadata;
@@ -161,7 +148,7 @@ page 61813 "PAG XRec Part Lines"
 page 61814 "PAG XRec Part Doc"
 {
     PageType = Document;
-    SourceTable = "PAG XRec Part Head";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -264,7 +251,7 @@ codeunit 61817 "PAG XRec Part Tests"
     // Document H1 has the lines 10000 (every field 1) and 20000 (every field 2); document H2 has no lines.
     local procedure Seed()
     var
-        Head: Record "PAG XRec Part Head";
+        Head: Record "LT Y41 GK Row";
         Line: Record "PAG XRec Part Line";
     begin
         Head.DeleteAll();

@@ -64,21 +64,6 @@
 //   and the part's Filter.GetFilter("No.") '' and Filter.CurrentKey() 'No.'. None of them reads.
 // BC versions: 27, 28, 29
 
-table 67227 "LT NRC Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 67228 "LT NRC Log"
 {
     SingleInstance = true;
@@ -110,7 +95,7 @@ codeunit 67228 "LT NRC Log"
     end;
 
     // The self-filled part's OnOpenPage: R1, R2, R3 and FindFirst, or R1 only and no find.
-    procedure Fill(var Row: Record "LT NRC Row")
+    procedure Fill(var Row: Record "LT FB Row")
     begin
         if OneRow then begin
             Insert(Row, 'R1', 'alpha');
@@ -120,14 +105,14 @@ codeunit 67228 "LT NRC Log"
         Row.FindFirst();
     end;
 
-    procedure InsertRows(var Row: Record "LT NRC Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    procedure Insert(var Row: Record "LT NRC Row"; No: Code[10]; RowName: Text[30])
+    procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -135,13 +120,13 @@ codeunit 67228 "LT NRC Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NRC Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NRC Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -151,7 +136,7 @@ codeunit 67228 "LT NRC Log"
 page 67229 "LT NRC Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -200,7 +185,7 @@ page 67229 "LT NRC Part"
 page 67230 "LT NRC Stored Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -248,7 +233,7 @@ page 67230 "LT NRC Stored Part"
 page 67231 "LT NRC Card No Row"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -266,7 +251,7 @@ page 67231 "LT NRC Card No Row"
 page 67232 "LT NRC Doc No Row"
 {
     PageType = Document;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -284,7 +269,7 @@ page 67232 "LT NRC Doc No Row"
 page 67233 "LT NRC ListPlus No Row"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -302,7 +287,7 @@ page 67233 "LT NRC ListPlus No Row"
 page 67234 "LT NRC Card Open No Row"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -324,7 +309,7 @@ page 67234 "LT NRC Card Open No Row"
 page 67235 "LT NRC Card Stored"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -342,7 +327,7 @@ page 67235 "LT NRC Card Stored"
 page 67236 "LT NRC CP CardNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -391,7 +376,7 @@ page 67236 "LT NRC CP CardNoRow"
 page 67237 "LT NRC CH CardNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -409,7 +394,7 @@ page 67237 "LT NRC CH CardNoRow"
 page 67238 "LT NRC CP DocNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -458,7 +443,7 @@ page 67238 "LT NRC CP DocNoRow"
 page 67239 "LT NRC CH DocNoRow"
 {
     PageType = Document;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -476,7 +461,7 @@ page 67239 "LT NRC CH DocNoRow"
 page 67240 "LT NRC CP ListPlusNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -525,7 +510,7 @@ page 67240 "LT NRC CP ListPlusNoRow"
 page 67241 "LT NRC CH ListPlusNoRow"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -543,7 +528,7 @@ page 67241 "LT NRC CH ListPlusNoRow"
 page 67242 "LT NRC CP CardOpenNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -592,7 +577,7 @@ page 67242 "LT NRC CP CardOpenNoRow"
 page 67243 "LT NRC CH CardOpenNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -614,7 +599,7 @@ page 67243 "LT NRC CH CardOpenNoRow"
 page 67244 "LT NRC CP CardStored"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -662,7 +647,7 @@ page 67244 "LT NRC CP CardStored"
 page 67245 "LT NRC CH CardStored"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -680,7 +665,7 @@ page 67245 "LT NRC CH CardStored"
 page 67246 "LT NRC CP CardNoRowProps"
 {
     PageType = ListPart;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -729,7 +714,7 @@ page 67246 "LT NRC CP CardNoRowProps"
 page 67247 "LT NRC CH CardNoRowProps"
 {
     PageType = Card;
-    SourceTable = "LT NRC Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -765,7 +750,7 @@ codeunit 67248 "LT NRC Tests"
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
     var
-        Row: Record "LT NRC Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Clear();
@@ -774,21 +759,21 @@ codeunit 67248 "LT NRC Tests"
 
     local procedure InsertStoredRows()
     var
-        Row: Record "LT NRC Row";
+        Row: Record "LT FB Row";
     begin
         Log.InsertRows(Row);
     end;
 
     local procedure InsertRow(No: Code[10]; RowName: Text[30])
     var
-        Row: Record "LT NRC Row";
+        Row: Record "LT FB Row";
     begin
         Log.Insert(Row, No, RowName);
     end;
 
     local procedure RenameRow(No: Code[10]; RowName: Text[30])
     var
-        Row: Record "LT NRC Row";
+        Row: Record "LT FB Row";
     begin
         Row.Get(No);
         Row.Name := RowName;

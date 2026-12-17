@@ -9,21 +9,6 @@
 //   TestAction.Invoke of a card action that calls a part procedure, an action that inserts into the temporary Rec, and DrillDown.
 // BC versions: 27, 28, 29
 
-table 91750 "LT Y17 RF Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 91751 "LT Y17 RF Line"
 {
     DataClassification = SystemMetadata;
@@ -150,7 +135,7 @@ page 91752 "LT Y17 RF Lines"
 page 91753 "LT Y17 RF Card"
 {
     PageType = Document;
-    SourceTable = "LT Y17 RF Doc";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -350,7 +335,7 @@ codeunit 91756 "LT Y17 RF Log"
 page 91758 "LT Y17 RF Fact"
 {
     PageType = CardPart;
-    SourceTable = "LT Y17 RF Doc";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -416,7 +401,7 @@ page 91759 "LT Y17 RF Line List"
 page 91760 "LT Y17 RF Card Fact"
 {
     PageType = Card;
-    SourceTable = "LT Y17 RF Doc";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -462,7 +447,7 @@ codeunit 91757 "LT Y17 RF Tests"
 
     local procedure Seed()
     var
-        Doc: Record "LT Y17 RF Doc";
+        Doc: Record "LT Y41 GK Row";
         Line: Record "LT Y17 RF Line";
     begin
         Line.DeleteAll();

@@ -11,26 +11,10 @@
 // local object: the page types are what the test checks
 // BC versions: 27, 28, 29
 
-table 64720 "PGA BA Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
-
 page 64721 "PGA BA List"
 {
     PageType = List;
-    SourceTable = "PGA BA Row";
+    SourceTable = "PG6 XT Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -50,7 +34,7 @@ page 64721 "PGA BA List"
 page 64722 "PGA BA Card"
 {
     PageType = Card;
-    SourceTable = "PGA BA Row";
+    SourceTable = "PG6 XT Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -70,7 +54,7 @@ page 64722 "PGA BA Card"
 page 64723 "PGA BA Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "PGA BA Row";
+    SourceTable = "PG6 XT Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -95,7 +79,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     var
         Observer: Codeunit "Probe Observer";
 
-    local procedure Initialize(var Row: Record "PGA BA Row")
+    local procedure Initialize(var Row: Record "PG6 XT Row")
     begin
         Observer.Discard();
         Row.DeleteAll();
@@ -203,7 +187,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('ListHandler')]
     procedure List_StaticRunModalWithRec_NoLookupMode()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
     begin
         Initialize(Row);
         Observer.Observe('action', Format(Page.RunModal(Page::"PGA BA List", Row)));
@@ -224,7 +208,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('ListHandler')]
     procedure List_StaticRunModalWithoutRec()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
     begin
         Initialize(Row);
         Observer.Observe('action', Format(Page.RunModal(Page::"PGA BA List")));
@@ -243,7 +227,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('ListHandler')]
     procedure List_PageVariableRunModal_NoLookupMode()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
         L: Page "PGA BA List";
     begin
         Initialize(Row);
@@ -264,7 +248,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('ListHandler')]
     procedure List_PageVariableRunModal_LookupModeTrue()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
         L: Page "PGA BA List";
     begin
         Initialize(Row);
@@ -288,7 +272,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('CardHandler')]
     procedure Card_StaticRunModalWithRec_NoLookupMode()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
     begin
         Initialize(Row);
         Row.Get('A');
@@ -308,7 +292,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('CardHandler')]
     procedure Card_PageVariableRunModal_LookupModeTrue()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
         C: Page "PGA BA Card";
     begin
         Initialize(Row);
@@ -329,7 +313,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('WorksheetHandler')]
     procedure Worksheet_StaticRunModalWithRec_NoLookupMode()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
     begin
         Initialize(Row);
         Observer.Observe('action', Format(Page.RunModal(Page::"PGA BA Worksheet", Row)));
@@ -348,7 +332,7 @@ codeunit 64724 "PGA BA Builtin Action Enabled"
     [HandlerFunctions('WorksheetHandler')]
     procedure Worksheet_PageVariableRunModal_LookupModeTrue()
     var
-        Row: Record "PGA BA Row";
+        Row: Record "PG6 XT Row";
         W: Page "PGA BA Worksheet";
     begin
         Initialize(Row);

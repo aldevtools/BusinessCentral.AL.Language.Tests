@@ -39,26 +39,10 @@ table 78010 "LT NU Host"
     end;
 }
 
-table 78011 "LT NU Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(2; Note; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Line No.") { Clustered = true; }
-    }
-}
-
 page 78013 "LT NU Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT NU Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -143,7 +127,7 @@ codeunit 78017 "LT NU Tests"
     local procedure Initialize()
     var
         Host: Record "LT NU Host";
-        Line: Record "LT NU Line";
+        Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
         Line.DeleteAll();

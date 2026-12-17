@@ -32,26 +32,10 @@ table 90930 "LT Y1 Clear Row"
     }
 }
 
-table 90931 "LT Y1 Clear Detail"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; "Line No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id, "Line No.") { Clustered = true; }
-    }
-}
-
 page 90933 "LT Y1 Clear Detail Part"
 {
     PageType = ListPart;
-    SourceTable = "LT Y1 Clear Detail";
+    SourceTable = "LT Y15 SK Detail";
     InsertAllowed = false;
     DeleteAllowed = false;
     ApplicationArea = All;
@@ -331,7 +315,7 @@ codeunit 90937 "LT Y1 Clear Marked Tests"
     local procedure SeedRows()
     var
         Row: Record "LT Y1 Clear Row";
-        Detail: Record "LT Y1 Clear Detail";
+        Detail: Record "LT Y15 SK Detail";
     begin
         Row.DeleteAll();
         Detail.DeleteAll();
@@ -344,7 +328,7 @@ codeunit 90937 "LT Y1 Clear Marked Tests"
     local procedure AddRow(Id: Integer; Name: Code[20]; Flag: Boolean)
     var
         Row: Record "LT Y1 Clear Row";
-        Detail: Record "LT Y1 Clear Detail";
+        Detail: Record "LT Y15 SK Detail";
     begin
         Row.Init();
         Row.Id := Id;

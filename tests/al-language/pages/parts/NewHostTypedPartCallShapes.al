@@ -632,22 +632,6 @@ table 59303 "LT NTC Validated Host"
     end;
 }
 
-table 59301 "LT NTC Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(2; Note; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Line No.") { Clustered = true; }
-    }
-}
-
 codeunit 59302 "LT NTC Log"
 {
     SingleInstance = true;
@@ -688,7 +672,7 @@ table 59308 "LT NTC Mark"
 page 59310 "LT NTC Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT NTC Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -707,7 +691,7 @@ page 59310 "LT NTC Lines"
 page 59311 "LT NTC Line Card"
 {
     PageType = CardPart;
-    SourceTable = "LT NTC Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -1832,7 +1816,7 @@ codeunit 59350 "LT NTC Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -1865,7 +1849,7 @@ codeunit 59350 "LT NTC Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -4116,7 +4100,7 @@ codeunit 59351 "LT NTC Fail Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -4149,7 +4133,7 @@ codeunit 59351 "LT NTC Fail Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -5383,7 +5367,7 @@ codeunit 59352 "LT NTC TestField Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -5416,7 +5400,7 @@ codeunit 59352 "LT NTC TestField Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -5786,7 +5770,7 @@ codeunit 59353 "LT NTC Writing Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -5819,7 +5803,7 @@ codeunit 59353 "LT NTC Writing Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -6003,7 +5987,7 @@ codeunit 59354 "LT NTC Changing Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -6036,7 +6020,7 @@ codeunit 59354 "LT NTC Changing Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -6217,7 +6201,7 @@ codeunit 59394 "LT NTC DivZero Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -6250,7 +6234,7 @@ codeunit 59394 "LT NTC DivZero Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -6431,7 +6415,7 @@ codeunit 59395 "LT NTC FieldError Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -6464,7 +6448,7 @@ codeunit 59395 "LT NTC FieldError Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -6642,7 +6626,7 @@ codeunit 59396 "LT NTC NotFound Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -6675,7 +6659,7 @@ codeunit 59396 "LT NTC NotFound Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -6853,7 +6837,7 @@ codeunit 59397 "LT NTC Exists Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -6886,7 +6870,7 @@ codeunit 59397 "LT NTC Exists Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';
@@ -7040,7 +7024,7 @@ codeunit 59398 "LT NTC ErrorInfo Tests"
         ExistsHost: Record "LT NTC Exists Host";
         ErrorInfoHost: Record "LT NTC ErrorInfo Host";
         FailValidatedHost: Record "LT NTC Fail Validated Host";
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
         Mark: Record "LT NTC Mark";
     begin
         Host.DeleteAll();
@@ -7073,7 +7057,7 @@ codeunit 59398 "LT NTC ErrorInfo Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NTC Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 1;
         Line.Note := 'L1';

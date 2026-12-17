@@ -69,26 +69,10 @@ table 78373 "LT NTS Host"
     end;
 }
 
-table 78374 "LT NTS Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(2; Note; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Line No.") { Clustered = true; }
-    }
-}
-
 page 78376 "LT NTS Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT NTS Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -268,7 +252,7 @@ codeunit 78384 "LT NTS Tests"
     var
         Host: Record "LT NTS Host";
         FailHost: Record "LT NTS Fail Host";
-        Line: Record "LT NTS Line";
+        Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
         FailHost.DeleteAll();

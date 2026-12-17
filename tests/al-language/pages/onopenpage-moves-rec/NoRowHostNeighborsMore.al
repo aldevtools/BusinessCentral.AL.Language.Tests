@@ -36,21 +36,6 @@
 //   F:==Yes;R:R1;C:R1;.
 // BC versions: 27, 28, 29
 
-table 68581 "LT NRX Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 68582 "LT NRX Log"
 {
     SingleInstance = true;
@@ -74,19 +59,19 @@ codeunit 68582 "LT NRX Log"
         Entries := '';
     end;
 
-    procedure InsertRows(var Row: Record "LT NRX Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    procedure InsertOne(var Row: Record "LT NRX Row")
+    procedure InsertOne(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
     end;
 
-    procedure InsertSixty(var Row: Record "LT NRX Row")
+    procedure InsertSixty(var Row: Record "LT FB Row")
     var
         i: Integer;
     begin
@@ -94,7 +79,7 @@ codeunit 68582 "LT NRX Log"
             Insert(Row, 'R' + Format(i, 0, '<Integer,2><Filler Character,0>'), 'n' + Format(i));
     end;
 
-    local procedure Insert(var Row: Record "LT NRX Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -102,13 +87,13 @@ codeunit 68582 "LT NRX Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NRX Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NRX Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -119,7 +104,7 @@ codeunit 68582 "LT NRX Log"
 page 68583 "LT NRX Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -170,7 +155,7 @@ page 68583 "LT NRX Part"
 page 68584 "LT NRX Stored Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -219,7 +204,7 @@ page 68584 "LT NRX Stored Part"
 page 68585 "LT NRX Card Host No Row"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -238,7 +223,7 @@ page 68585 "LT NRX Card Host No Row"
 page 68586 "LT NRX Doc Host Row"
 {
     PageType = Document;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -264,7 +249,7 @@ page 68586 "LT NRX Doc Host Row"
 page 68587 "LT NRX Card Host Stored"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -283,7 +268,7 @@ page 68587 "LT NRX Card Host Stored"
 page 68588 "LT NRX Card Host Stored Row"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -309,7 +294,7 @@ page 68588 "LT NRX Card Host Stored Row"
 page 68589 "LT NRX Doc Host Open"
 {
     PageType = Document;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -332,7 +317,7 @@ page 68589 "LT NRX Doc Host Open"
 page 68590 "LT NRX ListPlus Host Open"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -355,7 +340,7 @@ page 68590 "LT NRX ListPlus Host Open"
 page 68591 "LT NRX Cur Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -413,7 +398,7 @@ page 68591 "LT NRX Cur Part"
 page 68592 "LT NRX Card Host Cur"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -432,7 +417,7 @@ page 68592 "LT NRX Card Host Cur"
 page 68593 "LT NRX Doc Host Cur Row"
 {
     PageType = Document;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -458,7 +443,7 @@ page 68593 "LT NRX Doc Host Cur Row"
 page 68594 "LT NRX Card Host Open"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -481,7 +466,7 @@ page 68594 "LT NRX Card Host Open"
 page 68623 "LT NRX CP DocNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -532,7 +517,7 @@ page 68623 "LT NRX CP DocNoRow"
 page 68624 "LT NRX CH DocNoRow"
 {
     PageType = Document;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -551,7 +536,7 @@ page 68624 "LT NRX CH DocNoRow"
 page 68625 "LT NRX CP ListPlusNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -602,7 +587,7 @@ page 68625 "LT NRX CP ListPlusNoRow"
 page 68626 "LT NRX CH ListPlusNoRow"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -621,7 +606,7 @@ page 68626 "LT NRX CH ListPlusNoRow"
 page 68627 "LT NRX CP CardNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -672,7 +657,7 @@ page 68627 "LT NRX CP CardNoRow"
 page 68628 "LT NRX CH CardNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -691,7 +676,7 @@ page 68628 "LT NRX CH CardNoRow"
 page 68629 "LT NRX CP CardOpenNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -742,7 +727,7 @@ page 68629 "LT NRX CP CardOpenNoRow"
 page 68630 "LT NRX CH CardOpenNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -765,7 +750,7 @@ page 68630 "LT NRX CH CardOpenNoRow"
 page 68631 "LT NRX CP CardStoredRows"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -814,7 +799,7 @@ page 68631 "LT NRX CP CardStoredRows"
 page 68632 "LT NRX CH CardStoredRows"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -833,7 +818,7 @@ page 68632 "LT NRX CH CardStoredRows"
 page 68633 "LT NRX CP CardStoredEmpty"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -882,7 +867,7 @@ page 68633 "LT NRX CP CardStoredEmpty"
 page 68634 "LT NRX CH CardStoredEmpty"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -901,7 +886,7 @@ page 68634 "LT NRX CH CardStoredEmpty"
 page 68635 "LT NRX CP DocRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -952,7 +937,7 @@ page 68635 "LT NRX CP DocRow"
 page 68636 "LT NRX CH DocRow"
 {
     PageType = Document;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -978,7 +963,7 @@ page 68636 "LT NRX CH DocRow"
 page 68637 "LT NRX CP ListPlusRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1029,7 +1014,7 @@ page 68637 "LT NRX CP ListPlusRow"
 page 68638 "LT NRX CH ListPlusRow"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1055,7 +1040,7 @@ page 68638 "LT NRX CH ListPlusRow"
 page 68639 "LT NRX CP CardStoredRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -1104,7 +1089,7 @@ page 68639 "LT NRX CP CardStoredRow"
 page 68640 "LT NRX CH CardStoredRow"
 {
     PageType = Card;
-    SourceTable = "LT NRX Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1138,7 +1123,7 @@ codeunit 68641 "LT NRX Tests"
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
     var
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Clear();
@@ -1644,7 +1629,7 @@ codeunit 68641 "LT NRX Tests"
     procedure FirstOpen_CardHostNoRow_OpenView_StoredPartRows()
     var
         H: TestPage "LT NRX CH CardStoredRows";
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);
@@ -1710,7 +1695,7 @@ codeunit 68641 "LT NRX Tests"
     procedure FirstOpen_CardHostRow_OpenView_StoredPartRows()
     var
         H: TestPage "LT NRX CH CardStoredRow";
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);
@@ -1784,7 +1769,7 @@ codeunit 68641 "LT NRX Tests"
     procedure CardHostNoRow_OpenView_StoredPartOneRow()
     var
         H: TestPage "LT NRX Card Host Stored";
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertOne(Row);
@@ -1804,7 +1789,7 @@ codeunit 68641 "LT NRX Tests"
     procedure CardHostNoRow_OpenView_StoredPartSixtyRows()
     var
         H: TestPage "LT NRX Card Host Stored";
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertSixty(Row);
@@ -1824,7 +1809,7 @@ codeunit 68641 "LT NRX Tests"
     procedure CardHostRow_OpenView_StoredPartOneRow()
     var
         H: TestPage "LT NRX Card Host Stored Row";
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertOne(Row);
@@ -1844,7 +1829,7 @@ codeunit 68641 "LT NRX Tests"
     procedure CardHostRow_OpenView_StoredPartSixtyRows()
     var
         H: TestPage "LT NRX Card Host Stored Row";
-        Row: Record "LT NRX Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertSixty(Row);

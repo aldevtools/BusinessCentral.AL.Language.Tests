@@ -30,21 +30,6 @@
 //   F:=>=Yes;R:R1;N:1=0;N:-1=0;, and the FirstRow open after it, with no Clear, reads the whole view as above and shows R1.
 // BC versions: 27, 28, 29
 
-table 84115 "LT NRP OFR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 84116 "LT NRP OFR Log"
 {
     SingleInstance = true;
@@ -79,9 +64,9 @@ codeunit 84116 "LT NRP OFR Log"
         exit(Mode = Mode::FirstRow);
     end;
 
-    procedure Fill(var Row: Record "LT NRP OFR Row")
+    procedure Fill(var Row: Record "LT FB Row")
     var
-        Buffer: Record "LT NRP OFR Row" temporary;
+        Buffer: Record "LT FB Row" temporary;
     begin
         if Mode = Mode::CopyShared then begin
             Insert(Buffer, 'R1', 'alpha');
@@ -109,7 +94,7 @@ codeunit 84116 "LT NRP OFR Log"
         Position(Row);
     end;
 
-    procedure Position(var Row: Record "LT NRP OFR Row")
+    procedure Position(var Row: Record "LT FB Row")
     begin
         case Mode of
             Mode::FirstRow, Mode::OneRowFirst:
@@ -140,14 +125,14 @@ codeunit 84116 "LT NRP OFR Log"
         end;
     end;
 
-    procedure InsertRows(var Row: Record "LT NRP OFR Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT NRP OFR Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -157,13 +142,13 @@ codeunit 84116 "LT NRP OFR Log"
             FirstRowId := Row.SystemId;
     end;
 
-    procedure Find(var Row: Record "LT NRP OFR Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NRP OFR Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -174,7 +159,7 @@ codeunit 84116 "LT NRP OFR Log"
 page 84117 "LT NRP OFR Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -235,21 +220,6 @@ page 84117 "LT NRP OFR Part"
     end;
 }
 
-table 84118 "LT NRP NRC Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 84119 "LT NRP NRC Log"
 {
     SingleInstance = true;
@@ -281,7 +251,7 @@ codeunit 84119 "LT NRP NRC Log"
     end;
 
     // The self-filled part's OnOpenPage: R1, R2, R3 and FindFirst, or R1 only and no find.
-    procedure Fill(var Row: Record "LT NRP NRC Row")
+    procedure Fill(var Row: Record "LT QOJ Customer")
     begin
         if OneRow then begin
             Insert(Row, 'R1', 'alpha');
@@ -291,14 +261,14 @@ codeunit 84119 "LT NRP NRC Log"
         Row.FindFirst();
     end;
 
-    procedure InsertRows(var Row: Record "LT NRP NRC Row")
+    procedure InsertRows(var Row: Record "LT QOJ Customer")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    procedure Insert(var Row: Record "LT NRP NRC Row"; No: Code[10]; RowName: Text[30])
+    procedure Insert(var Row: Record "LT QOJ Customer"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -306,13 +276,13 @@ codeunit 84119 "LT NRP NRC Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NRP NRC Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT QOJ Customer"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NRP NRC Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT QOJ Customer"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -323,7 +293,7 @@ codeunit 84119 "LT NRP NRC Log"
 page 84120 "LT NRP NRC Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -373,7 +343,7 @@ page 84120 "LT NRP NRC Part"
 page 84121 "LT NRP OFR Card"
 {
     PageType = Card;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -392,7 +362,7 @@ page 84121 "LT NRP OFR Card"
 page 84122 "LT NRP OFR Doc"
 {
     PageType = Document;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -411,7 +381,7 @@ page 84122 "LT NRP OFR Doc"
 page 84123 "LT NRP OFR ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -430,7 +400,7 @@ page 84123 "LT NRP OFR ListPlus"
 page 84124 "LT NRP OFR CardOpen"
 {
     PageType = Card;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -453,7 +423,7 @@ page 84124 "LT NRP OFR CardOpen"
 page 84125 "LT NRP NRC Card"
 {
     PageType = Card;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -472,7 +442,7 @@ page 84125 "LT NRP NRC Card"
 page 84126 "LT NRP NRC Doc"
 {
     PageType = Document;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -491,7 +461,7 @@ page 84126 "LT NRP NRC Doc"
 page 84127 "LT NRP NRC ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -510,7 +480,7 @@ page 84127 "LT NRP NRC ListPlus"
 page 84128 "LT NRP NRC CardOpen"
 {
     PageType = Card;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -533,7 +503,7 @@ page 84128 "LT NRP NRC CardOpen"
 page 84129 "LT NRP OFR CP Card"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -598,7 +568,7 @@ page 84129 "LT NRP OFR CP Card"
 page 84130 "LT NRP OFR CH Card"
 {
     PageType = Card;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -617,7 +587,7 @@ page 84130 "LT NRP OFR CH Card"
 page 84131 "LT NRP OFR CP Doc"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -682,7 +652,7 @@ page 84131 "LT NRP OFR CP Doc"
 page 84132 "LT NRP OFR CH Doc"
 {
     PageType = Document;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -701,7 +671,7 @@ page 84132 "LT NRP OFR CH Doc"
 page 84133 "LT NRP OFR CP ListPlus"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -766,7 +736,7 @@ page 84133 "LT NRP OFR CP ListPlus"
 page 84134 "LT NRP OFR CH ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -785,7 +755,7 @@ page 84134 "LT NRP OFR CH ListPlus"
 page 84135 "LT NRP OFR CP CardOpen"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -850,7 +820,7 @@ page 84135 "LT NRP OFR CP CardOpen"
 page 84136 "LT NRP OFR CH CardOpen"
 {
     PageType = Card;
-    SourceTable = "LT NRP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -873,7 +843,7 @@ page 84136 "LT NRP OFR CH CardOpen"
 page 84137 "LT NRP NRC CP Card"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -923,7 +893,7 @@ page 84137 "LT NRP NRC CP Card"
 page 84138 "LT NRP NRC CH Card"
 {
     PageType = Card;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -942,7 +912,7 @@ page 84138 "LT NRP NRC CH Card"
 page 84139 "LT NRP NRC CP Doc"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -992,7 +962,7 @@ page 84139 "LT NRP NRC CP Doc"
 page 84140 "LT NRP NRC CH Doc"
 {
     PageType = Document;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1011,7 +981,7 @@ page 84140 "LT NRP NRC CH Doc"
 page 84141 "LT NRP NRC CP ListPlus"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1061,7 +1031,7 @@ page 84141 "LT NRP NRC CP ListPlus"
 page 84142 "LT NRP NRC CH ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1080,7 +1050,7 @@ page 84142 "LT NRP NRC CH ListPlus"
 page 84143 "LT NRP NRC CP CardOpen"
 {
     PageType = ListPart;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -1130,7 +1100,7 @@ page 84143 "LT NRP NRC CP CardOpen"
 page 84144 "LT NRP NRC CH CardOpen"
 {
     PageType = Card;
-    SourceTable = "LT NRP NRC Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;

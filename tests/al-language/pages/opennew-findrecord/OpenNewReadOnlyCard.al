@@ -23,26 +23,10 @@
 //   RunPageMode action or Page.RunModal, and SetValue or New() after the open.
 // BC versions: 27-29
 
-table 80800 "LT ONR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 page 80801 "LT ONR RO Card"
 {
     PageType = Card;
-    SourceTable = "LT ONR Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -63,7 +47,7 @@ page 80801 "LT ONR RO Card"
 page 80802 "LT ONR Card"
 {
     PageType = Card;
-    SourceTable = "LT ONR Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -83,7 +67,7 @@ page 80802 "LT ONR Card"
 page 80803 "LT ONR Ins Off Card"
 {
     PageType = Card;
-    SourceTable = "LT ONR Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -104,7 +88,7 @@ page 80803 "LT ONR Ins Off Card"
 page 80804 "LT ONR Mod Off Card"
 {
     PageType = Card;
-    SourceTable = "LT ONR Row";
+    SourceTable = "LT Y41 GK Row";
     ModifyAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -125,7 +109,7 @@ page 80804 "LT ONR Mod Off Card"
 page 80805 "LT ONR RO Doc"
 {
     PageType = Document;
-    SourceTable = "LT ONR Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -146,7 +130,7 @@ page 80805 "LT ONR RO Doc"
 page 80806 "LT ONR RO List"
 {
     PageType = List;
-    SourceTable = "LT ONR Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -174,7 +158,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR RO Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -210,7 +194,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR RO Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -246,7 +230,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -282,7 +266,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR Ins Off Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -325,7 +309,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR Mod Off Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -361,7 +345,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR RO Doc";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -397,7 +381,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR RO List";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -433,7 +417,7 @@ codeunit 80807 "LT ONR Tests"
     var
         P: TestPage "LT ONR RO Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -466,7 +450,7 @@ codeunit 80807 "LT ONR Tests"
 
     local procedure Initialize(RowCount: Integer)
     var
-        Row: Record "LT ONR Row";
+        Row: Record "LT Y41 GK Row";
     begin
         Row.DeleteAll();
         // Inserted in reverse, so the first row by key (R1) is not the first one inserted.

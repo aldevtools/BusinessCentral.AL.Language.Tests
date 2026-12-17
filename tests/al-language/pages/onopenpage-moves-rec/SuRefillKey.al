@@ -14,29 +14,11 @@
 //   Windows OnPrem log in al-runner issue 6008 differs; noted in that issue).
 // BC versions: 27, 28, 29
 
-table 89650 "LT SU Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Code[20]) { }
-        field(3; Flag; Boolean) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-        key(ByName; Name) { }
-    }
-}
-
 codeunit 89652 "LT SU Marks"
 {
-    procedure MarkFlagged(var Row: Record "LT SU Row")
+    procedure MarkFlagged(var Row: Record "LT Y1 Clear Row")
     var
-        RowsInView: Record "LT SU Row";
+        RowsInView: Record "LT Y1 Clear Row";
     begin
         Row.MarkedOnly(false);
         Row.ClearMarks();
@@ -55,7 +37,7 @@ codeunit 89652 "LT SU Marks"
 page 89653 "LT SU Name Ws"
 {
     PageType = Worksheet;
-    SourceTable = "LT SU Row";
+    SourceTable = "LT Y1 Clear Row";
     ApplicationArea = All;
     UsageCategory = None;
     InsertAllowed = false;
@@ -138,7 +120,7 @@ page 89653 "LT SU Name Ws"
 page 89654 "LT SU Id Ws"
 {
     PageType = Worksheet;
-    SourceTable = "LT SU Row";
+    SourceTable = "LT Y1 Clear Row";
     ApplicationArea = All;
     UsageCategory = None;
     InsertAllowed = false;
@@ -224,7 +206,7 @@ codeunit 89655 "LT SU Refill Key Tests"
 
     local procedure Seed()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
     begin
         Row.DeleteAll();
         AddRow(1, 'M', false);
@@ -237,7 +219,7 @@ codeunit 89655 "LT SU Refill Key Tests"
 
     local procedure AddRow(Id: Integer; Name: Code[20]; Flag: Boolean)
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
     begin
         Row.Init();
         Row.Id := Id;
@@ -249,7 +231,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Name_DrillDown_GoToRecord()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Name Ws";
     begin
         Log.Reset();
@@ -280,7 +262,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Name_Filter_Refill()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Name Ws";
     begin
         Log.Reset();
@@ -309,7 +291,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Name_Action_Update()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Name Ws";
     begin
         Log.Reset();
@@ -336,7 +318,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Name_Action_Mark()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Name Ws";
     begin
         Log.Reset();
@@ -363,7 +345,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Id_DrillDown_GoToRecord()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Id Ws";
     begin
         Log.Reset();
@@ -394,7 +376,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Id_Filter_Refill()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Id Ws";
     begin
         Log.Reset();
@@ -423,7 +405,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Id_Action_Update()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Id Ws";
     begin
         Log.Reset();
@@ -450,7 +432,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure Id_Action_Mark()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT SU Id Ws";
     begin
         Log.Reset();
@@ -479,7 +461,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     //      one detail row per row. In the key ByName the drilldown marks 3 then 1 and leaves Rec on row 1. ----
     local procedure TwSeed()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         Detail: Record "LT TW Su Detail";
     begin
         Row.DeleteAll();
@@ -506,7 +488,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure TW_NameKeyWithPart_GoToRecordOfRecsRow()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT TW Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -530,7 +512,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure TW_NameKeyWithPart_GoToRecordOfUnmarkedRow()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT TW Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -552,7 +534,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure TW_IdKeyWithPart_GoToRecordOfRecsRow()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT TW Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -576,7 +558,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure TW_IdKeyWithPart_GoToRecordOfUnmarkedRow()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT TW Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -598,7 +580,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     //      and from an action; GoToRecord of row 2 before and after it. Rows: 1 N4 flagged, 2 N3 flagged, 3 N2, 4 N1. Control: row 2 keeps its flag. ----
     local procedure UdSeed()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         Detail: Record "LT TW Su Detail";
     begin
         Row.DeleteAll();
@@ -612,7 +594,7 @@ codeunit 89655 "LT SU Refill Key Tests"
 
     local procedure UdUnflag(Id: Integer)
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
     begin
         Row.Get(Id);
         Row.Flag := false;
@@ -622,7 +604,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure UD_NameKeyWithPart_DrillDownAgainAfterRowLostFlag()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT UD Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -654,7 +636,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure UD_NameKeyWithPart_ActionAfterRowLostFlag()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT UD Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -686,7 +668,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure UD_NameKeyWithPart_DrillDownAgainWhileRowKeepsFlag()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT UD Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -717,7 +699,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure UD_IdKeyWithPart_DrillDownAgainAfterRowLostFlag()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT UD Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -749,7 +731,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure UD_IdKeyWithPart_ActionAfterRowLostFlag()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT UD Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -781,7 +763,7 @@ codeunit 89655 "LT SU Refill Key Tests"
     [Test]
     procedure UD_IdKeyWithPart_DrillDownAgainWhileRowKeepsFlag()
     var
-        Row: Record "LT SU Row";
+        Row: Record "LT Y1 Clear Row";
         P: TestPage "LT UD Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
@@ -857,7 +839,7 @@ page 90146 "LT TW Name Ws Part"
 {
     PageType = Worksheet;
     ApplicationArea = All;
-    SourceTable = "LT SU Row";
+    SourceTable = "LT Y1 Clear Row";
     InsertAllowed = false;
     DeleteAllowed = false;
     UsageCategory = None;
@@ -919,7 +901,7 @@ page 90147 "LT TW Id Ws Part"
 {
     PageType = Worksheet;
     ApplicationArea = All;
-    SourceTable = "LT SU Row";
+    SourceTable = "LT Y1 Clear Row";
     InsertAllowed = false;
     DeleteAllowed = false;
     UsageCategory = None;
@@ -977,7 +959,7 @@ page 90300 "LT UD Name Ws Part"
 {
     PageType = Worksheet;
     ApplicationArea = All;
-    SourceTable = "LT SU Row";
+    SourceTable = "LT Y1 Clear Row";
     InsertAllowed = false;
     DeleteAllowed = false;
     UsageCategory = None;
@@ -1056,7 +1038,7 @@ page 90301 "LT UD Id Ws Part"
 {
     PageType = Worksheet;
     ApplicationArea = All;
-    SourceTable = "LT SU Row";
+    SourceTable = "LT Y1 Clear Row";
     InsertAllowed = false;
     DeleteAllowed = false;
     UsageCategory = None;

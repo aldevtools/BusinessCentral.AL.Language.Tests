@@ -21,56 +21,10 @@
 //   field-linked part by R7031_*).
 // BC versions: 27-29
 
-table 78018 "LT NX Host"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-
-    trigger OnInsert()
-    var
-        Log: Codeunit "SH Trace";
-    begin
-        Log.Add('H.OnInsert:' + "No." + '/' + Name);
-    end;
-
-    trigger OnModify()
-    var
-        Log: Codeunit "SH Trace";
-    begin
-        Log.Add('H.OnModify:' + "No." + '/' + Name);
-    end;
-}
-
-table 78019 "LT NX Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(2; Note; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Line No.") { Clustered = true; }
-    }
-}
-
 page 78021 "LT NX Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT NX Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -89,7 +43,7 @@ page 78021 "LT NX Lines"
 page 78022 "LT NX Traced Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT NX Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -131,7 +85,7 @@ page 78022 "LT NX Traced Lines"
 page 78023 "LT NX Info"
 {
     PageType = CardPart;
-    SourceTable = "LT NX Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -147,7 +101,7 @@ page 78023 "LT NX Info"
 page 78024 "LT NX ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -167,7 +121,7 @@ page 78024 "LT NX ListPlus"
 page 78025 "LT NX Card"
 {
     PageType = Card;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -187,7 +141,7 @@ page 78025 "LT NX Card"
 page 78026 "LT NX Document"
 {
     PageType = Document;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -207,7 +161,7 @@ page 78026 "LT NX Document"
 page 78027 "LT NX View ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -231,7 +185,7 @@ page 78027 "LT NX View ListPlus"
 page 78028 "LT NX FactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -254,7 +208,7 @@ page 78028 "LT NX FactBox Card"
 page 78029 "LT NX Traced ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -303,7 +257,7 @@ page 78029 "LT NX Traced ListPlus"
 page 78033 "LT NX Traced Document"
 {
     PageType = Document;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -352,7 +306,7 @@ page 78033 "LT NX Traced Document"
 page 78035 "LT NX CardPart Card"
 {
     PageType = Card;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -372,7 +326,7 @@ page 78035 "LT NX CardPart Card"
 page 78036 "LT NX ListFactBox Card"
 {
     PageType = Card;
-    SourceTable = "LT NX Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -403,8 +357,8 @@ codeunit 78034 "LT NX Tests"
 
     local procedure Initialize()
     var
-        Host: Record "LT NX Host";
-        Line: Record "LT NX Line";
+        Host: Record "LT NNS Host";
+        Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
         Line.DeleteAll();
@@ -414,7 +368,7 @@ codeunit 78034 "LT NX Tests"
 
     local procedure AddLine()
     var
-        Line: Record "LT NX Line";
+        Line: Record "LT NNS Line";
     begin
         Line."Line No." := 10000;
         Line.Note := 'A';
@@ -423,7 +377,7 @@ codeunit 78034 "LT NX Tests"
 
     local procedure Rows(): Text
     var
-        Host: Record "LT NX Host";
+        Host: Record "LT NNS Host";
         Result: Text;
     begin
         Result := Format(Host.Count());

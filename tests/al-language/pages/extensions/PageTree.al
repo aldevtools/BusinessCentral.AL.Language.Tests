@@ -4,27 +4,10 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
-table 72330 "LT P123 Tree"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Indent; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 72331 "LT P123 Tree List"
 {
     PageType = List;
-    SourceTable = "LT P123 Tree";
+    SourceTable = "LT Y28 Tree Row";
     ApplicationArea = All;
 
     layout
@@ -53,7 +36,7 @@ codeunit 72332 "LT P123 Tree Tests"
     procedure P123_ShowAsTreeRows()
     var
         Observer: Codeunit "Probe Observer";
-        T: Record "LT P123 Tree";
+        T: Record "LT Y28 Tree Row";
         P: TestPage "LT P123 Tree List";
         Names: Text;
         Count: Integer;

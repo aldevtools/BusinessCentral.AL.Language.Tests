@@ -51,26 +51,12 @@
 //   TryFunction (`ObserveRead`), so a failed read records its error text and the test goes on.
 // BC versions: 27-29
 
-table 78866 "LT ACE Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 // The reported part: a matrix ListPart whose cells are page variables. Cell1 is the reported cell, Plain its control.
+
 page 78867 "LT ACE Cells"
 {
     PageType = ListPart;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -246,7 +232,7 @@ page 78871 "LT ACE RO Card"
 page 78872 "LT ACE Card Cells"
 {
     PageType = CardPart;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -302,7 +288,7 @@ page 78873 "LT ACE Card Cells Host"
 page 78874 "LT ACE List"
 {
     PageType = List;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -336,7 +322,7 @@ page 78874 "LT ACE List"
 page 78875 "LT ACE RO List"
 {
     PageType = List;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     Editable = false;
     DeleteAllowed = false;
     InsertAllowed = false;
@@ -371,7 +357,7 @@ page 78875 "LT ACE RO List"
 page 78876 "LT ACE RO Cells"
 {
     PageType = ListPart;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     Editable = false;
     DeleteAllowed = false;
     InsertAllowed = false;
@@ -428,7 +414,7 @@ page 78877 "LT ACE RO Cells Host"
 page 78878 "LT ACE RO Rows Cells"
 {
     PageType = ListPart;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -546,7 +532,7 @@ page 78881 "LT ACE Locked Card"
 page 78882 "LT ACE Own Row Card"
 {
     PageType = Card;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -1021,7 +1007,7 @@ codeunit 78883 "LT ACE Tests"
 
     local procedure Initialize(RowCount: Integer)
     var
-        Row: Record "LT ACE Row";
+        Row: Record "LT BR LF Other";
         Index: Integer;
     begin
         Row.DeleteAll();
@@ -2123,7 +2109,7 @@ page 78884 "LT ACE Part States"
 page 78885 "LT ACE Insert List"
 {
     PageType = List;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -2150,7 +2136,7 @@ page 78885 "LT ACE Insert List"
 page 78886 "LT ACE Insert Cells"
 {
     PageType = ListPart;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -2199,7 +2185,7 @@ page 78887 "LT ACE Insert Cells Host"
 page 78888 "LT ACE Insert Card"
 {
     PageType = Card;
-    SourceTable = "LT ACE Row";
+    SourceTable = "LT BR LF Other";
     DeleteAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;

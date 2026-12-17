@@ -33,21 +33,6 @@ table 64775 "PGA FW Row"
     }
 }
 
-table 64776 "PGA FW Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 page 64778 "PGA FW Plain List"
 {
     PageType = List;
@@ -173,7 +158,7 @@ page 64780 "PGA FW Find Part"
 page 64781 "PGA FW Doc"
 {
     PageType = Document;
-    SourceTable = "PGA FW Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -206,7 +191,7 @@ codeunit 64782 "PGA FW Find List GoToKey"
     local procedure Initialize(Count: Integer)
     var
         Row: Record "PGA FW Row";
-        Head: Record "PGA FW Head";
+        Head: Record "PG NV Head";
         i: Integer;
     begin
         Observer.Discard();
@@ -314,7 +299,7 @@ codeunit 64782 "PGA FW Find List GoToKey"
     [Test]
     procedure FindPart_SecondRow_ActionInserts_GoToRecordInserted()
     var
-        Head: Record "PGA FW Head";
+        Head: Record "PG NV Head";
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Doc";
     begin
@@ -346,7 +331,7 @@ codeunit 64782 "PGA FW Find List GoToKey"
     [Test]
     procedure FindPart_SecondRow_GoToRecordFirstRow()
     var
-        Head: Record "PGA FW Head";
+        Head: Record "PG NV Head";
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Doc";
     begin

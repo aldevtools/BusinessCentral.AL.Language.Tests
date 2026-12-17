@@ -12,21 +12,6 @@
 // GoToRecord of a shown row answers Yes; of a row of another header No, and the part stays where it was. Nothing is stored.
 // BC versions: 27+
 
-table 95167 "LT R6926 Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 95168 "LT R6926 Line"
 {
     DataClassification = SystemMetadata;
@@ -108,7 +93,7 @@ page 95171 "LT R6926 Lines NoIns"
 page 95172 "LT R6926 Card"
 {
     PageType = Card;
-    SourceTable = "LT R6926 Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -149,7 +134,7 @@ codeunit 95173 "LT R6926 Tests"
 
     local procedure Seed()
     var
-        Head: Record "LT R6926 Head";
+        Head: Record "PG NV Head";
         Line: Record "LT R6926 Line";
     begin
         Line.DeleteAll();
@@ -174,7 +159,7 @@ codeunit 95173 "LT R6926 Tests"
 
     local procedure Open(var Card: TestPage "LT R6926 Card")
     var
-        Head: Record "LT R6926 Head";
+        Head: Record "PG NV Head";
     begin
         Head.Get('H1');
         Card.OpenEdit();

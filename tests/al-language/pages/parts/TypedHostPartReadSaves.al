@@ -11,56 +11,10 @@
 // Skipped: a part linked by a field, a Card host, and calls other than Visible() on the part.
 // BC versions: 27-29
 
-table 78092 "LT HPS Host"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-
-    trigger OnInsert()
-    var
-        Log: Codeunit "SH Trace";
-    begin
-        Log.Add('H.OnInsert:' + "No." + '/' + Name);
-    end;
-
-    trigger OnModify()
-    var
-        Log: Codeunit "SH Trace";
-    begin
-        Log.Add('H.OnModify:' + "No." + '/' + Name);
-    end;
-}
-
-table 78093 "LT HPS Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(2; Note; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Line No.") { Clustered = true; }
-    }
-}
-
 page 78095 "LT HPS Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT HPS Line";
+    SourceTable = "LT NNS Line";
     UsageCategory = None;
 
     layout
@@ -79,7 +33,7 @@ page 78095 "LT HPS Lines"
 page 78096 "LT HPS ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT HPS Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -99,7 +53,7 @@ page 78096 "LT HPS ListPlus"
 page 78097 "LT HPS Document"
 {
     PageType = Document;
-    SourceTable = "LT HPS Host";
+    SourceTable = "LT NNS Host";
     UsageCategory = None;
 
     layout
@@ -127,8 +81,8 @@ codeunit 78098 "LT HPS Tests"
 
     local procedure Initialize()
     var
-        Host: Record "LT HPS Host";
-        Line: Record "LT HPS Line";
+        Host: Record "LT NNS Host";
+        Line: Record "LT NNS Line";
     begin
         Host.DeleteAll();
         Line.DeleteAll();
@@ -138,7 +92,7 @@ codeunit 78098 "LT HPS Tests"
 
     local procedure Rows(): Text
     var
-        Host: Record "LT HPS Host";
+        Host: Record "LT NNS Host";
         Result: Text;
     begin
         Result := Format(Host.Count());

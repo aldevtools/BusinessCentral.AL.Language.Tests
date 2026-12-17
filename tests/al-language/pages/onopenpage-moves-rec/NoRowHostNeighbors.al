@@ -28,21 +28,6 @@
 //   (F:-=Yes;R:R2;N:1=1;R:R3;N:1=0;) and shows R2; First, Next and Last answer Yes with no read and show R1, R2 and R3.
 // BC versions: 27, 28, 29
 
-table 68787 "LT NRH Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 68788 "LT NRH Log"
 {
     SingleInstance = true;
@@ -71,14 +56,14 @@ codeunit 68788 "LT NRH Log"
         Entries := '';
     end;
 
-    procedure InsertRows(var Row: Record "LT NRH Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT NRH Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -86,13 +71,13 @@ codeunit 68788 "LT NRH Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NRH Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NRH Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -103,7 +88,7 @@ codeunit 68788 "LT NRH Log"
 page 68789 "LT NRH Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -154,7 +139,7 @@ page 68789 "LT NRH Part"
 page 68790 "LT NRH Doc Host No Row"
 {
     PageType = Document;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -173,7 +158,7 @@ page 68790 "LT NRH Doc Host No Row"
 page 68791 "LT NRH ListPlus Host No Row"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -192,7 +177,7 @@ page 68791 "LT NRH ListPlus Host No Row"
 page 68792 "LT NRH Card Host No Row"
 {
     PageType = Card;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -211,7 +196,7 @@ page 68792 "LT NRH Card Host No Row"
 page 68793 "LT NRH Stored Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -260,7 +245,7 @@ page 68793 "LT NRH Stored Part"
 page 68794 "LT NRH Card Host Stored"
 {
     PageType = Card;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -279,7 +264,7 @@ page 68794 "LT NRH Card Host Stored"
 page 68795 "LT NRH Card Host Open"
 {
     PageType = Card;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -302,7 +287,7 @@ page 68795 "LT NRH Card Host Open"
 page 68796 "LT NRH Doc Host Row"
 {
     PageType = Document;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -328,7 +313,7 @@ page 68796 "LT NRH Doc Host Row"
 page 68797 "LT NRH ListPlus Host Row"
 {
     PageType = ListPlus;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -354,7 +339,7 @@ page 68797 "LT NRH ListPlus Host Row"
 page 68798 "LT NRH Card Host Stored Row"
 {
     PageType = Card;
-    SourceTable = "LT NRH Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -388,7 +373,7 @@ codeunit 68799 "LT NRH Tests"
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
     var
-        Row: Record "LT NRH Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Clear();
@@ -491,7 +476,7 @@ codeunit 68799 "LT NRH Tests"
     procedure CardHostNoRow_OpenView_StoredPartRows()
     var
         H: TestPage "LT NRH Card Host Stored";
-        Row: Record "LT NRH Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);
@@ -529,7 +514,7 @@ codeunit 68799 "LT NRH Tests"
     procedure CardHostRow_OpenView_StoredPartRows()
     var
         H: TestPage "LT NRH Card Host Stored Row";
-        Row: Record "LT NRH Row";
+        Row: Record "LT FB Row";
     begin
         Initialize();
         Log.InsertRows(Row);

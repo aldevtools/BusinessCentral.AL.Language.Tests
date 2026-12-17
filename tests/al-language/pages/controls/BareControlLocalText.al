@@ -5,21 +5,11 @@
 // Facts: the page control Code and a local Text[30] of the same name; COMPILE RISK: if the local variable wins, the call may not compile (drop this file).
 // BC versions: 29 (27 and 28 by CI)
 
-table 73455 "LT P164 B Rec"
-{
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-        field(2; Name; Text[50]) { }
-    }
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 page 73456 "LT P164 B List"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT P164 B Rec";
+    SourceTable = "LT P164 A Rec";
     layout
     {
         area(Content)
@@ -40,7 +30,7 @@ codeunit 73457 "LT P164 B Find"
 
     local procedure Seed()
     var
-        Row: Record "LT P164 B Rec";
+        Row: Record "LT P164 A Rec";
     begin
         Row.DeleteAll();
         Row.Init();

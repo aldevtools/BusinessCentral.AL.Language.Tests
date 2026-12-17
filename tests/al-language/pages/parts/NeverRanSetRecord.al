@@ -27,7 +27,7 @@ codeunit 71485 "LT NeverRan SetRecord"
     var
         Observer: Codeunit "Probe Observer";
         Host: Page "LT NeverRan Host";
-        Line: Record "LT NeverRan Line";
+        Line: Record "LT ListRows ActionEdit Row";
         Result: Text;
     begin
         Line.DeleteAll();
