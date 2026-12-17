@@ -19,7 +19,11 @@
 //   The first group (PartKind TempRow, Call Exit) crosses Form x PageType (4 x 3); the second group crosses PartKind x Call on a Card for
 //   VarNoLookup and VarLookupTrue. Each cell reads the error RunModal raised (text and code) and the close trace (the part and page
 //   OnQueryClosePage calls with the CloseAction each received).
-// Result: predicted; measuring (Observer.Finish): each cell lists its observations.
+// Result: measured on 27.5, 28.5 and 29.0, identical on all three. RunModal raises the handler or action error in every
+//   cell (code Dialog; TestWrapped:Dialog for the action error). The part is asked first, with CloseAction None. Close
+//   allowed: the page is asked next, with OK outside lookup mode (VarNoLookup, VarLookupFalse) and LookupCancel in lookup mode
+//   (VarLookupTrue, StaticId). Close refused: the part refuses, the page is not asked, and RunModal still raises the handler
+//   or action error (no FormCloseNotAllowed). Page type, part kind and call form change nothing.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
 //   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
@@ -176,7 +180,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -189,7 +196,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +212,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -215,7 +228,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -228,7 +244,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -241,7 +260,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -254,7 +276,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -267,7 +292,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -280,7 +308,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -293,7 +324,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -306,7 +340,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +356,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -332,7 +372,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -345,7 +388,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -358,7 +404,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -371,7 +420,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +436,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -397,7 +452,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -410,7 +468,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -423,7 +484,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +500,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -449,7 +516,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -462,7 +532,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -475,7 +548,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -488,7 +564,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -501,7 +580,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -514,7 +596,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -527,7 +612,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -540,7 +628,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,7 +644,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -566,7 +660,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -579,7 +676,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -592,7 +692,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -605,7 +708,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -618,7 +724,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -631,7 +740,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -644,7 +756,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,7 +772,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -670,7 +788,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -683,7 +804,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -696,7 +820,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -709,7 +836,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -722,7 +852,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -735,7 +868,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -748,7 +884,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -761,7 +900,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -774,7 +916,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -787,7 +932,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -800,7 +948,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -813,7 +964,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -826,7 +980,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -839,7 +996,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -852,7 +1012,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -865,7 +1028,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -878,7 +1044,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -891,7 +1060,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -904,7 +1076,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -917,7 +1092,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -930,7 +1108,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -943,7 +1124,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -956,7 +1140,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -969,7 +1156,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -982,7 +1172,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -995,7 +1188,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1008,7 +1204,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1021,7 +1220,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1034,7 +1236,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1047,7 +1252,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarNoLookup_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1060,7 +1268,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1073,7 +1284,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1086,7 +1300,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,7 +1316,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1112,7 +1332,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1125,7 +1348,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1138,7 +1364,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1151,7 +1380,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1164,7 +1396,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1177,7 +1412,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1190,7 +1428,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1203,7 +1444,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1216,7 +1460,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1229,7 +1476,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1242,7 +1492,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1255,7 +1508,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1268,7 +1524,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1281,7 +1540,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1294,7 +1556,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1307,7 +1572,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror Run_VarLookupTrue_Card_Stored_Stmt();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Page failure');
+        Observer.Expect('run|code', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     local procedure Run_VarNoLookup_Worksheet_TempRow_Exit(): Action
