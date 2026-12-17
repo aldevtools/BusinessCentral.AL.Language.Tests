@@ -139,6 +139,9 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
         exit(Failed());
     end;
 
+    // CLAIM: GetUrl(ClientType) without object builds each client type on its own public base: Default and Windows on PublicWinBaseUrl, Web,
+    //   Current, Tablet, Phone and Desktop on PublicWebBaseUrl (port 443 added; ms-dynamicsnav scheme for Tablet, Phone and Desktop), SOAP
+    //   on PublicSOAPBaseUrl, OData, ODataV4 and Api on PublicODataBaseUrl.
     [Test]
     procedure Base_EachClientType_NoArgument()
     var
@@ -169,6 +172,8 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GetUrl with a company puts the escaped company in the path for Default and Windows and in ?company= for Web; an empty company
+    //   gives the base.
     [Test]
     procedure Company_Default_Windows_Web()
     var
@@ -189,6 +194,8 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GetUrl with a company gives WS/<company>/Services for SOAP, ODataV4/Company('<company>') for OData and ODataV4, and
+    //   api//companies(<id>) for Api; an empty company gives the base.
     [Test]
     procedure Company_SOAP_OData_ODataV4_Api()
     var
@@ -213,6 +220,8 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GetUrl of page 21 gives runpage?page=21 for Default and Windows, &page=21 for Web, and an empty text for SOAP, OData, ODataV4
+    //   and Api.
     [Test]
     procedure Page21_EachClientType_MyCompany()
     var
@@ -235,6 +244,8 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GetUrl of codeunit 1 gives an empty text for SOAP, OData, ODataV4 and Api; a report gives runreport?report= (Default) and
+    //   &report= (Web).
     [Test]
     procedure Codeunit1_ServiceClientTypes_MyCompany()
     var
@@ -287,18 +298,24 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: GetUrl of page 21 with a Record or RecordRef (5 arguments) adds the bookmark of the row on the Default base; UseFilters true
+    //   gives $filter= instead.
     [Test]
     procedure Page21_Record_Default()
     begin
         RecordForms(ClientType::Default);
     end;
 
+    // CLAIM: GetUrl of page 21 with a Record or RecordRef (5 arguments) adds the bookmark of the row on the Windows base; UseFilters true
+    //   gives $filter= instead.
     [Test]
     procedure Page21_Record_Windows()
     begin
         RecordForms(ClientType::Windows);
     end;
 
+    // CLAIM: GetUrl of page 21 with a Record or RecordRef (5 arguments) adds &bookmark= on the Web base; UseFilters true gives &filter=
+    //   instead.
     [Test]
     procedure Page21_Record_Web()
     begin
@@ -307,6 +324,8 @@ codeunit 81821 "LT HGU Https GetUrl Tests"
 
     // The calls of the partner suite's tests: ODataV4 with the session company (and a page of it), Api with one argument and with the
     // session company.
+    // CLAIM: The ODataV4 and Api calls of the partner suite: the session company gives Company('<company>') and api//companies(<id>), a page
+    //   of the session company gives an empty text.
     [Test]
     procedure ODataV4_Api_SessionCompany()
     var
