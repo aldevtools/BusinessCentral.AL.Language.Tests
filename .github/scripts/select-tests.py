@@ -99,7 +99,7 @@ CHECK_ONLY_SCRIPTS = (
     'check-object-ids.py', 'check-id-ranges.py', 'check-cross-pr-object-ids.py', 'check-install-triggers.py',
     'check-singleinstance-fixture-owners.py', 'check-must-not-compile.py',  # local tools: no job of ci.yml calls them, only their self-tests
     'facts.py',  # the coverage-facts job
-    'support-app.py',  # `support-app.py check` in the object-ids job; a read-only analysis
+    'support-app.py',  # `support-app.py check` in the object-ids-local job; a read-only analysis
     'compare-results.py',  # the comparison of a full master run (job "Nightly comparison"), never a pull request's legs
     'bc-test-results.py', 'isolation-probe-results.py', 'merge-nightly-results.py', 'codeunit-coverage.py',  # the Windows nightly only
 )

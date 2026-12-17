@@ -79,7 +79,7 @@ on:
 # A red full master run can cover several merges. Recovering the per-commit answer costs one workflow_dispatch on a
 # branch pointing at the suspect commit, which the group key above keeps apart from the full master runs. The object-ids
 # job below checks the one cross-PR interaction that per-PR CI cannot see (two PRs declaring the same object id), per
-# PR against every other open PR and again as an advisory sweep in every scheduled run.
+# PR against every other open PR and again as an advisory sweep (the job object-ids-sweep) in every scheduled run.
 #
 # The required checks of the master ruleset are the `BC <version> / test`, `BC OnPrem <version> / test`
 # and `BC OnPrem DotNet <version> / test` legs for 27.5, 28.5 and 29.0, plus the object-id gate and the coverage-facts
@@ -147,30 +147,18 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_BODY: ${{ github.event.pull_request.body }}
 
-  object-ids:
-    # Fast gate, seconds not minutes: two PRs can each declare the SAME object id,
-    # each compile green in isolation, and break master the moment both merge --
-    # neither PR's own CI can see the other. Branch protection's "require branches
-    # to be up to date" used to catch that as a side effect, by forcing the second
-    # PR to be rebased onto the first and recompiled. This checks it directly, so
-    # that setting is no longer load-bearing and corpus PRs need not be serialized.
-    name: Object IDs must be unique and in range
+  object-ids-local:
+    # Fast gate, seconds not minutes, and the only object id job that `prepare` waits for: this tree must have unique,
+    # in-range ids and valid install triggers. The slow cross-PR comparison is the job object-ids below; it runs in
+    # parallel with `prepare` and no job waits for it.
+    name: Object ID checks of this tree
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
-          # The cross-PR step below needs master's history to work out which ids
-          # each PR actually INTRODUCES, as opposed to inherits.
           fetch-depth: 0
-
-      # Proves the cross-PR detector still detects. Its interesting path only
-      # fires when two open PRs genuinely collide, which is rare, so without
-      # this it would report "no collisions" whether or not it still worked.
-      - name: Self-test the cross-PR detector
-        run: python3 .github/scripts/test-cross-pr-object-ids.py
 
       # This tree against master, and against itself.
       - run: python3 .github/scripts/check-object-ids.py .
@@ -186,8 +174,43 @@ jobs:
       - run: python3 .github/scripts/test-install-triggers.py
       - run: python3 .github/scripts/check-install-triggers.py .
 
+  object-ids:
+    # Two PRs can each declare the SAME object id, each compile green in isolation, and break master the moment both
+    # merge -- neither PR's own CI can see the other. Branch protection's "require branches to be up to date" used to
+    # catch that as a side effect, by forcing the second PR to be rebased onto the first and recompiled. This checks it
+    # directly, so that setting is no longer load-bearing and corpus PRs need not be serialized.
+    # This is the required check "Object IDs must be unique and in range". The cross-PR step takes about 6 minutes, so
+    # it runs here in parallel with `prepare` instead of in front of it: a collision still fails the run and the
+    # required check, and it is the legs' own AL0297 that would otherwise spend the matrix on it. `prepare` does not
+    # need this job. It waits for object-ids-local only so that one required check reports both, and it fails when
+    # that job did not succeed.
+    name: Object IDs must be unique and in range
+    needs: object-ids-local
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: The checks of this tree passed
+        run: test "${{ needs.object-ids-local.result }}" = success
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          # The cross-PR step below needs master's history to work out which ids
+          # each PR actually INTRODUCES, as opposed to inherits.
+          fetch-depth: 0
+
+      # Proves the cross-PR detector still detects. Its interesting path only
+      # fires when two open PRs genuinely collide, which is rare, so without
+      # this it would report "no collisions" whether or not it still worked.
+      - name: Self-test the cross-PR detector
+        if: github.event_name == 'pull_request'
+        run: python3 .github/scripts/test-cross-pr-object-ids.py
+
       # This PR against every OTHER open PR. Blocking: two PRs that each add the
-      # same id both pass the step above, and break master on the second merge.
+      # same id both pass the checks of their own tree, and break master on the second merge.
       - name: Cross-PR object id collisions
         if: github.event_name == 'pull_request'
         env:
@@ -199,13 +222,26 @@ jobs:
           BASE_REF=origin/${{ github.event.pull_request.base.ref }} \
             python3 .github/scripts/check-cross-pr-object-ids.py
 
-      # Every open PR against every other, after master moved. NON-blocking on
-      # purpose: a collision between two open PRs is not this merge commit's
-      # fault, and a red master costs more than the annotation is worth. It runs
-      # here so the collision is visible even when neither PR pushes again.
-      - name: Cross-PR object id collisions (advisory sweep)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
+  object-ids-sweep:
+    # Every open PR against every other, after master moved. NON-blocking on
+    # purpose: a collision between two open PRs is not this merge commit's
+    # fault, and a red master costs more than the annotation is worth. It runs
+    # here so the collision is visible even when neither PR pushes again.
+    # Its own job, and no job needs it: the sweep takes 7 to 8 minutes (measured
+    # in 3 full runs) and used to hold back `prepare` and so the whole matrix.
+    name: Cross-PR object id collisions (advisory sweep)
+    if: github.event_name != 'pull_request'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The detector needs master's history to work out which ids each PR introduces.
+          fetch-depth: 0
+      - name: Cross-PR object id collisions of every open PR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -248,11 +284,11 @@ jobs:
         run: python3 .github/scripts/facts.py map "$RUNNER_TEMP/base/tests/rename-map.tsv" tests/rename-map.tsv
 
   prepare:
-    # Gated on object-ids so a duplicate/out-of-range id never spends the BC matrix.
+    # Gated on object-ids-local so a duplicate/out-of-range id never spends the BC matrix.
     # An id collision does eventually surface as AL0297 inside each leg, but that is
     # 8 parallel BC boots and ~8 minutes per leg to learn something a 2-second scan
     # already knows. Failing here means the matrix is never dispatched at all.
-    needs: object-ids
+    needs: object-ids-local
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -790,11 +826,7 @@ jobs:
   # rulesets list only "BC <ver> / test" (add them there once the job has run green for a while).
   test-testlibraries:
     name: BC TestLibraries ${{ matrix.bc_version }}
-    # Second wave: starts when the OnPrem legs are done, so that a full run holds fewer BC containers at once
-    # (19 al-language shards + OnPrem + OnPrem DotNet). The organization has 20 concurrent jobs for this repository and
-    # al-runtime-rs together. It runs whatever the OnPrem legs' result.
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -863,9 +895,7 @@ jobs:
   # Not a required status check yet: its checks are named "BC TryWrites <ver> / test".
   test-trywrite-allowed:
     name: BC TryWrites ${{ matrix.bc_version }}
-    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -919,9 +949,7 @@ jobs:
   # "Codeunit <id>", as the other legs). Not a required status check yet: its checks are named "BC WebService <ver>".
   test-webservice:
     name: BC WebService ${{ matrix.bc_version }}
-    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
