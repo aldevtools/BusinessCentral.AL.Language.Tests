@@ -7,6 +7,12 @@
 //   error or does not. Pages: editable List, read-only List (Editable = false), Card, and a List whose filter is set by a subscriber to
 //   OnOpenPageEvent. Modes: OpenEdit, OpenView, OpenNew. The opener runs inside Codeunit.Run, so a raised error shows as "false"; the log
 //   counts every OnOpenPage and OnNewRecord run and the trail names the last step reached (open, first, closed).
+// Result (27.5, 28.5, 29.0 alike): OnNewRecord runs for the blank row of an editable page that shows no row. OpenEdit of the editable List and
+//   Card with the filter leaving no row runs it (List twice when it does not raise, once when it raises; Card twice either way) and the
+//   page opens. An error it raises does NOT come out of OpenEdit: the page opens, First() answers false, and GetLastErrorText() keeps the text
+//   after the open, after Close and until ClearLastError. With rows shown, OpenEdit and OpenView never run it; the read-only List never runs it.
+//   OpenNew runs it once on List, Card and the subscriber List (rows or not); there an error it raises DOES come out of OpenNew (asserterror
+//   catches it; without asserterror the opener's Codeunit.Run did not return and the test aborted with a FormAbortException, not assertable).
 
 table 94450 "NRE Row"
 {
@@ -386,119 +392,283 @@ codeunit 94458 "NRE Open Tests"
     procedure List_OpenEdit()
     begin
         Matrix('List', 'Edit');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;OnNewRecord;OnNewRecord;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '2');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;OnNewRecord;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '1');
+        Observer.Expect('norows_raise.err', 'NRE new record raised');
+        Observer.Verify();
     end;
 
     [Test]
     procedure List_OpenView()
     begin
         Matrix('List', 'View');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '0');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '0');
+        Observer.Expect('norows_raise.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListRO_OpenEdit()
     begin
         Matrix('ListRO', 'Edit');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '0');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '0');
+        Observer.Expect('norows_raise.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListRO_OpenView()
     begin
         Matrix('ListRO', 'View');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '0');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '0');
+        Observer.Expect('norows_raise.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_OpenEdit()
     begin
         Matrix('Card', 'Edit');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;OnNewRecord;open;OnNewRecord;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '2');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;OnNewRecord;open;OnNewRecord;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '2');
+        Observer.Expect('norows_raise.err', 'NRE new record raised');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_OpenView()
     begin
         Matrix('Card', 'View');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '0');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '0');
+        Observer.Expect('norows_raise.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListSub_OpenEdit()
     begin
         Matrix('ListSub', 'Edit');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;OnNewRecord;OnNewRecord;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '2');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;OnNewRecord;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '1');
+        Observer.Expect('norows_raise.err', 'NRE new record raised');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListSub_OpenView()
     begin
         Matrix('ListSub', 'View');
-        Observer.Finish();
+        Observer.Expect('rows_quiet.ran', 'Yes');
+        Observer.Expect('rows_quiet.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_quiet.newrecord', '0');
+        Observer.Expect('rows_quiet.err', '');
+        Observer.Expect('rows_raise.ran', 'Yes');
+        Observer.Expect('rows_raise.trail', 'OnOpenPage;open;first=Yes;closed;');
+        Observer.Expect('rows_raise.newrecord', '0');
+        Observer.Expect('rows_raise.err', '');
+        Observer.Expect('norows_quiet.ran', 'Yes');
+        Observer.Expect('norows_quiet.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_quiet.newrecord', '0');
+        Observer.Expect('norows_quiet.err', '');
+        Observer.Expect('norows_raise.ran', 'Yes');
+        Observer.Expect('norows_raise.trail', 'OnOpenPage;open;first=No;closed;');
+        Observer.Expect('norows_raise.newrecord', '0');
+        Observer.Expect('norows_raise.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure List_OpenNew_Rows_Quiet()
     begin
         Cell('cell', 'List', 'New', false, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure List_OpenNew_NoRows_Quiet()
     begin
         Cell('cell', 'List', 'New', true, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_OpenNew_Rows_Quiet()
     begin
         Cell('cell', 'Card', 'New', false, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_OpenNew_NoRows_Quiet()
     begin
         Cell('cell', 'Card', 'New', true, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListRO_OpenNew_Rows_Quiet()
     begin
         Cell('cell', 'ListRO', 'New', false, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;open;closed;');
+        Observer.Expect('cell.newrecord', '0');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListRO_OpenNew_Rows_Raise()
     begin
         Cell('cell', 'ListRO', 'New', false, true);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;open;closed;');
+        Observer.Expect('cell.newrecord', '0');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure ListSub_OpenNew_Rows_Quiet()
     begin
         Cell('cell', 'ListSub', 'New', false, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure List_OpenNewFirst_Rows_Quiet()
     begin
         Cell('cell', 'List', 'NewFirst', false, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;first=No;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Card_OpenNewFirst_Rows_Quiet()
     begin
         Cell('cell', 'Card', 'NewFirst', false, false);
-        Observer.Finish();
+        Observer.Expect('cell.ran', 'Yes');
+        Observer.Expect('cell.trail', 'OnOpenPage;OnNewRecord;open;first=Yes;closed;');
+        Observer.Expect('cell.newrecord', '1');
+        Observer.Expect('cell.err', '');
+        Observer.Verify();
     end;
 
     local procedure Seed()
@@ -530,7 +700,11 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('first', Format(P.First()));
         P.Close();
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('opened', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('first', 'No');
+        Observer.Expect('newrecord', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -547,7 +721,11 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('first', Format(P.First()));
         P.Close();
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('opened', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('first', 'No');
+        Observer.Expect('newrecord', '2');
+        Observer.Verify();
     end;
 
     // The error text of a later, successful statement: does the stored text survive a call that succeeds?
@@ -565,7 +743,10 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err_after_close', GetLastErrorText());
         ClearLastError();
         Observer.Observe('err_after_clear', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('err_after_open', 'NRE new record raised');
+        Observer.Expect('err_after_close', 'NRE new record raised');
+        Observer.Expect('err_after_clear', '');
+        Observer.Verify();
     end;
 
     // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
@@ -582,7 +763,10 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err', GetLastErrorText());
         Observer.Observe('trail', Log.Trail());
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('trail', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('newrecord', '1');
+        Observer.Verify();
     end;
 
     // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
@@ -599,7 +783,10 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err', GetLastErrorText());
         Observer.Observe('trail', Log.Trail());
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('trail', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('newrecord', '1');
+        Observer.Verify();
     end;
 
     // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
@@ -616,7 +803,10 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err', GetLastErrorText());
         Observer.Observe('trail', Log.Trail());
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('trail', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('newrecord', '1');
+        Observer.Verify();
     end;
 
     // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
@@ -633,7 +823,10 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err', GetLastErrorText());
         Observer.Observe('trail', Log.Trail());
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('trail', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('newrecord', '1');
+        Observer.Verify();
     end;
 
     // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
@@ -650,6 +843,9 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err', GetLastErrorText());
         Observer.Observe('trail', Log.Trail());
         Observer.Observe('newrecord', Format(Log.NewRecords()));
-        Observer.Finish();
+        Observer.Expect('err', 'NRE new record raised');
+        Observer.Expect('trail', 'OnOpenPage;OnNewRecord;');
+        Observer.Expect('newrecord', '1');
+        Observer.Verify();
     end;
 }
