@@ -18,6 +18,9 @@
 //   - Man: a nested codeunit with EventSubscriberInstance = Manual (a counter of the events it received, an Integer, a Text,
 //     temporary rows). Filled: bound by the store (BindSubscription(Sub)); Empty: not bound. Man_AliasBoundByTest: not bound by the
 //     store, bound by the test through a variable that aliases the store's global. Extra pings the event, then tries Unbind and Bind.
+//   Man_OwnerAlias_*: the nested manual subscriber bound by the OWNER (the codeunit that calls ClearAll on the store) through an alias it
+//     holds (a codeunit variable assigned from the store's global), the store itself not binding it (StoreUnbound) or binding it too
+//     (StoreBound: the owner's bind raises EventBinding "already been bound").
 //   Cells: <Kind>_<TableNo|Plain>Owner_<Procedure|FilledByStoreRun>_<Filled|Empty> (ClearAll in an owner procedure; the store filled by its
 //   procedure or by Run of the store), <Kind>_TableNoOwner_OnRun (ClearAll in the owner's OnRun), <Kind>_TableNoOwner_ClearAllInStore,
 //   <Kind>_Extra_NoClear_* and _AfterClearAll_* (Dialog, Si, Man).
@@ -35,6 +38,9 @@
 //     defaults, its counter restarts, its temporary rows stay; one bound through an alias of the store's global stays bound too; Unbind
 //     and Bind work afterwards. An unbound one stays unbound. Unbind of an unbound one raises no error.
 //   - ClearAll in the store itself resets the store the same way; the owner's Integer keeps its value.
+//   - Man bound by the owner through its own alias (TableNo or plain owner, ClearAll in a procedure or in OnRun): the same as bound by the
+//     store: it stays bound (ping after ClearAll reaches it, its counter restarts), its Integer and Text reset, its temporary rows
+//     stay; the owner's alias reads the reset values; Unbind through the alias or through the store works, then Bind again.
 // BC versions: 27, 28, 29
 
 table 89200 "CGK Row"
@@ -1517,6 +1523,58 @@ codeunit 89217 "CGK Man TableNo Owner"
     begin
         exit(Store.StateAdd() + ' cnt=' + Format(Cnt));
     end;
+
+    var
+        Alias: Codeunit "CGK Leaf Man";
+
+    [TryFunction]
+    local procedure TryBindAlias()
+    begin
+        BindSubscription(Alias);
+    end;
+
+    [TryFunction]
+    local procedure TryUnbindAlias()
+    begin
+        UnbindSubscription(Alias);
+    end;
+
+    local procedure AliasResult(Name: Text; Ok: Boolean): Text
+    begin
+        if Ok then
+            exit(Name + '=ok;');
+        exit(Name + '=err[' + GetLastErrorCode() + '|' + GetLastErrorText() + '];');
+    end;
+
+    // the owner binds the store's nested manual subscriber through an alias it holds itself
+    procedure PrepareBoundByOwner(Mode: Integer): Text
+    begin
+        Store.Prepare(Mode);
+        Cnt := 7;
+        Store.GetSub(Alias);
+        ClearLastError();
+        exit(AliasResult('bind', TryBindAlias()));
+    end;
+
+    procedure AliasState(): Text
+    begin
+        exit(Alias.State());
+    end;
+
+    procedure ExtraViaAlias(): Text
+    var
+        S: Text;
+    begin
+        S := 'ping=' + Format(Store.Ping()) + ';';
+        S += 'state[' + Alias.State() + '];';
+        ClearLastError();
+        S += AliasResult('unbind', TryUnbindAlias());
+        S += 'ping2=' + Format(Store.Ping()) + ';';
+        ClearLastError();
+        S += AliasResult('bind', TryBindAlias());
+        S += 'ping3=' + Format(Store.Ping()) + ';';
+        exit(S);
+    end;
 }
 
 codeunit 89223 "CGK Man Plain Owner"
@@ -1579,6 +1637,58 @@ codeunit 89223 "CGK Man Plain Owner"
     procedure StateAdd(): Text
     begin
         exit(Store.StateAdd() + ' cnt=' + Format(Cnt));
+    end;
+
+    var
+        Alias: Codeunit "CGK Leaf Man";
+
+    [TryFunction]
+    local procedure TryBindAlias()
+    begin
+        BindSubscription(Alias);
+    end;
+
+    [TryFunction]
+    local procedure TryUnbindAlias()
+    begin
+        UnbindSubscription(Alias);
+    end;
+
+    local procedure AliasResult(Name: Text; Ok: Boolean): Text
+    begin
+        if Ok then
+            exit(Name + '=ok;');
+        exit(Name + '=err[' + GetLastErrorCode() + '|' + GetLastErrorText() + '];');
+    end;
+
+    // the owner binds the store's nested manual subscriber through an alias it holds itself
+    procedure PrepareBoundByOwner(Mode: Integer): Text
+    begin
+        Store.Prepare(Mode);
+        Cnt := 7;
+        Store.GetSub(Alias);
+        ClearLastError();
+        exit(AliasResult('bind', TryBindAlias()));
+    end;
+
+    procedure AliasState(): Text
+    begin
+        exit(Alias.State());
+    end;
+
+    procedure ExtraViaAlias(): Text
+    var
+        S: Text;
+    begin
+        S := 'ping=' + Format(Store.Ping()) + ';';
+        S += 'state[' + Alias.State() + '];';
+        ClearLastError();
+        S += AliasResult('unbind', TryUnbindAlias());
+        S += 'ping2=' + Format(Store.Ping()) + ';';
+        ClearLastError();
+        S += AliasResult('bind', TryBindAlias());
+        S += 'ping3=' + Format(Store.Ping()) + ';';
+        exit(S);
     end;
 }
 
@@ -2935,6 +3045,224 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Expect('alias after', 'n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]');
         Observer.Expect('state after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('extra after', 'ping=1;state[n=0 hits=2 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_TableNoOwner_Procedure_StoreUnbound()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man TableNo Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        Observer.Observe('bind', R.PrepareBoundByOwner(2));
+        Observer.Observe('ping before', Format(R.Ping()));
+        Observer.Observe('alias before', R.AliasState());
+        Observer.Observe('state before', R.State());
+        R.ResetState();
+        Observer.Observe('ping after', Format(R.Ping()));
+        Observer.Observe('alias after', R.AliasState());
+        Observer.Observe('state after', R.State());
+        Observer.Expect('bind', 'bind=ok;');
+        Observer.Expect('ping before', '1');
+        Observer.Expect('alias before', 'n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]');
+        Observer.Expect('state before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
+        Observer.Expect('ping after', '1');
+        Observer.Expect('alias after', 'n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]');
+        Observer.Expect('state after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_TableNoOwner_Procedure_StoreBound()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man TableNo Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        Observer.Observe('bind', R.PrepareBoundByOwner(1));
+        Observer.Observe('ping before', Format(R.Ping()));
+        Observer.Observe('alias before', R.AliasState());
+        Observer.Observe('state before', R.State());
+        R.ResetState();
+        Observer.Observe('ping after', Format(R.Ping()));
+        Observer.Observe('alias after', R.AliasState());
+        Observer.Observe('state after', R.State());
+        Observer.Expect('bind', 'bind=err[EventBinding|The binding of codeunit 89203 was unsuccessful. The codeunit has already been bound.];');
+        Observer.Expect('ping before', '1');
+        Observer.Expect('alias before', 'n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]');
+        Observer.Expect('state before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
+        Observer.Expect('ping after', '1');
+        Observer.Expect('alias after', 'n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]');
+        Observer.Expect('state after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_TableNoOwner_NoClear_ExtraViaAlias()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man TableNo Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        R.PrepareBoundByOwner(2);
+        Observer.Observe('extra', R.ExtraViaAlias());
+        Observer.Expect('extra', 'ping=1;state[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_TableNoOwner_AfterClearAll_ExtraViaAlias()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man TableNo Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        R.PrepareBoundByOwner(2);
+        R.ResetState();
+        Observer.Observe('extra', R.ExtraViaAlias());
+        Observer.Expect('extra', 'ping=1;state[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_TableNoOwner_AfterClearAll_ExtraViaStore()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man TableNo Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        R.PrepareBoundByOwner(2);
+        R.ResetState();
+        Observer.Observe('extra', R.Extra());
+        Observer.Expect('extra', 'ping=1;state[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_PlainOwner_Procedure_StoreUnbound()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man Plain Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        Observer.Observe('bind', R.PrepareBoundByOwner(2));
+        Observer.Observe('ping before', Format(R.Ping()));
+        Observer.Observe('alias before', R.AliasState());
+        Observer.Observe('state before', R.State());
+        R.ResetState();
+        Observer.Observe('ping after', Format(R.Ping()));
+        Observer.Observe('alias after', R.AliasState());
+        Observer.Observe('state after', R.State());
+        Observer.Expect('bind', 'bind=ok;');
+        Observer.Expect('ping before', '1');
+        Observer.Expect('alias before', 'n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]');
+        Observer.Expect('state before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
+        Observer.Expect('ping after', '1');
+        Observer.Expect('alias after', 'n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]');
+        Observer.Expect('state after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_PlainOwner_Procedure_StoreBound()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man Plain Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        Observer.Observe('bind', R.PrepareBoundByOwner(1));
+        Observer.Observe('ping before', Format(R.Ping()));
+        Observer.Observe('alias before', R.AliasState());
+        Observer.Observe('state before', R.State());
+        R.ResetState();
+        Observer.Observe('ping after', Format(R.Ping()));
+        Observer.Observe('alias after', R.AliasState());
+        Observer.Observe('state after', R.State());
+        Observer.Expect('bind', 'bind=err[EventBinding|The binding of codeunit 89203 was unsuccessful. The codeunit has already been bound.];');
+        Observer.Expect('ping before', '1');
+        Observer.Expect('alias before', 'n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]');
+        Observer.Expect('state before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
+        Observer.Expect('ping after', '1');
+        Observer.Expect('alias after', 'n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]');
+        Observer.Expect('state after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_PlainOwner_NoClear_ExtraViaAlias()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man Plain Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        R.PrepareBoundByOwner(2);
+        Observer.Observe('extra', R.ExtraViaAlias());
+        Observer.Expect('extra', 'ping=1;state[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_PlainOwner_AfterClearAll_ExtraViaAlias()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man Plain Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        R.PrepareBoundByOwner(2);
+        R.ResetState();
+        Observer.Observe('extra', R.ExtraViaAlias());
+        Observer.Expect('extra', 'ping=1;state[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_PlainOwner_AfterClearAll_ExtraViaStore()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man Plain Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        R.PrepareBoundByOwner(2);
+        R.ResetState();
+        Observer.Observe('extra', R.Extra());
+        Observer.Expect('extra', 'ping=1;state[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Man_OwnerAlias_TableNoOwner_OnRun_StoreUnbound()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Codeunit "CGK Man TableNo Owner";
+        Entry: Record "CGK Row";
+    begin
+        Setup();
+        Observer.Observe('bind', R.PrepareBoundByOwner(2));
+        Observer.Observe('ping before', Format(R.Ping()));
+        Observer.Observe('alias before', R.AliasState());
+        Observer.Observe('state before', R.State());
+        R.Run(Entry);
+        Observer.Observe('ping after', Format(R.Ping()));
+        Observer.Observe('alias after', R.AliasState());
+        Observer.Observe('state after', R.State());
+        Observer.Expect('bind', 'bind=ok;');
+        Observer.Expect('ping before', '1');
+        Observer.Expect('alias before', 'n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]');
+        Observer.Expect('state before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=1 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
+        Observer.Expect('ping after', '1');
+        Observer.Expect('alias after', 'n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]');
+        Observer.Expect('state after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Verify();
     end;
 }
