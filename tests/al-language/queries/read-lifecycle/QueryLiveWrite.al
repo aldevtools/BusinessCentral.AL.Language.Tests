@@ -5,20 +5,6 @@
 // Facts: what an open grouped (aggregated) query hands out when the table it reads is inserted into, modified or deleted from between two Read calls; the same with a plain query for contrast.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71939 "LT P160 QLive"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Grp; Code[10]) { }
-        field(3; Val; Integer) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 query 71940 "LT P160 QLiveAgg"
 {
     QueryType = Normal;
@@ -26,7 +12,7 @@ query 71940 "LT P160 QLiveAgg"
 
     elements
     {
-        dataitem(S; "LT P160 QLive")
+        dataitem(S; "LT P160 QGrp")
         {
             column(Grp; Grp) { }
             column(Cnt) { Method = Count; }
@@ -42,7 +28,7 @@ query 71942 "LT P160 QLivePlain"
 
     elements
     {
-        dataitem(S; "LT P160 QLive")
+        dataitem(S; "LT P160 QGrp")
         {
             column(Id; Id) { }
             column(Grp; Grp) { }
@@ -58,7 +44,7 @@ codeunit 71941 "LT P160 Query Live Write"
 
     local procedure Ins(IdNo: Integer; G: Code[10]; V: Integer)
     var
-        Row: Record "LT P160 QLive";
+        Row: Record "LT P160 QGrp";
     begin
         Row.Init();
         Row.Id := IdNo;
@@ -69,7 +55,7 @@ codeunit 71941 "LT P160 Query Live Write"
 
     local procedure Seed()
     var
-        Row: Record "LT P160 QLive";
+        Row: Record "LT P160 QGrp";
     begin
         Row.DeleteAll();
         Ins(1, 'A', 1);
@@ -116,7 +102,7 @@ codeunit 71941 "LT P160 Query Live Write"
     procedure Aggregated_DeleteAndModifyBetweenReads()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P160 QLive";
+        Row: Record "LT P160 QGrp";
         Q: Query "LT P160 QLiveAgg";
     begin
         Seed();
@@ -144,7 +130,7 @@ codeunit 71941 "LT P160 Query Live Write"
     procedure Aggregated_DeleteAllBetweenReads()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P160 QLive";
+        Row: Record "LT P160 QGrp";
         Q: Query "LT P160 QLiveAgg";
     begin
         Seed();
@@ -164,7 +150,7 @@ codeunit 71941 "LT P160 Query Live Write"
     procedure Plain_InsertDeleteBetweenReads()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P160 QLive";
+        Row: Record "LT P160 QGrp";
         Q: Query "LT P160 QLivePlain";
         Result: Text;
     begin
