@@ -208,7 +208,9 @@ codeunit 81837 "XRS Own Tests"
             end;
     end;
 
-    // control: Insert into an empty table, then Validate.
+    // control: Insert into an empty table, then Validate. XRecOwnHistoryCommitModify.al (codeunit 81936) repeats this shape as the
+    //   reference row of its own grid; this file holds the matrix of states, that file cites it.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_InsertIntoEmpty()
@@ -271,6 +273,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (a) Insert into an empty table, then an Insert into another (database) table, then Validate.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_InsertThenOtherTableWrite()
@@ -342,6 +345,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (a) Insert into an empty table, then a Modify of a row of another table, then Validate.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_InsertThenOtherTableModify()
@@ -419,6 +423,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (b) another variable inserted row C and it was committed, then Insert of row A.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_InsertAfterCommittedRow()
@@ -493,6 +498,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (b) neighbor: another variable inserted row C in the same transaction, then Insert of row A.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_InsertAfterUncommittedRow()
@@ -564,6 +570,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // another variable inserted row C and deleted it, then Insert of row A into the empty table.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_InsertAfterOtherRowInsertedAndDeleted()
@@ -638,6 +645,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (c) database: the variable inserted row C, DeleteAll, then Insert of row A.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_DeleteAllWithRowsThenInsert()
@@ -709,6 +717,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (c) database: rows C and D committed by another variable, DeleteAll on the variable, then Insert of row A.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Db_ExtPlain_DeleteAllOfCommittedRowsThenInsert()
@@ -792,6 +801,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // control: temporary, Insert into the empty table, then Validate.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Tmp_ExtPlain_InsertIntoEmpty()
@@ -851,6 +861,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (a) temporary: Insert, then an Insert into a database table, then Validate.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Tmp_ExtPlain_InsertThenDatabaseWrite()
@@ -922,6 +933,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (a) temporary: Insert, then an Insert into another temporary table, then Validate.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Tmp_ExtPlain_InsertThenOtherTemporaryWrite()
@@ -990,6 +1002,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // temporary: row C inserted and deleted, then Insert of row A into the empty table.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Tmp_ExtPlain_InsertAfterOwnRowInsertedAndDeleted()
@@ -1058,6 +1071,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // (c) temporary: rows C and D, DeleteAll, then Insert of row A.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Tmp_ExtPlain_DeleteAllWithRowsThenInsert()
@@ -1132,6 +1146,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // never read or written variable, the table is empty.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Fresh_ExtPlain_EmptyTable()
@@ -1191,6 +1206,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // never read or written variable, the table holds row C.
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Fresh_ExtPlain_TableWithOtherRow()
@@ -1259,6 +1275,7 @@ codeunit 81837 "XRS Own Tests"
     end;
 
     // never read or written variable, the table holds a row at its key A with other values (v9/n9/p9/e9/t9).
+    // CLAIM: xRec in the field triggers (A and X) is the variable's own buffer at the Validate call, for all three field kinds.
 
     [Test]
     procedure Fresh_ExtPlain_TableWithRowAtItsKey()
