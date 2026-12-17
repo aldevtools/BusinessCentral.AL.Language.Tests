@@ -1194,7 +1194,23 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('m:2..3');
-        Observer.Finish();
+        Observer.Expect('v  f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v load f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v g2 f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v gm f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadgrp f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpics f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpic f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('vsr  f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr load f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr g2 f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr gm f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadgrp f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpics f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpic f:m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v da f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v sr da f:m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1202,7 +1218,23 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('0:1..4 m:2..3');
-        Observer.Finish();
+        Observer.Expect('v  f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v load f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v g2 f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v gm f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadgrp f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpics f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpic f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('vsr  f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr load f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr g2 f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr gm f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadgrp f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpics f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpic f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v da f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v sr da f:0:1..4 m:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1210,7 +1242,23 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('0:1..4 2:2..3');
-        Observer.Finish();
+        Observer.Expect('v  f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v load f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v g2 f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v gm f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadgrp f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpics f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpic f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('vsr  f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr load f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr g2 f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr gm f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadgrp f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpics f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpic f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v da f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v sr da f:0:1..4 2:2..3', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1218,7 +1266,23 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('m:2..3 2:2..4');
-        Observer.Finish();
+        Observer.Expect('v  f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v load f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v g2 f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v gm f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadgrp f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpics f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v loadpic f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('vsr  f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr load f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr g2 f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr gm f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadgrp f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpics f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpic f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v da f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Expect('v sr da f:m:2..3 2:2..4', 'S[1.1,3.1,4.1,] P[1,4,] R[1=1 4=1 ]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1226,7 +1290,23 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('m:1..2 0:2..3');
-        Observer.Finish();
+        Observer.Expect('v  f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v load f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v g2 f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v gm f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v loadgrp f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v loadpics f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v loadpic f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr  f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr load f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr g2 f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr gm f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadgrp f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpics f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('vsr loadpic f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v da f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Expect('v sr da f:m:1..2 0:2..3', 'S[1.1,3.1,4.1,] P[1,3,4,] R[1=1 3=1 4=1 ]');
+        Observer.Verify();
     end;
 
     // Set sizes above nine (a is 10, f is 15): the first set, a later set, and a large set that shares its first item with the set of a surviving row.
@@ -1240,7 +1320,21 @@ codeunit 62239 "LT DMH Tests"
         foreach S in 'a,a1,1a,a2,2a,f1,1f'.Split(',') do
             foreach H in 'da,dat'.Split(',') do
                 Cell('size ' + S + ' ' + H, S, false, '', '', H, '', '', '');
-        Observer.Finish();
+        Observer.Expect('size a da', 'S[] P[] R[]');
+        Observer.Expect('size a dat', 'S[] P[] R[]');
+        Observer.Expect('size a1 da', 'S[2.1,] P[] R[]');
+        Observer.Expect('size a1 dat', 'S[2.1,] P[] R[]');
+        Observer.Expect('size 1a da', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,] P[] R[]');
+        Observer.Expect('size 1a dat', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,] P[] R[]');
+        Observer.Expect('size a2 da', 'S[2.1,2.2,] P[] R[]');
+        Observer.Expect('size a2 dat', 'S[2.1,2.2,] P[] R[]');
+        Observer.Expect('size 2a da', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,] P[] R[]');
+        Observer.Expect('size 2a dat', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,] P[] R[]');
+        Observer.Expect('size f1 da', 'S[2.1,] P[] R[]');
+        Observer.Expect('size f1 dat', 'S[2.1,] P[] R[]');
+        Observer.Expect('size 1f da', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,2.11,2.12,2.13,2.14,2.15,] P[] R[]');
+        Observer.Expect('size 1f dat', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,2.11,2.12,2.13,2.14,2.15,] P[] R[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1255,7 +1349,15 @@ codeunit 62239 "LT DMH Tests"
             Cell('1a0 item of row 2 in row 3 ' + H, '1a0', false, 'x2>3', '', H, '0:1..2', '', '');
             Cell('0a0 item of row 2 in row 3 ' + H, '0a0', false, 'x2>3', '', H, '0:1..2', '', '');
         end;
-        Observer.Finish();
+        Observer.Expect('a10 item of row 1 in row 3 da', 'S[1.1,2.1,] P[3,] R[3=1 ]');
+        Observer.Expect('f10 item of row 1 in row 3 da', 'S[1.1,2.1,] P[3,] R[3=1 ]');
+        Observer.Expect('1a0 item of row 2 in row 3 da', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,] P[3,] R[3=1 ]');
+        Observer.Expect('0a0 item of row 2 in row 3 da', 'S[2.1,] P[3,] R[3=1 ]');
+        Observer.Expect('a10 item of row 1 in row 3 dat', 'S[1.1,2.1,] P[3,] R[3=1 ]');
+        Observer.Expect('f10 item of row 1 in row 3 dat', 'S[1.1,2.1,] P[3,] R[3=1 ]');
+        Observer.Expect('1a0 item of row 2 in row 3 dat', 'S[2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9,2.10,] P[3,] R[3=1 ]');
+        Observer.Expect('0a0 item of row 2 in row 3 dat', 'S[2.1,] P[3,] R[3=1 ]');
+        Observer.Verify();
     end;
 
     // A table that cannot hold a MediaSet (only a Media field), and two sets of a table outside the statement that list the same item.
@@ -1275,6 +1377,22 @@ codeunit 62239 "LT DMH Tests"
             Cell('duplicate pair with row 1 item ' + H, '111', false, 'o1>1 o1>2', '', H, '0:1..2', '', '');
             Cell('item of row 1 in a set of another table ' + H, '111', false, 'o1>1', '', H, '0:1..2', '', '');
         end;
-        Observer.Finish();
+        Observer.Expect('control da', 'S[2.1,3.1,] P[3,] R[3=1 ]');
+        Observer.Expect('media-only table, new media da', 'S[2.1,3.1,] P[3,] R[3=1 ] M[1=Yes ]');
+        Observer.Expect('media-only table, media of row 1 da', 'S[2.1,3.1,] P[3,] R[3=1 ] M[1=Yes ]');
+        Observer.Expect('media-only table, media of row 3 da', 'S[2.1,3.1,] P[3,] R[3=1 ] M[1=Yes ]');
+        Observer.Expect('duplicate pair of unrelated sets da', 'S[2.1,3.1,] P[3,] R[3=1 ] O[1=1/No 2=1/No ]');
+        Observer.Expect('duplicate pair and media-only table da', 'S[2.1,3.1,] P[3,] R[3=1 ] O[1=1/No 2=1/No ] M[1=Yes ]');
+        Observer.Expect('duplicate pair with row 1 item da', 'S[1.1,2.1,3.1,] P[3,] R[3=1 ] O[1=1/No 2=1/No ]');
+        Observer.Expect('item of row 1 in a set of another table da', 'S[1.1,2.1,3.1,] P[3,] R[3=1 ] O[1=1/No ]');
+        Observer.Expect('control dat', 'S[2.1,3.1,] P[3,] R[3=1 ]');
+        Observer.Expect('media-only table, new media dat', 'S[2.1,3.1,] P[3,] R[3=1 ] M[1=Yes ]');
+        Observer.Expect('media-only table, media of row 1 dat', 'S[2.1,3.1,] P[3,] R[3=1 ] M[1=Yes ]');
+        Observer.Expect('media-only table, media of row 3 dat', 'S[2.1,3.1,] P[3,] R[3=1 ] M[1=Yes ]');
+        Observer.Expect('duplicate pair of unrelated sets dat', 'S[2.1,3.1,] P[3,] R[3=1 ] O[1=1/No 2=1/No ]');
+        Observer.Expect('duplicate pair and media-only table dat', 'S[2.1,3.1,] P[3,] R[3=1 ] O[1=1/No 2=1/No ] M[1=Yes ]');
+        Observer.Expect('duplicate pair with row 1 item dat', 'S[1.1,2.1,3.1,] P[3,] R[3=1 ] O[1=1/No 2=1/No ]');
+        Observer.Expect('item of row 1 in a set of another table dat', 'S[1.1,2.1,3.1,] P[3,] R[3=1 ] O[1=1/No ]');
+        Observer.Verify();
     end;
 }
