@@ -9,7 +9,7 @@
 //
 // FailedInsert cells. A buffer takes the source row S/10000, its key is moved to the row T/10000, which exists, its guarded Insert fails, and it is modified
 //   without a Find. When T/10000 was sent in one insert batch with the later row T/20000 and was not modified since, the Modify raises
-//   DB:RecordChanged; otherwise it writes (the cells and the reading are in FailedInsertTargetNotLast.al). A cell is a sequence of steps:
+//   DB:RecordChanged; otherwise it writes (the cells and the reading are in FailedInsertTargetNotLast.al, on master since corpus pull request 2275). A cell is a sequence of steps:
 //   S/10000           inserts that row, Body 'S/10000', as the statement Insert(), all by one variable; S/10000?: its result used, by another variable
 //   refrow:X, idrow:X   inserts row X through a RecordRef, or with Insert(false, true) and a new SystemId
 //   src:X             reads S/10000 into Row: findset (SetRange on Grp), get, descending (Ascending(false)), marked (MarkedOnly); next: Row.Next()
@@ -29,11 +29,17 @@
 //   extension (ext: OnBeforeInsert, OnBeforeModify) or a subscriber (sub: OnBeforeInsertEvent, OnBeforeModifyEvent). It inserts into another table
 //   (side), modifies T/20000 (row) or T/10000 (target). `side rows` is read after the Insert.
 //   The ET cells take two tests: the first one commits the rows and keeps the buffer, the second one inserts and modifies.
+//   Exception, on purpose: the b test of an ET cell reads what its a test left (the committed rows and the buffer kept in the helper codeunit),
+//   because the cell asks what a buffer from an earlier test does. Run alone, a b test fails on the reading `kept`, before its claim. Run the
+//   whole codeunit.
 // StaleLock cells. A variable holds row 1, from its own Insert, its own Modify, a Get in the open transaction or a Get of the committed row; inother: from
 //   its own Insert, in the other company. Another variable
 //   modifies the row; Commit; the steps; then a write through the first variable, under asserterror. Steps as above; lock is LockTable of the table.
-// One transaction per cell: each cell empties the tables and commits before its first step, and again at its end. The controls C1 to C4, Q2 and E0
+// One transaction per cell: each cell empties the tables and commits before its first step, and again at its end. That is why there is no
+//   Initialize(): ObserveCell (and PrepareCell) do its work first, on purpose. The controls C1 to C4, Q2 and E0
 //   repeat measured shapes and show that this start changes nothing.
+// Names: <Shape>_<cell>_<steps>. The cell code ties a test to its row in the tables below, and each test's CLAIM line states the outcome (raises
+//   or writes), so the names stay those of the cited run.
 //
 // MEASURED in the CI of corpus pull request 2325, the same on 27.5, 28.5 and 29.0: every cell, in run 49779614925 (head 475f374f). Five readings of the first
 //   run were not as predicted and were corrected: a ModifyAll of the target is no change of it (M1, M3, M4 raise), and an access of the table in another
@@ -187,7 +193,9 @@
 //   P3   inother: lockother; modify                                                                       written
 //   H1   getcommitted: lockother; modify                                                                  raised
 //   H2   getcommitted: lock; modify                                                                       raised
-// Not measured: the database triggers of GlobalTriggerManagement (FailedInsertDatabaseTriggers.al, a pull request of its own); more than
+// Near Y71FailedInsertModify.al: Z2, M1 to M4 and X1 take the steps of FailedInsert_ThenModify_CommitBetween, FailedInsert_ThenModify_AfterModifyAll
+//   and FailedInsertTwice_ThenModify with a row after the target (T/20000), so they are new cells, not repeats. The controls are C1 to C4, Q2 and E0.
+// Not measured: the database triggers of GlobalTriggerManagement (FailedInsertDatabaseTriggers.al, corpus pull request 2334, not merged yet); more than
 //   one of these shapes together; a temporary table; a trigger that commits; a Rename through a stale buffer.
 // BC versions: 27, 28, 29 by CI
 
@@ -752,6 +760,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_C2_Control_RowAfter()
+    // CLAIM: C2, the steps S/10000 T/10000 T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed Insert raises
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -767,6 +777,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_C3_Control_ReadBetween()
+    // CLAIM: C3, the steps S/10000 T/10000 readall T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -782,6 +794,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_C4_Control_Commit()
+    // CLAIM: C4, the steps S/10000 T/10000 T/20000 commit findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -797,6 +811,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB1_AssignTwice_FindSet()
+    // CLAIM: FB1, the steps S/10000 T/10000 T/20000 src:findset via:twice insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -812,6 +828,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB2_AssignChain_FindSet()
+    // CLAIM: FB2, the steps S/10000 T/10000 T/20000 src:findset via:chain insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -827,6 +845,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB3_RecordCopy_FindSet()
+    // CLAIM: FB3, the steps S/10000 T/10000 T/20000 src:findset via:copy insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -842,6 +862,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB4_ByValueParameter_FindSet()
+    // CLAIM: FB4, the steps S/10000 T/10000 T/20000 src:findset via:byvalue insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -857,6 +879,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB5_GetTableSetTable_FindSet()
+    // CLAIM: FB5, the steps S/10000 T/10000 T/20000 src:findset via:ref insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -872,6 +896,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB6_RecordRefIsBuffer_FindSet()
+    // CLAIM: FB6, the steps S/10000 T/10000 T/20000 src:findset via:refbuffer insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -887,6 +913,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_GB1_AssignTwice_Get()
+    // CLAIM: GB1, the steps S/10000 T/10000 T/20000 src:get via:twice insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -902,6 +930,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_GB2_AssignChain_Get()
+    // CLAIM: GB2, the steps S/10000 T/10000 T/20000 src:get via:chain insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -917,6 +947,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_GB3_RecordCopy_Get()
+    // CLAIM: GB3, the steps S/10000 T/10000 T/20000 src:get via:copy insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -932,6 +964,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_GB4_ByValueParameter_Get()
+    // CLAIM: GB4, the steps S/10000 T/10000 T/20000 src:get via:byvalue insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -947,6 +981,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_GB5_GetTableSetTable_Get()
+    // CLAIM: GB5, the steps S/10000 T/10000 T/20000 src:get via:ref insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -962,6 +998,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_GB6_RecordRefIsBuffer_Get()
+    // CLAIM: GB6, the steps S/10000 T/10000 T/20000 src:get via:refbuffer insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -977,6 +1015,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB1t_AssignTwice_TargetLast()
+    // CLAIM: FB1t, the steps S/10000 T/10000 src:findset via:twice insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -992,6 +1032,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB2t_AssignChain_TargetLast()
+    // CLAIM: FB2t, the steps S/10000 T/10000 src:findset via:chain insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1007,6 +1049,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB3t_RecordCopy_TargetLast()
+    // CLAIM: FB3t, the steps S/10000 T/10000 src:findset via:copy insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1022,6 +1066,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB4t_ByValueParameter_TargetLast()
+    // CLAIM: FB4t, the steps S/10000 T/10000 src:findset via:byvalue insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1037,6 +1083,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB5t_GetTableSetTable_TargetLast()
+    // CLAIM: FB5t, the steps S/10000 T/10000 src:findset via:ref insert(true) transfer modify(true): the Modify(true) after the failed Insert writes
+    //   the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1052,6 +1100,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_FB6t_RecordRefIsBuffer_TargetLast()
+    // CLAIM: FB6t, the steps S/10000 T/10000 src:findset via:refbuffer insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1067,6 +1117,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_S1_Ascending_FirstSend_TwoSourceRows()
+    // CLAIM: S1, the steps S/10000 S/20000 T/10000 T/20000 src:findset via:assign key:T/10000 insert(true) transfer modify(true): the Modify(true)
+    //   after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1082,6 +1134,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_S1n_Ascending_FirstSend_SecondSourceRow()
+    // CLAIM: S1n, the steps S/10000 S/20000 T/10000 T/20000 src:findset src:next via:assign key:T/10000 insert(true) transfer modify(true): the
+    //   Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1097,6 +1151,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_S2_Descending_FirstSend_TwoSourceRows()
+    // CLAIM: S2, the steps S/10000 S/20000 T/10000 T/20000 src:descending via:assign key:T/10000 insert(true) transfer modify(true): the
+    //   Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1112,6 +1168,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_S2n_Descending_FirstSend_SecondSourceRow()
+    // CLAIM: S2n, the steps S/10000 S/20000 T/10000 T/20000 src:descending src:next via:assign key:T/10000 insert(true) transfer modify(true): the
+    //   Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1127,6 +1185,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_S3_Marked_FirstSend_TwoSourceRows()
+    // CLAIM: S3, the steps S/10000 S/20000 T/10000 T/20000 src:marked via:assign key:T/10000 insert(true) transfer modify(true): the Modify(true)
+    //   after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1142,6 +1202,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_S3n_Marked_FirstSend_SecondSourceRow()
+    // CLAIM: S3n, the steps S/10000 S/20000 T/10000 T/20000 src:marked src:next via:assign key:T/10000 insert(true) transfer modify(true): the
+    //   Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1157,6 +1219,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M1_ModifyAll_Target()
+    // CLAIM: M1, the steps S/10000 T/10000 T/20000 findset modifyall:T/10000 insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1172,6 +1236,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M2_ModifyAll_OtherRow()
+    // CLAIM: M2, the steps S/10000 T/10000 T/20000 findset modifyall:T/20000 insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1187,6 +1253,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M3_ModifyAll_BothRows()
+    // CLAIM: M3, the steps S/10000 T/10000 T/20000 findset modifyall:T insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1202,6 +1270,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M4_ModifyAll_Target_SameValue()
+    // CLAIM: M4, the steps S/10000 T/10000 T/20000 findset modifyallsame:T/10000 insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1217,6 +1287,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M5_Rename_OtherRow()
+    // CLAIM: M5, the steps S/10000 T/10000 T/20000 findset rename:T/20000:T/25000 insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1232,6 +1304,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M6_ModifyUnchanged_Target()
+    // CLAIM: M6, the steps S/10000 T/10000 T/20000 findset modsame:T/10000 insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1247,6 +1321,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M7_ModifyUnchanged_OtherRow()
+    // CLAIM: M7, the steps S/10000 T/10000 T/20000 findset modsame:T/20000 insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1262,6 +1338,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M8_Rename_OntoTargetKey()
+    // CLAIM: M8, the steps S/10000 T/11000 T/20000 findset rename:T/11000:T/10000 insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1277,6 +1355,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_M9_Rename_SourceRow()
+    // CLAIM: M9, the steps S/10000 T/10000 T/20000 findset rename:S/10000:S/15000 insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1292,6 +1372,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_X1_SecondFailure_SameKey()
+    // CLAIM: X1, the steps S/10000 T/10000 T/20000 findset insert(true) insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1307,6 +1389,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_X2_SecondFailure_AfterNewRead()
+    // CLAIM: X2, the steps S/10000 T/10000 T/20000 findset insert(true) findset insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1322,6 +1406,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_X3_SecondFailure_LaterRow()
+    // CLAIM: X3, the steps S/10000 T/10000 T/20000 findset insert(true) key:T/20000 insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1337,6 +1423,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_X4_SecondFailure_EarlierRow()
+    // CLAIM: X4, the steps S/10000 T/10000 T/20000 findset key:T/20000 insert(true) key:T/10000 insert(true) transfer modify(true): the Modify(true)
+    //   after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1352,6 +1440,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_X5_OtherVariableFails_LaterRow()
+    // CLAIM: X5, the steps S/10000 T/10000 T/20000 findset insert(true) guarded:T/20000 transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1367,6 +1457,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_X6_OtherVariableFails_Target()
+    // CLAIM: X6, the steps S/10000 T/10000 T/20000 findset insert(true) guarded:T/10000 transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1382,6 +1474,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Y1_KeyAtModify_LastRow()
+    // CLAIM: Y1, the steps S/10000 T/10000 T/20000 findset insert(true) transfer key:T/20000 modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1397,6 +1491,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Y2_KeyAtModify_MiddleRow()
+    // CLAIM: Y2, the steps S/10000 T/10000 T/20000 T/30000 findset insert(true) transfer key:T/20000 modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1412,6 +1508,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Y3_KeyAtModify_SourceRow()
+    // CLAIM: Y3, the steps S/10000 T/10000 T/20000 findset insert(true) transfer key:S/10000 modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1427,6 +1525,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Y4_KeyAtModify_EarlierRow()
+    // CLAIM: Y4, the steps S/10000 T/10000 T/20000 findset key:T/20000 insert(true) transfer key:T/10000 modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1442,6 +1542,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Y5_SourceKeyKept()
+    // CLAIM: Y5, the steps S/10000 T/10000 T/20000 src:findset via:own insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1457,6 +1559,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z1_WriteOfOtherTable_AfterFailure()
+    // CLAIM: Z1, the steps S/10000 T/10000 T/20000 findset insert(true) side transfer modify(true): the Modify(true) after the failed Insert raises
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1472,6 +1576,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z2_Commit_AfterFailure()
+    // CLAIM: Z2, the steps S/10000 T/10000 T/20000 findset insert(true) commit transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1487,6 +1593,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z3_WriteOfOtherTable_Commit_AfterFailure()
+    // CLAIM: Z3, the steps S/10000 T/10000 T/20000 findset insert(true) side commit transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1502,6 +1610,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z4_LockTable_Commit_AfterFailure()
+    // CLAIM: Z4, the steps S/10000 T/10000 T/20000 findset insert(true) locktable commit transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1517,6 +1627,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z5_LockOtherTable_AfterFailure()
+    // CLAIM: Z5, the steps S/10000 T/10000 T/20000 findset insert(true) lockside transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1532,6 +1644,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z6_LockOtherCompany_AfterFailure()
+    // CLAIM: Z6, the steps S/10000 T/10000 T/20000 findset insert(true) lockother transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1547,6 +1661,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z7_WriteInOtherCompany_AfterFailure()
+    // CLAIM: Z7, the steps S/10000 T/10000 T/20000 findset insert(true) otherrow transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1562,6 +1678,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z8_InsertOfAnotherRow_AfterFailure()
+    // CLAIM: Z8, the steps S/10000 T/10000 T/20000 findset insert(true) A/10000 transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1577,6 +1695,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z5b_LockOtherTable_BeforeRead()
+    // CLAIM: Z5b, the steps S/10000 T/10000 T/20000 lockside findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1592,6 +1712,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z6b_LockOtherCompany_BeforeRead()
+    // CLAIM: Z6b, the steps S/10000 T/10000 T/20000 lockother findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1607,6 +1729,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_Z6r_LockOtherCompany_RecordRef()
+    // CLAIM: Z6r, the steps S/10000 T/10000 T/20000 reflockother findset insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1622,6 +1746,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_O1_ReadOtherCompany_Between()
+    // CLAIM: O1, the steps S/10000 T/10000 otherread T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1637,6 +1763,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_O2_WriteInOtherCompany_Between()
+    // CLAIM: O2, the steps S/10000 T/10000 otherrow T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1652,6 +1780,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_RB1_BufferFromBeforeRollback()
+    // CLAIM: RB1, the steps S/10000 T/10000 T/20000 findset commit side rollback insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1667,6 +1797,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_RB2_BufferFromBeforeRollback_NoWrite()
+    // CLAIM: RB2, the steps S/10000 T/10000 T/20000 findset commit rollback insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1682,6 +1814,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_RB3_BufferFromBeforeRollback_TableWritten()
+    // CLAIM: RB3, the steps S/10000 T/10000 T/20000 findset commit mod:T/20000 rollback insert(true) transfer modify(true): the Modify(true) after
+    //   the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1697,6 +1831,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_RB4_BufferFromBeforeRollback_TargetWritten()
+    // CLAIM: RB4, the steps S/10000 T/10000 T/20000 findset commit mod:T/10000 rollback insert(true) transfer modify(true): the Modify(true) after
+    //   the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1712,6 +1848,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_I1_RowsByRecordRef()
+    // CLAIM: I1, the steps refrow:S/10000 refrow:T/10000 refrow:T/20000 findset insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1727,6 +1865,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_I2_LaterRowByRecordRef()
+    // CLAIM: I2, the steps S/10000 T/10000 refrow:T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1742,6 +1882,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_I3_RowsWithGivenSystemId()
+    // CLAIM: I3, the steps idrow:S/10000 idrow:T/10000 idrow:T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1757,6 +1899,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_I4_LaterRowWithGivenSystemId()
+    // CLAIM: I4, the steps S/10000 T/10000 idrow:T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed Insert raises
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1772,6 +1916,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_V1_GuardedInsert_AfterTouchedTarget()
+    // CLAIM: V1, the steps S/10000 T/10000 readall mod:T/10000 T/20000? findset insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1787,6 +1933,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_V2_GuardedInsert_AfterTouchedOtherRow()
+    // CLAIM: V2, the steps S/10000 T/10000 readall mod:S/10000 T/20000? findset insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1802,6 +1950,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_V3_GuardedTarget_AfterTouchedRow()
+    // CLAIM: V3, the steps S/10000 readall mod:S/10000 T/10000? findset insert(true) transfer modify(true): the Modify(true) after the failed Insert
+    //   writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1817,6 +1967,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_V4_GuardedTarget_AfterTouchedRow_RowAfter()
+    // CLAIM: V4, the steps S/10000 readall mod:S/10000 T/10000? T/20000 findset insert(true) transfer modify(true): the Modify(true) after the
+    //   failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1832,6 +1984,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_V5_PlainTarget_AfterTouchedRow_RowAfter()
+    // CLAIM: V5, the steps S/10000 readall mod:S/10000 T/10000 T/20000 findset insert(true) transfer modify(true): the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1847,6 +2001,8 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_V6_PlainTarget_AfterTouchedOtherRow_RowAfter()
+    // CLAIM: V6, the steps S/10000 A/10000 readall mod:A/10000 T/10000 T/20000 findset insert(true) transfer modify(true): the Modify(true) after
+    //   the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1862,6 +2018,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E0_Control()
+    // CLAIM: E0, table extension and subscriber: nothing writes (control): the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1877,6 +2034,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E1_ExtInsertSide()
+    // CLAIM: E1, table extension and subscriber: ext insert side: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1892,6 +2050,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E2_ExtInsertRow()
+    // CLAIM: E2, table extension and subscriber: ext insert row: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1907,6 +2066,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E3_ExtInsertTarget()
+    // CLAIM: E3, table extension and subscriber: ext insert target: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1922,6 +2082,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E4_ExtModifySide()
+    // CLAIM: E4, table extension and subscriber: ext modify side: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1937,6 +2098,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E5_ExtModifyRow()
+    // CLAIM: E5, table extension and subscriber: ext modify row: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1952,6 +2114,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E6_ExtModifyTarget()
+    // CLAIM: E6, table extension and subscriber: ext modify target: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1967,6 +2130,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E7_SubInsertSide()
+    // CLAIM: E7, table extension and subscriber: sub insert side: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1982,6 +2146,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E8_SubInsertRow()
+    // CLAIM: E8, table extension and subscriber: sub insert row: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -1997,6 +2162,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E9_SubInsertTarget()
+    // CLAIM: E9, table extension and subscriber: sub insert target: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -2012,6 +2178,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E10_SubModifySide()
+    // CLAIM: E10, table extension and subscriber: sub modify side: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -2027,6 +2194,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E11_SubModifyRow()
+    // CLAIM: E11, table extension and subscriber: sub modify row: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -2042,6 +2210,7 @@ codeunit 59260 "REC FailEd Tests"
 
     [Test]
     procedure FailedInsert_E12_SubModifyTarget()
+    // CLAIM: E12, table extension and subscriber: sub modify target: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Cells";
@@ -2056,7 +2225,8 @@ codeunit 59260 "REC FailEd Tests"
     end;
 }
 
-// The b test uses the rows and the buffer of the a test before it: run the whole codeunit.
+// The b test uses the rows and the buffer of the a test before it: run the whole codeunit. This is the exception, on purpose, that the file header
+//   describes: the cell asks what a buffer from an earlier test does, so state is kept between the two tests of a cell and nowhere else.
 codeunit 59261 "REC FailEd Two Tests"
 {
     Subtype = Test;
@@ -2067,6 +2237,7 @@ codeunit 59261 "REC FailEd Two Tests"
 
     [Test]
     procedure FailedInsert_ET1a_BufferFromEarlierTest_Prepare()
+    // CLAIM: first test of the cell: it inserts the rows, reads S/10000 into the buffer and commits; the next test uses that buffer.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2077,6 +2248,8 @@ codeunit 59261 "REC FailEd Two Tests"
 
     [Test]
     procedure FailedInsert_ET1b_BufferFromEarlierTest()
+    // CLAIM: ET1, the steps S/10000 T/10000 T/20000 findset commit | insert(true) transfer modify(true) (the buffer of the test before): the
+    //   Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2092,6 +2265,7 @@ codeunit 59261 "REC FailEd Two Tests"
 
     [Test]
     procedure FailedInsert_ET2a_BufferFromEarlierTest_TargetLast_Prepare()
+    // CLAIM: first test of the cell: it inserts the rows, reads S/10000 into the buffer and commits; the next test uses that buffer.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2102,6 +2276,8 @@ codeunit 59261 "REC FailEd Two Tests"
 
     [Test]
     procedure FailedInsert_ET2b_BufferFromEarlierTest_TargetLast()
+    // CLAIM: ET2, the steps S/10000 T/10000 findset commit | insert(true) transfer modify(true) (the buffer of the test before): the Modify(true)
+    //   after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2123,6 +2299,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_C1_Control_NothingBetween()
+    // CLAIM: C1, the buffer from insert, then no step; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2135,6 +2312,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_C2_Control_LockTable()
+    // CLAIM: C2, the buffer from insert, then lock; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2147,6 +2325,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_Q2_Control_LockOtherCompany()
+    // CLAIM: Q2, the buffer from insert, then lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2159,6 +2338,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_K1_OneMoreCommit()
+    // CLAIM: K1, the buffer from insert, then commit lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2171,6 +2351,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_K2_TwoCommits()
+    // CLAIM: K2, the buffer from insert, then side commit lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2183,6 +2364,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_K3_ThreeCommits()
+    // CLAIM: K3, the buffer from insert, then side commit side commit lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2195,6 +2377,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_K3n_ThreeCommits_NoLock()
+    // CLAIM: K3n, the buffer from insert, then side commit side commit; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2207,6 +2390,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_K3w_ThreeCommits_LockTable()
+    // CLAIM: K3w, the buffer from insert, then side commit side commit lock; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2219,6 +2403,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R1_LockOther_FindSet()
+    // CLAIM: R1, the buffer from insert, then lockother find; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2231,6 +2416,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R2_LockOther_Count()
+    // CLAIM: R2, the buffer from insert, then lockother count; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2243,6 +2429,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R3_LockOther_IsEmpty()
+    // CLAIM: R3, the buffer from insert, then lockother isempty; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2255,6 +2442,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R4_LockOther_GetWithoutRow()
+    // CLAIM: R4, the buffer from insert, then lockother getnone; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2267,6 +2455,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R5_LockOther_GetOtherRow()
+    // CLAIM: R5, the buffer from insert, then lockother getrow2; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2279,6 +2468,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R6_LockOther_GetOtherTable()
+    // CLAIM: R6, the buffer from insert, then lockother getside; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2291,6 +2481,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_R7_LockOther_FindFirst()
+    // CLAIM: R7, the buffer from insert, then lockother findfirst; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2303,6 +2494,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W1_LockOther_Get_ModifyTrue()
+    // CLAIM: W1, the buffer from insert, then lockother get; modifytrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2315,6 +2507,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W2_LockOther_Get_Delete()
+    // CLAIM: W2, the buffer from insert, then lockother get; delete: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2327,6 +2520,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W3_LockOther_Get_DeleteTrue()
+    // CLAIM: W3, the buffer from insert, then lockother get; deletetrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2339,6 +2533,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W4_LockOther_WriteOtherTable_ModifyTrue()
+    // CLAIM: W4, the buffer from insert, then lockother side; modifytrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2351,6 +2546,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W5_LockOther_WriteOtherTable_Delete()
+    // CLAIM: W5, the buffer from insert, then lockother side; delete: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2363,6 +2559,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W6_LockOther_WriteOtherTable_DeleteTrue()
+    // CLAIM: W6, the buffer from insert, then lockother side; deletetrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2375,6 +2572,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W7_LockOther_LockOtherTable_ModifyTrue()
+    // CLAIM: W7, the buffer from insert, then lockother lockside; modifytrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2387,6 +2585,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W8_LockOther_LockOtherTable_Delete()
+    // CLAIM: W8, the buffer from insert, then lockother lockside; delete: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2399,6 +2598,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W9_LockOther_LockOtherTable_DeleteTrue()
+    // CLAIM: W9, the buffer from insert, then lockother lockside; deletetrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2411,6 +2611,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W10_LockOther_DeleteTrue()
+    // CLAIM: W10, the buffer from insert, then lockother; deletetrue: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2423,6 +2624,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_W11_LockTable_DeleteTrue()
+    // CLAIM: W11, the buffer from insert, then lock; deletetrue: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2435,6 +2637,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O1_Get_LockOther()
+    // CLAIM: O1, the buffer from insert, then get lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2447,6 +2650,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O2_Count_LockOther()
+    // CLAIM: O2, the buffer from insert, then count lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2459,6 +2663,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O3_WriteOtherTable_LockOther()
+    // CLAIM: O3, the buffer from insert, then side lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2471,6 +2676,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O4_LockOtherTable_LockOther()
+    // CLAIM: O4, the buffer from insert, then lockside lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2483,6 +2689,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O5_InsertOtherRow_LockOther()
+    // CLAIM: O5, the buffer from insert, then insertrow3 lockother; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2495,6 +2702,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O6_ModifyOtherRow_LockOther()
+    // CLAIM: O6, the buffer from insert, then modifyrow2 lockother; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2507,6 +2715,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O7_LockTable_LockOther()
+    // CLAIM: O7, the buffer from insert, then lock lockother; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2519,6 +2728,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_O8_LockOther_LockTable()
+    // CLAIM: O8, the buffer from insert, then lockother lock; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2531,6 +2741,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_F1_RecordRefLockOther()
+    // CLAIM: F1, the buffer from insert, then reflockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2543,6 +2754,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_F2_LockOtherTable_RecordRefLockOther()
+    // CLAIM: F2, the buffer from insert, then lockside reflockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2555,6 +2767,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_F3_RecordRefLockOther_Get()
+    // CLAIM: F3, the buffer from insert, then reflockother get; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2567,6 +2780,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_X1_WriteInOther()
+    // CLAIM: X1, the buffer from insert, then otherinsert; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2579,6 +2793,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_X2_WriteAndModifyInOther()
+    // CLAIM: X2, the buffer from insert, then otherinsert othermodify; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2591,6 +2806,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_X3_LockOther_WriteInOther()
+    // CLAIM: X3, the buffer from insert, then lockother otherinsert; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2603,6 +2819,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_X4_ReadInOther()
+    // CLAIM: X4, the buffer from insert, then otherread; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2615,6 +2832,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_X5_WriteInOther_Commit()
+    // CLAIM: X5, the buffer from insert, then otherinsert commit; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2627,6 +2845,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_M1_BufferOfModify_NothingBetween()
+    // CLAIM: M1, the buffer from modify, then no step; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2639,6 +2858,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_M2_BufferOfModify_LockTable()
+    // CLAIM: M2, the buffer from modify, then lock; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2651,6 +2871,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_M3_BufferOfModify_LockOther()
+    // CLAIM: M3, the buffer from modify, then lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2663,6 +2884,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_M4_BufferOfModify_LockOther_Get()
+    // CLAIM: M4, the buffer from modify, then lockother get; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2675,6 +2897,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_G1_BufferOfGet_NothingBetween()
+    // CLAIM: G1, the buffer from get, then no step; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2687,6 +2910,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_G2_BufferOfGet_LockTable()
+    // CLAIM: G2, the buffer from get, then lock; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2699,6 +2923,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_G3_BufferOfGet_LockOther()
+    // CLAIM: G3, the buffer from get, then lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2711,6 +2936,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_G4_BufferOfGet_LockOther_Get()
+    // CLAIM: G4, the buffer from get, then lockother get; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2723,6 +2949,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_F4_LockOther_RecordRefLockOtherTable()
+    // CLAIM: F4, the buffer from insert, then lockother reflockside; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2735,6 +2962,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_F5_RecordRefLockOtherTable_LockOther()
+    // CLAIM: F5, the buffer from insert, then reflockside lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2747,6 +2975,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_F6_RecordRefLockOtherTable_RecordRefLockOther()
+    // CLAIM: F6, the buffer from insert, then reflockside reflockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2759,6 +2988,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_P1_BufferInOther_NothingBetween()
+    // CLAIM: P1, the buffer from inother, then no step; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2771,6 +3001,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_P2_BufferInOther_LockTable()
+    // CLAIM: P2, the buffer from inother, then lock; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2783,6 +3014,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_P3_BufferInOther_LockOther()
+    // CLAIM: P3, the buffer from inother, then lockother; modify: the write through the stale buffer goes through.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2795,6 +3027,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_H1_BufferOfCommittedGet_LockOther()
+    // CLAIM: H1, the buffer from getcommitted, then lockother; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
@@ -2807,6 +3040,7 @@ codeunit 59262 "REC FailEd Stale Lock Tests"
 
     [Test]
     procedure StaleLock_H2_BufferOfCommittedGet_LockTable()
+    // CLAIM: H2, the buffer from getcommitted, then lock; modify: the write through the stale buffer raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailEd Stale Lock Cells";
