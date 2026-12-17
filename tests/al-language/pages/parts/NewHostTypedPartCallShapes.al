@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // local object: the host tables' OnInsert, OnModify and OnRename, the host pages and their part are under test (tables
 //   59300, 59301, 59303-59308 and 59370-59375, log codeunits 59302, 59355-59358 and 59399-59403, pages 59310, 59311,
 //   59320-59349 and 59376-59393, test codeunits 59350-59354 and 59394-59398).
@@ -509,14 +509,14 @@ table 59374 "LT NTC ErrorInfo Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NTC ErrorInfo Log";
+        Log: Codeunit "SH Trace 3";
     begin
         Log.Add('H.OnInsert:' + Show());
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NTC ErrorInfo Log";
+        Log: Codeunit "SH Trace 3";
     begin
         Log.Add('H.OnModify:' + Show());
         Error(ErrorInfo.Create('LT NTC OnModify failed'));
@@ -524,7 +524,7 @@ table 59374 "LT NTC ErrorInfo Host"
 
     trigger OnRename()
     var
-        Log: Codeunit "LT NTC ErrorInfo Log";
+        Log: Codeunit "SH Trace 3";
     begin
         Log.Add('H.OnRename:' + xRec."No." + '>' + "No.");
     end;
@@ -7024,7 +7024,7 @@ codeunit 59398 "LT NTC ErrorInfo Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NTC ErrorInfo Log";
+        Log: Codeunit "SH Trace 3";
 
     local procedure Initialize()
     var
@@ -7130,20 +7130,21 @@ codeunit 59398 "LT NTC ErrorInfo Tests"
     var
         P: TestPage "LT NTC ErrorInfo ListPlus";
     begin
+        Log.Reset(0);
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows(59374));
         ClearLastError();
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows(59374));
         Observer.ObserveError('read_error');
         Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows(59374));
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:///0;]');
@@ -7164,20 +7165,21 @@ codeunit 59398 "LT NTC ErrorInfo Tests"
     var
         P: TestPage "LT NTC ErrorInfo Card";
     begin
+        Log.Reset(0);
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows(59374));
         ClearLastError();
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows(59374));
         Observer.ObserveError('read_error');
         Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows(59374));
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:///0;]');
@@ -7198,20 +7200,21 @@ codeunit 59398 "LT NTC ErrorInfo Tests"
     var
         P: TestPage "LT NTC ErrorInfo Document";
     begin
+        Log.Reset(0);
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows(59374));
         ClearLastError();
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows(59374));
         Observer.ObserveError('read_error');
         Observer.Observe('read_shown', P."No.".Value() + '/' + P.Name.Value() + '/' + P.Code2.Value() + '/' + P.Qty.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows(59374));
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:///0;]');
@@ -7339,28 +7342,6 @@ codeunit 59401 "LT NTC NotFound Log"
 }
 
 codeunit 59402 "LT NTC Exists Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
-    end;
-}
-
-codeunit 59403 "LT NTC ErrorInfo Log"
 {
     SingleInstance = true;
 

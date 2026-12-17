@@ -2,7 +2,7 @@
 // Scope: in-scope
 // local object: a List page with page triggers and a CardPart FactBox whose table field's OnValidate inserts the page's new line,
 //   and the code around CurrPage.SaveRecord() and CurrPage.Update in the control's OnValidate, are what is under test
-// Fixtures used: own tables 97691 and 96741, pages 97693, 97694, 97697, 97698 and 96743, codeunits 97692, 97695, 97696,; SH Trace 2 (codeunit 53002)
+// Fixtures used: own tables 97691 and 96741, pages 97693, 97694, 97697, 97698 and 96743, codeunits 97692, 97695, 97696,; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 //   97699, 96742 and 96744, test codeunits 97700 and 96745
 // Probe (al-runner issue 8734): a List page with AutoSplitKey, OnAfterGetRecord and OnAfterGetCurrRecord, and a CardPart
 //   FactBox linked to the line's key whose OnAfterGetRecord sets a variable it shows, stands on its new line; the SetValue on
@@ -509,36 +509,6 @@ table 96741 "LT NK Other"
     }
 }
 
-codeunit 96742 "LT NK More Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-        Mode: Integer;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset(NewMode: Integer)
-    begin
-        Entries := '';
-        Mode := NewMode;
-    end;
-
-    procedure GetMode(): Integer
-    begin
-        exit(Mode);
-    end;
-}
-
 page 96743 "LT NK More Lines"
 {
     PageType = List;
@@ -559,7 +529,7 @@ page 96743 "LT NK More Lines"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "LT NK More Log";
+                        Log: Codeunit "SH Trace 3";
                         Other: Record "LT NK Other";
                     begin
                         Rec.Note := 'Resolved';
@@ -597,14 +567,14 @@ page 96743 "LT NK More Lines"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT NK More Log";
+        Log: Codeunit "SH Trace 3";
     begin
         Log.Add('AGR(' + Rec.Name + '/' + Rec.Note + '/' + Rec.Mark + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT NK More Log";
+        Log: Codeunit "SH Trace 3";
     begin
         Log.Add('AGCR(' + Rec.Name + '/' + Rec.Note + '/' + Rec.Mark + ')');
     end;
@@ -811,7 +781,7 @@ codeunit 96745 "LT NK More Tests"
     [ModalPageHandler]
     procedure MoreHandler(var Lines: TestPage "LT NK More Lines")
     var
-        LogCu: Codeunit "LT NK More Log";
+        LogCu: Codeunit "SH Trace 3";
     begin
         LogCu.Add('|open');
         Lines.New();
@@ -834,7 +804,7 @@ codeunit 96745 "LT NK More Tests"
     var
         Line: Record "LT NK Line";
         Other: Record "LT NK Other";
-        LogCu: Codeunit "LT NK More Log";
+        LogCu: Codeunit "SH Trace 3";
     begin
         Line.DeleteAll();
         Other.DeleteAll();
@@ -864,7 +834,7 @@ codeunit 96745 "LT NK More Tests"
 
     local procedure RunMore(M: Integer)
     var
-        LogCu: Codeunit "LT NK More Log";
+        LogCu: Codeunit "SH Trace 3";
         Opener: Codeunit "LT NK More Opener";
     begin
         LogCu.Reset(M);
@@ -873,7 +843,7 @@ codeunit 96745 "LT NK More Tests"
 
     local procedure Log(): Text
     var
-        LogCu: Codeunit "LT NK More Log";
+        LogCu: Codeunit "SH Trace 3";
     begin
         exit(LogCu.Get());
     end;
