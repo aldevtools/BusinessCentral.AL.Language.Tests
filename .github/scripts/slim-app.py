@@ -41,8 +41,9 @@ THE FULL PATH (mode full, the leg publishes the whole app, as master does) is ta
   is under an `always_prefixes` path; a changed file (head or base version) is an always file; a kept file names
   something in `full_tokens`, or uses a table of `full_tables` as a Record or Database:: type, or holds a number
   literal of a platform system table in `platform_ids` (a test that reads a listing of the whole app: object metadata,
-  event subscribers, fields, keys, relations, report layouts, page actions; the ids are the tables measured to list
-  the app, plus the ones that cannot be read; every other table of 2000000000..2000000999 reads the same in a slim app); more than `max_seeds` seeds; the slim
+  event subscribers, fields, keys, relations, report layouts, page actions; the ids are the tables pinned to list
+  the app (LTPIListsApp, tests/al-language-onprem/platform/system-tables), the ones measured to list it only standalone,
+  and the ones that cannot be read; every other table of 2000000000..2000000999 reads the same in a slim app); more than `max_seeds` seeds; the slim
   app would keep more than `max_keep_ratio` of the files. Any error in this script also means the full path.
 
 The leg compiles the slim app; if the slim leg fails for any reason, bc-leg.yml runs the full app in the same leg and
@@ -167,10 +168,11 @@ PLATFORM_ID = re.compile(r'(?<![\w.])2000000\d{3}(?![\w.])')
 
 
 def platform_ids(config):
-    """The platform system table ids (numbers) whose rows depend on the objects of the app: the ones measured to list it and
-    the ones that cannot be read (treated as listing)."""
+    """The platform system table ids (numbers) whose rows depend on the objects of the app: the ones a corpus test pins as
+    listing it (LTPIListsApp), the ones only measured standalone (kept on the full app until a test pins them) and the ones
+    that cannot be read (treated as listing)."""
     ids = config.get('platform_ids', {})
-    return {int(i) for key in ('listing', 'unknown') for i in ids.get(key, [])}
+    return {int(i) for key in ('pinned', 'kept_unpinned', 'unknown') for i in ids.get(key, [])}
 
 
 def whole_app_reads(text, tables, ids=()):
