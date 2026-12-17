@@ -33,6 +33,11 @@
 //   BC 29.0: the asserted cells pass on 29.0 (both legs). The existing first cell HandlerErrorLeavesPageOpenAndCloseIsAllowed fails
 //   on 29.0 with "Server page is already open." when this codeunit runs first in the session (the pull request legs run only this
 //   codeunit); on master it runs after the other codeunits and passes on 29.0. 27.5 and 28.5 pass in both orders.
+//   Twin2352_* (same build, same three versions): with the exact objects of corpus PR 2352 the result is the one 2352 measured.
+//   Close allowed: RunModal raises the handler error (Dialog), trace Part:None|Page:OK. Close refused: RunModal raises
+//   FormCloseNotAllowed ("The page cannot be closed at this time."), the part is asked with None, the page is not asked. So the
+//   environment is not what separates the two shapes; the objects are: the twin hands a stored row with SetRecord to a page
+//   whose part shows the same table, no grid cell does that. Not measured: which of these two decides.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
 //   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
@@ -1694,7 +1699,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     // CLAIM: the exact shape of corpus PR 2352 (stored row, SetRecord, Page variable RunModal as a statement, page and part both
@@ -1716,7 +1724,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     local procedure Run_VarNoLookup_Worksheet_TempRow_Exit(): Action
