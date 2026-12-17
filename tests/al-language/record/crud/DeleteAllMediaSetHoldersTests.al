@@ -1194,7 +1194,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('m:2..3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1202,7 +1202,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('1:2..3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1210,7 +1210,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('3:2..3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1218,7 +1218,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('0:1..4 m:2..3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1226,7 +1226,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('0:1..4 2:2..3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1234,7 +1234,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('m:2..3 2:2..4');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1242,7 +1242,7 @@ codeunit 62239 "LT DMH Tests"
     begin
         Clear(Observer);
         View('m:1..2 0:2..3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // Set sizes above nine (a is 10, f is 15): the first set, a later set, and a large set that shares its first item with the set of a surviving row.
@@ -1256,7 +1256,7 @@ codeunit 62239 "LT DMH Tests"
         foreach S in 'a,a1,1a,a2,2a,f1,1f'.Split(',') do
             foreach H in 'da,dat'.Split(',') do
                 Cell('size ' + S + ' ' + H, S, false, '', '', H, '', '', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1271,7 +1271,7 @@ codeunit 62239 "LT DMH Tests"
             Cell('1a0 item of row 2 in row 3 ' + H, '1a0', false, 'x2>3', '', H, '0:1..2', '', '');
             Cell('0a0 item of row 2 in row 3 ' + H, '0a0', false, 'x2>3', '', H, '0:1..2', '', '');
         end;
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // A table that cannot hold a MediaSet (only a Media field), and two sets of a table outside the statement that list the same item.
@@ -1291,6 +1291,6 @@ codeunit 62239 "LT DMH Tests"
             Cell('duplicate pair with row 1 item ' + H, '111', false, 'o1>1 o1>2', '', H, '0:1..2', '', '');
             Cell('item of row 1 in a set of another table ' + H, '111', false, 'o1>1', '', H, '0:1..2', '', '');
         end;
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
