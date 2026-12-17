@@ -133,5 +133,21 @@ tableextension 54151 "MD RelTwo XC Ext" extends "MD RelTwo XA Host"
         {
             TableRelation = Item where("Item Category Code" = field(Grp));
         }
+        modify(Same_BC)
+        {
+            TableRelation = Customer;
+        }
+        modify(Same_BCM)
+        {
+            TableRelation = Customer;
+        }
+        modify(Same_VendorBC)
+        {
+            TableRelation = Vendor;
+        }
+        modify(Many_BDCMM)
+        {
+            TableRelation = Item;
+        }
     }
 }

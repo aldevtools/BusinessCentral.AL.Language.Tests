@@ -100,6 +100,14 @@ table 93969 "MD RelTwo XA Host"
         {
             TableRelation = Vendor;
         }
+        field(60; Same_BC; Code[20]) { }
+        field(61; Same_BCM; Code[20]) { }
+        field(62; Same_VendorBC; Code[20])
+        {
+            TableRelation = Vendor;
+        }
+        field(63; TwoInOne_MM; Code[20]) { }
+        field(64; Many_BDCMM; Code[20]) { }
     }
 
     keys { key(PK; "No.") { Clustered = true; } }

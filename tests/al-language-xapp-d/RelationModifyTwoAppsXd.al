@@ -37,5 +37,9 @@ tableextension 54171 "MD RelTwo XD Ext" extends "MD RelTwo XA Host"
         {
             TableRelation = "G/L Account";
         }
+        modify(Many_BDCMM)
+        {
+            TableRelation = "G/L Account";
+        }
     }
 }

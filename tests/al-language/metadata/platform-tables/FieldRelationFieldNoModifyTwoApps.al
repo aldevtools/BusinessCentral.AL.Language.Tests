@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160, support app); "MD RelTwo XA Host" (93969, XApp A) and its table extensions 93986 (XApp B), 54151 (XApp C)
-//   and 54171 (XApp D). Own objects 59255..59257.
+//   and 54171 (XApp D). Own objects 59254..59257.
 // local object: the TableRelation of each field and the apps that modify it are what the tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of a field whose TableRelation two, three or four table
 //   extensions of different apps set with modify(). A companion of the FieldRelationFieldNo*.al files in this folder.
@@ -10,12 +10,15 @@
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
 // PREDICTED, not measured yet: the values of the first relation, that of the base field or else of the app that comes first in dependency order.
 //   For XApp B and XApp D together there is no ground; the prediction is XApp B. Ground: modify() by one extension (FieldRelationFieldNoMoreShapes.al, FieldTable_Modify_*).
-// Cells (45), by the name of the test FieldTable_<Group>; the comment of each test has the relations:
+// Cells (50), by the name of the test FieldTable_<Group>; the comment of each test has the relations:
 //   Bare         the base field has no relation; the name of the cell lists the apps that modify it (M: this app).
 //   Vendor       the same, and the base field relates to Vendor.
 //   Named        the base relation, or that of XApp B or XApp C, names the field.
 //   Conditional  one or more of the relations is an if branch without an else, with a const or a filter condition.
 //   Where        the relations have a where().
+//   Same         two or three apps set the same relation, also the one the base field has.
+//   Several      two table extensions of this app, alone and beside those of XApp B, C and D (five extensions). For two extensions of one app
+//                there is no ground; the prediction is the extension with the lower object id.
 //   One          only one app modifies the field: the control for the other groups, and modify() in another app than the table with a where() or a filter condition.
 // Nothing is written and no row is read but those of the Field table.
 // Not measured: which table a Validate or a lookup of these fields uses; two apps that do not depend on each other, other than B and D.
@@ -116,6 +119,34 @@ tableextension 59255 "MD RelTwo Main Ext" extends "MD RelTwo XA Host"
         modify(One_ThisAppFilterOfVendor)
         {
             TableRelation = if (Kind = filter(A)) "Bank Account";
+        }
+        modify(Same_BCM)
+        {
+            TableRelation = Customer;
+        }
+        modify(TwoInOne_MM)
+        {
+            TableRelation = "Bank Account";
+        }
+        modify(Many_BDCMM)
+        {
+            TableRelation = "Bank Account";
+        }
+    }
+}
+
+// A second table extension of this app on the same table: with 59255, two extensions of one app modify TwoInOne_MM and Many_BDCMM.
+tableextension 59254 "MD RelTwo Main Ext Two" extends "MD RelTwo XA Host"
+{
+    fields
+    {
+        modify(TwoInOne_MM)
+        {
+            TableRelation = Customer;
+        }
+        modify(Many_BDCMM)
+        {
+            TableRelation = Customer;
         }
     }
 }
@@ -322,6 +353,39 @@ codeunit 59256 "MD RelTwo Tests"
         Observer.Expect('one_thisappfilter', '0/0');
         Observer.Expect('one_thisappfilternamed', '0/0');
         Observer.Expect('one_thisappfilterofvendor', '23/0');
+        Observer.Verify();
+    end;
+
+    // Same_BC: no relation; XApp B: Customer, XApp C: Customer.
+    // Same_BCM: no relation; XApp B, XApp C and this app: Customer.
+    // Same_VendorBC: Vendor; XApp B: Vendor, XApp C: Vendor.
+    [Test]
+    procedure FieldTable_Same()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelTwo XA Host";
+    begin
+        ObserveRelation(Observer, 'same_bc', Row.FieldNo(Same_BC));
+        ObserveRelation(Observer, 'same_bcm', Row.FieldNo(Same_BCM));
+        ObserveRelation(Observer, 'same_vendorbc', Row.FieldNo(Same_VendorBC));
+        Observer.Expect('same_bc', '18/0');
+        Observer.Expect('same_bcm', '18/0');
+        Observer.Expect('same_vendorbc', '23/0');
+        Observer.Verify();
+    end;
+
+    // TwoInOne_MM: no relation; this app's 59255: "Bank Account", this app's 59254: Customer.
+    // Many_BDCMM: no relation; XApp B: Customer, XApp D: "G/L Account", XApp C: Item, this app's 59255: "Bank Account", 59254: Customer.
+    [Test]
+    procedure FieldTable_Several()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelTwo XA Host";
+    begin
+        ObserveRelation(Observer, 'twoinone_mm', Row.FieldNo(TwoInOne_MM));
+        ObserveRelation(Observer, 'many_bdcmm', Row.FieldNo(Many_BDCMM));
+        Observer.Expect('twoinone_mm', '18/0');
+        Observer.Expect('many_bdcmm', '18/0');
         Observer.Verify();
     end;
 }
