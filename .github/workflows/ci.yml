@@ -538,7 +538,7 @@ jobs:
     with:
       # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
       # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
-      # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100 (run 49373054699).
+      # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
