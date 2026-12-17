@@ -13,23 +13,6 @@
 //   IsXmlElement; a Format()ted TransactionType IsText; an unassigned Variant matches nothing.
 // BC versions: 27, 28, 29
 
-table 71905 "LT VaM Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 71906 "LT VaM Is Matrix"
 {
     Subtype = Test;
@@ -280,7 +263,7 @@ codeunit 71906 "LT VaM Is Matrix"
     [Test]
     procedure Record_Kinds()
     var
-        Row: Record "LT VaM Row";
+        Row: Record "LT P135 CS Xml Row";
         RecRef: RecordRef;
         Fld: FieldRef;
         Rid: RecordId;
@@ -314,7 +297,7 @@ codeunit 71906 "LT VaM Is Matrix"
     [Test]
     procedure Stream_Builder_Collection_Kinds()
     var
-        Row: Record "LT VaM Row" temporary;
+        Row: Record "LT P135 CS Xml Row" temporary;
         InS: InStream;
         OutS: OutStream;
         TB: TextBuilder;
