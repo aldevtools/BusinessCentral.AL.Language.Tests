@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-copyarray-method
 // Scope: in-scope
-// Fixtures used: codeunit 69160 "Probe Observer"; own interface, table and codeunits 70927 to 70931
+// Fixtures used: codeunit 69160 "Probe Observer"; own interface, table and codeunits 86000 to 86004
 // Probe: written for aldevtools/BusinessCentral.AL.Runner#10642 (an element of the array a procedure returns, P.GetInts()[2]); measured
 //   locally on BC 27.5, 28.5 and 29.0 with the same values on all three; the pull request CI run confirms them.
 // Result:
@@ -30,7 +30,7 @@ interface "COL RetArr Source"
 }
 
 // local object: implements the interface above, the receiver of the interface cells
-codeunit 70927 "COL RetArr Source Impl" implements "COL RetArr Source"
+codeunit 86000 "COL RetArr Source Impl" implements "COL RetArr Source"
 {
     procedure Values() R: array[3] of Integer
     begin
@@ -54,7 +54,7 @@ codeunit 70927 "COL RetArr Source Impl" implements "COL RetArr Source"
 }
 
 // local object: a temporary table with a procedure that returns an array, the receiver of the record cell
-table 70928 "COL RetArr Rec"
+table 86001 "COL RetArr Rec"
 {
     DataClassification = SystemMetadata;
 
@@ -77,7 +77,7 @@ table 70928 "COL RetArr Rec"
 }
 
 // local object: the receiver: procedures that return an array (as exit(Global) and as a named result) and log their calls
-codeunit 70929 "COL RetArr Provider"
+codeunit 86002 "COL RetArr Provider"
 {
     var
         Ints: array[3] of Integer;
@@ -247,7 +247,7 @@ codeunit 70929 "COL RetArr Provider"
 }
 
 // local object: the tests of this probe
-codeunit 70930 "COL RetArr Receivers"
+codeunit 86003 "COL RetArr Receivers"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -798,7 +798,7 @@ codeunit 70930 "COL RetArr Receivers"
 }
 
 // local object: the tests of this probe
-codeunit 70931 "COL RetArr Shapes"
+codeunit 86004 "COL RetArr Shapes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
