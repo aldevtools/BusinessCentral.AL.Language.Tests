@@ -64,6 +64,8 @@
 //   R5  S/10000 Z/10000 T/10000 read:refdeleteall T/20000 findset insert(true) transfer modify(true)  written
 // Not measured: a temporary table; another company.
 // Object ids 64632 and 64633 (tables), 64632 (query), 64632 and 64633 (codeunits).
+// No Initialize(): ObserveCell empties the table and commits before each cell's first step and again after its last reading, on purpose (the
+//   one transaction per cell above). The `read` reading of O3, R4 and R5 is 'done' by design and that of R3 'Yes': there `modify|text`, `stored` and `rows` decide.
 // BC versions: 27, 28, 29 by CI
 table 64632 "REC FailRd Row"
 {
@@ -132,6 +134,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_C2_Control_RowAfter()
+    // CLAIM: control: T/10000 and T/20000 inserted with no read between them go in one batch, so the Modify after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -148,6 +151,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_C3_Control_ReadBetween()
+    // CLAIM: control: a FindSet to the end between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -164,6 +168,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_G1_GetNone_Between()
+    // CLAIM: a Get of a missing key between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -180,6 +185,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_G1a_GetNone_After()
+    // CLAIM: a Get of a missing key after T/20000 comes too late: the Modify after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -196,6 +202,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_G2_GetThenInsert_EachRow()
+    // CLAIM: filling the table by Get-then-Insert sends each row before the next, so the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -212,6 +219,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_S1_FindSetNone_Between()
+    // CLAIM: a FindSet that finds no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -228,6 +236,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_S2_FindFirstNone_Between()
+    // CLAIM: a FindFirst that finds no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -244,6 +253,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_L1_RelationCheckFails_Between()
+    // CLAIM: a failed TableRelation check of the table between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -260,6 +270,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_O1_FlowFieldNone_Between()
+    // CLAIM: a CalcFields of a Count FlowField over no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -276,6 +287,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_O2_QueryNone_Between()
+    // CLAIM: a Query over no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -292,6 +304,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_O3_CountApproxNone_Between()
+    // CLAIM: a CountApprox over no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -308,6 +321,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_R1_RecordRefGet_Between()
+    // CLAIM: a RecordRef.Get between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -324,6 +338,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_R2_RecordRefFindSet_Between()
+    // CLAIM: a RecordRef.FindSet between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -340,6 +355,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_R3_RecordRefIsEmptyNone_Between()
+    // CLAIM: a RecordRef.IsEmpty over no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -356,6 +372,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_D1_SetAscendingFindSet_Between()
+    // CLAIM: SetAscending and FindSet between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -372,6 +389,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_D2_SetAscendingSource()
+    // CLAIM: SetAscending on the source read changes nothing: with T/10000 and T/20000 in one batch, the Modify after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -388,6 +406,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_S3_FindLastNone_Between()
+    // CLAIM: a FindLast that finds no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -404,6 +423,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_S4_FindNone_Between()
+    // CLAIM: a Find('-') that finds no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -420,6 +440,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_S5_NextNone_Between()
+    // CLAIM: a Next over no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -436,6 +457,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_R4_RecordRefDeleteAllNone_Between()
+    // CLAIM: a RecordRef.DeleteAll that deletes no row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
@@ -452,6 +474,7 @@ codeunit 64632 "REC FailRd Tests"
 
     [Test]
     procedure FailedInsertReadsSend_R5_RecordRefDeleteAll_Between()
+    // CLAIM: a RecordRef.DeleteAll of another row between T/10000 and T/20000 sends the waiting rows, so T/10000 is the last row of its batch and the Modify after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailRd Cells";
