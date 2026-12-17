@@ -1,28 +1,6 @@
 // Probe: Page.SetTableView(Rec) with a filtered, positioned record, SetRecord, Page.RunModal(Id, Rec), a sorted view, and CurrPage.PromptMode set to Prompt, Content and Generate in OnOpenPage.
 // Settles: md:283 (SetTableView keeps the view and drops the position; PromptMode modes). The LookupMode / new-row line half is pinned already.
 
-codeunit 68717 "W2 Page Props Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 68715 "W2 View List"
 {
     PageType = List;
@@ -72,7 +50,7 @@ page 68716 "W2 Prompt Page"
             {
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Page Props Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Generate.OnAction');
                 end;
@@ -89,7 +67,7 @@ page 68716 "W2 Prompt Page"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "W2 Page Props Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage(before=' + Format(CurrPage.PromptMode) + ')');
         case ModeToSet of
@@ -296,7 +274,7 @@ codeunit 68718 "W2 Page Props Tests"
 
     local procedure RunPrompt(var Observer: Codeunit "Probe Observer"; Mode: Integer)
     var
-        Log: Codeunit "W2 Page Props Log";
+        Log: Codeunit "SH Trace";
         Pg: Page "W2 Prompt Page";
         Ok: Boolean;
     begin
@@ -326,7 +304,7 @@ codeunit 68718 "W2 Page Props Tests"
     [ModalPageHandler]
     procedure PromptHandler(var Pg: TestPage "W2 Prompt Page")
     var
-        Log: Codeunit "W2 Page Props Log";
+        Log: Codeunit "SH Trace";
         Seen: Boolean;
         Value: Text;
     begin

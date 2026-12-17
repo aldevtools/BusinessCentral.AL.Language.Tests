@@ -5,7 +5,7 @@
 // A [ModalPageHandler] whose first parameter is typed as the Page ("PS Modal List"), not as a TestPage, is accepted. It receives the page object the code ran with Page.RunModal:
 // GetRecord gives the record RunModal was given (2/two; an empty record when none was given), LookupMode is Yes, SetRecord / GetRecord work on it, and Response arrives as
 // None; the value the handler leaves in Response is what Page.RunModal answers (LookupOK, Cancel).
-// Fixtures used: self-contained table 69545, codeunit 69556 (log), page 69551, codeunit 69557
+// Fixtures used: self-contained table 69545, codeunit 69556 (log), page 69551, codeunit 69557; SH Trace (codeunit 53001)
 // BC versions: 27.5
 
 table 69545 "PS Modal Row"
@@ -22,28 +22,6 @@ table 69545 "PS Modal Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 69556 "PS Modal Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 69551 "PS Modal List"
@@ -91,10 +69,11 @@ codeunit 69557 "PS Modal Typed Probe"
     procedure ModalPageHandler_TypedPageParameter_LookupOK()
     var
         Row: Record "PS Modal Row";
-        Log: Codeunit "PS Modal Log";
+        Log: Codeunit "SH Trace";
         Result: Action;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         ResponseToGive := Action::LookupOK;
@@ -112,10 +91,11 @@ codeunit 69557 "PS Modal Typed Probe"
     procedure ModalPageHandler_TypedPageParameter_Cancel()
     var
         Row: Record "PS Modal Row";
-        Log: Codeunit "PS Modal Log";
+        Log: Codeunit "SH Trace";
         Result: Action;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         ResponseToGive := Action::Cancel;
@@ -131,7 +111,7 @@ codeunit 69557 "PS Modal Typed Probe"
     procedure TypedHandler(var P: Page "PS Modal List"; var Response: Action)
     var
         Row: Record "PS Modal Row";
-        Log: Codeunit "PS Modal Log";
+        Log: Codeunit "SH Trace";
     begin
         P.GetRecord(Row);
         Log.Add('record=' + Format(Row.Id) + '/' + Row.Name);
