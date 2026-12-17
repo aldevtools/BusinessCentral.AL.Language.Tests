@@ -20,7 +20,7 @@ table 83551 "LT BU Conv Row"
     {
         field(1; Id; Integer) { }
         field(2; Big; BigInteger) { }
-        field(3; En; Enum "LT CQ E") { }
+        field(3; En; Enum "CKK Color") { }
         field(4; FltBig; BigInteger) { FieldClass = FlowFilter; }
 #if BC29PLUS
         field(5; CntById; Integer)

@@ -31,15 +31,6 @@ enum 95450 "LT R6951 Cost Kind"
     value(5; Travel) { Caption = 'Travel Cap'; }
 }
 
-enum 95451 "LT R6951 Config Kind"
-{
-    Extensible = false;
-
-    value(0; Item) { }
-    value(1; Variant) { }
-    value(2; Service) { }
-}
-
 table 95452 "LT R6951 Target"
 {
     Caption = 'LT R6951 Target';
@@ -49,7 +40,7 @@ table 95452 "LT R6951 Target"
     {
         field(1; "Code"; Code[20]) { DataClassification = SystemMetadata; }
         field(2; "Cost Type"; Enum "LT R6951 Cost Kind") { Caption = 'Cost Type Cap'; DataClassification = SystemMetadata; }
-        field(3; "Config Type"; Enum "LT R6951 Config Kind") { DataClassification = SystemMetadata; }
+        field(3; "Config Type"; Enum "FMT Config Kind") { DataClassification = SystemMetadata; }
         field(4; "Employee No."; Code[20]) { DataClassification = SystemMetadata; }
         field(5; Status; Option)
         {
