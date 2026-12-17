@@ -43,6 +43,8 @@ good = ci(BASE, job('test', ['a', 'b', 'c'], 'main'), job('side', ['a', 'b', 'c'
 check('check: jobs that start with the base pass', cb.check(good) == [])
 check('check: a different order fails', len(cb.check(ci(BASE, job('t', ['a', 'c', 'b'], 'main')))) == 1)
 check('check: a shorter list fails', len(cb.check(ci(BASE, job('t', ['a', 'b'], 'main')))) == 1)
+check('check: a test app in the base list must be its last app', len(cb.check(ci(BASE, job('t', ['a', 'b', 'c', 'main'], 'b')))) == 1)
+check('check: a test app in the base list that is last passes', cb.check(ci(BASE, job('t', ['a', 'b', 'c', 'main'], 'main'))) == [])
 check('check: no user fails', cb.check(ci(BASE, job('t', ['a'], 'm', base=False))) != [])
 check('check: no base job fails', cb.check(ci(job('t', ['a'], 'm'))) != [])
 check('base list = app_dirs then test_app_dirs', cb.app_dirs(cb.jobs(good)['base']) == ['a', 'b', 'c', 'main'])
@@ -64,6 +66,7 @@ with tempfile.TemporaryDirectory() as d:
 real = HERE.parent / 'workflows' / 'ci.yml'
 errors = cb.check(real.read_text(encoding='utf-8'))
 check('ci.yml: every job with base_database starts with the base apps', errors == [], errors)
+check('ci.yml: the main job uses the base', 'test' in cb.users(cb.jobs(real.read_text(encoding='utf-8'))))
 repo = HERE.parent.parent
 base_dirs = cb.app_dirs(cb.jobs(real.read_text(encoding='utf-8'))['base'])
 check('ci.yml: every base app dir has an app.json', all((repo / x / 'app.json').is_file() for x in base_dirs))

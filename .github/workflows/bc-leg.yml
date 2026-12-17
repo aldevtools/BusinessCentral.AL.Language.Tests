@@ -71,9 +71,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@bfda215e0125323a7ece00cfe3e912333e8b9720
     with:
-      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
+      bc_linux_ref:           "bfda215e0125323a7ece00cfe3e912333e8b9720"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -193,10 +193,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch pin-b1d553bd-oom-evidence: the previous pin (branch pin-89312e8-publish-once: the pin before it plus only the prebuilt-database restore #187 and #284) plus only the memory evidence of a failed job, bc-linux #278). The runner image keeps the tag of the previous pin: #278 changes no file the image is built from. shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
+    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (bc-linux PR 288 head, branch skip-test-app-republish: the previous pin (b1d553bd plus the prebuilt-database restore and the memory evidence) plus --skip-publish for a test app the restored database already has). Temporary: replaced by the merged commit before this PR merges. The runner image keeps the tag of the previous pin: PR 288 changes no file the image is built from. shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@bfda215e0125323a7ece00cfe3e912333e8b9720
     with:
-      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
+      bc_linux_ref:           "bfda215e0125323a7ece00cfe3e912333e8b9720"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}

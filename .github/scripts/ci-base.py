@@ -13,7 +13,8 @@ plan   prints the matrix of the job `base` ({"include": [...]}, the versions whe
        run) and the base's app dirs. A pull request with a slim app (slim_seeds set) gets no base: its legs publish the slim
        app themselves.
 ids    prints the app ids (lower case, comma separated) of the given app dirs: bc-linux's skip_publish_app_ids.
-check  fails when a job that uses the base does not start with the base's list.
+check  fails when a job that uses the base does not start with the base's list, or tests an app of the base list that is not
+       its last app (bc-linux skips that test app's publish, so it must come after everything it depends on).
 """
 import argparse
 import json
@@ -98,6 +99,11 @@ def check(ci_text):
         own = app_dirs(text)
         if own[:len(base)] != base:
             errors.append('job %s does not start with the apps of job %s (same dirs, same order): it would publish them in another order' % (name, BASE_JOB))
+        # A job whose test app is in the base list (the main shards: al-language) skips the publish of that test app in the
+        # test run (skip_publish_app_ids), so it must be the base's last app, published after every app it depends on.
+        test_app = user_apps(text)
+        if test_app in base and base[-1] != test_app:
+            errors.append('job %s tests %s, which is in the base list but not its last app' % (name, test_app))
     return errors
 
 

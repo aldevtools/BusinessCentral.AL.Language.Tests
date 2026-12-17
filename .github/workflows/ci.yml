@@ -480,12 +480,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@bfda215e0125323a7ece00cfe3e912333e8b9720
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
+      bc_linux_ref:           "bfda215e0125323a7ece00cfe3e912333e8b9720"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
@@ -522,7 +522,9 @@ jobs:
 
   test:
     name: BC ${{ matrix.bc_version }}
-    needs: prepare
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -534,9 +536,11 @@ jobs:
       contents: read
       actions: write
     with:
-      # NOT yet publish once: the websocket runner publishes the test app again (bc-linux run-tests.sh, "Publishing al-language.app"),
-      # and a restored al-language.app is not byte-equal to this shard's own build, so BC upgrades it (581 s, then HTTP 100 in run
-      # 49373054699). The main legs can use the base when bc-linux skips the test app of a restored database (see CONTRIBUTING.md).
+      # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
+      # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
+      # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100 (run 49373054699).
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
@@ -930,7 +934,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: 8408200edfbd10097fd7efcf486654bc4aea1a02
+          ref: bfda215e0125323a7ece00cfe3e912333e8b9720
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
