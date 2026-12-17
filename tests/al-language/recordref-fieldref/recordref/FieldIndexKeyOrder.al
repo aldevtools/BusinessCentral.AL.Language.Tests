@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59266 to 59274, 59286 to 59289 and 59292,
+// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59241, 59266 to 59274, 59286 to 59289 and 59292,
 //   tableextensions 59266, 59273 to 59275 and 59286 to 59291, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
 // local object: the place of the primary key among the fields is what the cells need.
 // Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
@@ -10,6 +10,7 @@
 //     KeyLast (keylast): the key field is the last one; a field of a table extension
 //     KeyLastTemporary (keylasttemp): the same table opened as temporary
 //     KeyLastGetTable (keylastgettable): the same table by RR.GetTable of a Record
+//     TableTypeTemporary (tabletypetemp): a table with TableType = Temporary whose key is its last field, fields 1 to 3
 //     TwoKeys (twokeys): the key has field 4 and then field 2
 //     DeclaredOrder (declared): the fields are declared as 5, 1, 3, 2 and the key is field 3
 //     FlowFields (flow): field 2 is a FlowFilter, field 3 a FlowField, and the key is field 4
@@ -31,7 +32,7 @@
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// MEASURED in run 49852077077, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
+// MEASURED before TableTypeTemporary was added, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
 //   declared (not by number), then the FlowFilters, then the FlowFields, each in the declared order (FlowDeclared: 1, 7, 5, 2, 6, 3). The fields of table
 //   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273; ThreeExtensions 1, 59287, 59286,
 //   59288, so the extensions of one file by their place in it (by id 59286, 59288, 59287, by name 59288, 59287, 59286, by number 59286, 59287, 59288).
@@ -65,6 +66,23 @@ tableextension 59266 "LT FIX Key Last Ext" extends "LT FIX Key Last"
     fields
     {
         field(59266; "LT FIX Added"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+table 59241 "LT FIX Table Type Temp"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
     }
 }
 
@@ -458,6 +476,16 @@ codeunit 59266 "LT FIX Field Index Tests"
     begin
         RR.Open(Database::"LT FIX Key Last");
         CheckOrder(RR, 'keylast', '4', '3,1,2,59266');
+    end;
+
+    // A table with TableType = Temporary whose key is its last field. Predicted: as KeyLastTemporary.
+    [Test]
+    procedure Order_TableTypeTemporary()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Table Type Temp", true);
+        CheckOrder(RR, 'tabletypetemp', '3', '3,1,2');
     end;
 
     // The same table opened as temporary.
