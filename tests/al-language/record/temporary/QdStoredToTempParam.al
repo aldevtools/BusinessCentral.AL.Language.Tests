@@ -16,22 +16,9 @@
 //   all unmarked; the caller keeps its key, order, marks and MarkedOnly.
 // BC versions: 27, 28, 29
 
-table 86506 "LT QD TP Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 86507 "LT QD TP Callee"
 {
-    procedure ToTemporary(R: Record "LT QD TP Row" temporary; var Observer: Codeunit "Probe Observer")
+    procedure ToTemporary(R: Record "LT P137 Other" temporary; var Observer: Codeunit "Probe Observer")
     begin
         Observer.Observe('callee.isTemporary', Format(R.IsTemporary()));
         Observer.Observe('callee.count', Format(R.Count()));
@@ -50,7 +37,7 @@ codeunit 86507 "LT QD TP Callee"
     end;
 
     // Writer RN (al-runner issue 5768): the filters of each filter group the callee sees.
-    procedure FilterGroups(R: Record "LT QD TP Row" temporary; var Observer: Codeunit "Probe Observer")
+    procedure FilterGroups(R: Record "LT P137 Other" temporary; var Observer: Codeunit "Probe Observer")
     begin
         Observer.Observe('fg.count', Format(R.Count()));
         Observer.Observe('fg.group', Format(R.FilterGroup()));
@@ -61,7 +48,7 @@ codeunit 86507 "LT QD TP Callee"
         Observer.Observe('fg.current', Format(R.Id) + '=' + R.Name);
     end;
 
-    procedure ModifyCurrent(R: Record "LT QD TP Row" temporary; var Observer: Codeunit "Probe Observer")
+    procedure ModifyCurrent(R: Record "LT P137 Other" temporary; var Observer: Codeunit "Probe Observer")
     begin
         R.Name := 'modCurrent';
         Observer.Observe('modcur.modify', Format(R.Modify()));
@@ -76,7 +63,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
 
     local procedure Seed()
     var
-        Row: Record "LT QD TP Row";
+        Row: Record "LT P137 Other";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -92,7 +79,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
 
     local procedure StoredRows(): Text
     var
-        Row: Record "LT QD TP Row";
+        Row: Record "LT P137 Other";
         Names: Text;
     begin
         if Row.FindSet() then
@@ -107,7 +94,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT QD TP Callee";
-        Stored: Record "LT QD TP Row";
+        Stored: Record "LT P137 Other";
     begin
         Seed();
         Stored.SetRange(Id, 2, 3);
@@ -141,7 +128,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT QD TP Callee";
-        Stored: Record "LT QD TP Row";
+        Stored: Record "LT P137 Other";
     begin
         Seed();
         Stored.Get(1);
@@ -254,7 +241,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
     // Measured (BC 29.0; 27.5 and 28.5 by CI): as for a stored record: the callee gets an empty table with the current field values,
     // no filters in any filter group, the primary key ascending and no marks; the caller keeps everything. A TableType = Temporary
     // record by value behaves the same with or without `temporary`; by var the callee sees the caller's rows and filters.
-    local procedure RnFillTemp(var TempRow: Record "LT QD TP Row" temporary)
+    local procedure RnFillTemp(var TempRow: Record "LT P137 Other" temporary)
     begin
         TempRow.Id := 1;
         TempRow.Name := 'one';
@@ -267,7 +254,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
         TempRow.Insert();
     end;
 
-    local procedure RnTempRows(var TempRow: Record "LT QD TP Row" temporary): Text
+    local procedure RnTempRows(var TempRow: Record "LT P137 Other" temporary): Text
     var
         Names: Text;
     begin
@@ -284,8 +271,8 @@ codeunit 86508 "LT QD Stored To Temp Param"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT QD TP Callee";
-        Stored: Record "LT QD TP Row";
-        TempRow: Record "LT QD TP Row" temporary;
+        Stored: Record "LT P137 Other";
+        TempRow: Record "LT P137 Other" temporary;
     begin
         Stored.DeleteAll();
         RnFillTemp(TempRow);
@@ -322,7 +309,7 @@ codeunit 86508 "LT QD Stored To Temp Param"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT QD TP Callee";
-        TempRow: Record "LT QD TP Row" temporary;
+        TempRow: Record "LT P137 Other" temporary;
     begin
         RnFillTemp(TempRow);
         TempRow.FilterGroup(2);

@@ -14,27 +14,11 @@
 //  - A member other than the zero one passes TestField(F).
 // BC versions: 27.5
 
-enum 68850 "Probe TF EnumBlank"
-{
-    Extensible = true;
-
-    value(0; " ") { }
-    value(1; One) { Caption = 'One cap'; }
-}
-
 enum 68851 "Probe TF EnumBlankCap"
 {
     Extensible = true;
 
     value(0; " ") { Caption = '(All)'; }
-    value(1; One) { Caption = 'One cap'; }
-}
-
-enum 68852 "Probe TF EnumNamed"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
     value(1; One) { Caption = 'One cap'; }
 }
 
@@ -63,9 +47,9 @@ table 68854 "Probe TF Table"
             OptionMembers = Alpha,Beta;
             OptionCaption = 'Alpha cap,Beta cap';
         }
-        field(4; EnBlank; Enum "Probe TF EnumBlank") { }
+        field(4; EnBlank; Enum "LT TFE Blank") { }
         field(5; EnBlankCap; Enum "Probe TF EnumBlankCap") { }
-        field(6; EnNamed; Enum "Probe TF EnumNamed") { }
+        field(6; EnNamed; Enum "LT TFE Named") { }
         field(7; EnNoCap; Enum "Probe TF EnumNoCap") { }
         field(8; OptNoCap; Option) { OptionMembers = First,Second; }
         field(9; Txt; Text[10]) { }

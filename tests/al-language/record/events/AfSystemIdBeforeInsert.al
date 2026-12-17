@@ -6,19 +6,6 @@
 // and what the subscriber sees in SystemId before it assigns.
 // BC versions: 27, 28, 29
 
-table 78308 "LT AF Sys"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Note; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 78309 "LT AF Sys Subscriber"
 {
     SingleInstance = true;
@@ -49,8 +36,8 @@ codeunit 78309 "LT AF Sys Subscriber"
         exit(Result);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT AF Sys", OnBeforeInsertEvent, '', false, false)]
-    local procedure OnBeforeInsert(var Rec: Record "LT AF Sys"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"LT QAW Other", OnBeforeInsertEvent, '', false, false)]
+    local procedure OnBeforeInsert(var Rec: Record "LT QAW Other"; RunTrigger: Boolean)
     var
         NullId: Guid;
     begin
@@ -61,8 +48,8 @@ codeunit 78309 "LT AF Sys Subscriber"
         Log += 'set=' + Format(Rec.SystemId = Wanted) + '; ';
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT AF Sys", OnAfterInsertEvent, '', false, false)]
-    local procedure OnAfterInsert(var Rec: Record "LT AF Sys"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"LT QAW Other", OnAfterInsertEvent, '', false, false)]
+    local procedure OnAfterInsert(var Rec: Record "LT QAW Other"; RunTrigger: Boolean)
     begin
         if not Enabled then
             exit;
@@ -80,8 +67,8 @@ codeunit 78310 "LT AF SystemId BeforeInsert"
 
     local procedure Run(var Observer: Codeunit "Probe Observer"; Name: Text; Mode: Integer)
     var
-        Row: Record "LT AF Sys";
-        Stored: Record "LT AF Sys";
+        Row: Record "LT QAW Other";
+        Stored: Record "LT QAW Other";
         Wanted: Guid;
         Ok: Boolean;
     begin
