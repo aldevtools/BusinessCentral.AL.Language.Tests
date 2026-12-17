@@ -30,6 +30,11 @@
 //   The trigger runs once, also before the error. A buffer of another company needs the lock in that company.
 // The cells with a Record lock repeat on purpose what RU_Stale_InsertBuffer_OtherLockTableGet and RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al pin for a Get under the lock: each is the control of its RecordRef pair, with the same steps on the same table.
+// LockInOtherCompany (PREDICTED, not measured yet; the 18 tests after OtherCompanyBuffer): the buffer of an Insert in the session's company, a lock of the
+//   table in another company by a Record or a RecordRef, then a Get of the row, a FindFirst, a Count, an Insert into another table, a Record.LockTable of
+//   another table, or all three, before Modify(false); the lock alone before Modify(true) or Delete(false); and the lock after a second Commit. The Record
+//   cells repeat on purpose corpus pull request 2325 (FailedInsertEdgeShapes.al, Q3 to Q8 of StaleModifyLockOtherCompany.al, K1, W1, W-Delete) as the control
+//   of each RecordRef pair. Predicted: each raises DB:RecordChanged, as its control.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
@@ -1042,6 +1047,276 @@ codeunit 59518 "REC RefLm Tests"
         Observer.Expect('stored', 'other');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenGet()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then a Get of the row: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother get', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenGet()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then a Get of the row: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother get', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenFindFirst()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then a FindFirst of the row: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother find', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenFindFirst()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then a FindFirst of the row: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother find', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenCount()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then a Count: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother count', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenCount()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then a Count: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother count', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenInsertSide()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then an Insert into another table: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother side', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenInsertSide()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then an Insert into another table: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother side', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenLockSide()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then a Record.LockTable of another table: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother lockside', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenLockSide()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then a Record.LockTable of another table: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother lockside', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenGetInsertSideLockSide()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then a Get of the row, an Insert into another table and a Record.LockTable of it: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother get side lockside', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenGetInsertSideLockSide()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then a Get of the row, an Insert into another table and a Record.LockTable of it: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother get side lockside', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyTrue_RecordLock_ThenAlone()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then nothing else: Modify(true) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother', 'modifytrue');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyTrue_RecordRefLock_ThenAlone()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then nothing else: Modify(true) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother', 'modifytrue');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_Delete_RecordLock_ThenAlone()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then nothing else: Delete(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockother', 'delete');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_Delete_RecordRefLock_ThenAlone()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then nothing else: Delete(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'lockrefother', 'delete');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordLock_AfterASecondCommit()
+    // CLAIM: The buffer of the variable's own Insert, a second Commit, Record.LockTable of the table in another company: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'commit lockother', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LockInOtherCompany_ModifyFalse_RecordRefLock_AfterASecondCommit()
+    // CLAIM: The buffer of the variable's own Insert, a second Commit, RecordRef.LockTable of the table in another company: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'commit lockrefother', 'modify');
+        Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+        Observer.Expect('write|code', 'DB:RecordChanged');
+        Observer.Expect('stored', 'other');
+        Observer.Verify();
+    end;
 }
 
 codeunit 59519 "REC RefLm Cells"
@@ -1308,6 +1583,16 @@ codeunit 59519 "REC RefLm Cells"
             'lockrefside':
                 begin
                     Ref.Open(Database::"REC RefLm Side");
+                    Ref.LockTable();
+                end;
+            'lockother':
+                begin
+                    Any.ChangeCompany(OtherCompany());
+                    Any.LockTable();
+                end;
+            'lockrefother':
+                begin
+                    Ref.Open(Database::"REC RefLm Row", false, OtherCompany());
                     Ref.LockTable();
                 end;
             'lockgettable':
