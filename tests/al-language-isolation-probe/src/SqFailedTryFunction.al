@@ -29,6 +29,8 @@
 // An Insert into a table of the database: with the service tier's default, DisableWriteInsideTryFunctions = true, the Insert raises TryFunctionWrite and the
 //   TryFunction does not trap it (CuTryTests.al, LTR7143Writer.Codeunit.al). So a test that goes on after it has an asserterror around it (TB1, TB2), and a
 //   TryFunction that inserts, raises and returns false has a temporary record (TI1, TI2).
+// No Initialize() and no DeleteAll(), on purpose: tests A, B, C and Z carry the cell's state in this order, and the witness rows show what
+//   each test end rolls back; a cleanup at the start of a test would hide a row that leaked. Each Z_Report has a CLAIM line that reads its log.
 // MEASURED in run 49747081773 (head c0d01547), jobs "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone, in the
 //   failed TryFunction or before it, and also not by the rollback of the asserterror. A row written before a failed TryFunction stays in test A and is
 //   rolled back at the end of the test, as in the two other files.
@@ -181,6 +183,8 @@ codeunit 65564 "LT SQRS TE1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TE1C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -225,6 +229,8 @@ codeunit 65565 "LT SQRS TE1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TE1F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -271,6 +277,8 @@ codeunit 65566 "LT SQRS TE2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TE2C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -317,6 +325,8 @@ codeunit 65567 "LT SQRS TE2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TE2F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -361,6 +371,8 @@ codeunit 65568 "LT SQRS TG1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TG1C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -405,6 +417,8 @@ codeunit 65569 "LT SQRS TG1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TG1F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -451,6 +465,8 @@ codeunit 65570 "LT SQRS TG2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TG2C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -497,6 +513,8 @@ codeunit 65571 "LT SQRS TG2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TG2F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -542,6 +560,8 @@ codeunit 65572 "LT SQRS TW C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TWC', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=1 b=0 c=0 z=0');
     end;
@@ -587,6 +607,8 @@ codeunit 65573 "LT SQRS TW F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TWF', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=1 b=0 c=0 z=0');
     end;
@@ -631,6 +653,8 @@ codeunit 65574 "LT SQRS TI1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TI1C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -675,6 +699,8 @@ codeunit 65575 "LT SQRS TI1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TI1F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -721,6 +747,8 @@ codeunit 65576 "LT SQRS TI2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TI2C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -767,6 +795,8 @@ codeunit 65577 "LT SQRS TI2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TI2F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -816,6 +846,8 @@ codeunit 65578 "LT SQRS TM C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TMC', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -869,6 +901,8 @@ codeunit 65579 "LT SQRS TP C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TPC', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -913,6 +947,8 @@ codeunit 65580 "LT SQRS TD1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Next gives S+1, Range(3) starts at S+2, Current is S+4; B: Current is S+4, Next gives S+5; C: Current
+    //   is S+5, Next gives S+6; Z: Current is S+6; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TD1C', 'a:next=S+0;next=S+1;range(3)=S+2;cur=S+4; | b:cur=S+4;next=S+5; | c:cur=S+5;next=S+6; | z:cur=S+6; # a=0 b=0 c=0 z=0');
     end;
@@ -959,6 +995,8 @@ codeunit 65581 "LT SQRS TD2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Next gives S+4, Current is S+4; B: Current is S+4, Next gives S+5; C: Current
+    //   is S+5, Next gives S+6; Z: Current is S+6; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TD2F', 'a:next=S+0;range(3)=S+1;next=S+4;cur=S+4; | b:cur=S+4;next=S+5; | c:cur=S+5;next=S+6; | z:cur=S+6; # a=0 b=0 c=0 z=0');
     end;
@@ -1003,6 +1041,8 @@ codeunit 65582 "LT SQRS TB1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB1C', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -1049,6 +1089,8 @@ codeunit 65583 "LT SQRS TB2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4, Next
+    //   gives S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB2F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4;next=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
