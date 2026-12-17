@@ -47,8 +47,9 @@
 //   subscriber in XApp B ("XB XSV Subs", 54133) runs one act on Rec before the extensions' triggers: read a field (control), Validate the
 //   field the extensions log, Validate a second field, assign the field the extensions log, TestField of a key field, FieldCaption,
 //   FieldName and TableCaption; on Sales Line, Sales Header, Item and Purchase Header, Insert(true) and Delete(true). The subscriber logs
-//   Rec after its act (S.<table>.BIE / BDE). Expected: what the subscriber writes shows in Rec of every later trigger, never in xRec
-//   (the rule XRecPartialDepTests.al measures for an assignment on XApp A's tables), and no act changes xRec.
+//   Rec after its act (S.<table>.BIE / BDE). Measured on BC 27.5, 28.5 and 29.0 (same values): what the subscriber writes shows in
+//   Rec of every later trigger, never in xRec (the rule XRecPartialDepTests.al measures for an assignment on XApp A's tables), and no
+//   act changes xRec. Not measured: two acts in a row in the subscriber, and a Validate of a table extension field (follow-up).
 // BC versions: 27, 28, 29
 
 codeunit 54200 "LT XSM Tests"
