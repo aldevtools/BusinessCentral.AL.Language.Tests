@@ -439,23 +439,9 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure ListSub_OpenNew()
-    begin
-        Matrix('ListSub', 'New');
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure List_OpenNew_Rows_Quiet()
     begin
         Cell('cell', 'List', 'New', false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure List_OpenNew_Rows_Raise()
-    begin
-        Cell('cell', 'List', 'New', false, true);
         Observer.Finish();
     end;
 
@@ -467,13 +453,6 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure List_OpenNew_NoRows_Raise()
-    begin
-        Cell('cell', 'List', 'New', true, true);
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure Card_OpenNew_Rows_Quiet()
     begin
         Cell('cell', 'Card', 'New', false, false);
@@ -481,23 +460,9 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure Card_OpenNew_Rows_Raise()
-    begin
-        Cell('cell', 'Card', 'New', false, true);
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure Card_OpenNew_NoRows_Quiet()
     begin
         Cell('cell', 'Card', 'New', true, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_OpenNew_NoRows_Raise()
-    begin
-        Cell('cell', 'Card', 'New', true, true);
         Observer.Finish();
     end;
 
@@ -523,13 +488,6 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure ListSub_OpenNew_Rows_Raise()
-    begin
-        Cell('cell', 'ListSub', 'New', false, true);
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure List_OpenNewFirst_Rows_Quiet()
     begin
         Cell('cell', 'List', 'NewFirst', false, false);
@@ -537,23 +495,9 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure List_OpenNewFirst_Rows_Raise()
-    begin
-        Cell('cell', 'List', 'NewFirst', false, true);
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure Card_OpenNewFirst_Rows_Quiet()
     begin
         Cell('cell', 'Card', 'NewFirst', false, false);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_OpenNewFirst_Rows_Raise()
-    begin
-        Cell('cell', 'Card', 'NewFirst', false, true);
         Observer.Finish();
     end;
 
@@ -621,6 +565,91 @@ codeunit 94458 "NRE Open Tests"
         Observer.Observe('err_after_close', GetLastErrorText());
         ClearLastError();
         Observer.Observe('err_after_clear', GetLastErrorText());
+        Observer.Finish();
+    end;
+
+    // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
+    [Test]
+    procedure Plain_List_OpenNew_Rows_Raise()
+    var
+        P: TestPage "NRE List";
+    begin
+        Seed();
+        Commit();
+        Log.Start('List', 'New', false, true);
+        ClearLastError();
+        asserterror P.OpenNew();
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('trail', Log.Trail());
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
+        Observer.Finish();
+    end;
+
+    // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
+    [Test]
+    procedure Plain_Card_OpenNew_Rows_Raise()
+    var
+        P: TestPage "NRE Card";
+    begin
+        Seed();
+        Commit();
+        Log.Start('Card', 'New', false, true);
+        ClearLastError();
+        asserterror P.OpenNew();
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('trail', Log.Trail());
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
+        Observer.Finish();
+    end;
+
+    // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
+    [Test]
+    procedure Plain_ListSub_OpenNew_Rows_Raise()
+    var
+        P: TestPage "NRE List Sub";
+    begin
+        Seed();
+        Commit();
+        Log.Start('ListSub', 'New', false, true);
+        ClearLastError();
+        asserterror P.OpenNew();
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('trail', Log.Trail());
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
+        Observer.Finish();
+    end;
+
+    // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
+    [Test]
+    procedure Plain_List_OpenNew_NoRows_Raise()
+    var
+        P: TestPage "NRE List";
+    begin
+        Seed();
+        Commit();
+        Log.Start('List', 'New', true, true);
+        ClearLastError();
+        asserterror P.OpenNew();
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('trail', Log.Trail());
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
+        Observer.Finish();
+    end;
+
+    // OpenNew raises: the error is not returned by Codeunit.Run (it aborts the test), so it is caught with asserterror here.
+    [Test]
+    procedure Plain_Card_OpenNew_NoRows_Raise()
+    var
+        P: TestPage "NRE Card";
+    begin
+        Seed();
+        Commit();
+        Log.Start('Card', 'New', true, true);
+        ClearLastError();
+        asserterror P.OpenNew();
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('trail', Log.Trail());
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
         Observer.Finish();
     end;
 }
