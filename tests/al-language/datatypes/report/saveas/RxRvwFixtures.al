@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-data-items
 // Scope: in-scope
-// Fixtures used: used by test codeunit 96896 (RXRvwBodyTests.Codeunit.al); Word layouts and one RDLC layout of reports/html-email-body (RxRvw*.docx, RxRvw*.rdl)
+// Fixtures used: used by test codeunits 96896 (RXRvwBodyTests.Codeunit.al) and 96897 (RXRvwRaiseTests.Codeunit.al); Word layouts and one RDLC layout of reports/html-email-body (RxRvw*.docx, RxRvw*.rdl)
 // Facts: the reports, tables and helper of the review round of the rgba cells of the e-mail body (al-runner issue 10585). Tables RX Rvw Row
-//   (Id, Txt, Alt) and RX Rvw Kid (Id, Ref, Ref2, Txt); 21 reports, every one with its own layout file (the BC 29 compiler reads a file once):
+//   (Id, Txt, Alt) and RX Rvw Kid (Id, Ref, Ref2, Txt); enums RX Rvw Form, Temp, Stored and Rec (96891 - 96894) that name the cell matrix;
+//   codeunit RX Rvw Lib (96895); 21 reports, every one with its own layout file (the BC 29 compiler reads a file once):
 //   - RX Rvw PC / Fan Legacy and Render: the trees of RxTreeFixtures.al (one item inside one, one with an item on RX Rvw Kid linked by
 //     Ref = field(Id) and an item on Integer), DefaultLayout = Word + WordLayout (Legacy) or DefaultRenderingLayout (Render);
 //   - the same trees with an item trigger (OnAfterGetRecord) or a column on a variable in the child, the line, the head;
@@ -14,6 +15,7 @@
 //   Each Word layout has only static text: rgba(1,2,3,1), rgba(4,5,6,0.5), rgba(7, 8, 9, 1.0) and rgb(1, 2, 3) (the static texts of RX Word Rgba).
 // BC versions: 27 - 29
 
+// local object: the rows the reports read; the data item links vary over its fields.
 table 96862 "RX Rvw Row"
 {
     DataClassification = SystemMetadata;
@@ -21,12 +23,59 @@ table 96862 "RX Rvw Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// local object: the rows the reports read; the data item links vary over its fields.
 table 96863 "RX Rvw Kid"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Id; Integer) { } field(2; Ref; Integer) { } field(3; Ref2; Integer) { } field(4; Txt; Text[50]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
+
+// local object: names a number of the cell matrix (Run of RX Rvw Body Tests), so the tests read without the table.
+enum 96891 "RX Rvw Form"
+{
+    Extensible = false;
+    value(0; UsedPlain) { }
+    value(1; Statement) { }
+    value(2; StatementRecord) { }
+    value(3; UsedRecord) { }
+}
+
+// local object: names a number of the cell matrix (Run of RX Rvw Body Tests), so the tests read without the table.
+enum 96892 "RX Rvw Temp"
+{
+    Extensible = false;
+    value(0; None) { }
+    value(1; TenantLayout) { }
+    value(2; EmptySelection) { }
+    value(3; TenantThenEmpty) { }
+}
+
+// local object: names a number of the cell matrix (Run of RX Rvw Body Tests), so the tests read without the table.
+enum 96893 "RX Rvw Stored"
+{
+    Extensible = false;
+    value(0; None) { }
+    value(1; RdlcCompany) { }
+    value(2; RdlcEmptyCompany) { }
+    value(3; RdlcBoth) { }
+    value(4; WordCompany) { }
+    value(5; WordOtherCompany) { }
+    value(6; TenantRow) { }
+}
+
+// local object: names a number of the cell matrix (Run of RX Rvw Body Tests), so the tests read without the table.
+enum 96894 "RX Rvw Rec"
+{
+    Extensible = false;
+    value(0; HeadFiltered) { }
+    value(1; HeadUnfiltered) { }
+    value(2; ChildUnfiltered) { }
+    value(3; ChildFiltered) { }
+    value(4; HeadNoRow) { }
+}
+
+// local object: one data item with a Word and an RDLC layout, the report shape of this cell.
 report 96870 "RX Rvw Decl"
 {
     UsageCategory = None;
@@ -41,6 +90,7 @@ report 96870 "RX Rvw Decl"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96871 "RX Rvw PC Legacy"
 {
     UsageCategory = None;
@@ -63,6 +113,7 @@ report 96871 "RX Rvw PC Legacy"
     }
 }
 
+// local object: a report whose layout is a rendering layout, the report shape of this cell.
 report 96872 "RX Rvw PC Render"
 {
     UsageCategory = None;
@@ -88,6 +139,7 @@ report 96872 "RX Rvw PC Render"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96873 "RX Rvw Fan Legacy"
 {
     UsageCategory = None;
@@ -115,6 +167,7 @@ report 96873 "RX Rvw Fan Legacy"
     }
 }
 
+// local object: a report whose layout is a rendering layout, the report shape of this cell.
 report 96874 "RX Rvw Fan Render"
 {
     UsageCategory = None;
@@ -145,6 +198,7 @@ report 96874 "RX Rvw Fan Render"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96875 "RX Rvw PC ChildTrigger"
 {
     UsageCategory = None;
@@ -168,6 +222,7 @@ report 96875 "RX Rvw PC ChildTrigger"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96876 "RX Rvw PC ChildVar"
 {
     UsageCategory = None;
@@ -192,6 +247,7 @@ report 96876 "RX Rvw PC ChildVar"
         Calc: Integer;
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96877 "RX Rvw Fan LineTrigger"
 {
     UsageCategory = None;
@@ -220,6 +276,7 @@ report 96877 "RX Rvw Fan LineTrigger"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96878 "RX Rvw Fan HeadTrigger"
 {
     UsageCategory = None;
@@ -248,6 +305,7 @@ report 96878 "RX Rvw Fan HeadTrigger"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96879 "RX Rvw Fan LineVar"
 {
     UsageCategory = None;
@@ -277,6 +335,7 @@ report 96879 "RX Rvw Fan LineVar"
         Calc: Integer;
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96880 "RX Rvw Fan HeadVar"
 {
     UsageCategory = None;
@@ -306,6 +365,7 @@ report 96880 "RX Rvw Fan HeadVar"
         Calc: Integer;
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96881 "RX Rvw Fan AltLink"
 {
     UsageCategory = None;
@@ -333,6 +393,7 @@ report 96881 "RX Rvw Fan AltLink"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96882 "RX Rvw Fan KidLink"
 {
     UsageCategory = None;
@@ -360,6 +421,7 @@ report 96882 "RX Rvw Fan KidLink"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96883 "RX Rvw Fan NoMatch"
 {
     UsageCategory = None;
@@ -387,6 +449,7 @@ report 96883 "RX Rvw Fan NoMatch"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96884 "RX Rvw Fan Ancestor"
 {
     UsageCategory = None;
@@ -415,6 +478,7 @@ report 96884 "RX Rvw Fan Ancestor"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96885 "RX Rvw Fan IntSiblings"
 {
     UsageCategory = None;
@@ -447,6 +511,7 @@ report 96885 "RX Rvw Fan IntSiblings"
     }
 }
 
+// local object: a data item tree and a Word layout, the report shape of this cell.
 report 96886 "RX Rvw Fan Mixed7"
 {
     UsageCategory = None;
@@ -499,6 +564,7 @@ report 96886 "RX Rvw Fan Mixed7"
     }
 }
 
+// local object: a report whose layout is a rendering layout, the report shape of this cell.
 report 96887 "RX Rvw Fan RenderExtraWord"
 {
     UsageCategory = None;
@@ -530,6 +596,7 @@ report 96887 "RX Rvw Fan RenderExtraWord"
     }
 }
 
+// local object: a report whose layout is a rendering layout, the report shape of this cell.
 report 96888 "RX Rvw Fan RenderExtraRdlc"
 {
     UsageCategory = None;
@@ -561,6 +628,7 @@ report 96888 "RX Rvw Fan RenderExtraRdlc"
     }
 }
 
+// local object: one data item with a Word and an RDLC layout, the report shape of this cell.
 report 96889 "RX Rvw Decl Trigger"
 {
     UsageCategory = None;
@@ -575,6 +643,7 @@ report 96889 "RX Rvw Decl Trigger"
     }
 }
 
+// local object: one data item with a Word and an RDLC layout, the report shape of this cell.
 report 96890 "RX Rvw Decl Var"
 {
     UsageCategory = None;
@@ -591,6 +660,7 @@ report 96890 "RX Rvw Decl Var"
         Calc: Integer;
 }
 
+// local object: builds the rows, the stored layout state, the save and the body of one cell.
 codeunit 96895 "RX Rvw Lib"
 {
     procedure TenantDocx(): Text
@@ -810,6 +880,39 @@ codeunit 96895 "RX Rvw Lib"
         end;
         if (Form in [0, 3]) and not Ok then
             Error('the answer was false');
+    end;
+
+    // The colors of a body in their order: every rgb( or rgba( up to its closing bracket, joined by |.
+    procedure Colors(Body: Text): Text
+    var
+        P: Integer;
+        Q: Integer;
+        Result: Text;
+    begin
+        P := StrPos(Body, 'rgb');
+        while P > 0 do begin
+            Body := CopyStr(Body, P);
+            Q := StrPos(Body, ')');
+            if Result <> '' then
+                Result += '|';
+            Result += CopyStr(Body, 1, Q);
+            Body := CopyStr(Body, Q + 1);
+            P := StrPos(Body, 'rgb');
+        end;
+        exit(Result);
+    end;
+
+    // The colors the layout in effect puts into the body, as the layout files hold them: rgba(1,2,3,1) -> rgb(1, 2, 3),
+    // rgba(4,5,6,0.5) stays, rgba(7, 8, 9, 1.0) -> rgb(7, 8, 9), rgb(1, 2, 3) stays. The Decl layouts hold the first and the last,
+    // the temporary tenant layout of a Decl report only the first.
+    procedure ExpectedColors(ReportId: Integer; Temp: Enum "RX Rvw Temp"): Text
+    begin
+        if IsDecl(ReportId) then begin
+            if Temp = Temp::TenantLayout then
+                exit('rgb(1, 2, 3)');
+            exit('rgb(1, 2, 3)|rgb(1, 2, 3)');
+        end;
+        exit('rgb(1, 2, 3)|rgba(4,5,6,0.5)|rgb(7, 8, 9)|rgb(1, 2, 3)');
     end;
 
     // The e-mail body: Email Message.Create, then GetBody. The test passes when the layout's rgba(1,2,3,1) came back as rgb(1, 2, 3).
