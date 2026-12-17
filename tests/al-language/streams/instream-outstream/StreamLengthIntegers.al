@@ -31,7 +31,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_Integer(var Observer: Codeunit "Probe Observer"; Id: Text; V: Integer; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Integer;
@@ -80,7 +80,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_BigInteger(var Observer: Codeunit "Probe Observer"; Id: Text; V: BigInteger; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: BigInteger;
@@ -129,7 +129,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_Boolean(var Observer: Codeunit "Probe Observer"; Id: Text; V: Boolean; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Boolean;
@@ -178,7 +178,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_Byte(var Observer: Codeunit "Probe Observer"; Id: Text; V: Byte; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Byte;

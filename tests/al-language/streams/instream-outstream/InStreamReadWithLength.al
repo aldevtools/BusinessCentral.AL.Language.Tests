@@ -14,7 +14,7 @@ codeunit 71757 "LT OutIn Read Length"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: BigInteger;
@@ -50,7 +50,7 @@ W: BigInteger;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: BigInteger;
@@ -98,7 +98,7 @@ W: BigInteger;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Boolean;
@@ -164,7 +164,7 @@ W: Boolean;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Boolean;
@@ -200,7 +200,7 @@ W: Boolean;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Boolean;
@@ -248,7 +248,7 @@ W: Boolean;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Decimal;
@@ -284,7 +284,7 @@ W: Decimal;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Decimal;
@@ -332,7 +332,7 @@ W: Decimal;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Guid;
@@ -368,7 +368,7 @@ W: Guid;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Guid;
@@ -416,7 +416,7 @@ W: Guid;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Integer;
@@ -452,7 +452,7 @@ W: Integer;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 W: Integer;

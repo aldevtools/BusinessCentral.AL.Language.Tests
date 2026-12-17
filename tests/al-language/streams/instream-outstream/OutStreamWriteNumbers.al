@@ -14,7 +14,7 @@ codeunit 71753 "LT OutIn Write Numbers"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: BigInteger;
@@ -76,7 +76,7 @@ V: BigInteger;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Boolean;
@@ -122,7 +122,7 @@ V: Boolean;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Byte;
@@ -168,7 +168,7 @@ V: Byte;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Decimal;
@@ -230,7 +230,7 @@ V: Decimal;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Guid;
@@ -276,7 +276,7 @@ V: Guid;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Integer;

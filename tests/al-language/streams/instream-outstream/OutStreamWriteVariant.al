@@ -14,7 +14,7 @@ codeunit 71756 "LT OutIn Write Variant"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Variant;
@@ -60,7 +60,7 @@ V: Variant;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Variant;
@@ -106,7 +106,7 @@ V: Variant;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Variant;
@@ -136,7 +136,7 @@ V: Variant;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Variant;
@@ -166,7 +166,7 @@ V: Variant;
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Variant;

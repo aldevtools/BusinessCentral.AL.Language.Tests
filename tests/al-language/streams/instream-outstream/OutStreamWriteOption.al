@@ -14,7 +14,7 @@ codeunit 71754 "LT OutIn Write Option"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
 V: Option A,B,C;

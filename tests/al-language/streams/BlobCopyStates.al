@@ -107,23 +107,6 @@ table 97760 "LT BC3 Row"
     end;
 }
 
-// A second table with the same field numbers (TransferFields into another table).
-table 97762 "LT BC3 Other"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Key1; Integer) { DataClassification = SystemMetadata; }
-        field(2; Data; Blob) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Key1) { Clustered = true; }
-    }
-}
-
 interface "LT BC3 Taker"
 {
     procedure Take(R: Record "LT BC3 Row"; var AfterWrite: Text);
@@ -3250,7 +3233,7 @@ codeunit 97768 "LT BC3 Neighbors"
     var
         Observer: Codeunit "Probe Observer";
         Src: Record "LT BC3 Row" temporary;
-        Dst: Record "LT BC3 Other" temporary;
+        Dst: Record "LT BCP Other" temporary;
         IS: InStream;
         OS: OutStream;
         T: Text;

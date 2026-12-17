@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/instream/instream-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 74826 "LT IB Rec" and codeunits 74827, 74828 of InStreamBeforeBlobWrite.al; own table 97602, xmlport 97603, codeunits 97604 to 97609; System Application codeunit "Temp Blob"
+// Fixtures used: Probe Observer (codeunit 69160); table 74826 "LT Y71 Blob Row" and codeunits 74827, 74828 of InStreamBeforeBlobWrite.al; own table 97602, xmlport 97603, codeunits 97604 to 97609; System Application codeunit "Temp Blob"
 // Probe: second part of InStreamBeforeBlobWrite.al (runner issue 10529). That file measures what an InStream created before the blob content is
 //        replaced reads afterwards. This file measures the neighbors of those cells:
 //        1. a record held by two variables (by-value procedure parameter, record assignment, Copy, Copy with shared filters, temporary copy, var
@@ -17,22 +17,6 @@
 //        Reading past the end of the new content returns bytes of freed memory: those cells are not asserted.
 // Probe: written against a local BC service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27, 28, 29
-
-table 97602 "LT IB Media Rec"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Pic; Media) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 xmlport 97603 "LT IB Import"
 {
@@ -56,7 +40,7 @@ xmlport 97603 "LT IB Import"
 
 codeunit 97604 "LT IB Util"
 {
-    procedure Fill(var Rec: Record "LT IB Rec"; RowId: Integer; Txt: Text)
+    procedure Fill(var Rec: Record "LT Y71 Blob Row"; RowId: Integer; Txt: Text)
     var
         Out: OutStream;
     begin
@@ -113,12 +97,12 @@ codeunit 97605 "LT IB Holders"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure ByVal(R: Record "LT IB Rec"; Other: Record "LT IB Rec")
+    local procedure ByVal(R: Record "LT Y71 Blob Row"; Other: Record "LT Y71 Blob Row")
     begin
         R.Data := Other.Data;
     end;
 
-    local procedure ByVar(var R: Record "LT IB Rec"; Other: Record "LT IB Rec")
+    local procedure ByVar(var R: Record "LT Y71 Blob Row"; Other: Record "LT Y71 Blob Row")
     begin
         R.Data := Other.Data;
     end;
@@ -129,11 +113,11 @@ codeunit 97605 "LT IB Holders"
     local procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; K: Integer)
     var
         Util: Codeunit "LT IB Util";
-        Rec: Record "LT IB Rec";
-        Other: Record "LT IB Rec";
-        Dup: Record "LT IB Rec";
-        TDup: Record "LT IB Rec" temporary;
-        TSrc: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        Other: Record "LT Y71 Blob Row";
+        Dup: Record "LT Y71 Blob Row";
+        TDup: Record "LT Y71 Blob Row" temporary;
+        TSrc: Record "LT Y71 Blob Row" temporary;
         InS: InStream;
         Fresh: InStream;
         DupS: InStream;
@@ -404,11 +388,11 @@ codeunit 97606 "LT IB OutBefore"
     // Route: 1 Rec.Data := Other.Data (Rec as passed), 2 Temp Blob.FromFieldRef (stored source), 3 Temp Blob.FromRecord, 4 Clear(Temp Blob) then a
     // new OutStream and write, 5 Temp Blob.FromRecordRef.
     // K: characters the earlier reader reads before the replacement. Wr: the text written through the OutStream created before the replacement.
-    local procedure Cell(var Rec: Record "LT IB Rec"; var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; K: Integer; Wr: Text)
+    local procedure Cell(var Rec: Record "LT Y71 Blob Row"; var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; K: Integer; Wr: Text)
     var
         Util: Codeunit "LT IB Util";
         TB: Codeunit "Temp Blob";
-        Other: Record "LT IB Rec";
+        Other: Record "LT Y71 Blob Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
         Out: OutStream;
@@ -495,7 +479,7 @@ codeunit 97606 "LT IB OutBefore"
     procedure OutBefore_AssignStored()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
     begin
         Cell(Rec, Observer, 'u-short', 1, 0, 'XY');
         Cell(Rec, Observer, 'u-long', 1, 0, 'XYZWQTXYZ');
@@ -534,7 +518,7 @@ codeunit 97606 "LT IB OutBefore"
     procedure OutBefore_FromFieldRef()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
     begin
         Cell(Rec, Observer, 'u-short', 2, 0, 'XY');
         Cell(Rec, Observer, 'u-long', 2, 0, 'XYZWQTXYZ');
@@ -569,7 +553,7 @@ codeunit 97606 "LT IB OutBefore"
     procedure OutBefore_FromRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
     begin
         Cell(Rec, Observer, 'u-short', 3, 0, 'XY');
         Cell(Rec, Observer, 'u-long', 3, 0, 'XYZWQTXYZ');
@@ -604,7 +588,7 @@ codeunit 97606 "LT IB OutBefore"
     procedure OutBefore_ClearThenNewOutStream()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
     begin
         Cell(Rec, Observer, 'u-short', 4, 0, 'XY');
         Cell(Rec, Observer, 'u-long', 4, 0, 'XYZWQTXYZ');
@@ -631,7 +615,7 @@ codeunit 97606 "LT IB OutBefore"
     procedure OutBefore_FromRecordRef()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
     begin
         Cell(Rec, Observer, 'u-short', 5, 0, 'XY');
         Cell(Rec, Observer, 'u-long', 5, 0, 'XYZWQTXYZ');
@@ -666,7 +650,7 @@ codeunit 97606 "LT IB OutBefore"
     procedure OutBefore_AssignTemporary()
     var
         Observer: Codeunit "Probe Observer";
-        TRec: Record "LT IB Rec" temporary;
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(TRec, Observer, 'u-short', 1, 0, 'XY');
         Cell(TRec, Observer, 'u-long', 1, 0, 'XYZWQTXYZ');
@@ -717,9 +701,9 @@ codeunit 97607 "LT IB States"
     var
         Util: Codeunit "LT IB Util";
         TB: Codeunit "Temp Blob";
-        Rec: Record "LT IB Rec";
-        Rec2: Record "LT IB Rec";
-        Other: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
+        Rec2: Record "LT Y71 Blob Row";
+        Other: Record "LT Y71 Blob Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
         Out: OutStream;
@@ -2297,7 +2281,7 @@ codeunit 97608 "LT IB Consumers"
     local procedure ImportMedia(var S: InStream; var Back: Text)
     var
         TB: Codeunit "Temp Blob";
-        MRec: Record "LT IB Media Rec" temporary;
+        MRec: Record "LT P163 TG Media" temporary;
         Out: OutStream;
         In2: InStream;
     begin
@@ -2350,8 +2334,8 @@ codeunit 97608 "LT IB Consumers"
     var
         Util: Codeunit "LT IB Util";
         TB: Codeunit "Temp Blob";
-        Rec: Record "LT IB Rec";
-        Other: Record "LT IB Rec";
+        Rec: Record "LT Y71 Blob Row";
+        Other: Record "LT Y71 Blob Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
         Out: OutStream;
@@ -2560,8 +2544,8 @@ codeunit 97609 "LT IB Global"
 
     var
         GS: InStream;
-        GRec: Record "LT IB Rec";
-        GOther: Record "LT IB Rec";
+        GRec: Record "LT Y71 Blob Row";
+        GOther: Record "LT Y71 Blob Row";
 
     local procedure Make(K: Integer)
     var
