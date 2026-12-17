@@ -50,7 +50,18 @@ codeunit 200120 "LT HE Lib"
     begin
         if R = '' then
             exit('ok|<empty>');
-        exit('ok|' + MaskCompanyId(R));
+        exit('ok|' + MaskCompanyName(MaskCompanyId(R)));
+    end;
+
+    // The session company in other spellings, so that no company name is asserted (the exact spelling is masked by the Probe Observer).
+    local procedure MaskCompanyName(R: Text): Text
+    begin
+        if CompanyName() = '' then
+            exit(R);
+        R := R.Replace(CompanyName().Replace(' ', '  ').Replace(' ', '%20'), '<company doubled blanks>');
+        R := R.Replace(LowerCase(CompanyName()).Replace(' ', '%20'), '<company lower>');
+        R := R.Replace(UpperCase(CompanyName()).Replace(' ', '%20'), '<company upper>');
+        exit(R);
     end;
 
     // The Api form with a company carries a company id that differs per container: shown as companies(<guid>) when it is a Guid.

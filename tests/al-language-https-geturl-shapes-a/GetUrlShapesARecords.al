@@ -684,7 +684,7 @@ codeunit 200105 "LT HS Filter Shapes"
     end;
 
     [Test]
-    procedure Characters_In_Value()
+    procedure Characters_Blank()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT HS Row";
@@ -692,8 +692,28 @@ codeunit 200105 "LT HS Filter Shapes"
         Fresh(Rec);
         Rec.SetRange(Name, 'Alpha Beta');
         Show('blank', Rec, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Characters_Ampersand()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT HS Row";
+    begin
+        Fresh(Rec);
         Rec.SetRange(Name, 'A&B');
         Show('ampersand', Rec, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Characters_Letters_And_Digit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT HS Row";
+    begin
+        Fresh(Rec);
         Rec.SetRange(Name, 'Alpha1');
         Show('letters and digit', Rec, Observer);
         Observer.Finish();
