@@ -303,9 +303,15 @@ codeunit 91172 "NRE Opener"
         Log.Step('open');
         case Log.Mode() of
             'First':
-                Log.Step('first=' + Format(P.First()));
+                begin
+                    Log.Step('first=' + Format(P.First()));
+                    Log.Step('id=' + P.Id.Value());
+                end;
             'Next':
-                Log.Step('next=' + Format(P.Next()));
+                begin
+                    Log.Step('next=' + Format(P.Next()));
+                    Log.Step('id=' + P.Id.Value());
+                end;
             'Field':
                 Log.Step('id=' + P.Id.Value());
             'GoTo':
@@ -746,66 +752,64 @@ codeunit 91178 "NRE Open Tests"
         exit(StrSubstNo('ran=%1 trail=%2 newrecord=%3 err=%4', Ran, Log.Trail(), Log.NewRecords(), GetLastErrorText()));
     end;
 
-    local procedure RoNewMode(Mode: Text; Raise: Boolean)
-    var
-        Rows: Text;
-        NoRows: Text;
+    // The read-only List never runs OnNewRecord at OpenNew, so the open leaves the page on the view's own rows.
+    local procedure RoNewMode(Mode: Text; Raise: Boolean; Trail: Text; NoRowsTrail: Text; Err: Text)
     begin
-        Rows := Summary(Mode, false, Raise);
+        Observer.Observe('rows', Summary(Mode, false, Raise));
         ClearLastError();
-        NoRows := Summary(Mode, true, Raise);
+        Observer.Observe('norows', Summary(Mode, true, Raise));
         ClearLastError();
-        Observer.Observe('all', Rows + ' || ' + NoRows);
-        Observer.Expect('all', '?');
+        Observer.Expect('rows', StrSubstNo('ran=%1 trail=%2 newrecord=0 err=%3', Format(Err = ''), Trail, Err));
+        Observer.Expect('norows', StrSubstNo('ran=%1 trail=%2 newrecord=0 err=%3', Format(Err = ''), NoRowsTrail, Err));
         Observer.Verify();
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenClose()
     begin
-        RoNewMode('Close', false);
+        RoNewMode('Close', false, 'OnOpenPage;open;closed;', 'OnOpenPage;open;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenFirst()
     begin
-        RoNewMode('First', false);
+        RoNewMode('First', false, 'OnOpenPage;open;first=Yes;id=1;closed;', 'OnOpenPage;open;first=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenFirst_Raise()
     begin
-        RoNewMode('First', true);
+        RoNewMode('First', true, 'OnOpenPage;open;first=Yes;id=1;closed;', 'OnOpenPage;open;first=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenNext()
     begin
-        RoNewMode('Next', false);
+        RoNewMode('Next', false, 'OnOpenPage;open;next=Yes;id=2;closed;', 'OnOpenPage;open;next=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenField()
     begin
-        RoNewMode('Field', false);
+        RoNewMode('Field', false, 'OnOpenPage;open;id=1;closed;', 'OnOpenPage;open;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenGoToRecord()
     begin
-        RoNewMode('GoTo', false);
+        RoNewMode('GoTo', false, 'OnOpenPage;open;goto=Yes;id=2;closed;', 'OnOpenPage;open;goto=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenOpenNewAgain()
     begin
-        RoNewMode('OpenNewAgain', false);
+        RoNewMode('OpenNewAgain', false, 'OnOpenPage;open;', 'OnOpenPage;open;', 'The TestPage is already open.');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenCloseTwice()
     begin
-        RoNewMode('CloseTwice', false);
+        RoNewMode('CloseTwice', false, 'OnOpenPage;open;close1;', 'OnOpenPage;open;close1;', 'The TestPage is not open.');
     end;
 
     local procedure Seed()
