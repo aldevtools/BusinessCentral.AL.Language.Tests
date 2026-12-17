@@ -407,6 +407,15 @@ codeunit 71741 "LT XHE Hand On Tests"
     var
         Log: Codeunit "LT XHE Log";
 
+    // First line of every test: no row of "LT XHE Row" and an empty log with no mode.
+    local procedure Initialize()
+    var
+        Row: Record "LT XHE Row";
+    begin
+        Row.DeleteAll();
+        Log.Reset('');
+    end;
+
     // The row R1 stored as OLD/BE/OLDN; the record variable is left as Insert left it.
     local procedure Stored(var Row: Record "LT XHE Row")
     begin
@@ -453,6 +462,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('hand');
@@ -469,6 +479,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Clear(Row);
         Row.Get('R1');
@@ -487,6 +498,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Fresh(Row);
         Log.Reset('hand');
         Row.Validate(Val, 'NEW');
@@ -502,6 +514,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('hand-handled');
@@ -518,6 +531,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('hand-assign');
@@ -534,6 +548,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('hand-xassign');
@@ -550,6 +565,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('read-hand');
@@ -566,6 +582,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('hand');
@@ -584,6 +601,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Library: Codeunit "LT XHE Library";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Row.DeleteAll();
         Log.Reset('hand');
         Library.CreateRow(Row);
@@ -599,6 +617,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('two');
@@ -615,6 +634,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('after-plain');
@@ -631,6 +651,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Clear(Row);
         Row.Get('R1');
@@ -649,6 +670,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Fresh(Row);
         Log.Reset('after-plain');
         Row.Validate("Ext Plain", 5);
@@ -664,6 +686,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('after-nested');
@@ -680,6 +703,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Row.Validate(Region, 'NL');
@@ -697,6 +721,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('before-plain');
@@ -713,6 +738,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('after-trig');
@@ -729,6 +755,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('lead1');
@@ -745,6 +772,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('lead2');
@@ -761,6 +789,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('before-trig');
@@ -778,6 +807,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         ManualSubs: Codeunit "LT XHE Manual Subs";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('lead-m1');
@@ -797,6 +827,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         ManualSubs: Codeunit "LT XHE Manual Subs";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('lead-m2');
@@ -816,6 +847,7 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row: Record "LT XHE Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Stored(Row);
         Row.Name := 'MID';
         Log.Reset('lead-m1');
