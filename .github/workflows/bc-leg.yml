@@ -94,6 +94,11 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
+      # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
+      # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
+      # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
+      altool_transport:       hub
       pre_compile_script:     ${{ format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
@@ -217,6 +222,11 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
+      # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
+      # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
+      # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
+      altool_transport:       hub
       # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
       database_bak_artifact:  ${{ inputs.base_database }}
       skip_publish_app_ids:   ${{ inputs.base_database != '' && needs.base_plan.outputs.ids || '' }}
