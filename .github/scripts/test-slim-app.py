@@ -196,7 +196,11 @@ check('whole-app read: a platform system table number that lists the app', bool(
 check('whole-app read: a platform table that cannot be read counts as listing', bool(sa.whole_app_reads('RecRef.Open(2000000043);', [], PIDS)))
 check('whole-app read: a platform table that does not list the app is not one', sa.whole_app_reads('RecRef.Open(2000000071);', [], PIDS) == [])
 check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', [], PIDS) == [])
-check('config: the platform ids are the measured ones (listing and unknown, no overlap)', len(PIDS) == 35 + 17 and 2000000300 in PIDS and 2000000235 not in PIDS)
+PCFG = CONFIG['platform_ids']
+check('config: the platform ids are pinned, kept unpinned and unknown, no overlap', len(PIDS) == 28 + 7 + 17 and 2000000300 in PIDS and 2000000235 not in PIDS
+      and len(PCFG['pinned']) + len(PCFG['kept_unpinned']) + len(PCFG['unknown']) == len(PIDS))
+check('config: every table a corpus test cannot pin stays on the full app (73 169 178 181 208 231 234)',
+      sorted(PCFG['kept_unpinned']) == [2000000000 + i for i in (73, 169, 178, 181, 208, 231, 234)] and all(i in PIDS for i in PCFG['kept_unpinned']))
 texts = paths()
 texts[APP + '/a/LibA.al'] = codeunit(50002, 'Lib A', '"Table A".Init(); EventSubscr.FindSet();').replace('{\n', '{\n    var EventSubscr: Record "Event Subscription";\n', 1)
 p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
