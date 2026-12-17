@@ -20,6 +20,8 @@
 //   Y7  key of two Code and one Integer field     raised, Sorry
 //   Q1  nothing in between (control)              DB:RecordChanged
 //   Q2  LockTable in the other company            DB:RecordChanged
+//   Q1 has the steps and the answer of RU_Stale_InsertBuffer_NothingAfterCommit (TestRecordStaleBufferWrite.al) on another table. It stays on
+//   purpose, as the control of Q2 on the same table, so the two differ only in the LockTable.
 // Not measured: a Rename after the failed Insert, a temporary record as the buffer, a temporary table that holds the target row, and what else FailedInsertTargetNotLastShapes.al lists.
 // BC versions: 27, 28, 29 by CI
 table 85984 "REC FailIns K Code"
