@@ -1,40 +1,3 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/properties/devenv-visible-property
-// Scope: in-scope
-// local object: a List page with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
-//   table field's OnValidate inserts the page's new line, and whose action's Visible joins two comparisons of fields the page's
-//   code writes, is what is under test
-// Fixtures used: own tables 85911 to 85913, pages 85916 to 85918, 85920, 85922, 85925, 85927, 85929, 85931, 85933, 85935,
-//   85937, 85939, 85970, 85972, 85974, 85976, 85978, 85980, codeunits 85914 and 85915, 85919, 85921, 85923, 85926, 85928,
-//   85930, 85932, 85934, 85936, 85938, 85940 and 85941, 85971, 85973, 85975, 85977, 85979, 85981 to 85983, test codeunit 85924,
-//   enum 85910
-// Probe (review of al-runner pull request 9735, 2026-12-01 16:28Z): the objects and tests of
-//   ListNewLineExtraCodeCodedActionVisibleJoined.al (pull request 1720, prefix LT NS2 here), line for line, with the fields the
-//   MarkLine action's Visible compares written while the page is open, so that the field values after the writes make the
-//   expression true where it was false on the new line, or false where it was true. The and-form page (Visible = (Rec.Source =
-//   Rec.Source::Manual) and (Rec."Source No." <> 0), false on the new line) gets Source Manual and Source No. 1 (true); the
-//   or-form page (false) gets Source Manual (true); the and-form page true on the new line ((Rec.Source = Rec.Source::None) and
-//   (Rec."Source No." <> 1)) gets Source No. 1 (false); the or-form page true on the new line gets Source Manual (false). Each
-//   of the four gets its writes in four ways, one page each: through Rec in the landing's OnValidate before
-//   CurrPage.SaveRecord(); through a second record in StampMark, after the landing's SaveRecord, read by its
-//   CurrPage.Update(false); through Rec in Value's OnValidate before its CurrPage.SaveRecord() (the later SetValue); and
-//   through a second record in the Value OnValidate's Applier, after it modifies the line through Rec, followed by Value's
-//   CurrPage.Update(false). Each handler reads the action's Visible() after the landing's SetValue and after the later one; no
-//   test invokes the action. The readings and the expected values are those of ListNewLineExtraCodeCodedActionVisibleJoined.al,
-//   with two more readings: the line's stored Source and Source No. (the expression's operands after the writes), and the
-//   action's Visible() after each SetValue. Measured on a local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0
-//   gives the same values.
-// Not measured: an action invoked; a field control's Visible, Enabled or Editable that changes; other joins (as in
-//   ListNewLineExtraCodeCodedActionVisibleJoined.al).
-// BC versions: 27, 28, 29
-enum 85910 "LT NS2 Source"
-{
-    Extensible = false;
-
-    value(0; None) { }
-    value(1; Manual) { }
-    value(2; Copied) { }
-}
-
 table 85911 "LT NS2 Line"
 {
     DataClassification = CustomerContent;
@@ -57,7 +20,7 @@ table 85911 "LT NS2 Line"
         field(6; Value; Text[30]) { }
         field(7; Shown; Text[30]) { }
         field(8; Status; Text[10]) { }
-        field(9; Source; Enum "LT NS2 Source") { }
+        field(9; Source; Enum "LT NQ3 Source") { }
         field(10; "Source No."; Integer) { }
     }
 

@@ -46,21 +46,6 @@
 //   and/or. The true joined forms: ListNewLineExtraCodeCodedSortedViewPagePropertiesActionVisibleJoinedTrue.al.
 // BC versions: 27, 28, 29
 
-// LT NW4: each clause of the issue alone beside the joined Visible. The objects of the sorted page with every property
-// kind of ListNewLineExtraCodeCodedPagePropertiesActionVisibleJoined.al (prefix LT NQ4 there, from :1164) line for line,
-// with its And and Or pages copied once per clause: an array element control
-// (ListNewLineExtraCodeCodedArrayElementControl.al), a cuegroup FactBox (ListNewLineExtraCodeCodedCueGroupPart.al), a
-// FactBox enqueuing through a procedure (ListNewLineExtraCodeCodedIndirectEnqueue.al), and the three at once.
-// The values of the line's Source, as in ListNewLineExtraCodeCodedActionVisibleJoined.al :20.
-enum 54600 "LT NW4 Source"
-{
-    Extensible = false;
-
-    value(0; None) { }
-    value(1; Manual) { }
-    value(2; Copied) { }
-}
-
 table 54601 "LT NW4 Line"
 {
     DataClassification = CustomerContent;
@@ -85,7 +70,7 @@ table 54601 "LT NW4 Line"
         field(8; Status; Text[10]) { }
         field(9; "Style Text"; Text[30]) { }
         field(10; "Sort No."; Integer) { }
-        field(11; Source; Enum "LT NW4 Source") { }
+        field(11; Source; Enum "LT NQ3 Source") { }
         field(12; "Source No."; Integer) { }
     }
 
@@ -2801,19 +2786,6 @@ codeunit 54629 "LT NW4 Tests"
     end;
 }
 
-// LT NW5: the six-condition relation alone beside the joined Visible. The objects of
-// ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationSix.al (prefix LT NS3 there) line for line, with the Source enum
-// and the Source and Source No. fields of ListNewLineExtraCodeCodedActionVisibleJoined.al.
-// The values of the line's Source, as in ListNewLineExtraCodeCodedActionVisibleJoined.al :20.
-enum 54630 "LT NW5 Source"
-{
-    Extensible = false;
-
-    value(0; None) { }
-    value(1; Manual) { }
-    value(2; Copied) { }
-}
-
 table 54631 "LT NW5 Line"
 {
     DataClassification = CustomerContent;
@@ -2847,7 +2819,7 @@ table 54631 "LT NW5 Line"
         field(9; Checked; Text[10]) { }
         field(10; "Sort No."; Integer) { }
         field(11; "Slot No."; Integer) { }
-        field(12; Source; Enum "LT NW5 Source") { }
+        field(12; Source; Enum "LT NQ5 Source") { }
         field(13; "Source No."; Integer) { }
     }
 

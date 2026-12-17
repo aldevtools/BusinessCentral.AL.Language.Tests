@@ -520,8 +520,8 @@ codeunit 75197 "XP ROZ Tests"
     var
         Head: Record "XP ROZE Head";
         Line: Record "XP ROZE Line";
-        Source1: Record "XP ROZE Source";
-        Source2: Record "XP ROZE Source";
+        Source1: Record "TNX Dt Zulu";
+        Source2: Record "TNX Dt Zulu";
     begin
         Head.DeleteAll();
         Line.DeleteAll();
@@ -896,22 +896,6 @@ table 75212 "XP ROZE Line"
     }
 }
 
-table 75213 "XP ROZE Source"
-{
-    // local object: the third table the line trigger reads by SystemId (the posted document of the partner ports).
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 xmlport 75214 "XP ROZE Utf16"
 {
     // local object: the partner EDI export port as written, on local tables, no Encoding (UTF-16).
@@ -974,7 +958,7 @@ xmlport 75214 "XP ROZE Utf16"
 
                 trigger OnAfterGetRecord()
                 var
-                    SourceDoc: Record "XP ROZE Source";
+                    SourceDoc: Record "TNX Dt Zulu";
                 begin
                     Clear(SourceDoc);
                     SourceDoc.GetBySystemId(Line."Source SystemId");
@@ -1060,7 +1044,7 @@ xmlport 75215 "XP ROZE Utf8"
 
                 trigger OnAfterGetRecord()
                 var
-                    SourceDoc: Record "XP ROZE Source";
+                    SourceDoc: Record "TNX Dt Zulu";
                 begin
                     Clear(SourceDoc);
                     SourceDoc.GetBySystemId(Line."Source SystemId");
