@@ -32,6 +32,8 @@
 // Not measured: a CardPart, a part with a link over a temporary source, other row counts or targets, a sort order other than the
 //   primary key ascending, other host types, OpenView, a host with two parts, a host field with an OnValidate that calls
 //   CurrPage.Update(false), a page or table extension.
+// Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;); each cell asserts the
+//   log with one O<n>; (OpenLog, which says where it was seen).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -514,7 +516,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObservePlainHost(Host, 'next1', 1);
         ObservePlainHost(Host, 'next2', 1);
         ObservePlainHost(Host, 'previous', 2);
@@ -540,7 +542,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObservePlainHost(Host, 'partnext', 3);
         ObservePlainHost(Host, 'hostnext', 1);
         Host.Close();
@@ -564,7 +566,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAskingHost(Host, 'next1', 1);
         ObserveAskingHost(Host, 'next2', 1);
         ObserveAskingHost(Host, 'previous', 2);
@@ -590,7 +592,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAskingHost(Host, 'partnext', 3);
         ObserveAskingHost(Host, 'hostnext', 1);
         Host.Close();
@@ -614,7 +616,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAskingHost(Host, 'action', 4);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -636,7 +638,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAskingHost(Host, 'action', 5);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -658,7 +660,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         Host.Note.SetValue('X');
         Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -681,7 +683,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         Host.Note.SetValue('X');
         Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -704,7 +706,7 @@ codeunit 57553 "LT PS Sequence Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveTwice(Host, 'action');
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -716,6 +718,25 @@ codeunit 57553 "LT PS Sequence Tests"
     end;
 
     // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
+    // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes
+    // logged twice at the second open of a warm open (O2;O2; where other tries of the same cell give O2;): cell
+    // OpenEdit_N10R2_PartAction_LogsB gave it in job 154386814834 and passed in jobs 151370854271 and 152339785664; cell
+    // OpenEdit_N60R58_PartField_ValidatedWrite gave it in job 152313134531 and passed in job 151370854271. BC gives that
+    // count two ways, so the cells assert the log with one O<n>; and everything after it in full.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
+    end;
+
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
     var
         No: Integer;

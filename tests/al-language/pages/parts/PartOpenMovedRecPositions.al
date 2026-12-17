@@ -33,6 +33,8 @@
 //   host types, OpenView, other (N, R) or (L, K) than the six and three above, the part's own moves, a page or table extension,
 //   a host with two parts, and A4 at (60, 58): on 29.0.54011.55816 its open logged the part's OnOpenPage once in one run and
 //   twice in another, so it is no cell here.
+// Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;); each cell asserts the
+//   log with one O<n>; (OpenLog, which says where it was seen).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
@@ -432,7 +434,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 1);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -454,7 +456,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 2);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -476,7 +478,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 3);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -498,7 +500,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         Host.Lines.Note.SetValue('X');
         Observer.Observe('call', Host.Lines."No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -521,7 +523,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 1);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -543,7 +545,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 2);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -565,7 +567,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 3);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -587,7 +589,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         Host.Lines.Note.SetValue('X');
         Observer.Observe('call', Host.Lines."No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -610,7 +612,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 1);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -632,7 +634,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 2);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -654,7 +656,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveAction(Host, 'call', 3);
         Host.Close();
         Observer.Observe('close', Walker.Take());
@@ -676,7 +678,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveMove(Host, 'hostnext', 1);
         ObserveMove(Host, 'hostprevious', 2);
         Host.Close();
@@ -700,7 +702,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveMove(Host, 'hostnext', 1);
         ObserveMove(Host, 'hostprevious', 2);
         Host.Close();
@@ -724,7 +726,7 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + Walker.Take());
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveMove(Host, 'hostnext', 1);
         ObserveMove(Host, 'hostprevious', 2);
         Host.Close();
@@ -738,6 +740,25 @@ codeunit 57551 "LT PP Position Tests"
     end;
 
     // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
+    // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes
+    // logged twice at the second open of a warm open (O2;O2; where other tries of the same cell give O2;): cell
+    // OpenEdit_N10R2_PartAction_LogsB gave it in job 154386814834 and passed in jobs 151370854271 and 152339785664; cell
+    // OpenEdit_N60R58_PartField_ValidatedWrite gave it in job 152313134531 and passed in job 151370854271. BC gives that
+    // count two ways, so the cells assert the log with one O<n>; and everything after it in full.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
+    end;
+
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
     var
         No: Integer;
