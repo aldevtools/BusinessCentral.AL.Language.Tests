@@ -5,34 +5,11 @@
 // Facts: Enum Ordinals/Names, Format with format numbers, captions, extension values, default value, blank names
 // BC versions: 29 (27 and 28 by CI)
 
-enum 71038 "LT OjT Color"
-{
-    Extensible = true;
 
-    value(0; Red) { }
-    value(1; Green) { Caption = 'Green Caption'; }
-    value(5; "Dark Blue") { Caption = 'Navy'; }
-}
 
 enumextension 71039 "LT OjT Color Ext" extends "LT OjT Color"
 {
     value(10; Yellow) { Caption = 'Sunny'; }
-}
-
-enum 71040 "LT OjT NoZero"
-{
-    Extensible = false;
-
-    value(1; One) { }
-    value(2; Two) { }
-}
-
-enum 71041 "LT OjT BlankName"
-{
-    Extensible = false;
-
-    value(0; " ") { }
-    value(3; Three) { }
 }
 
 codeunit 71042 "LT OjT Enum Basics"

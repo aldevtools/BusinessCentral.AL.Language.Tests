@@ -65,9 +65,38 @@ def dependents(root):
     return out
 
 
+PLANNED = {}  # path -> chapter a test file is planned for (--planned); a file not in it counts under its own top folder
+
+
 def top_folder(path):
+    if path in PLANNED:
+        return PLANNED[path]
     rest = path[len(MAIN) + 1:]
     return rest.split('/')[0] if '/' in rest else '(root)'
+
+
+ONLY = None  # (path, kind, name) of the shared seeds to move now (--only); None = every shared seed
+
+
+def load_only(path):
+    """Read the seeds to move from a `members.tsv`-style file: path, kind, id, name (tab separated; `#` lines are comments)."""
+    global ONLY
+    ONLY = set()
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                p, kind, _id, name = line.rstrip('\n').split('\t')[:4]
+                ONLY.add((p, kind, name.lower()))
+
+
+def load_planned(path):
+    """Read `path<TAB>chapter` lines. Test files that the restructure has not moved yet are counted under the chapter
+    they are planned for, so an object used from two chapters is a shared object before every file has moved."""
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                p, chapter = line.rstrip('\n').split('\t')[:2]
+                PLANNED[p] = chapter
 
 
 def immovable(o):
@@ -170,7 +199,15 @@ def compute(root, min_folders=2, use_ids=True, prefixes=(), keep=None):
             for x in g.by_name.get(t_, ()):
                 if x.path != p:
                     users[key(x)].add(top_folder(p))
+        if p in PLANNED:  # a planned test file also uses the objects it declares: its own chapter counts
+            for o in objs:
+                for t_ in o.tokens:
+                    for x in g.by_name.get(t_, ()):
+                        if x.path == p and x is not o:
+                            users[key(x)].add(top_folder(p))
     shared_seed = {k: v for k, v in users.items() if len(v) >= min_folders and cannot_move(by_key[k]) is None}
+    if ONLY is not None:
+        shared_seed = {k: v for k, v in shared_seed.items() if (k[0], k[1], str(k[3]).lower()) in ONLY}
     for o in g.objs:  # whole folders asked for (what-if: move all of _fixtures)
         if any(o.path.startswith(MAIN + '/' + pf) for pf in prefixes) and cannot_move(o) is None:
             add(o, 'prefix')
@@ -405,6 +442,15 @@ def split_file(text, spans, moving):
 LAYOUT = re.compile(r"(?:LayoutFile|RDLCLayout|WordLayout|ExcelLayout)\s*=\s*'([^']+)'", re.I)
 
 
+def place(target, text):
+    """Write text into the support app. A file that an earlier run already moved objects of gets the new objects appended."""
+    if os.path.exists(target):
+        with open(target, encoding='utf-8', newline='') as f:
+            text = f.read().rstrip() + '\n\n' + text.lstrip('\r\n')
+    with open(target, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+
+
 def cmd_split(a):
     """Move the members into tests/al-language-support (the files of the working tree change; run it once)."""
     (g, deps, why, order, _sh, _sb, _ss, edges), keep = plan(a.repo, a.min_folders, not a.no_ids, a.seed_prefix, not a.no_keepback)
@@ -428,14 +474,15 @@ def cmd_split(a):
         target = os.path.join(a.repo, SUPPORT, rel)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         if len(moving) == len(parsed):
-            os.rename(os.path.join(a.repo, path), target)
+            with open(os.path.join(a.repo, path), encoding='utf-8', newline='') as f:
+                place(target, f.read())
+            os.remove(os.path.join(a.repo, path))
             layouts.update(m for o in objs for m in LAYOUT.findall(o.text))
             continue
         stay, move = split_file(text, spans, moving)
         for i in moving:
             layouts.update(LAYOUT.findall(parsed[i].text))
-        with open(target, 'w', encoding='utf-8', newline='') as f:
-            f.write(tidy(move))
+        place(target, tidy(move))
         with open(os.path.join(a.repo, path), 'w', encoding='utf-8', newline='') as f:
             f.write(stay)
     for lay in sorted(layouts):
@@ -476,8 +523,54 @@ def cmd_check(a):
                     '(NAV App Installed App, R7169) would count it')
     for b in sorted(bad):
         print('support app edge back into al-language: ' + b)
-    print('support app: %d objects in %d files; edges back into al-language: %d' % (len(sup.objs), len(sup.files), len(bad)))
-    return 1 if bad else 0
+    pins = identity_pins(a.repo, sup.objs)
+    for p, o in pins:
+        print('app identity pin: %s reads an app identity and names %s of the support app: keep the object beside it, or list the pair in %s after reading the test' % (p, o, IDENTITY_REVIEWED))
+    print('support app: %d objects in %d files; edges back into al-language: %d; app identity pins: %d' % (len(sup.objs), len(sup.files), len(bad), len(pins)))
+    return 1 if bad or pins else 0
+
+
+IDENTITY_READ = re.compile(r'App\s+(?:Runtime\s+)?Package\s+ID|Runtime\s+Package\s+ID|GetCurrentModuleInfo|GetCallerModuleInfo|GetModuleInfo', re.I)
+IDENTITY_REVIEWED = '.github/restructure/identity-reviewed.tsv'
+
+
+def load_identity_reviewed(root):
+    """{(path, object name lower)}: pairs a person read and found that the test does not compare the object's app with another app."""
+    out = set()
+    p = os.path.join(root, IDENTITY_REVIEWED)
+    if os.path.isfile(p):
+        with open(p, encoding='utf-8') as f:
+            for line in f:
+                if line.strip() and not line.startswith('#'):
+                    path, name = line.rstrip('\n').split('\t')[:2]
+                    out.add((path, name.lower()))
+    return out
+
+
+def identity_pins(root, sup_objs):
+    """Files of the other test apps that read an app identity (an App Package ID column, ModuleInfo, NavApp ...) and name an
+    object of the support app: [(path, object)]. Such a test may assert that the object belongs to the app of the test (the
+    same App Runtime Package ID as a table of the test app), so the object must stay in that app. An object that more than
+    UBIQUITOUS of these files name is a helper, not a subject, and is not listed. A pair in IDENTITY_REVIEWED is skipped."""
+    reviewed = load_identity_reviewed(root)
+    texts = all_texts(root)
+    named = collections.defaultdict(set)
+    hits = []
+    for p, t in texts.items():
+        if p.startswith(SUPPORT + '/'):
+            continue
+        code = strip_comments(t)
+        if not IDENTITY_READ.search(code):
+            continue
+        lits = literals(t)
+        toks = set().union(*[o.tokens for o in st.parse_al(p, t)] or [set()])
+        for o in sup_objs:
+            if o.name in toks or (o.id and o.id in toks) or names_in(o, lits):
+                named[key(o)].add(p)
+                if p != o.path:
+                    hits.append((p, o))
+    return sorted((p, label(o)) for p, o in hits
+                  if len(named[key(o)]) <= UBIQUITOUS and (p, (o.display or '').lower()) not in reviewed)
 
 
 def label_in(o, base):
@@ -694,9 +787,18 @@ def main(argv=None):
     ap.add_argument('--no-ids', action='store_true', help='count only name tokens as references')
     ap.add_argument('--seed-prefix', action='append', default=[], help='what-if: also move every movable object under this folder of tests/al-language (e.g. _fixtures/)')
     ap.add_argument('--no-keepback', action='store_true', help='skip the risk scan: every member of the rule moves')
+    ap.add_argument('--planned', help='TSV `path<TAB>chapter`: the chapter an unmoved test file is planned for (see top_folder)')
+    ap.add_argument('--only', help='TSV `path<TAB>kind<TAB>id<TAB>name`: move only these shared seeds (and what they need)')
     ap.add_argument('--json')
     ap.add_argument('--tsv')
     a = ap.parse_args(argv)
+    global ONLY
+    ONLY = None
+    if a.only:
+        load_only(a.only)
+    PLANNED.clear()
+    if a.planned:
+        load_planned(a.planned)
     if a.cmd == 'members':
         return cmd_members(a)
     if a.cmd == 'split':

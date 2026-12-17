@@ -4,14 +4,7 @@
 // Probe: Enum.FromInteger with a Variant argument: a Variant that holds an Integer, an Enum value, an Option-like Text and a Decimal. Outcome (value or error
 // text and code) of each. Complements the plain FromInteger probes. Object ids 67070 - 67071.
 
-enum 67070 "LT FI Color"
-{
-    Extensible = true;
 
-    value(0; Red) { }
-    value(1; Green) { }
-    value(5; Blue) { }
-}
 
 codeunit 67071 "LT FI Variant"
 {
