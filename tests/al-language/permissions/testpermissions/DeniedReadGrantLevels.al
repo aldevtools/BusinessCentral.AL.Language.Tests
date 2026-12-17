@@ -142,6 +142,7 @@ codeunit 64642 "REC GrLv Tests"
 
     [Test]
     procedure GrantRm_Codeunit_Control()
+    // CLAIM: control: code of a codeunit with Permissions rm: with no Read permission on the table, FindSet with no match and IsEmpty with a match raise DB:ClientReadDenied naming IndirectRead, and IsEmpty with no match answers true.
     begin
         RunCell('RM');
         Observer.Expect('RM_perm', 'No');
@@ -156,6 +157,7 @@ codeunit 64642 "REC GrLv Tests"
 
     [Test]
     procedure GrantLowerR_Codeunit()
+    // CLAIM: code of a codeunit with Permissions r: with no Read permission on the table, FindSet with no match and IsEmpty with a match raise DB:ClientReadDenied naming IndirectRead, and IsEmpty with no match answers true, as with rm.
     begin
         RunCell('LR');
         Observer.Expect('LR_perm', 'No');
@@ -170,6 +172,7 @@ codeunit 64642 "REC GrLv Tests"
 
     [Test]
     procedure GrantUpperR_Codeunit()
+    // CLAIM: code of a codeunit with Permissions R: with no Read permission on the table, FindSet with no match and IsEmpty with a match raise DB:ClientReadDenied naming IndirectRead, and IsEmpty with no match answers true, as with rm.
     begin
         RunCell('UR');
         Observer.Expect('UR_perm', 'No');
@@ -184,6 +187,7 @@ codeunit 64642 "REC GrLv Tests"
 
     [Test]
     procedure GrantRimd_Codeunit()
+    // CLAIM: code of a codeunit with Permissions rimd: with no Read permission on the table, FindSet with no match and IsEmpty with a match raise DB:ClientReadDenied naming IndirectRead, and IsEmpty with no match answers true, as with rm.
     begin
         RunCell('RIMD');
         Observer.Expect('RIMD_perm', 'No');
@@ -198,6 +202,7 @@ codeunit 64642 "REC GrLv Tests"
 
     [Test]
     procedure GrantRm_PageProcedure()
+    // CLAIM: a procedure of a page with Permissions rm, the page not opened: with no Read permission on the table, FindSet with no match and IsEmpty with a match raise DB:ClientReadDenied naming IndirectRead, and IsEmpty with no match answers true, as in a codeunit.
     begin
         RunCell('PG');
         Observer.Expect('PG_perm', 'No');
