@@ -32,7 +32,8 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `list-key-navigation/`: moving through a list page on a key (2 AL files).
 - `list-order/`: row order of list pages (7 AL files).
 - `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
-- `long-list-open/`: opening and moving in long lists (5 AL files).
+- `long-list-open/`: opening and moving in long lists (2 AL files).
+- `lookup-close-only/`: the lookup of a TableRelation field from a new row of a List page where the handler only calls Close() on the lookup page: which code of the lookup page, its table and the host runs, and what state is left (2 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
