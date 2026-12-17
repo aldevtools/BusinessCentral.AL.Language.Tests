@@ -32,9 +32,10 @@
 //   P6U F: A: the drawing run, unguarded, with the nested run guarded. B and C each read, then take a Next.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current.
-// PREDICTED, not measured yet: no draw is undone and every row is rolled back at the end of its test.
-// J5 may give no result at all, so it has a RunTests call of its own, and the other cells are read without it.
-// Not measured: an error that the test traps; a drawing run that fails; Report.Run and Xmlport.Run in an earlier test; another isolation than Function.
+// MEASURED in run 49948443223 (head 105842a4), the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone, and every row is rolled back at the
+//   end of its test. That holds for a guarded, an unguarded and a nested run, for draws inside the run, and for the failed run of J5.
+// J5 has a RunTests call of its own, because a codeunit may give no result in this session (it gave one).
+// Not measured: an error that the test traps; a drawing run that fails; a failed run without a Commit(); Report.Run and Xmlport.Run in an earlier test; another isolation than Function.
 // Object ids 65555-65562 (the runs, the failing writer, then J1 to J4, J6, J5), 65584-65587 (the other helpers) and 65590-65599 and 65588-65589 (the cells P in the order above).
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 65584 "LT SQPR Row"
