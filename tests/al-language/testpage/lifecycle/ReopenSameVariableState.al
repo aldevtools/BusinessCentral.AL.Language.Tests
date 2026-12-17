@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 75370, pages 75371 75372 75373, log codeunit 75374, test codeunit 75375
+// Fixtures used: Probe Observer (codeunit 69160); own table 75370, pages 75371 75372 75373, log codeunit 75374, test codeunit 75375; SH Trace (codeunit 53001)
 // Probe (al-runner 7645): what a TestPage variable carries into its second open. Each test reaches a state on the first open (an action
 //   ran; a save failed in the table's OnModify; a save was aborted by OnModifyRecord returning false; a control bound to a page variable
 //   on a page without a source table was set; a row of a temporary list was deleted under the cursor), closes the page, opens the same
@@ -32,7 +32,7 @@ table 75370 "PG6 FL Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "PG6 FL Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-mod(' + Rec."Code" + ' ' + Rec.Name + ')');
         if Rec.Name = 'FAILMOD' then
@@ -76,7 +76,7 @@ page 75371 "PG6 FL Card"
     }
 
     var
-        Log: Codeunit "PG6 FL Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -134,7 +134,7 @@ page 75372 "PG6 FL No Source"
     }
 
     var
-        Log: Codeunit "PG6 FL Log";
+        Log: Codeunit "SH Trace";
         Txt: Text[30];
 
     trigger OnOpenPage()
@@ -187,7 +187,7 @@ page 75373 "PG6 FL Temp List"
     }
 
     var
-        Log: Codeunit "PG6 FL Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     var
@@ -212,32 +212,6 @@ page 75373 "PG6 FL Temp List"
     end;
 }
 
-codeunit 75374 "PG6 FL Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
-    end;
-}
-
 codeunit 75375 "PG6 FL Reopen State"
 {
     Subtype = Test;
@@ -245,7 +219,7 @@ codeunit 75375 "PG6 FL Reopen State"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG6 FL Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -259,6 +233,7 @@ codeunit 75375 "PG6 FL Reopen State"
         // asserterror rolls back the uncommitted writes of the test
         Commit();
         Log.Reset();
+        Log.SetSeparator(' ', true);
         ClearLastError();
     end;
 
@@ -284,7 +259,7 @@ codeunit 75375 "PG6 FL Reopen State"
 
     local procedure Say(Name: Text)
     begin
-        Observer.Observe(Name, Log.Take());
+        Observer.Observe(Name, '[' + Log.Take() + ']');
     end;
 
     // The text of the error the asserterror block caught, or ok when it reached the NO_ERROR marker.
@@ -296,7 +271,7 @@ codeunit 75375 "PG6 FL Reopen State"
         if Txt = 'NO_ERROR' then
             Txt := 'ok';
         ClearLastError();
-        Observer.Observe(Name, Txt + ' ' + Log.Take());
+        Observer.Observe(Name, Txt + ' ' + '[' + Log.Take() + ']');
     end;
 
     [Test]
@@ -304,6 +279,8 @@ codeunit 75375 "PG6 FL Reopen State"
     var
         P: TestPage "PG6 FL Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -336,6 +313,8 @@ codeunit 75375 "PG6 FL Reopen State"
     var
         P: TestPage "PG6 FL Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -387,6 +366,8 @@ codeunit 75375 "PG6 FL Reopen State"
     var
         P: TestPage "PG6 FL Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -438,6 +419,8 @@ codeunit 75375 "PG6 FL Reopen State"
     var
         P: TestPage "PG6 FL No Source";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         Say('open-1');
@@ -470,6 +453,8 @@ codeunit 75375 "PG6 FL Reopen State"
     var
         P: TestPage "PG6 FL Temp List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         P.GoToKey('R2');
