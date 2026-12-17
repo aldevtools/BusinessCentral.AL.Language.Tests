@@ -13,6 +13,9 @@
 //   after the open, after Close and until ClearLastError. With rows shown, OpenEdit and OpenView never run it; the read-only List never runs it.
 //   OpenNew runs it once on List, Card and the subscriber List (rows or not); there an error it raises DOES come out of OpenNew (asserterror
 //   catches it; without asserterror the opener's Codeunit.Run did not return and the test aborted with a FormAbortException, not assertable).
+//   The read-only List after OpenNew stands on the rows of its view as after OpenView, with rows and with none, quiet or raising: First (Yes,
+//   Id 1; No and no Id with none), Next (Yes, Id 2), a field read (Id 1), GoToRecord (Yes, its row) answer as on OpenView, a second OpenNew
+//   raises "The TestPage is already open." and a second Close "The TestPage is not open.".
 
 table 91170 "NRE Row"
 {
