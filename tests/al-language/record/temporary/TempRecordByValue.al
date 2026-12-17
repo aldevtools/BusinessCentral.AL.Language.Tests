@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-temporary-tables
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 67167, codeunits 74887 (callee) and 74886 (tests)
+// Fixtures used: Probe Observer (codeunit 69160); table 74877, codeunits 74887 (callee) and 74886 (tests); SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: a temporary record passed to a parameter that is not declared temporary, by value and by var: IsTemporary() of the callee's record, the rows the callee sees,
 //   whether an Insert in the callee reaches the stored table (read through a second, non-temporary variable) and whether the caller's temporary rows change afterwards.
@@ -212,9 +212,11 @@ codeunit 74886 "LT TRV Tests"
         Temp: Record "LT GT Int Key" temporary;
         Pub: Codeunit "LT BQ TRV Pub";
         Sub: Codeunit "LT BQ TRV Sub";
-        Log: Codeunit "LT BQ TRV Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Temp);
         Log.Take();
         BindSubscription(Sub);
