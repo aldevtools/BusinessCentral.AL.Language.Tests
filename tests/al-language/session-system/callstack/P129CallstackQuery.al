@@ -5,18 +5,6 @@
 // Facts: SessionInformation.Callstack read from the OnBeforeOpen trigger of a query that is opened with Query.Open: the frame text for an object of type Query.
 // BC versions: 29 (27 and 28 by CI)
 
-table 73292 "LT P129 CS QRow"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 73293 "LT P129 CS Log5"
 {
     SingleInstance = true;
@@ -57,7 +45,7 @@ query 73294 "LT P129 CS Query"
 
     elements
     {
-        dataitem(QRow; "LT P129 CS QRow")
+        dataitem(QRow; "LT UJ Bg Row")
         {
             column(Id; Id) { }
         }
@@ -84,7 +72,7 @@ codeunit 73295 "LT P129 CS Query Test"
     procedure P129_Callstack_QueryOnBeforeOpen()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 CS QRow";
+        Row: Record "LT UJ Bg Row";
         Q: Query "LT P129 CS Query";
         Entries: List of [Text];
         Entry: Text;
