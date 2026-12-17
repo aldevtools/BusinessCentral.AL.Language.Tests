@@ -23,6 +23,12 @@
 //   the row.
 // Not measured: another read than the Get of the row beside the lock, Delete(true), a Rename, a lock through a RecordRef, a locking ReadIsolation in the other company, a write of the table in the other company.
 // Object ids 64380-64382.
+// No Initialize(): each test cleans through its helper on purpose. ObserveStaleWrite empties both tables (CleanUp) before the cell's rows
+//   are written and again at its end, so every cell starts from empty tables; the cell's steps are the test's whole body.
+// Names: StaleInsertBuffer_<cell>_<steps>. Each test's CLAIM line states the outcome (raises or writes), so the names stay those of the
+//   cited run.
+// Needs a second company: OtherCompany() takes the first company with another name, and every cell expects 'other company' = Yes, so a
+//   database with one company fails on that line first, with a clear message.
 // BC versions: 27, 28, 29 by CI
 table 64380 "REC StaleLk Row"
 {
@@ -67,6 +73,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_C1_NothingBetween()
+    // CLAIM: with no step between the commit and the write, Modify(false) of the stale buffer raises DB:RecordChanged and the row keeps the other variable's value.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -79,6 +86,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_C2_LockTableInOwnCompany()
+    // CLAIM: a LockTable of the table in the record's own company lets Modify(false) of the stale buffer write its value.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -91,6 +99,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q2_LockTableInOtherCompany()
+    // CLAIM: a LockTable of the table in another company does not let Modify(false) of the stale buffer through: DB:RecordChanged, the row is unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -103,6 +112,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q3_LockTableInOtherCompany_Get()
+    // CLAIM: a LockTable in another company followed by a Get of the row in the own company does not let Modify(false) through: DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -115,6 +125,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q4_LockTableInOtherCompany_WriteOfOtherTable()
+    // CLAIM: a LockTable in another company followed by an Insert into another table does not let Modify(false) through: DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -127,6 +138,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q5_LockTableInOtherCompany_LockTableOfOtherTable()
+    // CLAIM: a LockTable in another company followed by a LockTable of another table does not let Modify(false) through: DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -139,6 +151,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q6_LockTableInOtherCompany_ModifyTrue()
+    // CLAIM: after a LockTable in another company, Modify(true) of the stale buffer raises DB:RecordChanged and the row is unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -151,6 +164,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q7_LockTableInOtherCompany_Delete()
+    // CLAIM: after a LockTable in another company, Delete(false) of the stale buffer raises DB:RecordChanged and the row stays.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -163,6 +177,7 @@ codeunit 64382 "REC Stale Lock Company Beside"
 
     [Test]
     procedure StaleInsertBuffer_Q8_LockTableInOtherCompany_AllSteps()
+    // CLAIM: the steps of Q3, Q4 and Q5 together after a LockTable in another company do not let Modify(false) through: DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
