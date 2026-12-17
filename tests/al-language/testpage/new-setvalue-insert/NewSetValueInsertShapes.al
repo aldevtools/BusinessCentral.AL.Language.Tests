@@ -18,7 +18,7 @@
 //   - the page: OnNewRecord, OnInsertRecord and OnModifyRecord declared (they log); DelayedInsert = true;
 //   - controls: the same steps without New() (OpenNew, SetValue, Close), and a List and a Worksheet page (a repeater, no part).
 //   Each cell records the log of the host table's and page's triggers and the host rows after each step, and Close.
-// Result: asserted; the values of the observe run 49187161879 (head 5a6f356f6), the same on 27.5, 28.5 and 29.0; no call raised but
+// Result: asserted; the values of the observe round (head 5a6f356f6), the same on 27.5, 28.5 and 29.0; no call raised but
 //   OpenNew of the Worksheet ("The view mode 'Create' is not supported by the page ID ..."), whose cell is dropped.
 //   - On a ListPlus, Card or Document page, a SetValue after New() of a field outside the blank key inserts the new row with the field
 //     still blank (`typed_log` = `[H.OnInsert:///0;]`) and keeps the typed value as an edit that the next save stores (Close:
