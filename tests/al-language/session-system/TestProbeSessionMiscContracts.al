@@ -1342,35 +1342,3 @@ codeunit 69815 "PA Misc Contracts"
         end;
     end;
 }
-
-codeunit 69821 "PA Misc Log"
-{
-    SingleInstance = true;
-    var
-        Lines: List of [Text];
-
-    procedure Add(T: Text)
-    begin
-        Lines.Add(T);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Lines.Count());
-    end;
-
-    procedure Text(): Text
-    var
-        L: Text;
-        R: Text;
-    begin
-        foreach L in Lines do
-            R += L + ' ; ';
-        exit(R);
-    end;
-}
