@@ -161,7 +161,7 @@ tableextension 69985 "LNG Membership Choice Field" extends "LNG Membership Sourc
 }
 
 // local object: the first table ID in the set.
-table 69982 "LNG Membership First"
+table 68537 "LNG Membership First"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Entry; Integer) { } }
@@ -169,7 +169,7 @@ table 69982 "LNG Membership First"
 }
 
 // local object: the second table ID in the set.
-table 69983 "LNG Membership Second"
+table 68538 "LNG Membership Second"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Entry; Integer) { } }
@@ -177,7 +177,7 @@ table 69983 "LNG Membership Second"
 }
 
 // local object: the predicate is evaluated inside an automatic table subscriber.
-codeunit 69984 "LNG Membership Subscriber"
+codeunit 68539 "LNG Membership Subscriber"
 {
     [EventSubscriber(ObjectType::Table, Database::"LNG Membership Source", OnCheckTarget, '', false, false)]
     local procedure OnCheckTarget(var Row: Record "LNG Membership Source"; var Ref: RecordRef)
