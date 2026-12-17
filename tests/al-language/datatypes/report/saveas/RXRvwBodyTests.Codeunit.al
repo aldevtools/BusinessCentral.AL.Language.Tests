@@ -14,7 +14,7 @@
 //   table (filtered to a row or unfiltered) or of the only table of a one-item report, every stored state that does not select the RDLC
 //   layout, and a temporary tenant layout. A stored RDLC row of the company on a report that has an RDLC layout (Decl, Decl Trigger,
 //   Decl Var) still renders the Word layout: the body holds no text of the RDLC layout (the marker RXDRDLC).
-//   The cells that raise or return false are in RXRvwRaiseTests.Codeunit.al (35 cells).
+//   The cells that raise or return false are in RXRvwRaiseTests.Codeunit.al (45 cells).
 // Files: this test file is in datatypes/report/saveas; the layouts are in reports/html-email-body. They are hand-made source files
 //   (no build step). The Base64 strings TenantDocx and StaticDocx in RxRvwFixtures.al are the Word layouts of the temporary tenant layout cells.
 // Not measured: more than the 21 reports; Email Message.Create with Sanitize.
