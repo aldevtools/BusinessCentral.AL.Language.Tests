@@ -15,6 +15,9 @@
 //   - G4 and G5 (controls) the Update(false) and Update(true) actions on a host whose part's OnOpenPage does not move Rec (it
 //     stays on row 1);
 //   - G6 the Update(false) action on a host whose OnAfterGetRecord asks the part's Update(false) through a procedure of the part.
+//   G1, G2, G3 and G6 are new to PartOpenOnMovedRecCalls.al (probe PR 2173): its host action (OpenEdit_NoAsk_HostAction_ThenClose)
+//   only logs, and its CurrPage.Update(false) runs in a host OnValidate or OnAfterGetRecord, not in an action. Here the action
+//   calls CurrPage.Update(false), (true) or () itself (G1 to G3), and on the asking host (G6) the action follows the ask.
 //   Log: O<n> where the part's OnOpenPage left Rec, P<n> for each OnAfterGetRecord of the part, A for the host's action, U(<who>)
 //   when a procedure of the part asks its Update. Each test opens the host once and closes it (a warm open), then observes the
 //   part's row and the log of the second open, the result, the row and the log of the call, and the log of Close ("<part row>|<log>"
@@ -484,8 +487,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell F1: the part's Last with 22 unread rows below the open's window (Rec on row 2 of 44); then Close.
+    // CLAIM: the part's Last with 22 unread rows below its window reads its row, then rows 21 to 44 one at a time; the close reads nothing.
     [Test]
-    procedure OpenEdit_ListPart_Last_Unread22Below()
+    procedure ListPart_Last_MovedRecUnread22Below_ReadsEveryRowToEnd()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -506,8 +510,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell F1: the part's Last with 40 unread rows below the open's window (Rec on row 2 of 62); then Close.
+    // CLAIM: the part's Last with 40 unread rows below its window reads its row, then rows 21 to 62 one at a time; the close reads nothing.
     [Test]
-    procedure OpenEdit_ListPart_Last_Unread40Below()
+    procedure ListPart_Last_MovedRecUnread40Below_ReadsEveryRowToEnd()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -528,8 +533,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell F1: the part's Last with 100 unread rows below the open's window (Rec on row 2 of 122); then Close.
+    // CLAIM: the part's Last with 100 unread rows below its window reads its row, then rows 21 to 122 one at a time; the close reads nothing.
     [Test]
-    procedure OpenEdit_ListPart_Last_Unread100Below()
+    procedure ListPart_Last_MovedRecUnread100Below_ReadsEveryRowToEnd()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -550,8 +556,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell F2: the part's First with 22 unread rows above the open's window (Rec on row 43 of 48); then Close.
+    // CLAIM: the part's First with 22 unread rows above its window reads its row, then rows 23 down to 1 one at a time; the close reads nothing.
     [Test]
-    procedure OpenEdit_ListPart_First_Unread22Above()
+    procedure ListPart_First_MovedRecUnread22Above_ReadsEveryRowToStart()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -572,8 +579,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell F2: the part's First with 40 unread rows above the open's window (Rec on row 61 of 66); then Close.
+    // CLAIM: the part's First with 40 unread rows above its window reads its row, then rows 41 down to 1 one at a time; the close reads nothing.
     [Test]
-    procedure OpenEdit_ListPart_First_Unread40Above()
+    procedure ListPart_First_MovedRecUnread40Above_ReadsEveryRowToStart()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -594,8 +602,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell F2: the part's First with 100 unread rows above the open's window (Rec on row 121 of 126); then Close.
+    // CLAIM: the part's First with 100 unread rows above its window reads its row, then rows 101 down to 1 one at a time; the close reads nothing.
     [Test]
-    procedure OpenEdit_ListPart_First_Unread100Above()
+    procedure ListPart_First_MovedRecUnread100Above_ReadsEveryRowToStart()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -616,8 +625,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell G1_HostAction_UpdateFalse: the host action that logs A and calls CurrPage.Update(false) (rows 1 to 30, Rec on row 2); then Close.
+    // CLAIM: a host action that logs and calls CurrPage.Update(false) reads the moved part's row, runs, then its window again from that row; the close reads the row.
     [Test]
-    procedure OpenEdit_G1_HostAction_UpdateFalse()
+    procedure HostAction_UpdateFalse_MovedRecPart_RereadsWindowFromItsRow()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -638,8 +648,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell G2_HostAction_UpdateTrue: the host action that logs A and calls CurrPage.Update(true) (rows 1 to 30, Rec on row 2); then Close.
+    // CLAIM: a host action that logs and calls CurrPage.Update(true) reads the moved part's row, runs, then its window again from that row; the close reads the row.
     [Test]
-    procedure OpenEdit_G2_HostAction_UpdateTrue()
+    procedure HostAction_UpdateTrue_MovedRecPart_RereadsWindowFromItsRow()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -660,8 +671,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell G3_HostAction_UpdateNoArgument: the host action that logs A and calls CurrPage.Update() (rows 1 to 30, Rec on row 2); then Close.
+    // CLAIM: a host action that logs and calls CurrPage.Update() reads the moved part's row, runs, then its window again from that row; the close reads the row.
     [Test]
-    procedure OpenEdit_G3_HostAction_UpdateNoArgument()
+    procedure HostAction_UpdateNoArgument_MovedRecPart_RereadsWindowFromItsRow()
     var
         Host: TestPage "LT PL Moving Host";
     begin
@@ -682,8 +694,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell G4_StayingPart_UpdateFalse: control, the Update(false) action on a host whose part stays on row 1 (rows 1 to 30, Rec on row 1); then Close.
+    // CLAIM: with a part that stays on row 1, the Update(false) action rereads the window from row 1; the close reads nothing.
     [Test]
-    procedure OpenEdit_G4_StayingPart_UpdateFalse()
+    procedure HostAction_UpdateFalse_PartOnRow1_RereadsWindowFromRow1()
     var
         Host: TestPage "LT PL Staying Host";
     begin
@@ -704,8 +717,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell G5_StayingPart_UpdateTrue: control, the Update(true) action on a host whose part stays on row 1 (rows 1 to 30, Rec on row 1); then Close.
+    // CLAIM: with a part that stays on row 1, the Update(true) action rereads the window from row 1; the close reads nothing.
     [Test]
-    procedure OpenEdit_G5_StayingPart_UpdateTrue()
+    procedure HostAction_UpdateTrue_PartOnRow1_RereadsWindowFromRow1()
     var
         Host: TestPage "LT PL Staying Host";
     begin
@@ -726,8 +740,9 @@ codeunit 97191 "LT PL Walk Update Tests"
     end;
 
     // Cell G6_AskingHost_UpdateFalse: the Update(false) action on a host whose OnAfterGetRecord asks the part's Update(false) (rows 1 to 30, Rec on row 2); then Close.
+    // CLAIM: on a host whose OnAfterGetRecord asks the part's Update(false), the Update(false) action logs P2;U(G);A;U(G);P2;U(G); and then the window from row 2; the close reads the row.
     [Test]
-    procedure OpenEdit_G6_AskingHost_UpdateFalse()
+    procedure HostAction_UpdateFalse_AskingHost_AsksThenRereadsWindow()
     var
         Host: TestPage "LT PL Ask Host";
     begin
