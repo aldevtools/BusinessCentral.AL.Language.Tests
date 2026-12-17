@@ -367,6 +367,14 @@ codeunit 91172 "NRE Opener"
                     Log.Step('set');
                     Log.Step('name=' + P.Name.Value());
                 end;
+            'KeySetValue':
+                begin
+                    P.Id.SetValue(5);
+                    Log.Step('set');
+                    Log.Step('id=' + P.Id.Value());
+                end;
+            'GetFilter':
+                Log.Step('filter=' + P.Filter.GetFilter(Id));
             'Action':
                 begin
                     P.Act.Invoke();
@@ -885,6 +893,18 @@ codeunit 91178 "NRE Open Tests"
     procedure ListRO_OpenNew_ThenSetValue()
     begin
         RoNewModeErrs('SetValue', false, 'OnOpenPage;open;set;name=Changed;closed;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenKeySetValue()
+    begin
+        RoNewModeErrs('KeySetValue', false, 'OnOpenPage;open;set;id=5;closed;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenGetFilter()
+    begin
+        RoNewMode('GetFilter', false, 'OnOpenPage;open;filter=;closed;', 'OnOpenPage;open;filter=;closed;', '');
     end;
 
     [Test]
