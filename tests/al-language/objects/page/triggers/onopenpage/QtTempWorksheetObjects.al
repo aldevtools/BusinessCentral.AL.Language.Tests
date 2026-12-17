@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope
-// Fixtures used: own pages 87380 - 87383 (writer QT); table "LT QR Page Row" (87260) and log "LT QR Page Log" (87265) from QrMovedObjects.al;
+// Fixtures used: own pages 87380 - 87383 (writer QT); table "LT SG Key Row" (87260) and log "LT QR Page Log" (87265) from QrMovedObjects.al;
 //   tests in QrMovedTests.al (codeunit 87266, QT_* tests)
 // Probe: al-runtime-rs assumption worksheet-temp-source-open-row (PR 5655, Page 498 Reservation): a page over a TEMPORARY source that a
 //   procedure fills BEFORE Run / RunModal (not OnOpenPage) and leaves Rec on some row. SetRows(Pos) inserts A..D (Log.Fill, which leaves Rec
@@ -13,7 +13,7 @@
 page 87380 "LT QT Temp Ws"
 {
     PageType = Worksheet;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -68,7 +68,7 @@ page 87380 "LT QT Temp Ws"
 page 87381 "LT QT Temp Ws Next"
 {
     PageType = Worksheet;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -132,7 +132,7 @@ page 87381 "LT QT Temp Ws Next"
 page 87382 "LT QT Temp Ws Find Next"
 {
     PageType = Worksheet;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -205,7 +205,7 @@ page 87382 "LT QT Temp Ws Find Next"
 page 87383 "LT QT Temp List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;

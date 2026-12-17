@@ -17,21 +17,6 @@
 //   A row is observed as contact/line/header, with [name|count|has] for the column queries.
 // BC versions: 27, 28, 29
 
-table 75087 "LT QOJ Contact"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 75088 "LT QOJ Line"
 {
     DataClassification = SystemMetadata;
@@ -103,7 +88,7 @@ query 75091 "LT QOJ Inner Outer Filter"
 
     elements
     {
-        dataitem(Contact; "LT QOJ Contact")
+        dataitem(Contact; "LT FB Row")
         {
             column(ContactNo; "No.") { }
 
@@ -134,7 +119,7 @@ query 75092 "LT QOJ Inner Outer Column"
 
     elements
     {
-        dataitem(Contact; "LT QOJ Contact")
+        dataitem(Contact; "LT FB Row")
         {
             column(ContactNo; "No.") { }
 
@@ -165,7 +150,7 @@ query 75093 "LT QOJ Outer Outer Filter"
 
     elements
     {
-        dataitem(Contact; "LT QOJ Contact")
+        dataitem(Contact; "LT FB Row")
         {
             column(ContactNo; "No.") { }
 
@@ -196,7 +181,7 @@ query 75094 "LT QOJ Outer Outer Column"
 
     elements
     {
-        dataitem(Contact; "LT QOJ Contact")
+        dataitem(Contact; "LT FB Row")
         {
             column(ContactNo; "No.") { }
 
@@ -227,7 +212,7 @@ query 75095 "LT QOJ Default Filter"
 
     elements
     {
-        dataitem(Contact; "LT QOJ Contact")
+        dataitem(Contact; "LT FB Row")
         {
             column(ContactNo; "No.") { }
 
@@ -256,7 +241,7 @@ query 75096 "LT QOJ Inner Inner Filter"
 
     elements
     {
-        dataitem(Contact; "LT QOJ Contact")
+        dataitem(Contact; "LT FB Row")
         {
             column(ContactNo; "No.") { }
 
@@ -316,7 +301,7 @@ codeunit 75097 "LT QOJ Outer Flow Below Join"
 
     local procedure Seed()
     var
-        Contact: Record "LT QOJ Contact";
+        Contact: Record "LT FB Row";
         Line: Record "LT QOJ Line";
         Header: Record "LT QOJ Header";
         Customer: Record "LT QOJ Customer";

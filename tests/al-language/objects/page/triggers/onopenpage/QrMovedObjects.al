@@ -8,27 +8,10 @@
 //   R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord.
 // BC versions: 27, 28, 29
 
-table 87260 "LT QR Page Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-        key(ByName; Name) { }
-    }
-}
-
 page 87261 "LT QR Moved Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -64,7 +47,7 @@ page 87261 "LT QR Moved Card"
 page 87262 "LT QR Moved List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -103,7 +86,7 @@ page 87262 "LT QR Moved List"
 page 87263 "LT QR Moved Temp Card"
 {
     PageType = Card;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -141,7 +124,7 @@ page 87263 "LT QR Moved Temp Card"
 page 87264 "LT QR Moved Temp List"
 {
     PageType = List;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -208,7 +191,7 @@ codeunit 87265 "LT QR Page Log"
     end;
 
     // Rows A 'delta', B 'charlie', C 'bravo', D 'alpha': key "No." orders them A..D, key ByName D..A.
-    procedure Fill(var Rec: Record "LT QR Page Row")
+    procedure Fill(var Rec: Record "LT SG Key Row")
     begin
         Insert(Rec, 'A', 'delta');
         Insert(Rec, 'B', 'charlie');
@@ -216,7 +199,7 @@ codeunit 87265 "LT QR Page Log"
         Insert(Rec, 'D', 'alpha');
     end;
 
-    local procedure Insert(var Rec: Record "LT QR Page Row"; No: Code[10]; NewName: Text[30])
+    local procedure Insert(var Rec: Record "LT SG Key Row"; No: Code[10]; NewName: Text[30])
     begin
         Rec.Init();
         Rec."No." := No;
@@ -227,7 +210,7 @@ codeunit 87265 "LT QR Page Log"
     // 0: nothing; 1: Get('C'); 2: FindLast; 3: FindFirst then Next (B); 4: SetRange("No.", 'B', 'D') then FindLast (D);
     // 5: SetCurrentKey(Name) then Get('B'); 6: "No." := 'C' without a read; 7: Get('C') then SetRange("No.", 'A', 'B') (Rec outside the view);
     // 8: SetRange("No.", 'B', 'D') then FindFirst (B, the first row of the view).
-    procedure Move(var Rec: Record "LT QR Page Row")
+    procedure Move(var Rec: Record "LT SG Key Row")
     begin
         case Mode of
             1:

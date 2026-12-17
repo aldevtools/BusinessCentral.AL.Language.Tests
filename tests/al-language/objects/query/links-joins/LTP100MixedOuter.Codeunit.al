@@ -16,7 +16,7 @@ query 70760 "LT P100 Q InnerRightC"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = InnerJoin;
@@ -44,7 +44,7 @@ query 70761 "LT P100 Q InnerFullC"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = InnerJoin;
@@ -72,7 +72,7 @@ query 70762 "LT P100 Q RightInner"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = RightOuterJoin;
@@ -100,7 +100,7 @@ query 70763 "LT P100 Q FullLeft"
         {
             column(AName; Name) { }
 
-            dataitem(DB; "LT P100 B")
+            dataitem(DB; "LT P69 QB")
             {
                 DataItemLink = AId = DA.Id;
                 SqlJoinType = FullOuterJoin;
@@ -125,7 +125,7 @@ codeunit 70764 "LT P100 Mixed Outer"
     local procedure Seed()
     var
         A: Record "LT P100 A";
-        B: Record "LT P100 B";
+        B: Record "LT P69 QB";
         C: Record "LT P100 C";
     begin
         A.DeleteAll();

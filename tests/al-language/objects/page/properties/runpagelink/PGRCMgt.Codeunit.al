@@ -13,21 +13,6 @@
 // local object: the triggers of the list, the part and the table field are what the test checks
 // BC versions: 27, 28, 29
 
-table 62660 "PG RC Loc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
-
 table 62661 "PG RC Zone"
 {
     DataClassification = SystemMetadata;
@@ -277,7 +262,7 @@ page 62664 "PG RC Zones Part"
 page 62665 "PG RC Loc Card"
 {
     PageType = Card;
-    SourceTable = "PG RC Loc";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -320,7 +305,7 @@ codeunit 62666 "PG RC Link Copy Methods"
 
     local procedure Seed()
     var
-        Loc: Record "PG RC Loc";
+        Loc: Record "PG SK Head";
         Zone: Record "PG RC Zone";
     begin
         Zone.DeleteAll();

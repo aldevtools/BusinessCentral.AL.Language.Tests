@@ -25,23 +25,6 @@
 //   - W1: RunModal returns Action::OK when the handler sets no response.
 // BC versions: 27.5, 28.5, 29.0
 
-table 77610 "DKT Entry"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { }
-        field(2; "Doc Name"; Text[50]) { }
-        field(3; Qty; Decimal) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
 codeunit 77611 "DKT Log"
 {
     SingleInstance = true;
@@ -133,7 +116,7 @@ codeunit 77613 "DKT Mgt SI"
 page 77614 "DKT N Init Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Init Pure';
@@ -212,7 +195,7 @@ page 77614 "DKT N Init Pure"
 page 77615 "DKT N Init Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Init Logged';
@@ -294,7 +277,7 @@ page 77615 "DKT N Init Logged"
 page 77616 "DKT N Init Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Init Plain';
@@ -364,7 +347,7 @@ page 77616 "DKT N Init Plain"
 page 77617 "DKT N Close Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Close Pure';
@@ -440,7 +423,7 @@ page 77617 "DKT N Close Pure"
 page 77618 "DKT N Close Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Close Logged';
@@ -519,7 +502,7 @@ page 77618 "DKT N Close Logged"
 page 77619 "DKT N Close Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Close Plain';
@@ -586,7 +569,7 @@ page 77619 "DKT N Close Plain"
 page 77620 "DKT N Both Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Both Pure';
@@ -672,7 +655,7 @@ page 77620 "DKT N Both Pure"
 page 77621 "DKT N Both Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Both Logged';
@@ -761,7 +744,7 @@ page 77621 "DKT N Both Logged"
 page 77622 "DKT N Both Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N Both Plain';
@@ -838,7 +821,7 @@ page 77622 "DKT N Both Plain"
 page 77623 "DKT N NoOpen Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N NoOpen Pure';
@@ -912,7 +895,7 @@ page 77623 "DKT N NoOpen Pure"
 page 77624 "DKT N NoOpen Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N NoOpen Logged';
@@ -989,7 +972,7 @@ page 77624 "DKT N NoOpen Logged"
 page 77625 "DKT N NoOpen Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT N NoOpen Plain';
@@ -1054,7 +1037,7 @@ page 77625 "DKT N NoOpen Plain"
 page 77626 "DKT L Init Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Init Pure';
@@ -1122,7 +1105,7 @@ page 77626 "DKT L Init Pure"
 page 77627 "DKT L Init Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Init Logged';
@@ -1190,7 +1173,7 @@ page 77627 "DKT L Init Logged"
 page 77628 "DKT L Init Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Init Plain';
@@ -1257,7 +1240,7 @@ page 77628 "DKT L Init Plain"
 page 77629 "DKT L Close Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Close Pure';
@@ -1322,7 +1305,7 @@ page 77629 "DKT L Close Pure"
 page 77630 "DKT L Close Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Close Logged';
@@ -1387,7 +1370,7 @@ page 77630 "DKT L Close Logged"
 page 77631 "DKT L Close Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Close Plain';
@@ -1451,7 +1434,7 @@ page 77631 "DKT L Close Plain"
 page 77632 "DKT L Both Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Both Pure';
@@ -1526,7 +1509,7 @@ page 77632 "DKT L Both Pure"
 page 77633 "DKT L Both Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Both Logged';
@@ -1601,7 +1584,7 @@ page 77633 "DKT L Both Logged"
 page 77634 "DKT L Both Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Both Plain';
@@ -1675,7 +1658,7 @@ page 77634 "DKT L Both Plain"
 page 77635 "DKT L NoOpen Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L NoOpen Pure';
@@ -1738,7 +1721,7 @@ page 77635 "DKT L NoOpen Pure"
 page 77636 "DKT L NoOpen Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L NoOpen Logged';
@@ -1801,7 +1784,7 @@ page 77636 "DKT L NoOpen Logged"
 page 77637 "DKT L NoOpen Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L NoOpen Plain';
@@ -1863,7 +1846,7 @@ page 77637 "DKT L NoOpen Plain"
 page 77638 "DKT L Base Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Base Pure';
@@ -1921,7 +1904,7 @@ page 77638 "DKT L Base Pure"
 page 77639 "DKT L Base Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Base Logged';
@@ -1979,7 +1962,7 @@ page 77639 "DKT L Base Logged"
 page 77640 "DKT L Base Plain"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Base Plain';
@@ -2036,7 +2019,7 @@ page 77640 "DKT L Base Plain"
 page 77641 "DKT L Base SI Pure"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Base SI Pure';
@@ -2094,7 +2077,7 @@ page 77641 "DKT L Base SI Pure"
 page 77642 "DKT L Base SI Logged"
 {
     PageType = Worksheet;
-    SourceTable = "DKT Entry";
+    SourceTable = "DKO Entry";
     SourceTableTemporary = true;
     InsertAllowed = false;
     Caption = 'DKT L Base SI Logged';
@@ -2721,7 +2704,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Init Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -2743,7 +2726,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Init Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -2765,7 +2748,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Init Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -2787,7 +2770,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Init Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -2809,7 +2792,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Init Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -2831,7 +2814,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Init Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -2853,7 +2836,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Close Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -2875,7 +2858,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Close Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -2897,7 +2880,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Close Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -2919,7 +2902,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Close Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -2941,7 +2924,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Close Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -2963,7 +2946,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Close Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -2985,7 +2968,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Both Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3007,7 +2990,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Both Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3029,7 +3012,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Both Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3051,7 +3034,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Both Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3073,7 +3056,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Both Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3095,7 +3078,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Both Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3117,7 +3100,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L NoOpen Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3139,7 +3122,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L NoOpen Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3161,7 +3144,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L NoOpen Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3183,7 +3166,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3205,7 +3188,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3227,7 +3210,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3249,7 +3232,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3271,7 +3254,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3293,7 +3276,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3315,7 +3298,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
         Result: Action;
     begin
         Log.Wipe(0);
@@ -3340,7 +3323,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
         Result: Action;
     begin
         Log.Wipe(1);
@@ -3365,7 +3348,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
         Result: Action;
     begin
         Log.Wipe(0);
@@ -3390,7 +3373,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
         Result: Action;
     begin
         Log.Wipe(1);
@@ -3415,7 +3398,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
         Result: Action;
     begin
         Log.Wipe(0);
@@ -3440,7 +3423,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
         Result: Action;
     begin
         Log.Wipe(1);
@@ -3465,7 +3448,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry";
+        View: Record "DKO Entry";
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3488,7 +3471,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry";
+        View: Record "DKO Entry";
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3511,7 +3494,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry";
+        View: Record "DKO Entry";
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3534,7 +3517,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry";
+        View: Record "DKO Entry";
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3557,7 +3540,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry";
+        View: Record "DKO Entry";
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3580,7 +3563,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry";
+        View: Record "DKO Entry";
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3603,7 +3586,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3625,7 +3608,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3647,7 +3630,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3669,7 +3652,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Plain";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3691,7 +3674,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3713,7 +3696,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3735,7 +3718,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base SI Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3757,7 +3740,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base SI Pure";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';
@@ -3779,7 +3762,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base SI Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(0);
         Reads := '';
@@ -3801,7 +3784,7 @@ codeunit 77643 "DKT Tests"
     var
         Observer: Codeunit "Probe Observer";
         LinesPage: Page "DKT L Base SI Logged";
-        View: Record "DKT Entry" temporary;
+        View: Record "DKO Entry" temporary;
     begin
         Log.Wipe(1);
         Reads := '';

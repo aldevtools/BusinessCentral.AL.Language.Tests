@@ -5,14 +5,6 @@
 // Facts: Enum from Integer/BigInteger, Integer/BigInteger from Enum, E + 1, Integer to Enum parameter, E = Integer, comparison of two different enum types
 // BC versions: 29 (27 and 28 by CI)
 
-enum 74181 "LT P79 Plain"
-{
-    Extensible = false;
-    value(0; A) { }
-    value(1; B) { }
-    value(5; C) { }
-}
-
 enum 74182 "LT P79 Plain2"
 {
     Extensible = false;
@@ -235,19 +227,19 @@ codeunit 74180 "LT P79 Accepted Shapes"
     end;
 
     [TryFunction]
-    local procedure TryPlainPlain2(P: Enum "LT P79 Plain"; P2: Enum "LT P79 Plain2"; var R: Text)
+    local procedure TryPlainPlain2(P: Enum "LT CK Ev Enum"; P2: Enum "LT P79 Plain2"; var R: Text)
     begin
         R := Format(P = P2) + '/' + Format(P <> P2);
     end;
 
     [TryFunction]
-    local procedure TryPlainCompat(P: Enum "LT P79 Plain"; C: Enum "LT P79 Compat"; var R: Text)
+    local procedure TryPlainCompat(P: Enum "LT CK Ev Enum"; C: Enum "LT P79 Compat"; var R: Text)
     begin
         R := Format(P = C) + '/' + Format(P <> C);
     end;
 
     [TryFunction]
-    local procedure TryCompatPlain(C: Enum "LT P79 Compat"; P: Enum "LT P79 Plain"; var R: Text)
+    local procedure TryCompatPlain(C: Enum "LT P79 Compat"; P: Enum "LT CK Ev Enum"; var R: Text)
     begin
         R := Format(C = P) + '/' + Format(C <> P);
     end;
@@ -258,11 +250,11 @@ codeunit 74180 "LT P79 Accepted Shapes"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
-        if TryPlainPlain2(Enum::"LT P79 Plain"::A, Enum::"LT P79 Plain2"::A, R) then Observer.Observe('A-A', R) else Observer.Observe('A-A', Err());
-        if TryPlainPlain2(Enum::"LT P79 Plain"::B, Enum::"LT P79 Plain2"::B, R) then Observer.Observe('B-B', R) else Observer.Observe('B-B', Err());
-        if TryPlainPlain2(Enum::"LT P79 Plain"::A, Enum::"LT P79 Plain2"::B, R) then Observer.Observe('A-B', R) else Observer.Observe('A-B', Err());
-        if TryPlainPlain2(Enum::"LT P79 Plain"::C, Enum::"LT P79 Plain2"::D, R) then Observer.Observe('C-D', R) else Observer.Observe('C-D', Err());
-        if TryPlainPlain2(Enum::"LT P79 Plain"::C, Enum::"LT P79 Plain2"::A, R) then Observer.Observe('C-A', R) else Observer.Observe('C-A', Err());
+        if TryPlainPlain2(Enum::"LT CK Ev Enum"::A, Enum::"LT P79 Plain2"::A, R) then Observer.Observe('A-A', R) else Observer.Observe('A-A', Err());
+        if TryPlainPlain2(Enum::"LT CK Ev Enum"::B, Enum::"LT P79 Plain2"::B, R) then Observer.Observe('B-B', R) else Observer.Observe('B-B', Err());
+        if TryPlainPlain2(Enum::"LT CK Ev Enum"::A, Enum::"LT P79 Plain2"::B, R) then Observer.Observe('A-B', R) else Observer.Observe('A-B', Err());
+        if TryPlainPlain2(Enum::"LT CK Ev Enum"::C, Enum::"LT P79 Plain2"::D, R) then Observer.Observe('C-D', R) else Observer.Observe('C-D', Err());
+        if TryPlainPlain2(Enum::"LT CK Ev Enum"::C, Enum::"LT P79 Plain2"::A, R) then Observer.Observe('C-A', R) else Observer.Observe('C-A', Err());
         Observer.Expect('A-A', 'Yes/No');
         Observer.Expect('B-B', 'Yes/No');
         Observer.Expect('A-B', 'No/Yes');
@@ -277,10 +269,10 @@ codeunit 74180 "LT P79 Accepted Shapes"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
-        if TryPlainCompat(Enum::"LT P79 Plain"::A, Enum::"LT P79 Compat"::A, R) then Observer.Observe('A-A', R) else Observer.Observe('A-A', Err());
-        if TryPlainCompat(Enum::"LT P79 Plain"::C, Enum::"LT P79 Compat"::C, R) then Observer.Observe('C-C', R) else Observer.Observe('C-C', Err());
-        if TryPlainCompat(Enum::"LT P79 Plain"::A, Enum::"LT P79 Compat"::B, R) then Observer.Observe('A-B', R) else Observer.Observe('A-B', Err());
-        if TryPlainCompat(Enum::"LT P79 Plain"::B, Enum::"LT P79 Compat"::C, R) then Observer.Observe('B-C', R) else Observer.Observe('B-C', Err());
+        if TryPlainCompat(Enum::"LT CK Ev Enum"::A, Enum::"LT P79 Compat"::A, R) then Observer.Observe('A-A', R) else Observer.Observe('A-A', Err());
+        if TryPlainCompat(Enum::"LT CK Ev Enum"::C, Enum::"LT P79 Compat"::C, R) then Observer.Observe('C-C', R) else Observer.Observe('C-C', Err());
+        if TryPlainCompat(Enum::"LT CK Ev Enum"::A, Enum::"LT P79 Compat"::B, R) then Observer.Observe('A-B', R) else Observer.Observe('A-B', Err());
+        if TryPlainCompat(Enum::"LT CK Ev Enum"::B, Enum::"LT P79 Compat"::C, R) then Observer.Observe('B-C', R) else Observer.Observe('B-C', Err());
         Observer.Expect('A-A', 'Yes/No');
         Observer.Expect('C-C', 'Yes/No');
         Observer.Expect('A-B', 'No/Yes');
@@ -294,10 +286,10 @@ codeunit 74180 "LT P79 Accepted Shapes"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
-        if TryCompatPlain(Enum::"LT P79 Compat"::A, Enum::"LT P79 Plain"::A, R) then Observer.Observe('A-A', R) else Observer.Observe('A-A', Err());
-        if TryCompatPlain(Enum::"LT P79 Compat"::C, Enum::"LT P79 Plain"::C, R) then Observer.Observe('C-C', R) else Observer.Observe('C-C', Err());
-        if TryCompatPlain(Enum::"LT P79 Compat"::B, Enum::"LT P79 Plain"::A, R) then Observer.Observe('B-A', R) else Observer.Observe('B-A', Err());
-        if TryCompatPlain(Enum::"LT P79 Compat"::C, Enum::"LT P79 Plain"::B, R) then Observer.Observe('C-B', R) else Observer.Observe('C-B', Err());
+        if TryCompatPlain(Enum::"LT P79 Compat"::A, Enum::"LT CK Ev Enum"::A, R) then Observer.Observe('A-A', R) else Observer.Observe('A-A', Err());
+        if TryCompatPlain(Enum::"LT P79 Compat"::C, Enum::"LT CK Ev Enum"::C, R) then Observer.Observe('C-C', R) else Observer.Observe('C-C', Err());
+        if TryCompatPlain(Enum::"LT P79 Compat"::B, Enum::"LT CK Ev Enum"::A, R) then Observer.Observe('B-A', R) else Observer.Observe('B-A', Err());
+        if TryCompatPlain(Enum::"LT P79 Compat"::C, Enum::"LT CK Ev Enum"::B, R) then Observer.Observe('C-B', R) else Observer.Observe('C-B', Err());
         Observer.Expect('A-A', 'Yes/No');
         Observer.Expect('C-C', 'Yes/No');
         Observer.Expect('B-A', 'No/Yes');

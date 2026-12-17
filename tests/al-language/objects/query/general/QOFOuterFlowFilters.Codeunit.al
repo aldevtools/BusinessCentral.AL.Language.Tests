@@ -24,7 +24,7 @@ query 95719 "QOF Outer Filter Elem"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -49,7 +49,7 @@ query 95720 "QOF Inner Filter Elem"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -74,7 +74,7 @@ query 95721 "QOF Outer FlowFilter"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -98,7 +98,7 @@ query 95722 "QOF Outer FlowFilter Sum"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -120,7 +120,7 @@ query 95723 "QOF Inner FlowFilter Sum"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 

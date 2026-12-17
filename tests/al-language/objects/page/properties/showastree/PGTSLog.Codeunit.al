@@ -18,21 +18,6 @@
 // local object: the repeater properties of the parts and the triggers are what the test checks
 // BC versions: 27, 28, 29
 
-table 62700 "PG TS Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 62701 "PG TS Line"
 {
     DataClassification = SystemMetadata;
@@ -202,7 +187,7 @@ page 62703 "PG TS Part Plain"
 page 62710 "PG TS Host Plain"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -294,7 +279,7 @@ page 62704 "PG TS Part TreeFull"
 page 62711 "PG TS Host TreeFull"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -384,7 +369,7 @@ page 62705 "PG TS Part TreeOnly"
 page 62712 "PG TS Host TreeOnly"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -475,7 +460,7 @@ page 62706 "PG TS Part TreeIndent"
 page 62713 "PG TS Host TreeIndent"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -567,7 +552,7 @@ page 62707 "PG TS Part TreeCollapsed"
 page 62714 "PG TS Host TreeCollapsed"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -657,7 +642,7 @@ page 62708 "PG TS Part IndentOnly"
 page 62715 "PG TS Host IndentOnly"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -750,7 +735,7 @@ page 62709 "PG TS Part TreeFullOrderKey"
 page 62716 "PG TS Host TreeFullOrderKey"
 {
     PageType = ListPlus;
-    SourceTable = "PG TS Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -787,7 +772,7 @@ codeunit 62717 "PG TS Tree Typed Value"
 
     local procedure Seed()
     var
-        Head: Record "PG TS Head";
+        Head: Record "PG NV Head";
         Line: Record "PG TS Line";
     begin
         Line.DeleteAll();

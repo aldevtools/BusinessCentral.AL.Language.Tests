@@ -1,29 +1,8 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-styleexpr-property
-// Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 71886, page 71887 and test codeunits 71888, 71892 to 71895
-// Probe: written against BC 29 and checked on the corpus CI matrix (27, 28, 29); every literal asserted below is what BC produced.
-// Facts: the PageStyle type: Format(PageStyle::X), Format(PageStyle::X, 0, 2) and Format(PageStyle::X, 0, 1) for every member (PageStyle is an option-like type: AsInteger does not exist); a PageStyle variable after assignment and after Clear (Format gives 0).
-//   Evaluate(PageStyle, Text) is not pinned: a test that calls it ends the test session ("hub connection closed") on BC 28 and 29, so no result can be recorded.
-//   A style cannot be read back from a TestPage control (the TestPage field has no style member), so only the text a page puts into its StyleExpr variable is covered.
-// BC versions: 27, 28, 29
-table 71886 "LT PS Row"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 71887 "LT PS List"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT PS Row";
+    SourceTable = "LT ListRows ActionEdit Row";
 
     layout
     {

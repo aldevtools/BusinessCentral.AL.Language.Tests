@@ -30,22 +30,6 @@
 //   'Imported XML cannot validate with the schema: ...' / XmlPortInvalidXml before any row is made.
 // BC versions: 27, 28, 29
 
-table 87275 "LT QR XP Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 87276 "LT QR XP Line"
 {
     DataClassification = SystemMetadata;
@@ -80,7 +64,7 @@ xmlport 87277 "LT QR XP Containers"
             {
                 MinOccurs = Once;
                 MaxOccurs = Once;
-                tableelement(head; "LT QR XP Head")
+                tableelement(head; "LT FB Row")
                 {
                     UseTemporary = true;
                     MinOccurs = Zero;

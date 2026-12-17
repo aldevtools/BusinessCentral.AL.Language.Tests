@@ -17,38 +17,6 @@
 // local object: the page extension, its variable and the logging triggers of the parts are what the test checks
 // BC versions: 27, 28, 29
 
-table 62670 "TP HX Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 62671 "TP HX Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Doc No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Doc No.", "Line No.") { Clustered = true; }
-    }
-}
-
 codeunit 62672 "TP HX Log"
 {
     SingleInstance = true;
@@ -85,7 +53,7 @@ codeunit 62672 "TP HX Log"
 page 62673 "TP HX Lines"
 {
     PageType = ListPart;
-    SourceTable = "TP HX Line";
+    SourceTable = "LT HO Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -104,7 +72,7 @@ page 62673 "TP HX Lines"
 page 62674 "TP HX Factbox"
 {
     PageType = CardPart;
-    SourceTable = "TP HX Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -166,7 +134,7 @@ page 62674 "TP HX Factbox"
 page 62675 "TP HX Factbox Literal"
 {
     PageType = CardPart;
-    SourceTable = "TP HX Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -228,7 +196,7 @@ page 62675 "TP HX Factbox Literal"
 page 62676 "TP HX Doc Page"
 {
     PageType = Document;
-    SourceTable = "TP HX Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -388,8 +356,8 @@ codeunit 62678 "TP HX Hidden Ext Part"
 
     local procedure Seed(Show: Boolean)
     var
-        Doc: Record "TP HX Doc";
-        Line: Record "TP HX Line";
+        Doc: Record "PGA HA Doc";
+        Line: Record "LT HO Line";
     begin
         Line.DeleteAll();
         Doc.DeleteAll();
@@ -408,7 +376,7 @@ codeunit 62678 "TP HX Hidden Ext Part"
 
     local procedure Say(Name: Text)
     var
-        Doc: Record "TP HX Doc";
+        Doc: Record "PGA HA Doc";
     begin
         Observer.Observe(Name, Format(Doc.Count()) + ' ' + Log.Take());
     end;

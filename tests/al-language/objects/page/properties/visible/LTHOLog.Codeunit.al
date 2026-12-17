@@ -13,22 +13,6 @@
 // local object: the host pages are the fixtures under test (their parts and Visible settings); the log records the part triggers.
 // BC versions: 27+
 
-table 70490 "LT HO Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 70491 "LT HO Line"
 {
     DataClassification = SystemMetadata;
@@ -123,7 +107,7 @@ page 70494 "LT HO Detail"
 page 70495 "LT HO Factbox"
 {
     PageType = CardPart;
-    SourceTable = "LT HO Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -153,7 +137,7 @@ page 70495 "LT HO Factbox"
 page 70496 "LT HO Host Chain"
 {
     PageType = Card;
-    SourceTable = "LT HO Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -207,7 +191,7 @@ page 70496 "LT HO Host Chain"
 page 70497 "LT HO Host Plain"
 {
     PageType = Card;
-    SourceTable = "LT HO Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -263,7 +247,7 @@ codeunit 70498 "LT HO Outside Chain"
 
     local procedure Seed()
     var
-        Doc: Record "LT HO Doc";
+        Doc: Record "PGA HA Doc";
         Line: Record "LT HO Line";
     begin
         Line.DeleteAll();
@@ -282,7 +266,7 @@ codeunit 70498 "LT HO Outside Chain"
 
     local procedure Say(Name: Text)
     var
-        Doc: Record "LT HO Doc";
+        Doc: Record "PGA HA Doc";
     begin
         Observer.Observe(Name, 'docs=' + Format(Doc.Count()) + ' log=' + Log.Dump());
         Log.Clear2();

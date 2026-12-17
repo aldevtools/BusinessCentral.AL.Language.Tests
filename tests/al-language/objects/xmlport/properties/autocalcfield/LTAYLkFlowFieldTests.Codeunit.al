@@ -7,21 +7,6 @@
 // Import (statement form) and the stored row (the FlowField before and after CalcFields). XmlPortFlowFieldSumCount.al and XmlPortFlowFieldElement.al pin Sum and Count.
 // BC versions: 27, 28, 29 (corpus CI)
 
-table 80510 "LT AY Lk Master"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
-
 table 80511 "LT AY Lk Row"
 {
     DataClassification = SystemMetadata;
@@ -33,7 +18,7 @@ table 80511 "LT AY Lk Row"
         field(3; MasterName; Text[30])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("LT AY Lk Master".Name where(Code = field(MasterCode)));
+            CalcFormula = lookup("QOF Ref".Name where(Code = field(MasterCode)));
         }
     }
     keys
@@ -146,7 +131,7 @@ codeunit 80514 "LT AY Lk FlowField Tests"
 
     local procedure Setup()
     var
-        M: Record "LT AY Lk Master";
+        M: Record "QOF Ref";
         R: Record "LT AY Lk Row";
     begin
         M.DeleteAll();
@@ -311,7 +296,7 @@ codeunit 80514 "LT AY Lk FlowField Tests"
 
     local procedure PydSetup()
     var
-        M: Record "LT AY Lk Master";
+        M: Record "QOF Ref";
         R: Record "LT PYD Xp FF Row";
         D: Record "LT XpFS Detail";
     begin

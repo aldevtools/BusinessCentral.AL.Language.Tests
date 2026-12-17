@@ -27,7 +27,7 @@ codeunit 75225 "HT Static Text Tests"
 
     local procedure Rows(N: Integer)
     var
-        Row: Record "HT S Row";
+        Row: Record "HT Row";
         I: Integer;
     begin
         Row.DeleteAll();

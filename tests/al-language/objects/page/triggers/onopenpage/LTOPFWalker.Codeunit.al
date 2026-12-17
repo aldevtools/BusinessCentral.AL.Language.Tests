@@ -477,27 +477,12 @@ page 71987 "LT OPF Stored Host"
     end;
 }
 
-// A temporary table keyed by an Integer, for a row on the blank primary key (0) that is not the first of the view.
-table 71909 "LT OPF Number Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 // A ListPart whose OnOpenPage fills rows -2 to 2 and gets row 0, the blank primary key, the third row of its view.
+
 page 71910 "LT OPF Blank Get Part"
 {
     PageType = ListPart;
-    SourceTable = "LT OPF Number Row";
+    SourceTable = "LT EnT Session Rec";
     SourceTableTemporary = true;
     Editable = false;
     InsertAllowed = false;
@@ -861,7 +846,7 @@ page 71920 "LT OPF Document Host"
 page 71992 "LT OPF Zero Kept Part"
 {
     PageType = ListPart;
-    SourceTable = "LT OPF Number Row";
+    SourceTable = "LT EnT Session Rec";
     SourceTableTemporary = true;
     Editable = false;
     InsertAllowed = false;

@@ -15,7 +15,7 @@ table 85223 "LT PYD Xp FF Row"
         field(3; HasMaster; Boolean)
         {
             FieldClass = FlowField;
-            CalcFormula = exist("LT AY Lk Master" where(Code = field(MasterCode)));
+            CalcFormula = exist("QOF Ref" where(Code = field(MasterCode)));
         }
         field(4; MinAmt; Decimal)
         {
@@ -35,7 +35,7 @@ table 85223 "LT PYD Xp FF Row"
         field(7; LkName; Text[30])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("LT AY Lk Master".Name where(Code = field(MasterCode)));
+            CalcFormula = lookup("QOF Ref".Name where(Code = field(MasterCode)));
         }
         field(8; CntD; Integer)
         {

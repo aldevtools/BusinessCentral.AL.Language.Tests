@@ -13,22 +13,6 @@
 //   Measured: every kind is calculated per joined row; a parent without a child gives the field's default (0, false, blank).
 // BC versions: 27, 28, 29 (by CI)
 
-table 95710 "QOF Parent"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 95711 "QOF Child"
 {
     DataClassification = SystemMetadata;
@@ -77,7 +61,7 @@ table 95711 "QOF Child"
         field(17; ParentName; Text[30])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("QOF Parent".Name where(Id = field(ParentId)));
+            CalcFormula = lookup("LT P128 PE Row".Name where(Id = field(ParentId)));
         }
         field(18; RefName; Text[30])
         {
@@ -136,7 +120,7 @@ query 95714 "QOF Outer Kinds"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -166,7 +150,7 @@ query 95715 "QOF Inner Kinds"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -196,7 +180,7 @@ query 95716 "QOF Outer Grandchild"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -227,7 +211,7 @@ query 95717 "QOF Outer Grandchild Open"
 
     elements
     {
-        dataitem(Parent; "QOF Parent")
+        dataitem(Parent; "LT P128 PE Row")
         {
             column(PId; Id) { }
 
@@ -255,7 +239,7 @@ codeunit 95718 "QOF Seed"
 {
     procedure Seed()
     var
-        Parent: Record "QOF Parent";
+        Parent: Record "LT P128 PE Row";
         Child: Record "QOF Child";
         Detail: Record "QOF Detail";
         Ref: Record "QOF Ref";
@@ -288,7 +272,7 @@ codeunit 95718 "QOF Seed"
 
     local procedure AddParent(Id: Integer; Name: Text[30])
     var
-        Parent: Record "QOF Parent";
+        Parent: Record "LT P128 PE Row";
     begin
         Parent.Id := Id;
         Parent.Name := Name;

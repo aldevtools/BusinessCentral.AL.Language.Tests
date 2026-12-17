@@ -5,29 +5,12 @@
 // BC versions: 29 (27 and 28 by CI)
 // Facts: Query column with Method = Sum / Count over a FlowField column of the dataitem table, grouped by another column, with and without a flow filter filter-element. RISKY: own file (a FlowField aggregated in a query may not compile or may raise at Open).
 
-table 71311 "LT QFlow Header"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; "Group Code"; Code[10]) { }
-        field(3; "Date Filter"; Date) { FieldClass = FlowFilter; }
-        field(4; Total; Decimal)
-        {
-            FieldClass = FlowField;
-            CalcFormula = sum("ALT Shape 19".Amount where("Header No." = field("No."), "Posting Date" = field("Date Filter")));
-        }
-    }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 query 71312 "LT QFlow SumCount"
 {
     QueryType = Normal;
     elements
     {
-        dataitem(Hdr; "LT QFlow Header")
+        dataitem(Hdr; "LT QFlowB Header")
         {
             column(Grp; "Group Code") { }
             filter(DateFlt; "Date Filter") { }
@@ -44,7 +27,7 @@ codeunit 71313 "LT QFlow SumCount Test"
 
     local procedure Seed()
     var
-        H: Record "LT QFlow Header";
+        H: Record "LT QFlowB Header";
         L: Record "ALT Shape 19";
     begin
         H.DeleteAll();
@@ -62,7 +45,7 @@ codeunit 71313 "LT QFlow SumCount Test"
 
     local procedure AddHeader(No: Code[20]; Grp: Code[10])
     var
-        H: Record "LT QFlow Header";
+        H: Record "LT QFlowB Header";
     begin
         H."No." := No;
         H."Group Code" := Grp;

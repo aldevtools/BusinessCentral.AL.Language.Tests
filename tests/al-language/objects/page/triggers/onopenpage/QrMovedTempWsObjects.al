@@ -10,7 +10,7 @@
 page 93102 "LT QR Moved Temp Ws"
 {
     PageType = Worksheet;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -51,7 +51,7 @@ page 93102 "LT QR Moved Temp Ws"
 page 93103 "LT QR Moved Temp Ws Next"
 {
     PageType = Worksheet;
-    SourceTable = "LT QR Page Row";
+    SourceTable = "LT SG Key Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;

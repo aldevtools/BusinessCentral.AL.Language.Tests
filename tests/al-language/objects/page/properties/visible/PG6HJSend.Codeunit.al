@@ -22,22 +22,6 @@
 //   temporary part; the stored part (SetRange) gives the BC 27/28 log on 29 too. Guarded with #if BC29PLUS.
 // BC versions: 27, 28, 29
 
-table 75310 "PG6 HJ Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 75311 "PG6 HJ Request"
 {
     DataClassification = SystemMetadata;
@@ -188,7 +172,7 @@ page 75314 "PG6 HJ Stored Part"
 page 75315 "PG6 HJ Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "PG6 HJ Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -278,7 +262,7 @@ page 75315 "PG6 HJ Worksheet"
 page 75316 "PG6 HJ List"
 {
     PageType = List;
-    SourceTable = "PG6 HJ Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -368,7 +352,7 @@ page 75316 "PG6 HJ List"
 page 75317 "PG6 HJ Worksheet Stored"
 {
     PageType = Worksheet;
-    SourceTable = "PG6 HJ Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -444,12 +428,12 @@ page 75317 "PG6 HJ Worksheet Stored"
 
 codeunit 75318 "PG6 HJ Send"
 {
-    procedure SendByValue(Doc: Record "PG6 HJ Doc")
+    procedure SendByValue(Doc: Record "PGA HA Doc")
     begin
         AddRequest(Doc."No.");
     end;
 
-    procedure SendByVar(var Doc: Record "PG6 HJ Doc")
+    procedure SendByVar(var Doc: Record "PGA HA Doc")
     begin
         AddRequest(Doc."No.");
     end;
@@ -481,7 +465,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
 
     local procedure Initialize()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         Request: Record "PG6 HJ Request";
     begin
         Observer.Discard();
@@ -514,7 +498,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure Worksheet_OpenViewGoToRecord_SendByValueThenNextClose()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         P: TestPage "PG6 HJ Worksheet";
     begin
         Log.Reset();
@@ -550,7 +534,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure Worksheet_OpenViewGoToRecord_SendByVarThenNextClose()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         P: TestPage "PG6 HJ Worksheet";
     begin
         Log.Reset();
@@ -586,7 +570,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure List_OpenViewGoToRecord_SendByValueThenNextClose()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         P: TestPage "PG6 HJ List";
     begin
         Log.Reset();
@@ -622,7 +606,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure List_OpenViewGoToRecord_SendByVarThenNextClose()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         P: TestPage "PG6 HJ List";
     begin
         Log.Reset();
@@ -659,7 +643,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure Worksheet_RequestBeforeOpen_OpenViewGoToRecordNextClose()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         Send: Codeunit "PG6 HJ Send";
         P: TestPage "PG6 HJ Worksheet";
     begin
@@ -700,7 +684,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure WorksheetStored_OpenViewGoToRecord_SendByValueThenNextClose()
     var
-        Doc: Record "PG6 HJ Doc";
+        Doc: Record "PGA HA Doc";
         P: TestPage "PG6 HJ Worksheet Stored";
     begin
         Log.Reset();

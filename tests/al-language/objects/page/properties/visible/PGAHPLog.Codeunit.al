@@ -19,54 +19,6 @@
 // local object: the host pages, their parts and Visible settings are what the test checks; the log records the part triggers
 // BC versions: 27, 28, 29
 
-table 64700 "PGA HP Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 64701 "PGA HP Wf"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { DataClassification = SystemMetadata; }
-        field(2; "Doc No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 64702 "PGA HP Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Doc No."; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Doc No.", "Line No.") { Clustered = true; }
-    }
-}
-
 codeunit 64703 "PGA HP Log"
 {
     SingleInstance = true;
@@ -103,7 +55,7 @@ codeunit 64703 "PGA HP Log"
 page 64704 "PGA HP Fb"
 {
     PageType = CardPart;
-    SourceTable = "PGA HP Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -149,7 +101,7 @@ page 64704 "PGA HP Fb"
 page 64705 "PGA HP Wf Part"
 {
     PageType = ListPart;
-    SourceTable = "PGA HP Wf";
+    SourceTable = "PG6 HJ Request";
     SourceTableTemporary = true;
     Editable = false;
     ApplicationArea = All;
@@ -208,7 +160,7 @@ page 64705 "PGA HP Wf Part"
 page 64706 "PGA HP Lines"
 {
     PageType = ListPart;
-    SourceTable = "PGA HP Line";
+    SourceTable = "LT HO Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -250,7 +202,7 @@ page 64706 "PGA HP Lines"
 page 64707 "PGA HP Worksheet Host"
 {
     PageType = Worksheet;
-    SourceTable = "PGA HP Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -348,7 +300,7 @@ page 64707 "PGA HP Worksheet Host"
 page 64708 "PGA HP List Host"
 {
     PageType = List;
-    SourceTable = "PGA HP Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -446,7 +398,7 @@ page 64708 "PGA HP List Host"
 page 64709 "PGA HP ListPlus Host"
 {
     PageType = ListPlus;
-    SourceTable = "PGA HP Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -544,7 +496,7 @@ page 64709 "PGA HP ListPlus Host"
 page 64710 "PGA HP Card Host"
 {
     PageType = Card;
-    SourceTable = "PGA HP Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -585,7 +537,7 @@ page 64710 "PGA HP Card Host"
 page 64711 "PGA HP Document Host"
 {
     PageType = Document;
-    SourceTable = "PGA HP Doc";
+    SourceTable = "PGA HA Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -634,8 +586,8 @@ codeunit 64712 "PGA HP Hidden Part Hosts"
 
     local procedure Initialize(Show: Boolean)
     var
-        Doc: Record "PGA HP Doc";
-        Line: Record "PGA HP Line";
+        Doc: Record "PGA HA Doc";
+        Line: Record "LT HO Line";
     begin
         Observer.Discard();
         Line.DeleteAll();
@@ -655,7 +607,7 @@ codeunit 64712 "PGA HP Hidden Part Hosts"
 
     local procedure Say(Name: Text)
     var
-        Doc: Record "PGA HP Doc";
+        Doc: Record "PGA HA Doc";
     begin
         Observer.Observe(Name, Format(Doc.Count()) + ' ' + Log.Take());
     end;

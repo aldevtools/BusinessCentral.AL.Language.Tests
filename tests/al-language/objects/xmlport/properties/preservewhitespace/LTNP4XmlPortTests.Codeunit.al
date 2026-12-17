@@ -10,37 +10,6 @@
 //   text value with line ends without PreserveWhiteSpace or a namespace, and with Encoding = UTF16 (bytes shown). (6) Once/Once unlinked with three rows.
 // BC versions: 27, 28, 29
 
-table 93410 "LT NP4 XP Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Txt; Text[100]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 93411 "LT NP4 XP Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 xmlport 93413 "LT NP4 XP Ws NsPreserve"
 {
     Direction = Export;
@@ -62,7 +31,7 @@ xmlport 93413 "LT NP4 XP Ws NsPreserve"
                     Note := NoteText;
                 end;
             }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -102,7 +71,7 @@ xmlport 93414 "LT NP4 XP Ws NsDefault"
                     Note := NoteText;
                 end;
             }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -141,7 +110,7 @@ xmlport 93415 "LT NP4 XP Ws NoNsPreserve"
                     Note := NoteText;
                 end;
             }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -172,12 +141,12 @@ xmlport 93416 "LT NP4 XP Once Once"
     {
         textelement(Root)
         {
-            tableelement(Head; "LT NP4 XP Head")
+            tableelement(Head; "LT UJ Bg Row")
             {
                 MinOccurs = Zero;
                 MaxOccurs = Unbounded;
                 fieldattribute(id; Head.Id) { }
-                tableelement(Child; "LT NP4 XP Row")
+                tableelement(Child; "HT Row")
                 {
                     MinOccurs = Once;
                     MaxOccurs = Once;
@@ -205,12 +174,12 @@ xmlport 93417 "LT NP4 XP Zero Once"
     {
         textelement(Root)
         {
-            tableelement(Head; "LT NP4 XP Head")
+            tableelement(Head; "LT UJ Bg Row")
             {
                 MinOccurs = Zero;
                 MaxOccurs = Unbounded;
                 fieldattribute(id; Head.Id) { }
-                tableelement(Child; "LT NP4 XP Row")
+                tableelement(Child; "HT Row")
                 {
                     MinOccurs = Zero;
                     MaxOccurs = Once;
@@ -326,8 +295,8 @@ codeunit 93418 "LT NP4 XmlPort Tests"
 
     local procedure SeedHeadsAndChildren(ChildrenOfHead1: Integer; ChildrenOfHead2: Integer)
     var
-        Head: Record "LT NP4 XP Head";
-        Child: Record "LT NP4 XP Row";
+        Head: Record "LT UJ Bg Row";
+        Child: Record "HT Row";
         i: Integer;
     begin
         Head.DeleteAll();
@@ -828,7 +797,7 @@ xmlport 91453 "LT Y9 XP Imp NsPreserve"
         textelement(Root)
         {
             textelement(Note) { }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -872,7 +841,7 @@ xmlport 91454 "LT Y9 XP Imp NsDefault"
         textelement(Root)
         {
             textelement(Note) { }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -915,7 +884,7 @@ xmlport 91455 "LT Y9 XP Imp NoNsPreserve"
         textelement(Root)
         {
             textelement(Note) { }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -957,7 +926,7 @@ xmlport 91456 "LT Y9 XP Imp Plain"
         textelement(Root)
         {
             textelement(Note) { }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -1006,7 +975,7 @@ xmlport 91457 "LT Y9 XP Lf Plain"
                     Note := NoteText;
                 end;
             }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }
@@ -1045,7 +1014,7 @@ xmlport 91458 "LT Y9 XP Lf Utf16"
                     Note := NoteText;
                 end;
             }
-            tableelement(Row; "LT NP4 XP Row")
+            tableelement(Row; "HT Row")
             {
                 UseTemporary = true;
                 fieldelement(Txt; Row.Txt) { }

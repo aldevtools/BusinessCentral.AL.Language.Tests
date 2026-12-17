@@ -42,22 +42,6 @@
 ///     "Config Templates"      action "NewConfigTemplate"        RunPageMode = Create
 /// </summary>
 
-table 67014 "ARPM Row"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 67015 "ARPM Probe"
 {
     SingleInstance = true;
@@ -105,7 +89,7 @@ codeunit 67015 "ARPM Probe"
 page 67016 "ARPM Card"
 {
     PageType = Card;
-    SourceTable = "ARPM Row";
+    SourceTable = "LT BL Wildcard Row";
     ApplicationArea = All;
     Caption = 'ARPM Card';
 
@@ -137,7 +121,7 @@ page 67016 "ARPM Card"
 page 67017 "ARPM Host"
 {
     PageType = Card;
-    SourceTable = "ARPM Row";
+    SourceTable = "LT BL Wildcard Row";
     ApplicationArea = All;
     Caption = 'ARPM Host';
 
@@ -195,7 +179,7 @@ codeunit 67018 "ARPM Tests"
 
     local procedure Seed()
     var
-        Row: Record "ARPM Row";
+        Row: Record "LT BL Wildcard Row";
         Probe: Codeunit "ARPM Probe";
     begin
         Probe.Reset();
@@ -206,7 +190,7 @@ codeunit 67018 "ARPM Tests"
 
     local procedure AddRow(No: Code[20]; NewName: Text[50])
     var
-        Row: Record "ARPM Row";
+        Row: Record "LT BL Wildcard Row";
     begin
         Row.Init();
         Row."No." := No;
@@ -223,7 +207,7 @@ codeunit 67018 "ARPM Tests"
 
     local procedure Rows(): Text
     var
-        Row: Record "ARPM Row";
+        Row: Record "LT BL Wildcard Row";
         Result: Text;
     begin
         if Row.FindSet() then

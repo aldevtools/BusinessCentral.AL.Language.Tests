@@ -33,7 +33,7 @@ codeunit 87266 "LT QR Moved Tests"
 
     local procedure Seed(Mode: Integer)
     var
-        Row: Record "LT QR Page Row";
+        Row: Record "LT SG Key Row";
     begin
         Row.DeleteAll();
         Log.Fill(Row);
@@ -652,7 +652,7 @@ codeunit 87266 "LT QR Moved Tests"
     // Writer QS: pages with a SourceTableView (QsViewObjects.al), opened without a record; OnOpenPage moves Rec as QsLog's mode says.
     local procedure QsSeed(Mode: Integer)
     var
-        Row: Record "LT QR Page Row";
+        Row: Record "LT SG Key Row";
     begin
         Row.DeleteAll();
         Log.Fill(Row);

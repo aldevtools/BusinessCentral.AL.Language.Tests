@@ -16,21 +16,6 @@
 // local object: the part properties AutoSplitKey and the SubPageView, the host page type and how the host is run are what the test checks
 // BC versions: 27, 28, 29
 
-table 62690 "PG SR Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
-
 table 62691 "PG SR Line"
 {
     DataClassification = SystemMetadata;
@@ -175,7 +160,7 @@ page 62698 "PG SR Lines V"
 page 62694 "PG SR Card"
 {
     PageType = Card;
-    SourceTable = "PG SR Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -198,7 +183,7 @@ page 62694 "PG SR Card"
 page 62695 "PG SR Document"
 {
     PageType = Document;
-    SourceTable = "PG SR Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -221,7 +206,7 @@ page 62695 "PG SR Document"
 page 62735 "PG SR Card V"
 {
     PageType = Card;
-    SourceTable = "PG SR Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -253,7 +238,7 @@ codeunit 62696 "PG SR Split Key RunModal"
 
     local procedure Seed()
     var
-        Head: Record "PG SR Head";
+        Head: Record "PG SK Head";
         Line: Record "PG SR Line";
         LineV: Record "PG SR Line V";
     begin
@@ -316,7 +301,7 @@ codeunit 62696 "PG SR Split Key RunModal"
     [HandlerFunctions('CardHandler')]
     procedure Statement_RowsPart()
     var
-        Head: Record "PG SR Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);
@@ -343,7 +328,7 @@ codeunit 62696 "PG SR Split Key RunModal"
     [HandlerFunctions('CardHandler')]
     procedure Statement_EmptyPart()
     var
-        Head: Record "PG SR Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);
@@ -367,7 +352,7 @@ codeunit 62696 "PG SR Split Key RunModal"
     [HandlerFunctions('CardHandler')]
     procedure Lookup_EmptyPart()
     var
-        Head: Record "PG SR Head";
+        Head: Record "PG SK Head";
         Result: Action;
     begin
         Log.Reset();
@@ -394,7 +379,7 @@ codeunit 62696 "PG SR Split Key RunModal"
     [HandlerFunctions('CardHandler')]
     procedure Lookup_EmptyPart_ThreeValues()
     var
-        Head: Record "PG SR Head";
+        Head: Record "PG SK Head";
         Result: Action;
     begin
         Log.Reset();
@@ -422,7 +407,7 @@ codeunit 62696 "PG SR Split Key RunModal"
     [HandlerFunctions('CardHandler')]
     procedure Statement_EmptyPart_ThreeValues()
     var
-        Head: Record "PG SR Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);

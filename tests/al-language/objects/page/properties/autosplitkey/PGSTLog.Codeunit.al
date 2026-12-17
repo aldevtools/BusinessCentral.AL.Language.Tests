@@ -15,48 +15,6 @@
 // local object: the part properties AutoSplitKey and the SubPageView, the host page type and how the host is opened are what the test checks
 // BC versions: 27, 28, 29
 
-table 62720 "PG ST Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
-
-table 62721 "PG ST Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Head Code"; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; "Line No."; Integer) { DataClassification = SystemMetadata; }
-        field(3; "Seq No."; Integer) { DataClassification = SystemMetadata; }
-        field(4; Descr; Text[30]) { DataClassification = SystemMetadata; }
-        field(5; Qty; Decimal) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "Head Code", "Line No.") { Clustered = true; }
-        key(Seq; "Head Code", "Seq No.") { }
-    }
-
-    trigger OnInsert()
-    var
-        Log: Codeunit "SH Trace";
-    begin
-        Log.Add('T-I ' + Format("Line No."));
-    end;
-}
-
 table 62722 "PG ST Line W"
 {
     DataClassification = SystemMetadata;
@@ -110,7 +68,7 @@ table 62722 "PG ST Line W"
 page 62724 "PG ST Lines"
 {
     PageType = ListPart;
-    SourceTable = "PG ST Line";
+    SourceTable = "PG SR Line";
     ApplicationArea = All;
     UsageCategory = None;
     AutoSplitKey = true;
@@ -148,7 +106,7 @@ page 62724 "PG ST Lines"
 page 62725 "PG ST Lines Plain"
 {
     PageType = ListPart;
-    SourceTable = "PG ST Line";
+    SourceTable = "PG SR Line";
     ApplicationArea = All;
     UsageCategory = None;
     AutoSplitKey = true;
@@ -209,7 +167,7 @@ page 62726 "PG ST Lines W"
 page 62727 "PG ST Card"
 {
     PageType = Card;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -232,7 +190,7 @@ page 62727 "PG ST Card"
 page 62728 "PG ST Card PK"
 {
     PageType = Card;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -254,7 +212,7 @@ page 62728 "PG ST Card PK"
 page 62729 "PG ST Doc"
 {
     PageType = Document;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -277,7 +235,7 @@ page 62729 "PG ST Doc"
 page 62730 "PG ST Doc HostTrig"
 {
     PageType = Document;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -315,7 +273,7 @@ page 62730 "PG ST Doc HostTrig"
 page 62731 "PG ST Doc Plain"
 {
     PageType = Document;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -338,7 +296,7 @@ page 62731 "PG ST Doc Plain"
 page 62732 "PG ST Card W"
 {
     PageType = Card;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -361,7 +319,7 @@ page 62732 "PG ST Card W"
 page 62734 "PG ST Doc W"
 {
     PageType = Document;
-    SourceTable = "PG ST Head";
+    SourceTable = "PG SK Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -393,8 +351,8 @@ codeunit 62733 "PG ST Insert Timing"
 
     local procedure Seed()
     var
-        Head: Record "PG ST Head";
-        Line: Record "PG ST Line";
+        Head: Record "PG SK Head";
+        Line: Record "PG SR Line";
         LineW: Record "PG ST Line W";
     begin
         Line.DeleteAll();
@@ -414,7 +372,7 @@ codeunit 62733 "PG ST Insert Timing"
 
     local procedure AddLine(LineNo: Integer; SeqNo: Integer)
     var
-        Line: Record "PG ST Line";
+        Line: Record "PG SR Line";
         LineW: Record "PG ST Line W";
     begin
         Line.Init();
@@ -429,7 +387,7 @@ codeunit 62733 "PG ST Insert Timing"
 
     local procedure Lines(HeadCode: Code[10]) Result: Text
     var
-        Line: Record "PG ST Line";
+        Line: Record "PG SR Line";
     begin
         Line.SetRange("Head Code", HeadCode);
         if Line.FindSet() then
@@ -1456,7 +1414,7 @@ codeunit 62733 "PG ST Insert Timing"
     procedure Doc_OpenNew_CodeOnly()
     var
         Doc: TestPage "PG ST Doc";
-        Head: Record "PG ST Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);
@@ -1544,7 +1502,7 @@ codeunit 62733 "PG ST Insert Timing"
     [HandlerFunctions('DocHandler')]
     procedure Doc_RunModal_RowsErr()
     var
-        Head: Record "PG ST Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);
@@ -1570,7 +1528,7 @@ codeunit 62733 "PG ST Insert Timing"
     [HandlerFunctions('DocHandler')]
     procedure Doc_RunModal_EmptyPart()
     var
-        Head: Record "PG ST Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);
@@ -1593,7 +1551,7 @@ codeunit 62733 "PG ST Insert Timing"
     [HandlerFunctions('DocHandler')]
     procedure Doc_RunModal_EmptyPart_ThreeValues()
     var
-        Head: Record "PG ST Head";
+        Head: Record "PG SK Head";
     begin
         Log.Reset();
         Log.SetSeparator(' | ', true);

@@ -11,18 +11,6 @@
 // RmTempRefill.al TD_RefillFewer_*To0).
 // BC versions: 27, 28, 29
 
-table 93504 "LT Y66 GR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 93509 "LT Y66 GR Log"
 {
     SingleInstance = true;
@@ -58,7 +46,7 @@ page 93502 "LT Y66 GR List Desc"
 {
     PageType = List;
     Editable = false;
-    SourceTable = "LT Y66 GR Row";
+    SourceTable = "LT THR Row";
     SourceTableTemporary = true;
     SourceTableView = sorting(Id) order(descending);
     UsageCategory = None;
@@ -141,7 +129,7 @@ page 93503 "LT Y66 GR List Asc"
 {
     PageType = List;
     Editable = false;
-    SourceTable = "LT Y66 GR Row";
+    SourceTable = "LT THR Row";
     SourceTableTemporary = true;
     SourceTableView = sorting(Id) order(ascending);
     UsageCategory = None;

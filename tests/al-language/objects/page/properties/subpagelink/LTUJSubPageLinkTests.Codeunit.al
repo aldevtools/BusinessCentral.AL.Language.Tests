@@ -17,21 +17,6 @@ enum 90392 "LT UJ Src"
     value(2; Item) { }
 }
 
-table 90393 "LT UJ Setup"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
-
 table 90394 "LT UJ Filter Line"
 {
     DataClassification = SystemMetadata;
@@ -76,7 +61,7 @@ page 90395 "LT UJ Filter Part"
 page 90396 "LT UJ Setup Card"
 {
     PageType = Card;
-    SourceTable = "LT UJ Setup";
+    SourceTable = "LT PLK Group";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -111,7 +96,7 @@ codeunit 90403 "LT UJ SubPageLink Tests"
 
     local procedure Seed()
     var
-        Setup: Record "LT UJ Setup";
+        Setup: Record "LT PLK Group";
         Line: Record "LT UJ Filter Line";
     begin
         Line.DeleteAll();
