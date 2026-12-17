@@ -187,7 +187,7 @@ codeunit 80575 "RVJ Steps"
     // Prelude: tmplwait = the template row waits and the batch's OnInsert (Get of the template) sends it; tmplsent = the template was
     // committed before; notrig = Insert(false), no OnInsert, the template row keeps waiting.
     // Ahead: what happens after the batch Insert and before the read: none, lineget (Insert + Get of a line), linemodify (Insert +
-    // Modify of a line), line5 (five line Inserts), commit, linemodcommit (Insert + Modify + Commit), batch2 (a second batch row).
+    // Modify of a line), line5 (five line Inserts), commit, linemodcommit (Insert + Modify + Commit), batchN (N batch rows in all, B2 to BN inserted after B1).
     // Read: own (the Insert's record variable), get, findfirst, findset (a fresh variable), recref (RecordRef FindFirst, Field(0)).
     procedure Run(var Observer: Codeunit "RVJ Draft Observer"; Prelude: Text; Ahead: Text; Read: Text; BeforeRead: Boolean)
     var
@@ -203,6 +203,7 @@ codeunit 80575 "RVJ Steps"
         Before: BigInteger;
         V: BigInteger;
         I: Integer;
+        Count: Integer;
     begin
         Clean();
         Template.Init();
@@ -238,13 +239,15 @@ codeunit 80575 "RVJ Steps"
                     InsertLine(I);
             'commit':
                 Commit();
-            'batch2':
-                begin
-                    Batch2.Init();
-                    Batch2."Journal Template Name" := 'T1';
-                    Batch2.Name := 'B2';
-                    Batch2.Insert(Prelude <> 'notrig');
-                end;
+        end;
+        if Ahead.StartsWith('batch') then begin
+            Evaluate(Count, Ahead.Substring(6));
+            for I := 2 to Count do begin
+                Batch2.Init();
+                Batch2."Journal Template Name" := 'T1';
+                Batch2.Name := 'B' + Format(I);
+                Batch2.Insert(Prelude <> 'notrig');
+            end;
         end;
         case Read of
             'own':
@@ -291,9 +294,13 @@ codeunit 80575 "RVJ Steps"
             Line.Get('T1', 'B1', 5);
             Observer.Observe('v/line5', Rel(V, Line.SystemRowVersion));
         end;
-        if Ahead = 'batch2' then begin
+        if Ahead.StartsWith('batch') then begin
             Batch2.Get('T1', 'B2');
             Observer.Observe('v/batch2', Rel(V, Batch2.SystemRowVersion));
+            if Count > 2 then begin
+                Batch2.Get('T1', 'B' + Format(Count));
+                Observer.Observe('v/batchlast', Rel(V, Batch2.SystemRowVersion));
+            end;
         end;
         Again.Get('T1', 'B1');
         Observer.Observe('again/v', Rel(Again.SystemRowVersion, V));
@@ -338,7 +345,7 @@ codeunit 80576 "RVJ Steps Wide"
     // Prelude: tmplwait = the template row waits and the batch's OnInsert (Get of the template) sends it; tmplsent = the template was
     // committed before; notrig = Insert(false), no OnInsert, the template row keeps waiting.
     // Ahead: what happens after the batch Insert and before the read: none, lineget (Insert + Get of a line), linemodify (Insert +
-    // Modify of a line), line5 (five line Inserts), commit, linemodcommit (Insert + Modify + Commit), batch2 (a second batch row).
+    // Modify of a line), line5 (five line Inserts), commit, linemodcommit (Insert + Modify + Commit), batchN (N batch rows in all, B2 to BN inserted after B1).
     // Read: own (the Insert's record variable), get, findfirst, findset (a fresh variable), recref (RecordRef FindFirst, Field(0)).
     procedure Run(var Observer: Codeunit "RVJ Draft Observer"; Prelude: Text; Ahead: Text; Read: Text; BeforeRead: Boolean)
     var
@@ -354,6 +361,7 @@ codeunit 80576 "RVJ Steps Wide"
         Before: BigInteger;
         V: BigInteger;
         I: Integer;
+        Count: Integer;
     begin
         Clean();
         Template.Init();
@@ -389,13 +397,15 @@ codeunit 80576 "RVJ Steps Wide"
                     InsertLine(I);
             'commit':
                 Commit();
-            'batch2':
-                begin
-                    Batch2.Init();
-                    Batch2."Journal Template Name" := 'T1';
-                    Batch2.Name := 'B2';
-                    Batch2.Insert(Prelude <> 'notrig');
-                end;
+        end;
+        if Ahead.StartsWith('batch') then begin
+            Evaluate(Count, Ahead.Substring(6));
+            for I := 2 to Count do begin
+                Batch2.Init();
+                Batch2."Journal Template Name" := 'T1';
+                Batch2.Name := 'B' + Format(I);
+                Batch2.Insert(Prelude <> 'notrig');
+            end;
         end;
         case Read of
             'own':
@@ -442,9 +452,13 @@ codeunit 80576 "RVJ Steps Wide"
             Line.Get('T1', 'B1', 5);
             Observer.Observe('v/line5', Rel(V, Line.SystemRowVersion));
         end;
-        if Ahead = 'batch2' then begin
+        if Ahead.StartsWith('batch') then begin
             Batch2.Get('T1', 'B2');
             Observer.Observe('v/batch2', Rel(V, Batch2.SystemRowVersion));
+            if Count > 2 then begin
+                Batch2.Get('T1', 'B' + Format(Count));
+                Observer.Observe('v/batchlast', Rel(V, Batch2.SystemRowVersion));
+            end;
         end;
         Again.Get('T1', 'B1');
         Observer.Observe('again/v', Rel(Again.SystemRowVersion, V));
@@ -1173,6 +1187,166 @@ codeunit 80578 "RVJ Narrow Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'get', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'get', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'get', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch6_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch6', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch6_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch6', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch6_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch6', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch6_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch6', 'get', true);
+        Observer.Finish();
+    end;
+
 }
 
 codeunit 80579 "RVJ Prelude Tests"
@@ -1604,6 +1778,166 @@ codeunit 80580 "RVJ Wide Tests"
         Steps: Codeunit "RVJ Steps Wide";
     begin
         Steps.Run(Observer, 'tmplwait', 'linemodify', 'findfirst', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch2_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch2', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch2_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch2', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch2_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch2', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch2_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch2', 'get', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch3_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch3', 'get', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch4_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch4', 'get', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Own_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'own', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Own_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'own', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Get_NoBefore()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'get', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Journal_Tmplwait_Batch5_Get_Before()
+    var
+        Observer: Codeunit "RVJ Draft Observer";
+        Steps: Codeunit "RVJ Steps Wide";
+    begin
+        Steps.Run(Observer, 'tmplwait', 'batch5', 'get', true);
         Observer.Finish();
     end;
 
