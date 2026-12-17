@@ -14,7 +14,7 @@
 //     MaxOccurs Once with constant text columns and a LinkTable line element whose text columns read the header): header Once or
 //     unbounded, text columns in both, the header only or the line only, the line linked, not linked or nested, TableSeparator and
 //     FieldDelimiter declared or default, with and without a SetTableView of one header row (XTM_TwoTables*, see the comment there).
-// BC versions: 27.5, 28.5, 29.0 (to be measured by the corpus CI)
+// BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI, same values on all three)
 
 table 96690 "LT XTM Child"
 {
@@ -362,6 +362,7 @@ codeunit 96695 "XP XTM Tests"
         if HeaderId <> 0 then
             Shape.SetRange(Id, HeaderId);
         TempBlob.CreateOutStream(OutS);
+        // The eight branches are the same five lines; only the xmlport variable differs (an XmlPort variable has one fixed type).
         case PortId of
             Xmlport::"XP XTM2 Text Hdr Once":
                 begin
