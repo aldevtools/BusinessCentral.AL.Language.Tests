@@ -3,7 +3,8 @@
 // local object: twins of the table, trace codeunit, part and Worksheet page of corpus PR 2352 (file ModalCloseOutsideLookupWorksheet.al, pages
 //   "LT MC Wksht Part Trig" and "LT MC Wksht Src PartTrig"), same code under own ids, so codeunit 90605 measures that exact shape on the same
 //   BC build as its own cells (cells Twin2352_*). Table 90620, part 90621 and Worksheet 90622 are the same code with the part on another
-//   table, for the 2 x 2 split of that shape.
+//   table, for the 2 x 2 split of that shape. This copy stays after corpus PR 2352 merges: the six 2 x 2 cells reuse table 90616 and trace
+//   codeunit 90617 and must run on the same build as the grid of codeunit 90605; this PR does not touch the copy of corpus PR 2352.
 
 table 90616 "LT WB Twin Row"
 {
