@@ -21,28 +21,6 @@ table 84100 "LT CA Row"
     }
 }
 
-codeunit 84101 "LT CA Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Entries;
-        Entries := '';
-        exit(R);
-    end;
-}
-
 page 84100 "LT CA Card"
 {
     PageType = Card;
@@ -71,7 +49,7 @@ page 84100 "LT CA Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT CA Log";
+                    Log: Codeunit "SH Trace";
                     LocalWindow: Dialog;
                 begin
                     Log.Add('local:gui=' + Format(GuiAllowed()));
@@ -86,7 +64,7 @@ page 84100 "LT CA Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT CA Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('global:gui=' + Format(GuiAllowed()));
                     GlobalWindow.Open('Step #1####');
@@ -100,7 +78,7 @@ page 84100 "LT CA Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT CA Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     GlobalWindow.Open('Step #1####');
                     GlobalWindow.Update(1, 7);
@@ -176,27 +154,4 @@ page 84103 "LT CA Role Center"
             }
         }
     }
-}
-
-// The log of CaNotificationTests.al (84111) only: a SingleInstance codeunit has one owner test codeunit.
-codeunit 84102 "LT CA Notif Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Entries;
-        Entries := '';
-        exit(R);
-    end;
 }

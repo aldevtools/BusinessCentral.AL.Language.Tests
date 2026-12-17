@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 89310 "LT SF Day Row" of testpage/PnF06FindListMoves.al; codeunit 89350
+// Fixtures used: Probe Observer (codeunit 69160); table 89310 "LT SF Day Row" of testpage/PnF06FindListMoves.al; codeunit 89350; SH Trace (codeunit 53001)
 //   (this file) and local copies of the log, day walker and day list of writer WD in that file: codeunits 89351 and 89352, page
 //   89353 (a SingleInstance codeunit is not shared between test codeunits); pages 89355 and 89356, the day list made editable
 //   and the day list positioned by its OnOpenPage
@@ -162,7 +162,7 @@ codeunit 89350 "LT CR Close Read After Open"
 
     local procedure Initialize(StartDayNo: Integer)
     var
-        Log: Codeunit "LT CR Log";
+        Log: Codeunit "SH Trace";
         Walker: Codeunit "LT CR Day Walker";
     begin
         Log.Take();
@@ -174,7 +174,7 @@ codeunit 89350 "LT CR Close Read After Open"
     local procedure CR_VerifyClose(StartDayNo: Integer; Moves: Text; ExpectedDay: Text; ExpectedWalk: Text; ExpectedClose: Text)
     var
         List: TestPage "LT CR Day List";
-        Log: Codeunit "LT CR Log";
+        Log: Codeunit "SH Trace";
         Walker: Codeunit "LT CR Day Walker";
         Observer: Codeunit "Probe Observer";
         I: Integer;
@@ -200,29 +200,6 @@ codeunit 89350 "LT CR Close Read After Open"
     end;
 }
 
-// local object: a copy of codeunit 73869 "LT PnF FL Log", SingleInstance, so not shared with codeunit 73874.
-codeunit 89351 "LT CR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // local object: a copy of codeunit 89316 "TP FL Wide Day Walker", SingleInstance, so not shared with codeunit 73874.
 codeunit 89352 "LT CR Day Walker"
 {
@@ -231,7 +208,7 @@ codeunit 89352 "LT CR Day Walker"
     SingleInstance = true;
 
     var
-        Log: Codeunit "LT CR Log";
+        Log: Codeunit "SH Trace";
         LastDayNo: Integer;
         StartDayNo: Integer;
 
