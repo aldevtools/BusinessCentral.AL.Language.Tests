@@ -898,13 +898,13 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_ThenKeySetValue()
     begin
-        RoNewModeErrs('KeySetValue', false, 'OnOpenPage;open;set;id=5;closed;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
+        RoNewModeErrs('KeySetValue', false, 'OnOpenPage;open;set;id=1;closed;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenGetFilter()
     begin
-        RoNewMode('GetFilter', false, 'OnOpenPage;open;filter=;closed;', 'OnOpenPage;open;filter=;closed;', '');
+        RoNewMode('GetFilter', false, 'OnOpenPage;open;filter=;closed;', 'OnOpenPage;open;filter=100..200;closed;', '');
     end;
 
     [Test]
