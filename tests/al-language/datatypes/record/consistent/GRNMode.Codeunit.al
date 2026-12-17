@@ -8,8 +8,8 @@
 //   run guarded by its caller (Ok := Check.Run(Header)). Its OnRun calls a local [CommitBehavior(CommitBehavior::Ignore)] procedure
 //   that runs a posting preview guarded with the header as record argument (Valid := Post.Run(Header), the posting codeunit a
 //   global of the check codeunit). The cells use no preview code: the nested codeunit only marks tables with Consistent(false)
-//   (the header table through its own variable, or other tables) and ends with Error(''), as the preview posting ends; the
-//   check codeunit then ends with Error(text) or Error('').
+//   (the header table through its own variable, or other tables) and ends with Error(''); the check codeunit then ends with
+//   Error(text) or Error('').
 //   The nested shape measured so far (GRCMode.Codeunit.al, Preview_OuterGuardedRun_InnerStartsStateAndFails) has no record
 //   argument and a CommitBehavior::Error procedure; GRRMode.Codeunit.al lists nested runs with a record argument as not measured.
 // Area: a guarded run (Var.Run(Doc)) of an outer SingleInstance codeunit with TableNo, which nests a second guarded run in a local
