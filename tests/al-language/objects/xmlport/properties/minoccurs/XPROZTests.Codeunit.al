@@ -520,8 +520,8 @@ codeunit 75197 "XP ROZ Tests"
     var
         Head: Record "XP ROZE Head";
         Line: Record "XP ROZE Line";
-        Source1: Record "TNX Dt Zulu";
-        Source2: Record "TNX Dt Zulu";
+        Source1: Record "LT BR LF Other";
+        Source2: Record "LT BR LF Other";
     begin
         Head.DeleteAll();
         Line.DeleteAll();
@@ -958,7 +958,7 @@ xmlport 75214 "XP ROZE Utf16"
 
                 trigger OnAfterGetRecord()
                 var
-                    SourceDoc: Record "TNX Dt Zulu";
+                    SourceDoc: Record "LT BR LF Other";
                 begin
                     Clear(SourceDoc);
                     SourceDoc.GetBySystemId(Line."Source SystemId");
@@ -1044,7 +1044,7 @@ xmlport 75215 "XP ROZE Utf8"
 
                 trigger OnAfterGetRecord()
                 var
-                    SourceDoc: Record "TNX Dt Zulu";
+                    SourceDoc: Record "LT BR LF Other";
                 begin
                     Clear(SourceDoc);
                     SourceDoc.GetBySystemId(Line."Source SystemId");

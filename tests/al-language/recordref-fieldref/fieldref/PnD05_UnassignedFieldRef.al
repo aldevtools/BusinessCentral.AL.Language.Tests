@@ -142,12 +142,12 @@ codeunit 72037 "LT PnD Unassigned FieldRef"
     procedure Unassigned_AfterRecordRefFindFoundNothing()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P137 Other";
+        Row: Record "LT P128 PE Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
-        RecRef.Open(Database::"LT P137 Other");
+        RecRef.Open(Database::"LT P128 PE Row");
         if RecRef.FindLast() then
             FldRef := RecRef.Field(2);
         asserterror FldRef.Value(5);
@@ -165,12 +165,12 @@ codeunit 72037 "LT PnD Unassigned FieldRef"
     procedure Assigned_FromEmptyTable_ForComparison()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P137 Other";
+        Row: Record "LT P128 PE Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
-        RecRef.Open(Database::"LT P137 Other");
+        RecRef.Open(Database::"LT P128 PE Row");
         FldRef := RecRef.Field(2);
         Observer.Observe('isEnum', Format(FldRef.IsEnum()));
         Observer.Observe('class', Format(FldRef.Class()));

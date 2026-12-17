@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); "WF Show" (interface), "WF Rec" (table 54910) of ClearSharedCodeunitWalkFacts.al;
+// Fixtures used: Probe Observer (codeunit 69160); "WF Show" (interface), "XRS Other Row" (table 54910) of ClearSharedCodeunitWalkFacts.al;
 //   self-contained objects 54930 to 54941 ("WS" objects)
 // Probe: written against BC 27.5, 28.5 and 29.0 on Linux (al-runner issue 9512), observed first, then asserted.
 // singleinstance-shared-on-purpose: the subject is ClearAll() run by a test codeunit other than the one that holds the session ("WS Other Test" holds the sale tree and so reaches "WS Sess" too).
@@ -399,7 +399,7 @@ codeunit 54935 "WS Run Owner" implements "WS Clear Owner"
 
 codeunit 54936 "WS Run TableNo Owner"
 {
-    TableNo = "WF Rec";
+    TableNo = "XRS Other Row";
 
     var
         Sale: Codeunit "WS Sale";
@@ -681,7 +681,7 @@ codeunit 54941 "WS Session Tests"
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "WS Run TableNo Owner";
-        Rec: Record "WF Rec";
+        Rec: Record "XRS Other Row";
         Ok: Boolean;
     begin
         Setup();
@@ -1049,7 +1049,7 @@ codeunit 54941 "WS Session Tests"
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "WS Run TableNo Owner";
-        Rec: Record "WF Rec";
+        Rec: Record "XRS Other Row";
         Ok: Boolean;
     begin
         Setup();

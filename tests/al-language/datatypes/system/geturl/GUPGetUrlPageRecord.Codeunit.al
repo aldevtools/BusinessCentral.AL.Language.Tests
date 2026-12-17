@@ -20,23 +20,6 @@
 //   (note texts). The runner refuses that form (UseFilters absent) for Default and Windows.
 // BC versions: 27, 28, 29
 
-table 76340 "GUP Row"
-{
-    // local object: a Code[20] primary key and a non key text field to filter on
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 76341 "GUP GetUrl Page Record"
 {
     Subtype = Test;
@@ -66,7 +49,7 @@ codeunit 76341 "GUP GetUrl Page Record"
     // Form 1: Record, 5 arguments. 2: RecordRef, 5 arguments. 3: Record, UseFilters false. 4: RecordRef, UseFilters false. 5: Record, UseFilters true.
     // 6: RecordRef, UseFilters true.
     [TryFunction]
-    local procedure TryRow(Form: Integer; Client: ClientType; Company: Text; ObjType: ObjectType; Id: Integer; var Row: Record "GUP Row"; var RecRef: RecordRef; var R: Text)
+    local procedure TryRow(Form: Integer; Client: ClientType; Company: Text; ObjType: ObjectType; Id: Integer; var Row: Record "LT Y67 Lay Row"; var RecRef: RecordRef; var R: Text)
     begin
         case Form of
             1:
@@ -98,7 +81,7 @@ codeunit 76341 "GUP GetUrl Page Record"
         end;
     end;
 
-    local procedure RowUrl(Form: Integer; Client: ClientType; Company: Text; ObjType: ObjectType; Id: Integer; var Row: Record "GUP Row"): Text
+    local procedure RowUrl(Form: Integer; Client: ClientType; Company: Text; ObjType: ObjectType; Id: Integer; var Row: Record "LT Y67 Lay Row"): Text
     var
         RecRef: RecordRef;
         R: Text;
@@ -134,7 +117,7 @@ codeunit 76341 "GUP GetUrl Page Record"
     local procedure SixForms(Client: ClientType)
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "GUP Row";
+        Row: Record "LT Y67 Lay Row";
         Rec5: Text;
         Ref5: Text;
         Rec6False: Text;
@@ -219,7 +202,7 @@ codeunit 76341 "GUP GetUrl Page Record"
     local procedure CompanyForms(Client: ClientType)
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "GUP Row";
+        Row: Record "LT Y67 Lay Row";
         RecRef: RecordRef;
     begin
         Row.Init();
@@ -285,7 +268,7 @@ codeunit 76341 "GUP GetUrl Page Record"
     local procedure FilterForms(Client: ClientType)
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "GUP Row";
+        Row: Record "LT Y67 Lay Row";
     begin
         Row.DeleteAll();
         Row.Init();
@@ -428,7 +411,7 @@ codeunit 76341 "GUP GetUrl Page Record"
     local procedure KeyValues(Client: ClientType)
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "GUP Row";
+        Row: Record "LT Y67 Lay Row";
     begin
         Row.Init();
         Row."No." := '';
@@ -482,7 +465,7 @@ codeunit 76341 "GUP GetUrl Page Record"
     local procedure ObjectTypes(Client: ClientType)
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "GUP Row";
+        Row: Record "LT Y67 Lay Row";
         RecRef: RecordRef;
     begin
         Row.Init();

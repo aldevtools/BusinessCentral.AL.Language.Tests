@@ -20,18 +20,11 @@ table 91300 "LT Y6 Url Code Row"
     }
 }
 
-enum 91302 "LT Y6 Url Kind"
-{
-    value(0; First) { }
-    value(1; Second) { }
-    value(5; Fifth) { }
-}
-
 table 91301 "LT Y6 Url Enum Only"
 {
     fields
     {
-        field(1; Kind; Enum "LT Y6 Url Kind") { }
+        field(1; Kind; Enum "LT SC Url Kind") { }
         field(2; Name; Text[50]) { }
     }
     keys
@@ -171,11 +164,11 @@ codeunit 91305 "LT Y6 GetUrl Digit Code"
         Row: Record "LT Y6 Url Enum Only";
     begin
         Row.Init();
-        Row.Kind := "LT Y6 Url Kind"::First;
+        Row.Kind := "LT SC Url Kind"::First;
         Observer.Observe('first', Tail(GetUrl(ClientType::Web, 'My Company', ObjectType::Page, Page::"LT Y6 Url Enum Page", Row, false)));
-        Row.Kind := "LT Y6 Url Kind"::Second;
+        Row.Kind := "LT SC Url Kind"::Second;
         Observer.Observe('second', Tail(GetUrl(ClientType::Web, 'My Company', ObjectType::Page, Page::"LT Y6 Url Enum Page", Row, false)));
-        Row.Kind := "LT Y6 Url Kind"::Fifth;
+        Row.Kind := "LT SC Url Kind"::Fifth;
         Observer.Observe('fifth', Tail(GetUrl(ClientType::Web, 'My Company', ObjectType::Page, Page::"LT Y6 Url Enum Page", Row, false)));
         Observer.Observe('fifth usefilters', Tail(GetUrl(ClientType::Web, 'My Company', ObjectType::Page, Page::"LT Y6 Url Enum Page", Row, true)));
         Observer.Expect('first', '?company=My%20Company&page=91304&bookmark=12%3bpWQBAACL');

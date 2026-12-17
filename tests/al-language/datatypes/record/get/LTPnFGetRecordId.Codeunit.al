@@ -19,19 +19,6 @@ table 73882 "LT PnF GR One"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 73883 "LT PnF GR Two"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 codeunit 73884 "LT PnF Get RecordId"
 {
     Subtype = Test;
@@ -40,7 +27,7 @@ codeunit 73884 "LT PnF Get RecordId"
     local procedure Seed()
     var
         One: Record "LT PnF GR One";
-        Two: Record "LT PnF GR Two";
+        Two: Record "PNL Modal Row";
     begin
         One.DeleteAll();
         Two.DeleteAll();
@@ -107,7 +94,7 @@ codeunit 73884 "LT PnF Get RecordId"
     var
         Observer: Codeunit "Probe Observer";
         One: Record "LT PnF GR One";
-        Two: Record "LT PnF GR Two";
+        Two: Record "PNL Modal Row";
         Id: RecordId;
     begin
         Seed();

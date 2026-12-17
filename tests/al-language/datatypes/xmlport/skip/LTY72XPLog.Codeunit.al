@@ -24,20 +24,8 @@
 //   elements do not run (no OnPreXmlItem, no OnAfterGetRecord); the next sibling is written.
 // BC versions: all (CI)
 
-table 93866 "LT Y72 XP Src"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 // Family A over an Integer root element.
+
 xmlport 93850 "LT Y72 XP FamA"
 {
     Direction = Export;
@@ -263,7 +251,7 @@ xmlport 93851 "LT Y72 XP FamA Table"
 
     schema
     {
-        tableelement(hdr; "LT Y72 XP Src")
+        tableelement(hdr; "LT P128 PE Row")
         {
             XmlName = 'Invoice';
 
@@ -774,7 +762,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
 
     local procedure ExportATable(Name: Text; Rows: Integer)
     var
-        Src: Record "LT Y72 XP Src";
+        Src: Record "LT P128 PE Row";
         XP: XmlPort "LT Y72 XP FamA Table";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;

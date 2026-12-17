@@ -13,21 +13,6 @@
 //   Each case logs the triggers that ran and the rows Outer read, and for SaveAs the column lines of Outer's dataset.
 // BC versions: 27.5, 28.5, 29.0 (to be measured by the corpus CI)
 
-table 96610 "LT RNF Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 96611 "LT RNF Log"
 {
     SingleInstance = true;
@@ -67,7 +52,7 @@ report 96612 "LT RNF Outer"
 
     dataset
     {
-        dataitem(Row; "LT RNF Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             PrintOnlyIfDetail = true;
             column(RowId; Id) { }
@@ -138,7 +123,7 @@ report 96613 "LT RNF Inner"
 
     dataset
     {
-        dataitem(IRow; "LT RNF Row")
+        dataitem(IRow; "LT UJ Bg Row")
         {
             PrintOnlyIfDetail = false;
 
@@ -204,7 +189,7 @@ codeunit 96614 "LT RNF Tests"
 
     local procedure SeedRows()
     var
-        R: Record "LT RNF Row";
+        R: Record "LT UJ Bg Row";
         I: Integer;
     begin
         R.DeleteAll();

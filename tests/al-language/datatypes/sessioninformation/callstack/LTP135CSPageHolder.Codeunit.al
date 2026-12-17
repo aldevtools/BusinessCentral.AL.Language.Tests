@@ -7,22 +7,6 @@
 // Facts: the frames (split at the backslash, from the reading procedure out to the test codeunit) of SessionInformation.Callstack read inside page triggers (OnInit, OnAfterGetRecord, OnAfterGetCurrRecord, OnNewRecord, OnQueryClosePage, OnClosePage), a field OnLookup, OnAssistEdit and OnDrillDown trigger, and the subscribers of the platform page events and of an integration event the page raises.
 // BC versions: 29 (27 and 28 by CI)
 
-table 74282 "LT P135 CS Page Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 74283 "LT P135 CS Page Holder"
 {
     SingleInstance = true;
@@ -64,7 +48,7 @@ codeunit 74283 "LT P135 CS Page Holder"
 page 74284 "LT P135 CS Card"
 {
     PageType = Card;
-    SourceTable = "LT P135 CS Page Row";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -162,7 +146,7 @@ codeunit 74285 "LT P135 CS Page Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT P135 CS Card", 'OnOpenPageEvent', '', false, false)]
-    local procedure OnOpenPageEvt(var Rec: Record "LT P135 CS Page Row")
+    local procedure OnOpenPageEvt(var Rec: Record "LT P128 PE Row")
     var
         Holder: Codeunit "LT P135 CS Page Holder";
     begin
@@ -170,7 +154,7 @@ codeunit 74285 "LT P135 CS Page Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT P135 CS Card", 'OnAfterGetRecordEvent', '', false, false)]
-    local procedure OnAfterGetRecordEvt(var Rec: Record "LT P135 CS Page Row")
+    local procedure OnAfterGetRecordEvt(var Rec: Record "LT P128 PE Row")
     var
         Holder: Codeunit "LT P135 CS Page Holder";
     begin
@@ -178,7 +162,7 @@ codeunit 74285 "LT P135 CS Page Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"LT P135 CS Card", 'OnAfterGetCurrRecordEvent', '', false, false)]
-    local procedure OnAfterGetCurrRecordEvt(var Rec: Record "LT P135 CS Page Row")
+    local procedure OnAfterGetCurrRecordEvt(var Rec: Record "LT P128 PE Row")
     var
         Holder: Codeunit "LT P135 CS Page Holder";
     begin
@@ -193,7 +177,7 @@ codeunit 74286 "LT P135 CS Tests Page"
 
     local procedure Seed()
     var
-        R: Record "LT P135 CS Page Row";
+        R: Record "LT P128 PE Row";
     begin
         R.DeleteAll();
         R.Id := 1;

@@ -18,28 +18,13 @@
 //   DataItems view under SaveAs, unknown Fields under SaveAs and Execute, the strings without declaration under SaveAs).
 // BC versions: 27.5, 28.5, 29.0 (to be measured by the corpus CI)
 
-table 96600 "LT RPS Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 report 96602 "LT RPS Rpt"
 {
     UsageCategory = None;
 
     dataset
     {
-        dataitem(Row; "LT RPS Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             column(RowId; Id) { }
 
@@ -53,7 +38,7 @@ report 96602 "LT RPS Rpt"
                 Log.Add('rows=' + Format(Rows));
             end;
         }
-        dataitem(Second; "LT RPS Row")
+        dataitem(Second; "LT UJ Bg Row")
         {
             column(SecondId; Id) { }
 
@@ -107,7 +92,7 @@ report 96603 "LT RPS Ext Rpt"
 
     dataset
     {
-        dataitem(Row; "LT RPS Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
         }
     }
@@ -168,7 +153,7 @@ codeunit 96605 "LT RPS Tests"
 
     local procedure SeedRows()
     var
-        R: Record "LT RPS Row";
+        R: Record "LT UJ Bg Row";
         I: Integer;
     begin
         R.DeleteAll();
@@ -182,7 +167,7 @@ codeunit 96605 "LT RPS Tests"
     // test starts as it did in the first measurement (where every test failed and its rows were rolled back).
     local procedure ClearRows()
     var
-        R: Record "LT RPS Row";
+        R: Record "LT UJ Bg Row";
     begin
         R.DeleteAll();
     end;

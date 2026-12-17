@@ -333,23 +333,6 @@ codeunit 91747 "RPT SaveNest Three Tests"
     end;
 }
 
-// Review cells of corpus pull request 1717: the other ways a nested report comes out empty.
-// local object: table 91820 has no rows, so the parent data item on it is empty.
-table 91820 "RPT SaveNest Empty Parent"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 report 91821 "RPT SaveNest View Empty"
 {
     UsageCategory = None;
@@ -386,7 +369,7 @@ report 91822 "RPT SaveNest Table Empty"
 
     dataset
     {
-        dataitem(P; "RPT SaveNest Empty Parent")
+        dataitem(P; "LT UJ Bg Row")
         {
             column(PId; Id) { }
             dataitem(C; Integer)
@@ -575,7 +558,7 @@ codeunit 91825 "RPT SaveNest Table Empty Tests"
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "WR Helper";
         TempBlob: Codeunit "Temp Blob";
-        EmptyParent: Record "RPT SaveNest Empty Parent";
+        EmptyParent: Record "LT UJ Bg Row";
     begin
         EmptyParent.DeleteAll();
         Helper.Save(Observer, Report::"RPT SaveNest Table Empty", ReportFormat::Pdf, TempBlob);
@@ -596,7 +579,7 @@ codeunit 91825 "RPT SaveNest Table Empty Tests"
         Helper: Codeunit "WR Helper";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
-        EmptyParent: Record "RPT SaveNest Empty Parent";
+        EmptyParent: Record "LT UJ Bg Row";
     begin
         EmptyParent.DeleteAll();
         TempBlob.CreateOutStream(OutS);

@@ -34,7 +34,7 @@ codeunit 84830 "LT CM Trigger Leads"
         LogRow: Record "LT CM Log Row";
         TempRow: Record "LT CM Temp Row";
         Src: Record "LT CM Src";
-        Backup: Record "LT P137 Other";
+        Backup: Record "LT P128 PE Row";
         InsRow: Record "LT CM Ins Row";
     begin
         Row.DeleteAll();
@@ -231,7 +231,7 @@ codeunit 84830 "LT CM Trigger Leads"
     procedure Item36_GetBySystemId_InsideOnInsert()
     var
         Src: Record "LT CM Src";
-        Backup: Record "LT P137 Other";
+        Backup: Record "LT P128 PE Row";
         Observer: Codeunit "Probe Observer";
         Mode: Integer;
     begin

@@ -13,7 +13,7 @@ codeunit 73749 "LT SetTblTmp Rows"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Seed(var Row: Record "LT PnF GR Two")
+    local procedure Seed(var Row: Record "PNL Modal Row")
     begin
         Row.DeleteAll();
         Row.Init();
@@ -25,7 +25,7 @@ codeunit 73749 "LT SetTblTmp Rows"
         Row.Insert();
     end;
 
-    local procedure SeedTemp(var Tmp: Record "LT PnF GR Two" temporary)
+    local procedure SeedTemp(var Tmp: Record "PNL Modal Row" temporary)
     begin
         Tmp.Init();
         Tmp.Code := 'T1';
@@ -43,9 +43,9 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_State()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT PnF GR Two";
-        Tmp: Record "LT PnF GR Two" temporary;
-        Perm: Record "LT PnF GR Two";
+        Seeded: Record "PNL Modal Row";
+        Tmp: Record "PNL Modal Row" temporary;
+        Perm: Record "PNL Modal Row";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -73,10 +73,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_Insert()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT PnF GR Two";
-        Tmp: Record "LT PnF GR Two" temporary;
-        Perm: Record "LT PnF GR Two";
-        Check: Record "LT PnF GR Two";
+        Seeded: Record "PNL Modal Row";
+        Tmp: Record "PNL Modal Row" temporary;
+        Perm: Record "PNL Modal Row";
+        Check: Record "PNL Modal Row";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -106,10 +106,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_ModifyDelete()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT PnF GR Two";
-        Tmp: Record "LT PnF GR Two" temporary;
-        Perm: Record "LT PnF GR Two";
-        Check: Record "LT PnF GR Two";
+        Seeded: Record "PNL Modal Row";
+        Tmp: Record "PNL Modal Row" temporary;
+        Perm: Record "PNL Modal Row";
+        Check: Record "PNL Modal Row";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -138,10 +138,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_PermanentIntoTemporary_State()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT PnF GR Two";
-        Perm: Record "LT PnF GR Two";
-        Tmp: Record "LT PnF GR Two" temporary;
-        Check: Record "LT PnF GR Two";
+        Seeded: Record "PNL Modal Row";
+        Perm: Record "PNL Modal Row";
+        Tmp: Record "PNL Modal Row" temporary;
+        Check: Record "PNL Modal Row";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -175,10 +175,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_ThenIntoTemp()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT PnF GR Two";
-        Tmp: Record "LT PnF GR Two" temporary;
-        Other: Record "LT PnF GR Two" temporary;
-        Perm: Record "LT PnF GR Two";
+        Seeded: Record "PNL Modal Row";
+        Tmp: Record "PNL Modal Row" temporary;
+        Other: Record "PNL Modal Row" temporary;
+        Perm: Record "PNL Modal Row";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -201,9 +201,9 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_FilteredSource()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT PnF GR Two";
-        Tmp: Record "LT PnF GR Two" temporary;
-        Perm: Record "LT PnF GR Two";
+        Seeded: Record "PNL Modal Row";
+        Tmp: Record "PNL Modal Row" temporary;
+        Perm: Record "PNL Modal Row";
         RR: RecordRef;
     begin
         Seed(Seeded);

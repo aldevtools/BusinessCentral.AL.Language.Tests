@@ -24,22 +24,6 @@ table 74415 "LT P137 Row"
     }
 }
 
-table 74416 "LT P137 Other"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 74417 "LT P137 Ctl"
 {
     SingleInstance = true;

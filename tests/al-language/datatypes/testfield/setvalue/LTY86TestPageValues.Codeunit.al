@@ -17,18 +17,6 @@ enum 94589 "LT Y86 Blank Enum"
     value(2; Beta) { Caption = 'Beta'; }
 }
 
-table 94590 "LT Y86 Src"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 page 94591 "LT Y86 NoSource Card"
 {
     PageType = Card;
@@ -62,7 +50,7 @@ page 94591 "LT Y86 NoSource Card"
 page 94592 "LT Y86 Src List"
 {
     PageType = List;
-    SourceTable = "LT Y86 Src";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -239,7 +227,7 @@ codeunit 94595 "LT Y86 TestPage Values"
     var
         Obs: Codeunit "Probe Observer";
         TP: TestPage "LT Y86 Src List";
-        R: Record "LT Y86 Src";
+        R: Record "LT UJ Bg Row";
     begin
         R.DeleteAll();
         R.Id := 1;
@@ -279,7 +267,7 @@ codeunit 94595 "LT Y86 TestPage Values"
     var
         Obs: Codeunit "Probe Observer";
         TP: TestPage "LT Y86 Src List";
-        R: Record "LT Y86 Src";
+        R: Record "LT UJ Bg Row";
     begin
         R.DeleteAll();
         TP.OpenEdit();
