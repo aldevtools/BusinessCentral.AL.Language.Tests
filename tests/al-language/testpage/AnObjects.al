@@ -73,28 +73,6 @@ table 79403 "LT AN Line"
     }
 }
 
-codeunit 79404 "LT AN Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 79410 "LT AN Related List"
 {
     PageType = List;
@@ -172,21 +150,21 @@ page 79412 "LT AN Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.Open');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.R' + Format(Rec."Line No."));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.C' + Format(Rec."Line No."));
     end;
@@ -214,7 +192,7 @@ page 79413 "LT AN Host Const One"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.R' + Rec."Code");
     end;
@@ -242,7 +220,7 @@ page 79414 "LT AN Host Const Five"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.R' + Rec."Code");
     end;
@@ -270,7 +248,7 @@ page 79415 "LT AN Host Field"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.R' + Rec."Code");
     end;
@@ -304,7 +282,7 @@ page 79416 "LT AN Find List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AN Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Del' + Rec."Code");
                     Rec.Delete();
@@ -315,7 +293,7 @@ page 79416 "LT AN Find List"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
     begin
         Found := Rec.Find(Which);
@@ -328,7 +306,7 @@ page 79416 "LT AN Find List"
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
@@ -338,7 +316,7 @@ page 79416 "LT AN Find List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Rec."Code");
     end;

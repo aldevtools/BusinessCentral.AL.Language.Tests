@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope (Cloud)
 // local object: the page shapes (OnAfterGetCurrRecord, ShowAsTree, a temporary source table) and their triggers are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898, 69871 to 69879, 69887, 69888 and 69869, test codeunit 69899,
+// Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898, 69871 to 69879, 69887, 69888 and 69869, test codeunit 69899,; SH Trace (codeunit 53001)
 //   trigger log codeunit 69889
 // Probe (al-runner issue 5808, follow-up): a repeater control with Editable = IsOrderRow (and a second one with Enabled = IsOrderRow), the page
 //   variable set in OnAfterGetRecord from the row (true on an order row). What TestPage <control>.Editable() and Enabled() answer, and the
@@ -98,31 +98,6 @@ table 69890 "TP RE Agcr Row"
         Rec.Insert();
     end;
 }
-// The page triggers that ran: R<code> for OnAfterGetRecord, C<code> for OnAfterGetCurrRecord, in order.
-codeunit 69889 "TP RE Agcr Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    // The entries since the last Take or Reset.
-    procedure Take() Taken: Text
-    begin
-        Taken := Entries;
-        Entries := '';
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-}
 
 page 69891 "TP RE Agcr Tree Temp"
 {
@@ -177,7 +152,7 @@ page 69891 "TP RE Agcr Tree Temp"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -229,7 +204,7 @@ page 69892 "TP RE NoAgcr Tree Temp"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -286,7 +261,7 @@ page 69893 "TP RE AgcrInv Tree Temp"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -343,7 +318,7 @@ page 69894 "TP RE AgcrSame Tree Temp"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -395,7 +370,7 @@ page 69895 "TP RE Agcr Flat Temp"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -452,7 +427,7 @@ page 69896 "TP RE Agcr Tree Stored"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -504,7 +479,7 @@ page 69897 "TP RE Agcr Flat Stored"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -562,7 +537,7 @@ page 69898 "TP RE Agcr Collapsed Temp"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -604,7 +579,7 @@ page 69871 "TP RE Open By Test"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -651,7 +626,7 @@ page 69872 "TP RE Open List"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -700,7 +675,7 @@ page 69873 "TP RE Open Aside"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -741,7 +716,7 @@ page 69874 "TP RE Open NoAgcr Flat"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -787,7 +762,7 @@ page 69875 "TP RE Open 60 Rows"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -834,7 +809,7 @@ page 69876 "TP RE Open 102 Rows"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -881,7 +856,7 @@ page 69877 "TP RE Open By Test Tree"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -917,7 +892,7 @@ page 69878 "TP RE Open Bare"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -951,7 +926,7 @@ page 69879 "TP RE Open Bare Insert"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -982,7 +957,7 @@ page 69887 "TP RE Open Bare Plain"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -1012,7 +987,7 @@ page 69888 "TP RE Open Bare List"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
 }
 
@@ -1064,7 +1039,7 @@ page 69869 "TP RE Open Tree 60 Rows"
     end;
 
     var
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
         IsOrderRow: Boolean;
         CurrentLineNo: Integer;
 }
@@ -1076,7 +1051,7 @@ codeunit 69899 "TP RE Agcr Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        TriggerLog: Codeunit "TP RE Agcr Log";
+        TriggerLog: Codeunit "SH Trace";
 
     // Deletes the rows of the stored table: at the start of a test and before its Verify.
     local procedure Initialize()
@@ -1289,6 +1264,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrTreeTemp(P));
@@ -1326,6 +1302,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE NoAgcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadNoAgcrTreeTemp(P));
@@ -1363,6 +1340,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrInv Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrInverseTreeTemp(P));
@@ -1400,6 +1378,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrSame Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrSameTreeTemp(P));
@@ -1437,6 +1416,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrFlatTemp(P));
@@ -1474,6 +1454,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrTreeStored(P));
@@ -1511,6 +1492,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrFlatStored(P));
@@ -1548,6 +1530,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Collapsed Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrCollapsedTemp(P));
@@ -1585,6 +1568,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrTreeTemp(P));
@@ -1614,6 +1598,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE NoAgcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadNoAgcrTreeTemp(P));
@@ -1643,6 +1628,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrInv Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrInverseTreeTemp(P));
@@ -1672,6 +1658,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrSame Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrSameTreeTemp(P));
@@ -1701,6 +1688,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrFlatTemp(P));
@@ -1730,6 +1718,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrTreeStored(P));
@@ -1759,6 +1748,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrFlatStored(P));
@@ -1788,6 +1778,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Collapsed Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrCollapsedTemp(P));
@@ -1817,6 +1808,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrTreeTemp(P) + '|' + Format(P.IsExpanded()));
@@ -1862,6 +1854,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE NoAgcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadNoAgcrTreeTemp(P) + '|' + Format(P.IsExpanded()));
@@ -1907,6 +1900,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrInv Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrInverseTreeTemp(P) + '|' + Format(P.IsExpanded()));
@@ -1952,6 +1946,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrSame Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrSameTreeTemp(P) + '|' + Format(P.IsExpanded()));
@@ -1997,6 +1992,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrTreeStored(P) + '|' + Format(P.IsExpanded()));
@@ -2042,6 +2038,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Collapsed Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open', ReadAgcrCollapsedTemp(P) + '|' + Format(P.IsExpanded()));
@@ -2088,6 +2085,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2121,6 +2119,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE NoAgcr Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2154,6 +2153,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrInv Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2187,6 +2187,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE AgcrSame Tree Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2220,6 +2221,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2250,6 +2252,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Tree Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2283,6 +2286,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2313,6 +2317,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Collapsed Temp";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2346,6 +2351,7 @@ codeunit 69899 "TP RE Agcr Tests"
         P: TestPage "TP RE Open By Test";
         Row: Record "TP RE Agcr Row";
     begin
+        TriggerLog.Reset();
         Initialize();
         Row.FillProbeGroups(10);
         TriggerLog.Take();
@@ -2367,6 +2373,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Open List";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2386,6 +2393,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Open Aside";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2405,6 +2413,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Open NoAgcr Flat";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2424,6 +2433,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Open 60 Rows";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2443,6 +2453,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Open 102 Rows";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2463,6 +2474,7 @@ codeunit 69899 "TP RE Agcr Tests"
         P: TestPage "TP RE Open By Test Tree";
         Row: Record "TP RE Agcr Row";
     begin
+        TriggerLog.Reset();
         Initialize();
         Row.FillProbeGroups(10);
         TriggerLog.Take();
@@ -2485,6 +2497,7 @@ codeunit 69899 "TP RE Agcr Tests"
         P: TestPage "TP RE Open Bare";
         Row: Record "TP RE Agcr Row";
     begin
+        TriggerLog.Reset();
         Initialize();
         Row.FillProbeGroups(10);
         TriggerLog.Take();
@@ -2507,6 +2520,7 @@ codeunit 69899 "TP RE Agcr Tests"
         P: TestPage "TP RE Open Bare Insert";
         Row: Record "TP RE Agcr Row";
     begin
+        TriggerLog.Reset();
         Initialize();
         Row.FillProbeGroups(10);
         TriggerLog.Take();
@@ -2529,6 +2543,7 @@ codeunit 69899 "TP RE Agcr Tests"
         P: TestPage "TP RE Open Bare Plain";
         Row: Record "TP RE Agcr Row";
     begin
+        TriggerLog.Reset();
         Initialize();
         Row.FillProbeGroups(10);
         TriggerLog.Take();
@@ -2551,6 +2566,7 @@ codeunit 69899 "TP RE Agcr Tests"
         P: TestPage "TP RE Open Bare List";
         Row: Record "TP RE Agcr Row";
     begin
+        TriggerLog.Reset();
         Initialize();
         Row.FillProbeGroups(10);
         TriggerLog.Take();
@@ -2572,6 +2588,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Open Tree 60 Rows";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenEdit();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());
@@ -2591,6 +2608,7 @@ codeunit 69899 "TP RE Agcr Tests"
     var
         P: TestPage "TP RE Agcr Flat Stored";
     begin
+        TriggerLog.Reset();
         Initialize();
         P.OpenView();
         Observer.Observe('open log', P.CodeCtl.Value() + '|' + TriggerLog.Take());

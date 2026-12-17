@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 79400-79403, log codeunit 79404, pages 79410-79416 (AnObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160); tables 79400-79403, log codeunit 79404, pages 79410-79416 (AnObjects.al); SH Trace (codeunit 53001)
 // Probe: every literal asserted below is what BC 29.0.54011.55816 produced in the corpus CI (Linux container); BC 27 and 28 are checked by the CI legs.
 // Settles corpus issue 640 (TestPage behavior, part 1), items 1, 2, 8, 10, 11, 14, 15, 16 and 19.
 // Facts: SetValue of a Decimal with three decimals outside MinValue/MaxValue of a page variable control (text, code, value afterwards);
@@ -137,9 +137,10 @@ codeunit 79450 "LT AN TestPage Tests"
     procedure An02_Part_ConstLink_OneRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT AN Host Const One";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Host.Trap();
@@ -158,9 +159,10 @@ codeunit 79450 "LT AN TestPage Tests"
     procedure An02_Part_ConstLink_FiveRows()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT AN Host Const Five";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Host.Trap();
@@ -179,9 +181,10 @@ codeunit 79450 "LT AN TestPage Tests"
     procedure An02_Part_FieldLink_OneRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT AN Host Field";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Host.Trap();
@@ -200,9 +203,10 @@ codeunit 79450 "LT AN TestPage Tests"
     procedure An02_Part_FieldLink_FiveRows()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT AN Host Field";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Host.Trap();
@@ -295,7 +299,7 @@ codeunit 79450 "LT AN TestPage Tests"
 
     local procedure Step(var Observer: Codeunit "Probe Observer"; Name: Text; Ok: Boolean)
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
     begin
         if Ok then
             Observer.Observe(Name, 'ok log=' + Log.Take())
@@ -309,9 +313,10 @@ codeunit 79450 "LT AN TestPage Tests"
     procedure An10_ClearPartTestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AN Part";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Step(Observer, 'clearNeverOpened', TryClearPart(TP));
@@ -353,7 +358,7 @@ codeunit 79450 "LT AN TestPage Tests"
 
     local procedure DeleteAt(var Observer: Codeunit "Probe Observer"; Target: Code[20])
     var
-        Log: Codeunit "LT AN Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT AN Row";
         P: TestPage "LT AN Find List";
     begin

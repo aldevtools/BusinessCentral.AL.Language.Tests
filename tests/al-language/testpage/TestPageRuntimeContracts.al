@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-the-user-interface
 // Scope: in-scope
-// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), TP Field Visible Card (page),
+// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), TP Field Visible Card (page),; SH Trace (codeunit 53001)
 //                ASK Card (60920), ASK Header (60915), ASK Line (60916), shared Assert (60021);
 //                self-contained page 68165 and codeunit 68164; its own log codeunit 68166 "Probe TestPage Log"
 // Probe: written against a real BC 27.5 service tier (en-US, UTC); every literal below is what that
@@ -12,28 +12,6 @@
 // New(), and the full texts and codes of the TestPage errors (field or part not on the page, key
 // arity, row not found, GetValidationError with index 0).
 // BC versions: 27.5
-
-codeunit 68166 "Probe TestPage Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 
 page 68165 "Probe TP List"
 {
@@ -72,7 +50,7 @@ page 68165 "Probe TP List"
     }
 
     var
-        PageLog: Codeunit "Probe TestPage Log";
+        PageLog: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -94,7 +72,7 @@ codeunit 68164 "Probe TestPage Contracts"
     var
         Assert: Codeunit Assert;
         Cleanup: Codeunit ALTFixtureCleanup;
-        PageLog: Codeunit "Probe TestPage Log";
+        PageLog: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -139,6 +117,7 @@ codeunit 68164 "Probe TestPage Contracts"
         List: TestPage "Probe TP List";
         Entries: Text;
     begin
+        PageLog.Reset();
         Initialize();
 
         List.OpenView();
@@ -154,6 +133,7 @@ codeunit 68164 "Probe TestPage Contracts"
     var
         List: TestPage "Probe TP List";
     begin
+        PageLog.Reset();
         Initialize();
         List.OpenView();
 
@@ -191,6 +171,7 @@ codeunit 68164 "Probe TestPage Contracts"
     var
         List: TestPage "Probe TP List";
     begin
+        PageLog.Reset();
         Initialize();
         List.OpenEdit();
         List.GoToKey(5);
@@ -209,6 +190,7 @@ codeunit 68164 "Probe TestPage Contracts"
     var
         List: TestPage "Probe TP List";
     begin
+        PageLog.Reset();
         Initialize();
         List.OpenEdit();
         List.New();
@@ -226,6 +208,7 @@ codeunit 68164 "Probe TestPage Contracts"
         List: TestPage "Probe TP List";
         Message: Text;
     begin
+        PageLog.Reset();
         Initialize();
         List.OpenEdit();
 
@@ -246,6 +229,7 @@ codeunit 68164 "Probe TestPage Contracts"
         IdText: Text;
         Id: Integer;
     begin
+        PageLog.Reset();
         Initialize();
         Card.OpenEdit();
 
@@ -267,6 +251,7 @@ codeunit 68164 "Probe TestPage Contracts"
         Card: TestPage "ASK Card";
         Value: Text;
     begin
+        PageLog.Reset();
         Initialize();
         Card.OpenEdit();
 
@@ -287,6 +272,7 @@ codeunit 68164 "Probe TestPage Contracts"
         Line: Record "ASK Line";
         Found: Boolean;
     begin
+        PageLog.Reset();
         Initialize();
         Line.DeleteAll();
         Header.DeleteAll();
@@ -333,6 +319,7 @@ codeunit 68164 "Probe TestPage Contracts"
     var
         List: TestPage "Probe TP List";
     begin
+        PageLog.Reset();
         Initialize();
         PageLog.Take();
 

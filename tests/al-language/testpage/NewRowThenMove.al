@@ -2,7 +2,7 @@
 // Scope: in-scope (Cloud). TestPage; a PageHandler for the built-in Edit and View actions.
 // local object: the page shapes (a List and a ListPlus whose page-variable control calls CurrPage.Update(true), a list that is not editable with a
 //   CardPageId) and their triggers are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63410, log codeunit 63411, pages 63412 to 63416, test codeunit 63419
+// Fixtures used: Probe Observer (codeunit 69160); own table 63410, log codeunit 63411, pages 63412 to 63416, test codeunit 63419; SH Trace (codeunit 53001)
 // Probe (al-runner issues 7452 and 7477): the new-row line a test reaches with New() and leaves without typing on it.
 //   7452: First(), Last(), Previous(), Next() and GoToKey right after New() on a List and on a ListPlus (repeater, a part beside it, a page
 //   variable shown outside the repeater). OnNewRecord clears the page variables, OnAfterGetCurrRecord fills them from the row. The reading is the
@@ -27,25 +27,6 @@ table 63410 "PNL NR Row"
     }
 
     keys { key(PK; "Code") { Clustered = true; } }
-}
-
-codeunit 63411 "PNL NR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 63412 "PNL NR List"
@@ -113,7 +94,7 @@ page 63412 "PNL NR List"
     end;
 
     var
-        Log: Codeunit "PNL NR Log";
+        Log: Codeunit "SH Trace";
         FormulaText: Text;
         FullText: Text;
 }
@@ -218,7 +199,7 @@ page 63413 "PNL NR Plus"
     end;
 
     var
-        Log: Codeunit "PNL NR Log";
+        Log: Codeunit "SH Trace";
         FormulaText: Text;
         FullText: Text;
 }
@@ -272,7 +253,7 @@ codeunit 63419 "PNL New Row Then Move"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PNL NR Log";
+        Log: Codeunit "SH Trace";
         CardRuns: Integer;
 
     local procedure Initialize()
@@ -433,6 +414,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewList(P);
         MoveList(P, 'FIRST');
@@ -451,6 +434,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewList(P);
         MoveList(P, 'LAST');
@@ -469,6 +454,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewList(P);
         MoveList(P, 'PREVIOUS');
@@ -487,6 +474,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewList(P);
         MoveList(P, 'NEXT');
@@ -505,6 +494,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewList(P);
         MoveList(P, 'FORMULA1');
@@ -523,6 +514,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed(2);
         P.OpenEdit();
@@ -547,6 +540,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenEdit();
         Log.Take();
@@ -569,6 +564,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR Plus";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The reporter's steps of issue 7452.
         Initialize();
         TypeOneRowThenNewPlus(P);
@@ -588,6 +585,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR Plus";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewPlus(P);
         MovePlus(P, 'LAST');
@@ -606,6 +605,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR Plus";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         TypeOneRowThenNewPlus(P);
         MovePlus(P, 'PREVIOUS');
@@ -624,6 +625,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR Plus";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The control the reporter names: a second row typed after New() and before First().
         Initialize();
         TypeOneRowThenNewPlus(P);
@@ -646,6 +649,8 @@ codeunit 63419 "PNL New Row Then Move"
     var
         P: TestPage "PNL NR Plus";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed(2);
         P.OpenEdit();
@@ -717,6 +722,8 @@ codeunit 63419 "PNL New Row Then Move"
     [HandlerFunctions('CardHandler')]
     procedure ReadOnlyList_EmptyTable_New_Edit()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The reporter's steps of issue 7477.
         Initialize();
         EditOrView(0, true, false);
@@ -735,6 +742,8 @@ codeunit 63419 "PNL New Row Then Move"
     [Test]
     procedure ReadOnlyList_EmptyTable_NoNew_Edit()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // No CardHandler: without New the Edit action opens no card (card handler runs 0), and BC fails a test whose declared
         // handler never ran ("The following UI handlers were not executed: CardHandler", corpus CI run 42841197978).
         Initialize();
@@ -752,6 +761,8 @@ codeunit 63419 "PNL New Row Then Move"
     [HandlerFunctions('CardHandler')]
     procedure ReadOnlyList_EmptyTable_New_View()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         EditOrView(0, true, true);
         Observer.Expect('list editable', 'No');
@@ -770,6 +781,8 @@ codeunit 63419 "PNL New Row Then Move"
     [HandlerFunctions('CardHandler')]
     procedure ReadOnlyList_TwoRows_New_Edit()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         EditOrView(2, true, false);
         Observer.Expect('list editable', 'No');

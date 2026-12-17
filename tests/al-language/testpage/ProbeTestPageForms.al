@@ -1,27 +1,3 @@
-// Probe: TestPage Value assignment, SetValue of the held value, FindFirstField misses, validation error index,
-// BelowxRec in OnInsertRecord.
-codeunit 69523 "Probe Tp Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 page 69524 "PB Tp List"
 {
     PageType = List;
@@ -39,7 +15,7 @@ page 69524 "PB Tp List"
                 {
                     trigger OnValidate()
                     var
-                        Log: Codeunit "Probe Tp Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('OnValidate(' + Rec.Txt + ')');
                     end;
@@ -54,7 +30,7 @@ page 69524 "PB Tp List"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "Probe Tp Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsertRecord(below=' + Format(BelowxRec) + ')');
         exit(true);
@@ -62,7 +38,7 @@ page 69524 "PB Tp List"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "Probe Tp Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord(below=' + Format(BelowxRec) + ')');
     end;
@@ -109,9 +85,10 @@ codeunit 69526 "Probe Test Page Forms"
     procedure Value_AssignOnEditableField_VersusSetValue()
     var
         Pg: TestPage "PB Tp List";
-        Log: Codeunit "Probe Tp Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(1);
@@ -152,9 +129,10 @@ codeunit 69526 "Probe Test Page Forms"
     procedure SetValue_SameValueAsHeld_RunsOnValidate()
     var
         Pg: TestPage "PB Tp List";
-        Log: Codeunit "Probe Tp Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(2);
@@ -227,9 +205,10 @@ codeunit 69526 "Probe Test Page Forms"
     procedure OnInsertRecord_BelowxRec_NewAtEnd_AndInMiddle()
     var
         Pg: TestPage "PB Tp List";
-        Log: Codeunit "Probe Tp Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.Last();

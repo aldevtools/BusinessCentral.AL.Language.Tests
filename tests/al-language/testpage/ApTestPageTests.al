@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 79600, log codeunit 79601, pages 79610-79619 (ApObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160); table 79600, log codeunit 79601, pages 79610-79619 (ApObjects.al); SH Trace (codeunit 53001)
 // Settles corpus issue 642 (TestPage behavior, part 3), items 1-18. The log tokens are listed at the top of ApObjects.al.
 
 codeunit 79650 "LT AP TestPage Tests"
@@ -49,7 +49,7 @@ codeunit 79650 "LT AP TestPage Tests"
 
     local procedure Start()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Clear(Observer);
         Log.Take();
@@ -60,9 +60,10 @@ codeunit 79650 "LT AP TestPage Tests"
     [Test]
     procedure Ap01_PartPage_ControlNamedPage()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT AP Host";
     begin
+        Log.Reset();
         Start();
         Seed();
         Host.OpenView();
@@ -95,9 +96,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap02_OpenNew_KeyFilter_SetValue()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP List";
     begin
+        Log.Reset();
         Start();
         Row.DeleteAll();
         P.OpenNew();
@@ -126,9 +128,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap02_OpenNew_NonKeyFilter_SetValue()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP List";
     begin
+        Log.Reset();
         Start();
         Row.DeleteAll();
         P.OpenNew();
@@ -159,9 +162,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap03_EmptyList_RowInsertedByAction()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP List";
     begin
+        Log.Reset();
         Start();
         Row.DeleteAll();
         P.OpenEdit();
@@ -278,7 +282,7 @@ codeunit 79650 "LT AP TestPage Tests"
     [ModalPageHandler]
     procedure TempNewHandler(var P: TestPage "LT AP List")
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('h-open', Log.Take());
         Observer.Observe('h-cur', P."Code".Value());
@@ -303,9 +307,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap05_RunModal_TempRecord_NewRows()
     var
         Temp: Record "LT AP Row" temporary;
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         Shown: Text;
     begin
+        Log.Reset();
         Start();
         Seed();
         Temp."Code" := 'T1';
@@ -601,9 +606,10 @@ codeunit 79650 "LT AP TestPage Tests"
     [Test]
     procedure Ap10_SetSelectionFilter_FilterHidesAll_TestPageFilter()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP List";
     begin
+        Log.Reset();
         Start();
         Seed();
         P.OpenView();
@@ -622,9 +628,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap10_SetSelectionFilter_FilterHidesAll_RunWithFilter()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP List";
     begin
+        Log.Reset();
         Start();
         Seed();
         Row.SetFilter(Grp, 'G9');
@@ -644,9 +651,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap11_SaveRecordAndUpdate()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP Card";
     begin
+        Log.Reset();
         Start();
         Seed();
         P.OpenEdit();
@@ -670,9 +678,10 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap11_SaveRecordAndUpdateFalse()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP Card";
     begin
+        Log.Reset();
         Start();
         Seed();
         P.OpenEdit();
@@ -697,7 +706,7 @@ codeunit 79650 "LT AP TestPage Tests"
     [ModalPageHandler]
     procedure CurrentRowHandler(var P: TestPage "LT AP List")
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('h-open', Log.Take());
         Observer.Observe('h-cur', P."Code".Value() + '|' + P.Name.Value());
@@ -775,7 +784,7 @@ codeunit 79650 "LT AP TestPage Tests"
     [ModalPageHandler]
     procedure CancelCardHandler(var P: TestPage "LT AP Cancel Card")
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('h-open', Log.Take());
         P.Cancel().Invoke();
@@ -785,7 +794,7 @@ codeunit 79650 "LT AP TestPage Tests"
     [ModalPageHandler]
     procedure CancelListHandler(var P: TestPage "LT AP Cancel List")
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('h-open', Log.Take());
         P.Cancel().Invoke();
@@ -797,8 +806,9 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap13_Cancel_Card_OnlyAfterGetCurrRecord()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Start();
         Seed();
         Row.Get('B');
@@ -816,8 +826,9 @@ codeunit 79650 "LT AP TestPage Tests"
     procedure Ap13_Cancel_List_OnlyAfterGetCurrRecord()
     var
         Row: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Start();
         Seed();
         Row.Get('B');
@@ -865,9 +876,10 @@ codeunit 79650 "LT AP TestPage Tests"
     [Test]
     procedure Ap15_SetSelectionFilter_IntoMarkedRecord()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT AP List";
     begin
+        Log.Reset();
         Start();
         Seed();
         P.OpenView();

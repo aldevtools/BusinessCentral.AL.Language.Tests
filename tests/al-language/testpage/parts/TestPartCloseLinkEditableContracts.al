@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021);
+// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021);; SH Trace (codeunit 53001)
 //                self-contained pages 68230, 68231, codeunits 68232 (tests), 68233 (log)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -10,28 +10,6 @@
 // how SubPageView and SubPageLink combine, and which rows a part shows when the host row is new (a blank link
 // value).
 // BC versions: 27.5
-
-codeunit 68233 "Probe Part Close Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 
 page 68230 "Probe PT Part"
 {
@@ -53,7 +31,7 @@ page 68230 "Probe PT Part"
     }
 
     var
-        PartLog: Codeunit "Probe Part Close Log";
+        PartLog: Codeunit "SH Trace";
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -112,7 +90,7 @@ page 68231 "Probe PT Host"
     }
 
     var
-        PartLog: Codeunit "Probe Part Close Log";
+        PartLog: Codeunit "SH Trace";
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -134,7 +112,7 @@ codeunit 68232 "Probe Part Close Link"
     var
         Assert: Codeunit Assert;
         Cleanup: Codeunit ALTFixtureCleanup;
-        PartLog: Codeunit "Probe Part Close Log";
+        PartLog: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -184,6 +162,7 @@ codeunit 68232 "Probe Part Close Link"
     var
         Host: TestPage "Probe PT Host";
     begin
+        PartLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -200,6 +179,7 @@ codeunit 68232 "Probe Part Close Link"
         Host: TestPage "Probe PT Host";
         ALTUniversal: Record "ALT Universal";
     begin
+        PartLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -225,6 +205,7 @@ codeunit 68232 "Probe Part Close Link"
     var
         Host: TestPage "Probe PT Host";
     begin
+        PartLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);

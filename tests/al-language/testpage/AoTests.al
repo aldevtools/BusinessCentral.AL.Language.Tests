@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); AoFixtures.al (79500-79518); LT AO Dep Card (61051) in the internals fixture app
+// Fixtures used: Probe Observer (69160); AoFixtures.al (79500-79518); LT AO Dep Card (61051) in the internals fixture app; SH Trace (codeunit 53001)
 // Probe: corpus issue 641 (TestPage behavior the runtime decides without a pin, part 2), writer AO. Every literal is what the corpus CI tier produced.
 // Writer SF (al-runtime-rs assumptions subpagelink-empty-term-selects-blank, testfilter-setfilter-empty-clears): SF_ tests, pages 89066-89067 in AoFixtures.al.
 //   Facts (corpus CI 27.5, 28.5, 29.0 agree): SubPageLink F = const('') and F = filter('') show only the rows with a blank F. On a request
@@ -22,7 +22,7 @@ codeunit 79590 "LT AO TestPage Probes"
         Hdr: Record "LT AO Hdr";
         Line: Record "LT AO Line";
         Dep: Record "LT AO Dep Row";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Hdr.DeleteAll();
@@ -59,7 +59,7 @@ codeunit 79590 "LT AO TestPage Probes"
     local procedure BgRun(var Observer: Codeunit "Probe Observer"; Op: Text[30])
     var
         Row: Record "LT AO Row";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Bg Card";
     begin
         Clean();
@@ -247,7 +247,7 @@ codeunit 79590 "LT AO TestPage Probes"
     local procedure HeaderChanged(var Observer: Codeunit "Probe Observer"; Modify: Boolean)
     var
         Hdr: Record "LT AO Hdr";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         Card: TestPage "LT AO Hdr Card";
         Ok: Boolean;
     begin
@@ -363,9 +363,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure NumberIntoTextVariable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Text Card";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         TP.OpenEdit();
@@ -385,9 +386,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure NumberIntoCodeVariable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Text Card";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         TP.OpenEdit();
@@ -561,9 +563,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure FindList_OpenNew_EmptyTable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Find List";
     begin
+        Log.Reset();
         Clean();
         TP.OpenNew();
         Observer.Observe('log', Log.Take());
@@ -576,9 +579,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure FindList_OpenNew_WithRows()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Find List";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         AddRow(2, '', '');
@@ -593,9 +597,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure FindCard_OpenNew_EmptyTable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Find Card";
     begin
+        Log.Reset();
         Clean();
         TP.OpenNew();
         Observer.Observe('log', Log.Take());
@@ -608,9 +613,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure FindCard_OpenNew_WithRows()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Find Card";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         AddRow(2, '', '');
@@ -697,7 +703,7 @@ codeunit 79590 "LT AO TestPage Probes"
     [RequestPageHandler]
     procedure RptHandler(var RP: TestRequestPage "LT AO Rpt")
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         RP.RowDI.SetFilter(F, 'A');
         RP.RowDI.SetFilter(F, ReqMode);
@@ -707,7 +713,7 @@ codeunit 79590 "LT AO TestPage Probes"
 
     local procedure ReqFilterReset(var Observer: Codeunit "Probe Observer"; Reset: Text)
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Clean();
         AddRow(1, '', '');
@@ -748,9 +754,10 @@ codeunit 79590 "LT AO TestPage Probes"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT AO Row";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Del List";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         TP.OpenEdit();
@@ -777,9 +784,10 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure AddinProcedureFromAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT AO Addin Card";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         TP.OpenEdit();
@@ -890,7 +898,7 @@ codeunit 79590 "LT AO TestPage Probes"
     [RequestPageHandler]
     procedure SfRptHandlerOnlyA(var RP: TestRequestPage "LT AO Rpt")
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         RP.RowDI.SetFilter(F, 'A');
         Log.Add('rp=[' + RP.RowDI.GetFilter(F) + ']');
@@ -902,8 +910,9 @@ codeunit 79590 "LT AO TestPage Probes"
     procedure SF_RequestPage_SetFilterOnly()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Clean();
         AddRow(1, '', '');
         AddRow(2, 'A', '');

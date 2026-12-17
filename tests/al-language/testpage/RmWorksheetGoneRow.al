@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 88260 - 88265 (writer RM)
+// Fixtures used: Probe Observer (69160); own objects 88260 - 88265 (writer RM); SH Trace (codeunit 53001)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: an action that deletes every row of the source table through another record variable (with and without CurrPage.Update(false))
 //   on a page that shows one stored row: a Worksheet without the new-row line (InsertAllowed = false, the shape of page 5510 "Production
@@ -92,7 +92,7 @@ page 88261 "LT RM Ws NoNew"
     end;
 
     var
-        Log: Codeunit "LT RM Ws Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 88262 "LT RM List NoNew"
@@ -155,7 +155,7 @@ page 88262 "LT RM List NoNew"
     end;
 
     var
-        Log: Codeunit "LT RM Ws Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 88263 "LT RM Ws WithNew"
@@ -217,31 +217,7 @@ page 88263 "LT RM Ws WithNew"
     end;
 
     var
-        Log: Codeunit "LT RM Ws Log";
-}
-
-codeunit 88264 "LT RM Ws Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 88265 "LT RM Ws Gone Row Tests"
@@ -251,7 +227,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RM Ws Log";
+        Log: Codeunit "SH Trace";
 
     local procedure InsertOneLine()
     var
@@ -276,6 +252,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Ws: TestPage "LT RM Ws NoNew";
     begin
+        Log.Reset();
         InsertOneLine();
         Ws.OpenEdit();
         Observer.Observe('open shown', Ws.LineNoCtl.Value());
@@ -312,6 +289,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Ws: TestPage "LT RM Ws NoNew";
     begin
+        Log.Reset();
         InsertOneLine();
         Ws.OpenEdit();
         Log.Take();
@@ -337,6 +315,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Ws: TestPage "LT RM Ws NoNew";
     begin
+        Log.Reset();
         InsertOneLine();
         Ws.OpenEdit();
         Log.Take();
@@ -358,6 +337,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Ws: TestPage "LT RM Ws NoNew";
     begin
+        Log.Reset();
         InsertOneLine();
         Ws.OpenView();
         Log.Take();
@@ -382,6 +362,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Result: Action;
     begin
+        Log.Reset();
         InsertOneLine();
         Result := Page.RunModal(Page::"LT RM Ws NoNew");
         Observer.Observe('runmodal result', Format(Result));
@@ -414,6 +395,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         List: TestPage "LT RM List NoNew";
     begin
+        Log.Reset();
         InsertOneLine();
         List.OpenEdit();
         Log.Take();
@@ -437,6 +419,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Ws: TestPage "LT RM Ws WithNew";
     begin
+        Log.Reset();
         InsertOneLine();
         Ws.OpenEdit();
         Log.Take();
@@ -466,6 +449,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         List: TestPage "LT SH List View NoNew";
     begin
+        Log.Reset();
         InsertOneLine();
         List.OpenView();
         Observer.Observe('open shown', List.LineNoCtl.Value());
@@ -558,6 +542,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
     var
         Ws: TestPage "LT SH Ws Filled By Action";
     begin
+        Log.Reset();
         ShOpenEmptyFilled(Ws);
         Ws.Create.Invoke();
         Observer.Observe('create log', Log.Take());
@@ -587,6 +572,7 @@ codeunit 88265 "LT RM Ws Gone Row Tests"
         Ws: TestPage "LT SH Ws Filled By Action";
         Rows: Text;
     begin
+        Log.Reset();
         ShOpenEmptyFilled(Ws);
         if Ws.First() then
             repeat
@@ -685,7 +671,7 @@ page 89439 "LT SH Ws Filled By Action"
     end;
 
     var
-        Log: Codeunit "LT RM Ws Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 89431 "LT SH List View NoNew"
@@ -752,7 +738,7 @@ page 89431 "LT SH List View NoNew"
     end;
 
     var
-        Log: Codeunit "LT RM Ws Log";
+        Log: Codeunit "SH Trace";
 }
 
 table 89432 "LT SH Tree Line"
@@ -844,5 +830,5 @@ page 89433 "LT SH Tree Ws"
     end;
 
     var
-        Log: Codeunit "LT RM Ws Log";
+        Log: Codeunit "SH Trace";
 }

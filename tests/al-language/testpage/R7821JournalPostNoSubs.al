@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 67223-67226 (TP R7821N *)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 67223-67226 (TP R7821N *); SH Trace (codeunit 53001)
 // local object: the page's Post action is what the test checks
 // Probe: from al-runner issue 7821, follow-up of testpage/R7821JournalPostVariants.al. That file measured the base-page variants in a page
 //   that two manual subscriber codeunits subscribe to (OnBeforeActionEvent and OnAfterActionEvent of Post). The reporter's app has no
@@ -106,42 +106,23 @@ page 67224 "TP R7821N Wks"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "TP R7821N Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R:' + Format(Rec."Line No."));
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "TP R7821N Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('N:' + Format(Rec."Line No."));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "TP R7821N Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C:' + Format(Rec."Line No."));
-    end;
-}
-
-codeunit 67225 "TP R7821N Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
     end;
 }
 
@@ -191,7 +172,7 @@ codeunit 67226 "TP R7821N Tests"
     // Opens the page (Page.Run of Line on a trapped TestPage, or OpenEdit), invokes Post and observes the page after it.
     local procedure RunWks(var Observer: Codeunit "Probe Observer"; var Line: Record "TP R7821N Line"; WithPageRun: Boolean)
     var
-        Log: Codeunit "TP R7821N Log";
+        Log: Codeunit "SH Trace";
         Worksheet: TestPage "TP R7821N Wks";
     begin
         Commit();
