@@ -556,4 +556,71 @@ codeunit 94458 "NRE Open Tests"
         Cell('cell', 'Card', 'NewFirst', false, true);
         Observer.Finish();
     end;
+
+    local procedure Seed()
+    var
+        Row: Record "NRE Row";
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Name := 'One';
+        Row.Insert();
+        Row.Id := 2;
+        Row.Name := 'Two';
+        Row.Insert();
+    end;
+
+    // The shape of the reporter's test: the page is opened directly in the test (no Codeunit.Run), nothing is expected to fail, and
+    // the last error text is read afterwards.
+    [Test]
+    procedure Plain_List_OpenEdit_NoRows_Raise()
+    var
+        P: TestPage "NRE List";
+    begin
+        Seed();
+        Log.Start('List', 'Edit', true, true);
+        ClearLastError();
+        P.OpenEdit();
+        Observer.Observe('opened', Log.Trail());
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('first', Format(P.First()));
+        P.Close();
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Plain_Card_OpenEdit_NoRows_Raise()
+    var
+        P: TestPage "NRE Card";
+    begin
+        Seed();
+        Log.Start('Card', 'Edit', true, true);
+        ClearLastError();
+        P.OpenEdit();
+        Observer.Observe('opened', Log.Trail());
+        Observer.Observe('err', GetLastErrorText());
+        Observer.Observe('first', Format(P.First()));
+        P.Close();
+        Observer.Observe('newrecord', Format(Log.NewRecords()));
+        Observer.Finish();
+    end;
+
+    // The error text of a later, successful statement: does the stored text survive a call that succeeds?
+    [Test]
+    procedure Plain_List_OpenEdit_NoRows_Raise_ThenClear()
+    var
+        P: TestPage "NRE List";
+    begin
+        Seed();
+        Log.Start('List', 'Edit', true, true);
+        ClearLastError();
+        P.OpenEdit();
+        Observer.Observe('err_after_open', GetLastErrorText());
+        P.Close();
+        Observer.Observe('err_after_close', GetLastErrorText());
+        ClearLastError();
+        Observer.Observe('err_after_clear', GetLastErrorText());
+        Observer.Finish();
+    end;
 }
