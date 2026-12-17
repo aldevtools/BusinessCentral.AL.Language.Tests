@@ -16,10 +16,9 @@
 //   (the error that ended the run), cf/cv/left read inside before NOERR ('-' when BC raised), leftafter (rows after the rollback).
 //   Round 3 adds a caller moved to another company with ChangeCompany (RunOtherCompany: rows 1-4 in both companies, the DeleteAll
 //   inside asserterror; other-company: the database has a second company, which the cells need; lefthere: the rows left in the
-//   session's company), the table "LT DRV TT Row" (TableType = Temporary; its D line shows t=, IsTemporary of Rec in OnDelete,
-//   where the SB/SA lines show RunTrigger; tmp: IsTemporary of the caller's record), and rows 1-5 (Grp 20, 30, 10, 40, 50) where
-//   row 1 narrows the view (SetRange(Grp, 40, 50) or SetFilter("Entry No.", '1|4..5')) and row 4 runs SetLoadFields(Note) or
-//   nothing.
+//   session's company), the table "LT DRV TT Row" (TableType = Temporary; its D line's t= is IsTemporary of Rec, not RunTrigger as
+//   on SB/SA; tmp: IsTemporary of the caller's record), and rows 1-5 (Grp 20, 30, 10, 40, 50) where row 1 narrows the view
+//   (SetRange(Grp, 40, 50) or SetFilter("Entry No.", '1|4..5')) and row 4 runs SetLoadFields(Note) or nothing.
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup).
 // Facts:
 //   - Rec in each row's OnDelete carries the caller's view: the caller's filters (on the key, on Note), key and order (GetView:
@@ -36,9 +35,8 @@
 //   - Rows are read when the loop reaches them: row 2's Note changed by row 1's OnDelete through another record shows the new value
 //     in row 2's OnDelete; a change that takes row 2 out of the caller's Note filter skips it (left); row 5 inserted inside the
 //     caller's range by row 1's OnDelete is run and deleted.
-//   - On a table with a table extension and delete event subscribers each row runs OnBeforeDeleteEvent (RunTrigger true), the
-//     extension's OnBeforeDelete, the own OnDelete, the extension's OnAfterDelete, then OnAfterDeleteEvent, all on the same Rec
-//     with the caller's filters; SetRange("Entry No.", 1) in any of them for row 1 shows in the later ones and ends the loop.
+//   - On "LT DRV Evt" (a table extension and delete event subscribers) every trigger and event of a row sees the same Rec with the
+//     caller's filters; SetRange("Entry No.", 1) in any of them for row 1 shows in the later ones and ends the loop (2, 3 left).
 //   - The caller's record keeps its own filters and view after DeleteAll(true), whatever the triggers did to Rec.
 //     DeleteAll(false) runs no OnDelete and deletes the rows of the caller's filter.
 //   - Round 2, a view change in the second row to run (rows 1-4): SetRange("Entry No.", 2) in row 2 under 1..4 ends the loop (3, 4
@@ -67,12 +65,10 @@
 //   - A table of another app (cross-app fixture A) with its own OnDelete, DeleteAll(true) from this app, rows 1-3 under 1..3: each
 //     OnDelete sees the caller's filter and every row is deleted; SetRange to the own row in row 1 ends the loop (2, 3 left);
 //     SetRange("Entry No.", 3) skips row 2 and runs row 3 with filter 3 (2 left), as on a table of this app.
-//   - A table with no OnDelete and no extension, only OnBeforeDeleteEvent/OnAfterDeleteEvent subscribers, rows 1-3 under 1..3:
-//     DeleteAll(true) runs SB, SA per row (RunTrigger true) with the caller's filters; DeleteAll(false) does the same with RunTrigger
-//     false. In both, SetRange to the own row in OnBeforeDeleteEvent shows in OnAfterDeleteEvent and ends the loop (2, 3 left).
-//   - DeleteAll(false) on "LT DRV Evt" (extension and subscribers): each row runs only OnBeforeDeleteEvent and OnAfterDeleteEvent
-//     (RunTrigger false, the caller's filters; no OnDelete, no extension trigger); SetRange("Entry No.", 1) in OnBeforeDeleteEvent
-//     for row 1 ends the loop (2, 3 left).
+//   - A table with only OnBeforeDeleteEvent/OnAfterDeleteEvent subscribers, rows 1-3 under 1..3: in DeleteAll(true) and (false)
+//     both see the caller's filters; SetRange to the own row in OnBeforeDeleteEvent shows in OnAfterDeleteEvent and ends the loop.
+//   - DeleteAll(false) on "LT DRV Evt": both events see the caller's filters; SetRange("Entry No.", 1) in OnBeforeDeleteEvent for
+//     row 1 ends the loop (2, 3 left).
 //   - Round 3, a caller moved to another company with ChangeCompany (rows 1-4 in both companies): the rows of that company run
 //     (n=OTH1...) with the caller's filters, and a view change in row 1 acts as in the session's company: SetRange to the own row
 //     under 1..4 ends the loop (2-4 left), SetFilter 1..9 under 1..2 runs rows 2-4 with 1..9, SetRange("Entry No.") under 1..2 runs
@@ -83,6 +79,10 @@
 //   - Rows 1-5 (Grp 20, 30, 10, 40, 50) under 1..5, row 1 narrows the view (SetRange(Grp, 40, 50), or SetFilter("Entry No.",
 //     '1|4..5')): rows 2 and 3 are skipped and left, rows 4 and 5 run with the narrowed filter; SetLoadFields(Note) in row 4
 //     changes nothing: row 5 runs next with Grp loaded (Q 5 ld=y grp=50) and rows 2 and 3 stay left.
+// Compared with codeunit 90667 "DRO Probe" (DROLog.Codeunit.al, al-runner issue 9401): the order of the log lines repeats its values
+//   (rows in the caller's key and order; per row OnBeforeDeleteEvent, extension OnBeforeDelete, OnDelete, extension OnAfterDelete,
+//   OnAfterDeleteEvent; DeleteAll(false) runs only the two events, RunTrigger false). New here: Rec's filters, view, filter group,
+//   marks and Count at each of those places, and what a view change there does to the rows that follow.
 // Cells added beyond the issue: Ascending(true) in the first row under a descending caller (does the loop follow a direction
 //   change both ways), and the no-act references on the temporary record and on the table with an extension and subscribers.
 //   Round 2: FilterGroup(2) left current with a range that keeps rows (the filter group the next rows' Rec has); ClearMarks() in
@@ -232,7 +232,7 @@ codeunit 62856 "LT DRV Row Tests"
         ObserveRun(Observer, R);
     end;
 
-    // 1. No act: what each row's OnDelete sees in Rec under the caller's SetRange on the key (row 4 outside it).
+    // CLAIM: DeleteAll(true) under SetRange 1..3 hands each row's OnDelete a Rec with the caller's filter and view; row 4 is left.
     [Test]
     procedure DeleteAllTrue_CallerKeyRange_RecCarriesCallerView()
     var
@@ -258,7 +258,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 1. The same under a caller's SetFilter on Note (a non-key field), row 4 outside it.
+    // CLAIM: under the caller's SetFilter on Note (not a key field) each row's Rec in OnDelete carries that filter and view.
     [Test]
     procedure DeleteAllTrue_CallerNoteFilter_RecCarriesCallerView()
     var
@@ -289,7 +289,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 1. The same under the caller's SetCurrentKey(Grp) and Ascending(false), SetRange 1..3: row order and Rec's view.
+    // CLAIM: under the caller's SetCurrentKey(Grp), Ascending(false) each row's Rec has that key and order in GetView (rows 2, 1, 3).
     [Test]
     procedure DeleteAllTrue_CallerKeyGrpDescending_RowsInCallerOrder()
     var
@@ -321,7 +321,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 2. The caller's SetRange 1..3 in FilterGroup(2), none in group 0: Rec's filters in group 0 and in group 2 per row.
+    // CLAIM: the caller's SetRange 1..3 in FilterGroup(2) is in group 2 of each row's Rec, which is in group 0 with no filter there.
     [Test]
     procedure DeleteAllTrue_CallerFilterGroup2_RecKeepsGroup2()
     var
@@ -357,7 +357,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 3. Rec.Count() in row 1's OnDelete under SetRange 1..3, row 4 outside it.
+    // CLAIM: Rec.Count() in row 1's OnDelete counts the rows of the caller's view with the current row (3 under SetRange 1..3).
     [Test]
     procedure DeleteAllTrue_CountInFirst_CountsViewWithCurrentRow()
     var
@@ -378,7 +378,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // The reference: row 1's OnDelete runs SetRange("Entry No.", 1) (its own row), rows 1-3 under SetRange 1..3.
+    // CLAIM: SetRange("Entry No.", 1) in row 1's OnDelete under the caller's 1..3 ends the loop: rows 2 and 3 do not run, are left.
     [Test]
     procedure DeleteAllTrue_SetRangeOwnRowInFirst_EndsLoop()
     var
@@ -397,7 +397,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 4. Row 1's OnDelete runs SetRange("Entry No.", 3), rows 1-3 under SetRange 1..3.
+    // CLAIM: SetRange("Entry No.", 3) in row 1's OnDelete under 1..3 skips row 2 (left) and runs row 3 with the filter 3.
     [Test]
     procedure DeleteAllTrue_SetRangeLaterRowInFirst_SkipsToThatRow()
     var
@@ -417,7 +417,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 5. Row 1's OnDelete runs SetFilter("Entry No.", '1..9'), rows 1-3 under SetRange 1..2 (row 3 outside the caller's filter).
+    // CLAIM: SetFilter("Entry No.", '1..9') in row 1's OnDelete under the caller's 1..2 also runs and deletes row 3.
     [Test]
     procedure DeleteAllTrue_SetFilterWiderInFirst_DeletesRowOutsideCaller()
     var
@@ -438,7 +438,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 6. Row 1's OnDelete runs Reset(), rows 1-4 under SetRange 1..2.
+    // CLAIM: Reset() in row 1's OnDelete under the caller's 1..2 runs rows 2-4 with no filter and deletes the whole table.
     [Test]
     procedure DeleteAllTrue_ResetInFirst_DeletesWholeTable()
     var
@@ -460,7 +460,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 6. Row 1's OnDelete runs SetRange("Entry No.") (the filter removed), rows 1-4 under SetRange 1..2.
+    // CLAIM: SetRange("Entry No.") in row 1's OnDelete under the caller's 1..2 runs rows 2-4 with no filter and empties the table.
     [Test]
     procedure DeleteAllTrue_RemoveRangeInFirst_DeletesWholeTable()
     var
@@ -482,7 +482,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 7. Row 1's OnDelete runs SetRange(Grp, 10) (row 3's Grp; row 2 has 30), rows 1-3 under SetRange 1..3.
+    // CLAIM: SetRange(Grp, 10) in row 1's OnDelete under 1..3 skips row 2 (Grp 30, left) and runs row 3 with both filters.
     [Test]
     procedure DeleteAllTrue_SetRangeGrpInFirst_SkipsRowOutsideNewView()
     var
@@ -502,7 +502,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 8. Row 1's OnDelete runs SetCurrentKey(Grp) (Grp order 3, 1, 2), rows 1-3 under SetRange 1..3.
+    // CLAIM: SetCurrentKey(Grp) in row 1's OnDelete runs row 2 (Grp 30 after row 1's 20) next and leaves row 3 (Grp 10).
     [Test]
     procedure DeleteAllTrue_SetCurrentKeyGrpInFirst_FollowsNewKey()
     var
@@ -522,7 +522,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 8. Row 1's OnDelete runs Ascending(false), rows 1-3 under SetRange 1..3.
+    // CLAIM: Ascending(false) in row 1's OnDelete under 1..3 ends the loop: rows 2 and 3 do not run and are left.
     [Test]
     procedure DeleteAllTrue_AscendingFalseInFirst_EndsLoop()
     var
@@ -541,8 +541,8 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 8, added: the caller sorts descending (row 3 runs first) and row 3's OnDelete runs Ascending(true); this tells whether the
-    // loop follows a direction change in Rec both ways.
+    // CLAIM: under a descending caller (row 3 runs first) Ascending(true) in row 3's OnDelete ends the loop and leaves rows 1 and 2,
+    //   so the loop follows a direction change in Rec both ways (Ascending(false) in the cell above).
     [Test]
     procedure DeleteAllTrue_CallerDescending_AscendingTrueInFirst_EndsLoop()
     var
@@ -566,7 +566,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 9. Row 1's OnDelete changes row 2's Note to NEW2 through another record variable: row 2's Note in its own OnDelete.
+    // CLAIM: row 2's Note, changed to NEW2 by row 1's OnDelete through another record variable, reads NEW2 in row 2's own OnDelete.
     [Test]
     procedure DeleteAllTrue_ModifyNextRowInFirst_NextRowReadsNewValue()
     var
@@ -587,7 +587,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 10. Caller SetRange(Note, 'KEEP') over rows 1-3 all KEEP; row 1's OnDelete changes row 2's Note to GONE through another record.
+    // CLAIM: row 2, taken out of the caller's Note filter by row 1's OnDelete through another record, does not run and is left.
     [Test]
     procedure DeleteAllTrue_NextRowLeavesCallerFilterInFirst_RowSkipped()
     var
@@ -614,7 +614,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 11. Caller SetRange 1..9 over rows 1-2; row 1's OnDelete inserts row 5 through another record.
+    // CLAIM: row 5, inserted inside the caller's range 1..9 by row 1's OnDelete through another record, runs and is deleted.
     [Test]
     procedure DeleteAllTrue_InsertRowInCallerRangeInFirst_NewRowDeleted()
     var
@@ -635,7 +635,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 12. Row 1's OnDelete runs Rec.Get(3), rows 1-3 under SetRange 1..3.
+    // CLAIM: Rec.Get(3) in row 1's OnDelete makes the Delete remove row 3 instead of row 1 and ends the loop (rows 1 and 2 left).
     [Test]
     procedure DeleteAllTrue_GetOtherRowInFirst_DeletesThatRowAndEnds()
     var
@@ -654,7 +654,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 13, the reference on the table with an extension and subscribers: no act, the order of the triggers and events per row.
+    // CLAIM: on the table with an extension and subscribers each row's triggers and events all see Rec with the caller's filter 1..3.
     [Test]
     procedure DeleteAllTrue_Evt_NoAct_TriggerOrderPerRow()
     var
@@ -683,7 +683,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 13, the same table: SetRange("Entry No.", 1) in row 1's own OnDelete.
+    // CLAIM: SetRange("Entry No.", 1) in row 1's own OnDelete shows in the later extension trigger and event and ends the loop.
     [Test]
     procedure DeleteAllTrue_Evt_SetRangeOwnRowInOnDelete_EndsLoop()
     var
@@ -702,7 +702,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 13a. SetRange("Entry No.", 1) in row 1's table extension OnBeforeDelete.
+    // CLAIM: SetRange("Entry No.", 1) in row 1's table extension OnBeforeDelete shows in OnDelete and later and ends the loop.
     [Test]
     procedure DeleteAllTrue_Evt_SetRangeInExtOnBeforeDelete_EndsLoop()
     var
@@ -721,7 +721,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 13b. SetRange("Entry No.", 1) in row 1's table extension OnAfterDelete.
+    // CLAIM: SetRange("Entry No.", 1) in row 1's table extension OnAfterDelete shows in OnAfterDeleteEvent and ends the loop.
     [Test]
     procedure DeleteAllTrue_Evt_SetRangeInExtOnAfterDelete_EndsLoop()
     var
@@ -740,7 +740,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 13c. Rec.SetRange("Entry No.", 1) in an OnBeforeDeleteEvent subscriber for row 1.
+    // CLAIM: Rec.SetRange("Entry No.", 1) in row 1's OnBeforeDeleteEvent subscriber shows in every later trigger and ends the loop.
     [Test]
     procedure DeleteAllTrue_Evt_SetRangeInOnBeforeDeleteEvent_EndsLoop()
     var
@@ -759,7 +759,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 13d. Rec.SetRange("Entry No.", 1) in an OnAfterDeleteEvent subscriber for row 1.
+    // CLAIM: Rec.SetRange("Entry No.", 1) in row 1's OnAfterDeleteEvent subscriber, the row's last place, still ends the loop.
     [Test]
     procedure DeleteAllTrue_Evt_SetRangeInOnAfterDeleteEvent_EndsLoop()
     var
@@ -778,7 +778,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 14. A temporary record, rows 1-2 under SetRange 1..2: no act (the reference).
+    // CLAIM: on a temporary record under SetRange 1..2 each row's OnDelete sees the caller's filter and both rows are deleted.
     [Test]
     procedure DeleteAllTrue_Temporary_NoAct_DeletesBoth()
     var
@@ -800,7 +800,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 14. A temporary record, rows 1-2 under SetRange 1..2: row 1's OnDelete runs SetRange("Entry No.", 1).
+    // CLAIM: on a temporary record SetRange("Entry No.", 1) in row 1's OnDelete under 1..2 ends the loop and leaves row 2.
     [Test]
     procedure DeleteAllTrue_Temporary_SetRangeOwnRowInFirst_EndsLoop()
     var
@@ -837,7 +837,7 @@ codeunit 62856 "LT DRV Row Tests"
         end;
     end;
 
-    // 15. The caller marks rows 1 and 3 of 1-3 and sets MarkedOnly(true): MarkedOnly, Mark and the filters in each row's OnDelete.
+    // CLAIM: under the caller's MarkedOnly(true) only marked rows 1 and 3 run, each Rec with MarkedOnly, its mark and "Marked: Yes".
     [Test]
     procedure DeleteAllTrue_CallerMarkedOnly_MarkedRowsRun()
     var
@@ -868,7 +868,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 16. Control: DeleteAll(false) over rows 1-4 under SetRange 1..3, row 1 with Mode R3: no OnDelete runs.
+    // CLAIM: DeleteAll(false) under SetRange 1..3 runs no OnDelete and deletes the rows of the caller's filter (row 4 left).
     [Test]
     procedure DeleteAllFalse_CallerKeyRange_NoTriggerRowsDeleted()
     var
@@ -889,7 +889,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 16. Control: row 1's OnDelete runs SetFilter("Entry No.", '1..9'), rows 1-3 under SetRange 1..3 (every row stays in the view).
+    // CLAIM: SetFilter("Entry No.", '1..9') in row 1's OnDelete under 1..3 keeps rows 2 and 3 in view; they run with 1..9.
     [Test]
     procedure DeleteAllTrue_SetFilterKeepsRowsInFirst_DeletesAll()
     var
@@ -1077,7 +1077,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Observe('left', Left);
     end;
 
-    // 17. A view change in the second row to run: row 2's OnDelete runs SetRange("Entry No.", 2), rows 1-4 under SetRange 1..4.
+    // CLAIM: SetRange("Entry No.", 2) in row 2's OnDelete under the caller's 1..4 ends the loop and leaves rows 3 and 4.
     [Test]
     procedure DeleteAllTrue_SetRangeOwnRowInSecond_EndsLoop()
     var
@@ -1097,7 +1097,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 17. Row 2's OnDelete runs SetFilter("Entry No.", '2..9'), rows 1-4 under SetRange 1..2 (rows 3 and 4 outside the caller's).
+    // CLAIM: SetFilter("Entry No.", '2..9') in row 2's OnDelete under the caller's 1..2 also runs and deletes rows 3 and 4.
     [Test]
     procedure DeleteAllTrue_SetFilterWiderInSecond_DeletesRowsOutsideCaller()
     var
@@ -1119,7 +1119,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 17. Row 2's OnDelete runs Reset(), rows 1-4 under SetRange 1..2.
+    // CLAIM: Reset() in row 2's OnDelete under the caller's 1..2 runs rows 3 and 4 with no filter and deletes the whole table.
     [Test]
     procedure DeleteAllTrue_ResetInSecond_DeletesWholeTable()
     var
@@ -1141,8 +1141,8 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 18. Row 1's OnDelete runs FilterGroup(2); SetRange("Entry No.", 1); FilterGroup(0), rows 1-4 under SetRange 1..4; rows 2-4
-    // log their filter group and group 2's filters (G).
+    // CLAIM: FilterGroup(2); SetRange("Entry No.", 1); FilterGroup(0) in row 1's OnDelete under 1..4 ends the loop (rows 2-4 left)
+    //   while Rec's group 0 still shows 1..4.
     [Test]
     procedure DeleteAllTrue_FilterGroup2RangeOwnRowInFirst_EndsLoop()
     var
@@ -1164,7 +1164,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 18. Row 1's OnDelete runs FilterGroup(2); SetRange("Entry No.", 1) and leaves filter group 2 current.
+    // CLAIM: FilterGroup(2); SetRange("Entry No.", 1) left current in row 1's OnDelete under 1..4 ends the loop (rows 2-4 left).
     [Test]
     procedure DeleteAllTrue_FilterGroup2LeftCurrentRangeOwnRowInFirst_EndsLoop()
     var
@@ -1186,8 +1186,8 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 18, added: row 1's OnDelete runs FilterGroup(2); SetRange("Entry No.", 1, 3) and leaves filter group 2 current (the loop can
-    // go on): the filter group and filters the next rows' Rec has.
+    // CLAIM: FilterGroup(2); SetRange("Entry No.", 1, 3) left current in row 1's OnDelete under 1..4 runs rows 2 and 3 with Rec
+    //   in filter group 2 holding 1..3, and leaves row 4.
     [Test]
     procedure DeleteAllTrue_FilterGroup2LeftCurrentWideRangeInFirst_NextRowsInGroup2()
     var
@@ -1213,7 +1213,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 19. Row 1's OnDelete runs SetView('WHERE(Entry No.=FILTER(1|3))'), rows 1-4 under SetRange 1..4.
+    // CLAIM: SetView('WHERE(Entry No.=FILTER(1|3))') in row 1's OnDelete under 1..4 runs row 3 next and leaves rows 2 and 4.
     [Test]
     procedure DeleteAllTrue_SetViewInFirst_SkipsToRowInNewView()
     var
@@ -1233,7 +1233,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 20. The caller marks rows 1 and 3 of 1-4 under MarkedOnly(true); row 1's OnDelete runs MarkedOnly(false); rows 2-4 log M.
+    // CLAIM: MarkedOnly(false) in row 1's OnDelete under the caller's marks on 1 and 3 runs rows 2-4 unfiltered; the table is empty.
     [Test]
     procedure DeleteAllTrue_MarkedOnlyFalseInFirst_UnmarkedRowsRun()
     var
@@ -1261,7 +1261,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 20. The same; row 1's OnDelete runs Mark(false) on its own row.
+    // CLAIM: Mark(false) on the own row in row 1's OnDelete keeps MarkedOnly: marked row 3 runs next and rows 2 and 4 are left.
     [Test]
     procedure DeleteAllTrue_MarkFalseOwnRowInFirst_NextMarkedRowRuns()
     var
@@ -1285,7 +1285,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 20, added: the same; row 1's OnDelete runs ClearMarks().
+    // CLAIM: ClearMarks() in row 1's OnDelete under the caller's MarkedOnly(true) ends the loop and leaves rows 2-4.
     [Test]
     procedure DeleteAllTrue_ClearMarksInFirst_EndsLoop()
     var
@@ -1307,7 +1307,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 21. The reference: rows 2 and 3 log AreFieldsLoaded(Grp) and Grp (Q), no act in row 1; rows 1-3 under SetRange 1..3.
+    // CLAIM: with no SetLoadFields, rows 2 and 3 have Grp loaded (30, 10) in their OnDelete under SetRange 1..3.
     [Test]
     procedure DeleteAllTrue_NoLoadFields_NextRowsGrpLoaded()
     var
@@ -1330,7 +1330,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 21. Row 1's OnDelete runs SetLoadFields(Note); rows 2 and 3 log Q.
+    // CLAIM: SetLoadFields(Note) in row 1's OnDelete leaves Grp loaded in rows 2 and 3 (30, 10).
     [Test]
     procedure DeleteAllTrue_SetLoadFieldsNoteInFirst_NextRowsGrpLoaded()
     var
@@ -1355,7 +1355,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 21, added: row 1's OnDelete runs SetLoadFields(Note, Mode) (Mode loaded, so reading it does not load a field); rows 2, 3 log Q.
+    // CLAIM: after SetLoadFields(Note, Mode) in row 1's OnDelete row 2 has Grp not loaded (reading gives 30), row 3 has it loaded.
     [Test]
     procedure DeleteAllTrue_SetLoadFieldsNoteModeInFirst_NextRowGrpNotLoaded()
     var
@@ -1380,7 +1380,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 22. Row 1's OnDelete sets Rec.Note := 'MOD' and runs Rec.Modify(), rows 1-4 under SetRange 1..4.
+    // CLAIM: Rec.Note := 'MOD' and Rec.Modify() in row 1's OnDelete raise nothing; rows 2-4 run and the table is empty.
     [Test]
     procedure DeleteAllTrue_ModifyRecInFirst_DeletesAllRows()
     var
@@ -1402,7 +1402,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 22. Row 1's OnDelete runs Rec.Rename(9), rows 1-4 under SetRange 1..4 (guarded: see RunGuarded).
+    // CLAIM: Rec.Rename(9) in row 1's OnDelete raises nothing; the Delete removes row 9 and the loop ends (rows 2-4 left).
     [Test]
     procedure DeleteAllTrue_RenameRecInFirst_DeletesRenamedRowAndEnds()
     var
@@ -1424,7 +1424,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 22. Row 1's OnDelete runs Rec.Delete(), rows 1-4 under SetRange 1..4 (guarded: see RunGuarded).
+    // CLAIM: Rec.Delete() in row 1's OnDelete makes DeleteAll(true) raise DB:RecordNotFound for row 1; the rollback leaves rows 1-4.
     [Test]
     procedure DeleteAllTrue_DeleteRecInFirst_RecordNotFoundError()
     var
@@ -1446,7 +1446,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 23. Row 2's OnDelete runs Error('X'), rows 1-4 under SetRange 1..4 (committed before; guarded: see RunGuarded).
+    // CLAIM: Error('X') in row 2's OnDelete ends DeleteAll(true) with X after rows 1 and 2 ran; the rollback leaves rows 1-4.
     [Test]
     procedure DeleteAllTrue_ErrorInSecond_RollsBackEveryRow()
     var
@@ -1468,7 +1468,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 24. A temporary record, rows 1-3 under SetRange 1..2: row 1's OnDelete runs Reset().
+    // CLAIM: on a temporary record Reset() in row 1's OnDelete under 1..2 runs rows 2 and 3 with no filter and empties the table.
     [Test]
     procedure DeleteAllTrue_Temporary_ResetInFirst_DeletesWholeTable()
     var
@@ -1492,7 +1492,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 24. A temporary record, rows 1-3 under SetRange 1..2: row 1's OnDelete runs SetFilter("Entry No.", '1..9').
+    // CLAIM: on a temporary record SetFilter("Entry No.", '1..9') in row 1's OnDelete under 1..2 runs rows 2 and 3 with 1..9.
     [Test]
     procedure DeleteAllTrue_Temporary_SetFilterWiderInFirst_DeletesRowOutsideCaller()
     var
@@ -1516,7 +1516,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 25. A table of another app (cross-app fixture A) with its own OnDelete, DeleteAll(true) from this app: no act.
+    // CLAIM: DeleteAll(true) on a table of another app runs its OnDelete for rows 1-3 with the caller's filter and deletes them.
     [Test]
     procedure DeleteAllTrue_XApp_NoAct_DeletesAll()
     var
@@ -1533,7 +1533,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 25. The same; row 1's OnDelete (in the other app) runs SetRange("Entry No.", "Entry No.") (its own row).
+    // CLAIM: SetRange to the own row in row 1's OnDelete of a table of another app ends the loop and leaves rows 2 and 3.
     [Test]
     procedure DeleteAllTrue_XApp_SetRangeOwnRowInFirst_EndsLoop()
     var
@@ -1549,7 +1549,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 25, added: the same; row 1's OnDelete (in the other app) runs SetRange("Entry No.", 3).
+    // CLAIM: SetRange("Entry No.", 3) in row 1's OnDelete of a table of another app skips row 2 (left) and runs row 3 with filter 3.
     [Test]
     procedure DeleteAllTrue_XApp_SetRangeLaterRowInFirst_SkipsToThatRow()
     var
@@ -1566,7 +1566,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 26. A table with no OnDelete and no extension trigger, only OnBeforeDeleteEvent/OnAfterDeleteEvent subscribers: no act.
+    // CLAIM: on a table with only delete event subscribers both events of each row see the caller's filter and every row is deleted.
     [Test]
     procedure DeleteAllTrue_Sub_NoAct_SubscribersRunPerRow()
     var
@@ -1586,7 +1586,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 26. The same; Rec.SetRange("Entry No.", Rec."Entry No.") in OnBeforeDeleteEvent for row 1.
+    // CLAIM: on that table SetRange to the own row in row 1's OnBeforeDeleteEvent shows in OnAfterDeleteEvent and ends the loop.
     [Test]
     procedure DeleteAllTrue_Sub_SetRangeOwnRowInOnBeforeDeleteEvent_EndsLoop()
     var
@@ -1602,7 +1602,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 26, added: the same table, DeleteAll(false): no act.
+    // CLAIM: on that table DeleteAll(false) runs both events per row (RunTrigger false) with the caller's filter; all rows go.
     [Test]
     procedure DeleteAllFalse_Sub_NoAct_SubscribersRunPerRow()
     var
@@ -1622,7 +1622,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 26, added: the same table, DeleteAll(false); Rec.SetRange to the own row in OnBeforeDeleteEvent for row 1.
+    // CLAIM: on that table DeleteAll(false) with SetRange to the own row in row 1's OnBeforeDeleteEvent ends the loop (2, 3 left).
     [Test]
     procedure DeleteAllFalse_Sub_SetRangeOwnRowInOnBeforeDeleteEvent_EndsLoop()
     var
@@ -1638,7 +1638,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 27. DeleteAll(false) on "LT DRV Evt" (extension and subscribers present), rows 1-3 under SetRange 1..3: no act.
+    // CLAIM: DeleteAll(false) on the table with extension and subscribers runs only the two events per row, with the caller's filter.
     [Test]
     procedure DeleteAllFalse_Evt_NoAct_OnlySubscribersRunPerRow()
     var
@@ -1658,7 +1658,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 27. The same; Rec.SetRange("Entry No.", 1) in OnBeforeDeleteEvent for row 1.
+    // CLAIM: DeleteAll(false) there with Rec.SetRange("Entry No.", 1) in row 1's OnBeforeDeleteEvent ends the loop (rows 2, 3 left).
     [Test]
     procedure DeleteAllFalse_Evt_SetRangeOwnRowInOnBeforeDeleteEvent_EndsLoop()
     var
@@ -1674,7 +1674,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 28. The caller sorts descending (row 3 runs first) under SetRange 1..3; row 3's OnDelete runs SetRange("Entry No.", 3).
+    // CLAIM: under a descending caller SetRange("Entry No.", 3) in row 3's OnDelete (the first to run) ends the loop (1, 2 left).
     [Test]
     procedure DeleteAllTrue_CallerDescending_SetRangeOwnRowInFirst_EndsLoop()
     var
@@ -1803,7 +1803,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Observe('left', Left);
     end;
 
-    // 29. The caller moved to another company with ChangeCompany, rows 1-4 there, SetRange 1..3: no act (the control).
+    // CLAIM: after ChangeCompany the other company's rows 1-3 run with the caller's filter; the session company's rows all stay.
     [Test]
     procedure DeleteAllTrue_ChangeCompany_NoAct()
     var
@@ -1825,7 +1825,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 29. The same, SetRange 1..4; row 1's OnDelete runs SetRange("Entry No.", 1) (its own row).
+    // CLAIM: after ChangeCompany SetRange to the own row in row 1's OnDelete under 1..4 ends the loop (rows 2-4 left there).
     [Test]
     procedure DeleteAllTrue_ChangeCompany_SetRangeOwnRowInFirst()
     var
@@ -1846,7 +1846,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 29. The same, SetRange 1..2; row 1's OnDelete runs SetFilter("Entry No.", '1..9').
+    // CLAIM: after ChangeCompany SetFilter("Entry No.", '1..9') in row 1's OnDelete under 1..2 runs rows 2-4 with 1..9.
     [Test]
     procedure DeleteAllTrue_ChangeCompany_SetFilterWiderInFirst()
     var
@@ -1870,7 +1870,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 29. The same, SetRange 1..2; row 1's OnDelete runs SetRange("Entry No.") (the filter removed).
+    // CLAIM: after ChangeCompany SetRange("Entry No.") in row 1's OnDelete under 1..2 runs rows 2-4 with no filter.
     [Test]
     procedure DeleteAllTrue_ChangeCompany_RemoveRangeInFirst()
     var
@@ -1894,7 +1894,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 30. A table with TableType = Temporary, rows 1-4, SetRange 1..3: no act (the control).
+    // CLAIM: on a TableType = Temporary table the caller and each row's Rec are temporary and Rec carries the caller's filter 1..3.
     [Test]
     procedure DeleteAllTrue_TableTypeTemporary_NoAct()
     var
@@ -1913,7 +1913,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 30. The same, SetRange 1..4; row 1's OnDelete runs SetRange("Entry No.", "Entry No.") (its own row).
+    // CLAIM: on a TableType = Temporary table SetRange to the own row in row 1's OnDelete under 1..4 ends the loop (rows 2-4 left).
     [Test]
     procedure DeleteAllTrue_TableTypeTemporary_SetRangeOwnRowInFirst()
     var
@@ -1931,7 +1931,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 30. The same, SetRange 1..2; row 1's OnDelete runs SetFilter("Entry No.", '1..9').
+    // CLAIM: on a TableType = Temporary table SetFilter("Entry No.", '1..9') in row 1's OnDelete under 1..2 runs rows 2-4 with 1..9.
     [Test]
     procedure DeleteAllTrue_TableTypeTemporary_SetFilterWiderInFirst()
     var
@@ -1952,7 +1952,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 30. The same, SetRange 1..2; row 1's OnDelete runs SetRange("Entry No.") (the filter removed).
+    // CLAIM: on a TableType = Temporary table SetRange("Entry No.") in row 1's OnDelete under 1..2 runs rows 2-4 with no filter.
     [Test]
     procedure DeleteAllTrue_TableTypeTemporary_RemoveRangeInFirst()
     var
@@ -1973,8 +1973,8 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 31. Rows 1-5 (Grp 20, 30, 10, 40, 50) under SetRange 1..5: row 1's OnDelete runs SetRange(Grp, 40, 50) (rows 2 and 3 out of
-    // the view), row 4 has no act, row 5 logs Q (the control).
+    // CLAIM: SetRange(Grp, 40, 50) in row 1's OnDelete under 1..5 skips rows 2 and 3 (left) and runs rows 4 and 5 with the
+    //   narrowed filter, row 5 with Grp loaded.
     [Test]
     procedure DeleteAllTrue_NarrowInFirst_NoActInFourth()
     var
@@ -1997,7 +1997,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 31. The same; row 4's OnDelete runs SetLoadFields(Note).
+    // CLAIM: after that narrowing SetLoadFields(Note) in row 4's OnDelete changes nothing: row 5 runs with Grp loaded; 2, 3 left.
     [Test]
     procedure DeleteAllTrue_NarrowInFirst_SetLoadFieldsInFourth()
     var
@@ -2022,7 +2022,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 31. Row 1's OnDelete runs SetFilter("Entry No.", '1|4..5') (rows 2 and 3 out of the view by the key), row 4 has no act.
+    // CLAIM: SetFilter("Entry No.", '1|4..5') in row 1's OnDelete skips rows 2 and 3 (left) and runs rows 4 and 5 with that filter.
     [Test]
     procedure DeleteAllTrue_NarrowKeyInFirst_NoActInFourth()
     var
@@ -2045,7 +2045,7 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Verify();
     end;
 
-    // 31. The same; row 4's OnDelete runs SetLoadFields(Note).
+    // CLAIM: after the key narrowing SetLoadFields(Note) in row 4's OnDelete changes nothing: row 5 runs with Grp loaded; 2, 3 left.
     [Test]
     procedure DeleteAllTrue_NarrowKeyInFirst_SetLoadFieldsInFourth()
     var

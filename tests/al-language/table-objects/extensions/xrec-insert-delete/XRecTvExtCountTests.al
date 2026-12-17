@@ -175,7 +175,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Observe('left', Format(R.Count()));
     end;
 
-    // TV2 (2 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    // CLAIM: with 2 field-only extensions SetRange("Entry No.", 1) before the Validate gives xRec ROW1/2 filtered 1; row 2 is left.
     [Test]
     procedure TV2_DeleteAll_SetRangeInTrigger()
     var
@@ -190,7 +190,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV2 (2 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetFilter("Entry No.", '1..9') on Rec before its Validate.
+    // CLAIM: with 2 field-only extensions SetFilter 1..9 before the Validate gives xRec as read, filtered 1..9; both rows go.
     [Test]
     procedure TV2_DeleteAll_SetFilterInTrigger()
     var
@@ -206,7 +206,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV2 (2 field-only table extensions) under SetRange 1..2: the own OnDelete runs a Validate, then SetRange("Entry No.", 1), then a Validate.
+    // CLAIM: with 2 field-only extensions the Validates before and after SetRange 1 get xRec ROW1/2 filtered 1..2, then 1.
     [Test]
     procedure TV2_DeleteAll_ValidateSetRangeValidate()
     var
@@ -222,7 +222,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV3 (3 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    // CLAIM: with 3 field-only extensions SetRange("Entry No.", 1) before the Validate gives xRec ROW1/2 filtered 1; row 2 is left.
     [Test]
     procedure TV3_DeleteAll_SetRangeInTrigger()
     var
@@ -237,7 +237,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV3 (3 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetFilter("Entry No.", '1..9') on Rec before its Validate.
+    // CLAIM: with 3 field-only extensions SetFilter 1..9 before the Validate gives xRec as read, filtered 1..9; both rows go.
     [Test]
     procedure TV3_DeleteAll_SetFilterInTrigger()
     var
@@ -253,7 +253,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV3 (3 field-only table extensions) under SetRange 1..2: the own OnDelete runs a Validate, then SetRange("Entry No.", 1), then a Validate.
+    // CLAIM: with 3 field-only extensions the Validates before and after SetRange 1 get xRec ROW1/2 filtered 1..2, then 1.
     [Test]
     procedure TV3_DeleteAll_ValidateSetRangeValidate()
     var
@@ -269,7 +269,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV4 (4 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    // CLAIM: with 4 field-only extensions SetRange("Entry No.", 1) before the Validate gives xRec ROW1/2 filtered 1; row 2 is left.
     [Test]
     procedure TV4_DeleteAll_SetRangeInTrigger()
     var
@@ -284,7 +284,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV4 (4 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetFilter("Entry No.", '1..9') on Rec before its Validate.
+    // CLAIM: with 4 field-only extensions SetFilter 1..9 before the Validate gives xRec as read, filtered 1..9; both rows go.
     [Test]
     procedure TV4_DeleteAll_SetFilterInTrigger()
     var
@@ -300,7 +300,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV4 (4 field-only table extensions) under SetRange 1..2: the own OnDelete runs a Validate, then SetRange("Entry No.", 1), then a Validate.
+    // CLAIM: with 4 field-only extensions the Validates before and after SetRange 1 get xRec ROW1/2 filtered 1..2, then 1.
     [Test]
     procedure TV4_DeleteAll_ValidateSetRangeValidate()
     var
@@ -316,7 +316,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV5 (5 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    // CLAIM: with 5 field-only extensions SetRange("Entry No.", 1) before the Validate gives xRec ROW1/2 filtered 1; row 2 is left.
     [Test]
     procedure TV5_DeleteAll_SetRangeInTrigger()
     var
@@ -331,7 +331,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV5 (5 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetFilter("Entry No.", '1..9') on Rec before its Validate.
+    // CLAIM: with 5 field-only extensions SetFilter 1..9 before the Validate gives xRec as read, filtered 1..9; both rows go.
     [Test]
     procedure TV5_DeleteAll_SetFilterInTrigger()
     var
@@ -347,7 +347,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV5 (5 field-only table extensions) under SetRange 1..2: the own OnDelete runs a Validate, then SetRange("Entry No.", 1), then a Validate.
+    // CLAIM: with 5 field-only extensions the Validates before and after SetRange 1 get xRec ROW1/2 filtered 1..2, then 1.
     [Test]
     procedure TV5_DeleteAll_ValidateSetRangeValidate()
     var
@@ -363,7 +363,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV6 (6 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    // CLAIM: with 6 field-only extensions SetRange("Entry No.", 1) before the Validate gives xRec ROW1/2 filtered 1; row 2 is left.
     [Test]
     procedure TV6_DeleteAll_SetRangeInTrigger()
     var
@@ -378,7 +378,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV6 (6 field-only table extensions) under SetRange 1..2: the own OnDelete runs SetFilter("Entry No.", '1..9') on Rec before its Validate.
+    // CLAIM: with 6 field-only extensions SetFilter 1..9 before the Validate gives xRec as read, filtered 1..9; both rows go.
     [Test]
     procedure TV6_DeleteAll_SetFilterInTrigger()
     var
@@ -394,7 +394,7 @@ codeunit 62854 "LT DRV TV Tests"
         Observer.Verify();
     end;
 
-    // TV6 (6 field-only table extensions) under SetRange 1..2: the own OnDelete runs a Validate, then SetRange("Entry No.", 1), then a Validate.
+    // CLAIM: with 6 field-only extensions the Validates before and after SetRange 1 get xRec ROW1/2 filtered 1..2, then 1.
     [Test]
     procedure TV6_DeleteAll_ValidateSetRangeValidate()
     var
