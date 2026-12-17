@@ -1,0 +1,463 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-onnewrecord
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own objects 97700 (table), 97701 (log), 97702 (opener), 97703 (subscriber), 97704-97707 (pages), 97708 (tests)
+// local object: SingleInstance log used by one test codeunit; the pages hold the triggers under test
+// Probe: al-runner issue 6924; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
+// Facts: a TestPage opened on a page whose OnOpenPage filters the table to no rows or to rows, and whose OnNewRecord trigger raises an
+//   error or does not. Pages: editable List, read-only List (Editable = false), Card, and a List whose filter is set by a subscriber to
+//   OnOpenPageEvent. Modes: OpenEdit, OpenView, OpenNew. The opener runs inside Codeunit.Run, so a raised error shows as "false"; the log
+//   counts every OnOpenPage and OnNewRecord run and the trail names the last step reached (open, first, closed).
+
+table 97700 "NRE Row"
+{
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[20]) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+codeunit 97701 "NRE Log"
+{
+    SingleInstance = true;
+
+    var
+        KindText: Text;
+        ModeText: Text;
+        HideRowsFlag: Boolean;
+        RaiseFlag: Boolean;
+        TrailText: Text;
+        NewRecordCount: Integer;
+        OpenPageCount: Integer;
+
+    procedure Start(NewKind: Text; NewMode: Text; Hide: Boolean; Raise: Boolean)
+    begin
+        KindText := NewKind;
+        ModeText := NewMode;
+        HideRowsFlag := Hide;
+        RaiseFlag := Raise;
+        TrailText := '';
+        NewRecordCount := 0;
+        OpenPageCount := 0;
+    end;
+
+    procedure Kind(): Text
+    begin
+        exit(KindText);
+    end;
+
+    procedure Mode(): Text
+    begin
+        exit(ModeText);
+    end;
+
+    procedure HideRows(): Boolean
+    begin
+        exit(HideRowsFlag);
+    end;
+
+    procedure Step(Name: Text)
+    begin
+        TrailText += Name + ';';
+    end;
+
+    procedure Trail(): Text
+    begin
+        exit(TrailText);
+    end;
+
+    procedure NewRecords(): Integer
+    begin
+        exit(NewRecordCount);
+    end;
+
+    procedure OpenPages(): Integer
+    begin
+        exit(OpenPageCount);
+    end;
+
+    procedure OpenPageRan()
+    begin
+        OpenPageCount += 1;
+        Step('OnOpenPage');
+    end;
+
+    procedure NewRecordRan()
+    begin
+        NewRecordCount += 1;
+        Step('OnNewRecord');
+        if RaiseFlag then
+            Error('NRE new record raised');
+    end;
+}
+
+codeunit 97703 "NRE Subscriber"
+{
+    [EventSubscriber(ObjectType::Page, Page::"NRE List Sub", 'OnOpenPageEvent', '', false, false)]
+    local procedure OnOpenPageSub(var Rec: Record "NRE Row")
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.OpenPageRan();
+        if Log.HideRows() then
+            Rec.SetRange(Id, 100, 200);
+    end;
+}
+
+page 97704 "NRE List"
+{
+    PageType = List;
+    SourceTable = "NRE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.OpenPageRan();
+        if Log.HideRows() then
+            Rec.SetRange(Id, 100, 200);
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.NewRecordRan();
+    end;
+}
+
+page 97705 "NRE List RO"
+{
+    PageType = List;
+    SourceTable = "NRE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.OpenPageRan();
+        if Log.HideRows() then
+            Rec.SetRange(Id, 100, 200);
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.NewRecordRan();
+    end;
+}
+
+page 97706 "NRE Card"
+{
+    PageType = Card;
+    SourceTable = "NRE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.OpenPageRan();
+        if Log.HideRows() then
+            Rec.SetRange(Id, 100, 200);
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.NewRecordRan();
+    end;
+}
+
+page 97707 "NRE List Sub"
+{
+    PageType = List;
+    SourceTable = "NRE Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        Log.NewRecordRan();
+    end;
+}
+
+codeunit 97702 "NRE Opener"
+{
+    trigger OnRun()
+    var
+        Log: Codeunit "NRE Log";
+    begin
+        case Log.Kind() of
+            'List':
+                OpenList();
+            'ListRO':
+                OpenListRO();
+            'Card':
+                OpenCard();
+            'ListSub':
+                OpenListSub();
+        end;
+    end;
+
+    local procedure OpenList()
+    var
+        Log: Codeunit "NRE Log";
+        P: TestPage "NRE List";
+    begin
+        case Log.Mode() of
+            'Edit':
+                P.OpenEdit();
+            'View':
+                P.OpenView();
+            'New':
+                P.OpenNew();
+        end;
+        Log.Step('open');
+        Log.Step('first=' + Format(P.First()));
+        P.Close();
+        Log.Step('closed');
+    end;
+
+    local procedure OpenListRO()
+    var
+        Log: Codeunit "NRE Log";
+        P: TestPage "NRE List RO";
+    begin
+        case Log.Mode() of
+            'Edit':
+                P.OpenEdit();
+            'View':
+                P.OpenView();
+            'New':
+                P.OpenNew();
+        end;
+        Log.Step('open');
+        Log.Step('first=' + Format(P.First()));
+        P.Close();
+        Log.Step('closed');
+    end;
+
+    local procedure OpenCard()
+    var
+        Log: Codeunit "NRE Log";
+        P: TestPage "NRE Card";
+    begin
+        case Log.Mode() of
+            'Edit':
+                P.OpenEdit();
+            'View':
+                P.OpenView();
+            'New':
+                P.OpenNew();
+        end;
+        Log.Step('open');
+        Log.Step('first=' + Format(P.First()));
+        P.Close();
+        Log.Step('closed');
+    end;
+
+    local procedure OpenListSub()
+    var
+        Log: Codeunit "NRE Log";
+        P: TestPage "NRE List Sub";
+    begin
+        case Log.Mode() of
+            'Edit':
+                P.OpenEdit();
+            'View':
+                P.OpenView();
+            'New':
+                P.OpenNew();
+        end;
+        Log.Step('open');
+        Log.Step('first=' + Format(P.First()));
+        P.Close();
+        Log.Step('closed');
+    end;
+}
+
+codeunit 97708 "NRE Open Tests"
+{
+    Subtype = Test;
+
+    var
+        Log: Codeunit "NRE Log";
+        Observer: Codeunit "Probe Observer";
+
+    local procedure Cell(Prefix: Text; Kind: Text; Mode: Text; Hide: Boolean; Raise: Boolean)
+    var
+        Row: Record "NRE Row";
+        Ran: Boolean;
+    begin
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Name := 'One';
+        Row.Insert();
+        Row.Id := 2;
+        Row.Name := 'Two';
+        Row.Insert();
+        Log.Start(Kind, Mode, Hide, Raise);
+        ClearLastError();
+        Ran := Codeunit.Run(Codeunit::"NRE Opener");
+        Observer.Observe(Prefix + '.ran', Format(Ran));
+        Observer.Observe(Prefix + '.trail', Log.Trail());
+        Observer.Observe(Prefix + '.newrecord', Format(Log.NewRecords()));
+        Observer.Observe(Prefix + '.err', GetLastErrorText());
+        ClearLastError();
+    end;
+
+    local procedure Matrix(Kind: Text; Mode: Text)
+    begin
+        Cell('rows_quiet', Kind, Mode, false, false);
+        Cell('rows_raise', Kind, Mode, false, true);
+        Cell('norows_quiet', Kind, Mode, true, false);
+        Cell('norows_raise', Kind, Mode, true, true);
+    end;
+
+    [Test]
+    procedure List_OpenEdit()
+    begin
+        Matrix('List', 'Edit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView()
+    begin
+        Matrix('List', 'View');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNew()
+    begin
+        Matrix('List', 'New');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListRO_OpenEdit()
+    begin
+        Matrix('ListRO', 'Edit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListRO_OpenView()
+    begin
+        Matrix('ListRO', 'View');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew()
+    begin
+        Matrix('ListRO', 'New');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenEdit()
+    begin
+        Matrix('Card', 'Edit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenView()
+    begin
+        Matrix('Card', 'View');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNew()
+    begin
+        Matrix('Card', 'New');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListSub_OpenEdit()
+    begin
+        Matrix('ListSub', 'Edit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListSub_OpenView()
+    begin
+        Matrix('ListSub', 'View');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListSub_OpenNew()
+    begin
+        Matrix('ListSub', 'New');
+        Observer.Finish();
+    end;
+}
