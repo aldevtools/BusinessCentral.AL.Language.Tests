@@ -6,9 +6,12 @@
 //   and RunModal raises that error. The first five cells pin that close only in lookup mode (LookupMode(true), page type Worksheet, part
 //   with a temporary source table and a row inserted in OnOpenPage, RunModal read through exit()). Corpus PR 2352 measured a refused close
 //   outside lookup mode as FormCloseNotAllowed; these cells test three candidates for what separates the two: the lookup mode, the
-//   call form, the part kind. None of them does (see Result). The two Twin2352_* cells (objects 90616-90619, WbModalTwin2352.al) repeat
-//   the exact shape of corpus PR 2352 (stored row, SetRecord, Page variable RunModal as a statement, the same page, part and handler code
-//   under own ids), so both shapes are measured on the same BC build in this codeunit.
+//   call form, the part kind. None of them does (see Result). The two Twin2352_Worksheet_StoredRowSetRecord_HandlerError_* cells (objects
+//   90616-90619, WbModalTwin2352.al) repeat the exact shape of corpus PR 2352 (stored row, SetRecord, Page variable RunModal as a statement,
+//   the same page, part and handler code under own ids), so both shapes are measured on the same BC build in this codeunit. Six more
+//   Twin2352_* cells split that shape 2 x 2: SetRecord of the stored row (StoredRowSetRecord) or none (StoredRowNoSetRecord, the row is
+//   still stored), times the part on the page's own table or on another table (OtherTablePart: table 90620, part 90621, Worksheet 90622),
+//   each with the close allowed and refused.
 //   The grid is generated (one script writes the 88 cells, their Run_* procedures and handlers), which is why the procedures look alike.
 //   The four VarLookupTrue_Worksheet_TempRow_Exit_* cells repeat the shape of the first cells of this codeunit on purpose: they are the
 //   reference row of the grid, so every row of the grid is read the same way (Probe Observer, trace and error code).
@@ -37,7 +40,9 @@
 //   Close allowed: RunModal raises the handler error (Dialog), trace Part:None|Page:OK. Close refused: RunModal raises
 //   FormCloseNotAllowed ("The page cannot be closed at this time."), the part is asked with None, the page is not asked. So the
 //   environment is not what separates the two shapes; the objects are: the twin hands a stored row with SetRecord to a page
-//   whose part shows the same table, no grid cell does that. Not measured: which of these two decides.
+//   whose part shows the same table, no grid cell does that. Which of the two decides: the 2 x 2 split of the Twin2352_* cells
+//   (SetRecord of the stored row yes or no, times a part on the page's own table or on another table; objects 90620-90622),
+//   observe form until measured.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
 //   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
@@ -1730,6 +1735,150 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: 2 x 2 split of the corpus PR 2352 shape: SetRecord of the stored row, part on another table,
+    //   page and part both allow the close.
+    [Test]
+    [HandlerFunctions('H_Twin_OtherPart_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowSetRecord_OtherTablePart_HandlerError_Allowed()
+    var
+        P: Page "LT WB Twin Wksht OtherPart";
+        Row: Record "LT WB Twin Row";
+        Other: Record "LT WB Twin Other Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        Other.DeleteAll();
+        Other."No." := 'O1';
+        Other.Insert();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        P.SetRecord(Row);
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
+    // CLAIM: 2 x 2 split of the corpus PR 2352 shape: SetRecord of the stored row, part on another table,
+    //   page and part both refuse the close.
+    [Test]
+    [HandlerFunctions('H_Twin_OtherPart_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowSetRecord_OtherTablePart_HandlerError_Refused()
+    var
+        P: Page "LT WB Twin Wksht OtherPart";
+        Row: Record "LT WB Twin Row";
+        Other: Record "LT WB Twin Other Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        Other.DeleteAll();
+        Other."No." := 'O1';
+        Other.Insert();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        P.SetRecord(Row);
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
+    // CLAIM: 2 x 2 split of the corpus PR 2352 shape: no SetRecord (the row is stored), part on the page table,
+    //   page and part both allow the close.
+    [Test]
+    [HandlerFunctions('H_Twin_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowNoSetRecord_HandlerError_Allowed()
+    var
+        P: Page "LT WB Twin Wksht";
+        Row: Record "LT WB Twin Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
+    // CLAIM: 2 x 2 split of the corpus PR 2352 shape: no SetRecord (the row is stored), part on the page table,
+    //   page and part both refuse the close.
+    [Test]
+    [HandlerFunctions('H_Twin_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowNoSetRecord_HandlerError_Refused()
+    var
+        P: Page "LT WB Twin Wksht";
+        Row: Record "LT WB Twin Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
+    // CLAIM: 2 x 2 split of the corpus PR 2352 shape: no SetRecord (the row is stored), part on another table,
+    //   page and part both allow the close.
+    [Test]
+    [HandlerFunctions('H_Twin_OtherPart_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowNoSetRecord_OtherTablePart_HandlerError_Allowed()
+    var
+        P: Page "LT WB Twin Wksht OtherPart";
+        Row: Record "LT WB Twin Row";
+        Other: Record "LT WB Twin Other Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        Other.DeleteAll();
+        Other."No." := 'O1';
+        Other.Insert();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
+    // CLAIM: 2 x 2 split of the corpus PR 2352 shape: no SetRecord (the row is stored), part on another table,
+    //   page and part both refuse the close.
+    [Test]
+    [HandlerFunctions('H_Twin_OtherPart_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowNoSetRecord_OtherTablePart_HandlerError_Refused()
+    var
+        P: Page "LT WB Twin Wksht OtherPart";
+        Row: Record "LT WB Twin Row";
+        Other: Record "LT WB Twin Other Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        Other.DeleteAll();
+        Other."No." := 'O1';
+        Other.Insert();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
     local procedure Run_VarNoLookup_Worksheet_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal Worksheet";
@@ -1951,6 +2100,12 @@ codeunit 90605 "LT WB Modal Close Tests"
 
     [ModalPageHandler]
     procedure H_Twin_HandlerError(var Modal: TestPage "LT WB Twin Wksht")
+    begin
+        Error('Handler failure');
+    end;
+
+    [ModalPageHandler]
+    procedure H_Twin_OtherPart_HandlerError(var Modal: TestPage "LT WB Twin Wksht OtherPart")
     begin
         Error('Handler failure');
     end;
