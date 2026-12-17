@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); objects 83100 to 83118 and the interface "CSX Serializable"; the nodes 83100 to 83111
-//   ("CSX Setup" to "CSX Kind") and the interface are also used by ClearSharedCodeunitSaleTreeIfaceViewShared.al,
+//   ("CSX Setup" to "CSB Kind") and the interface are also used by ClearSharedCodeunitSaleTreeIfaceViewShared.al,
 //   ClearSharedCodeunitSaleTreeIfaceViewIfaceVar.al and ClearSharedCodeunitSaleTreeIfaceViewDeep.al
 // Probe: written against BC 27.5, 28.5 and 29.0 on Linux (al-runner issue 9512), observed first, then asserted.
 // Facts: the sale tree of ClearSharedCodeunitSaleTree.al ("CSB" objects) with ONE fact changed: the view node "CSX View" (globals
@@ -78,26 +78,6 @@ codeunit 83101 "CSX Stack"
     end;
 }
 
-codeunit 83102 "CSX Store"
-{
-    var
-        Sets: JsonObject;
-        Sources: JsonArray;
-
-    procedure Dirty()
-    begin
-        if not Sets.Contains('k') then
-            Sets.Add('k', 1);
-        if Sources.Count() = 0 then
-            Sources.Add(1);
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Store[%1|%2]', Sets.Keys().Count(), Sources.Count()));
-    end;
-}
-
 codeunit 83103 "CSX View" implements "CSX Serializable"
 {
     var
@@ -105,7 +85,7 @@ codeunit 83103 "CSX View" implements "CSX Serializable"
         Menus: JsonArray;
         Id: Guid;
         Cache: Boolean;
-        Kind: Enum "CSX Kind";
+        Kind: Enum "CSB Kind";
 
     procedure Dirty()
     begin
@@ -134,126 +114,6 @@ codeunit 83103 "CSX View" implements "CSX Serializable"
     end;
 }
 
-codeunit 83104 "CSX TaskMgr"
-{
-    var
-        Map: Dictionary of [Integer, Integer];
-        Params: Dictionary of [Integer, Dictionary of [Text, Text]];
-        Queue: List of [Integer];
-        LastId: Integer;
-
-    procedure Dirty()
-    var
-        Inner: Dictionary of [Text, Text];
-    begin
-        Map.Set(1, 2);
-        Inner.Add('a', 'b');
-        Params.Set(1, Inner);
-        if Queue.Count() = 0 then
-            Queue.Add(4);
-        LastId := 5;
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Mgr[%1|%2|%3|%4]', Map.Count(), Params.Count(), Queue.Count(), LastId));
-    end;
-}
-
-codeunit 83105 "CSX TaskApi"
-{
-    var
-        Mgr: Codeunit "CSX TaskMgr";
-        Ready: Boolean;
-
-    procedure Dirty()
-    begin
-        Ready := true;
-        Mgr.Dirty();
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Api[%1|%2]', Ready, Mgr.State()));
-    end;
-}
-
-codeunit 83106 "CSX Refresh Leaf"
-{
-    var
-        Rows: Dictionary of [Text, Text];
-        New: Dictionary of [Text, Boolean];
-
-    procedure Dirty()
-    begin
-        Rows.Set('a', 'b');
-        New.Set('a', true);
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Leaf[%1|%2]', Rows.Count(), New.Count()));
-    end;
-}
-
-codeunit 83107 "CSX Refresh Leaf2"
-{
-    var
-        Rows: Dictionary of [Text, Text];
-        New: Dictionary of [Text, Boolean];
-
-    procedure Dirty()
-    begin
-        Rows.Set('a', 'b');
-        New.Set('a', true);
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Leaf2[%1|%2]', Rows.Count(), New.Count()));
-    end;
-}
-
-codeunit 83108 "CSX Refresh Leaf3"
-{
-    var
-        Rows: Dictionary of [Text, Text];
-        New: Dictionary of [Text, Boolean];
-
-    procedure Dirty()
-    begin
-        Rows.Set('a', 'b');
-        New.Set('a', true);
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Leaf3[%1|%2]', Rows.Count(), New.Count()));
-    end;
-}
-
-codeunit 83109 "CSX Refresh"
-{
-    var
-        A: Codeunit "CSX Refresh Leaf";
-        B: Codeunit "CSX Refresh Leaf2";
-        C: Codeunit "CSX Refresh Leaf3";
-        All: Boolean;
-
-    procedure Dirty()
-    begin
-        All := true;
-        A.Dirty();
-        B.Dirty();
-        C.Dirty();
-    end;
-
-    procedure State(): Text
-    begin
-        exit(StrSubstNo('Refresh[%1|%2|%3|%4]', All, A.State(), B.State(), C.State()));
-    end;
-}
-
 table 83110 "CSX Rec"
 {
     DataClassification = SystemMetadata;
@@ -265,13 +125,6 @@ table 83110 "CSX Rec"
     }
     keys { key(PK; "Code") { Clustered = true; } }
 }
-
-enum 83111 "CSX Kind"
-{
-    value(0; One) { }
-    value(1; Two) { }
-}
-
 
 codeunit 83112 "CSX Front"
 {
@@ -347,10 +200,10 @@ codeunit 83114 "CSX Sess"
         Sale: Codeunit "CSX Sale";
         Setup: Codeunit "CSX Setup";
         Avail: Codeunit "CSX Avail";
-        Store: Codeunit "CSX Store";
+        Store: Codeunit "CSB Store";
         View: Codeunit "CSX View";
-        Api: Codeunit "CSX TaskApi";
-        Refresh: Codeunit "CSX Refresh";
+        Api: Codeunit "CSB TaskApi";
+        Refresh: Codeunit "CSB Refresh";
         IntMap: Dictionary of [Text, Integer];
         DecMap: Dictionary of [Text, Decimal];
         TxtMap: Dictionary of [Text, Text];

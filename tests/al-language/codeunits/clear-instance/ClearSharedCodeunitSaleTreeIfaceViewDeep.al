@@ -111,9 +111,9 @@ codeunit 83136 "CSX3 Sess"
         Sale: Codeunit "CSX3 Sale";
         Setup: Codeunit "CSX Setup";
         Avail: Codeunit "CSX3 Avail";
-        Store: Codeunit "CSX Store";
-        Api: Codeunit "CSX TaskApi";
-        Refresh: Codeunit "CSX Refresh";
+        Store: Codeunit "CSB Store";
+        Api: Codeunit "CSB TaskApi";
+        Refresh: Codeunit "CSB Refresh";
         IntMap: Dictionary of [Text, Integer];
         DecMap: Dictionary of [Text, Decimal];
         TxtMap: Dictionary of [Text, Text];

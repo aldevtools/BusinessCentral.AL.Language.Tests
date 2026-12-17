@@ -91,10 +91,10 @@ codeunit 83128 "CSX2 Sess"
         Sale: Codeunit "CSX2 Sale";
         Setup: Codeunit "CSX Setup";
         Avail: Codeunit "CSX2 Avail";
-        Store: Codeunit "CSX Store";
+        Store: Codeunit "CSB Store";
         View: Interface "CSX Serializable";
-        Api: Codeunit "CSX TaskApi";
-        Refresh: Codeunit "CSX Refresh";
+        Api: Codeunit "CSB TaskApi";
+        Refresh: Codeunit "CSB Refresh";
         IntMap: Dictionary of [Text, Integer];
         DecMap: Dictionary of [Text, Decimal];
         TxtMap: Dictionary of [Text, Text];
