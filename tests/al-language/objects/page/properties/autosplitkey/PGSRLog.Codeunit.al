@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62690 62691 62697, log codeunit 62692, part pages 62693 62698, host pages
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62690 62691 62697, log codeunit 62692, part pages 62693 62698, host pages; SH Trace (codeunit 53001)
 //   62694 62695 62735, test codeunit 62696
 // Probe: observe-only. Area: the line number AutoSplitKey gives a new row of a ListPart whose SubPageView sorts by a secondary key, in the
 //   shapes PartSplitKeyOtherSortKey.al does not measure (al-runner issue 7402):
@@ -52,7 +52,7 @@ table 62691 "PG SR Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-I ' + Format("Line No."));
     end;
@@ -73,7 +73,7 @@ table 62697 "PG SR Line V"
 
             trigger OnValidate()
             var
-                Log: Codeunit "PG SR Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T-V ' + Format("Line No."));
                 Qty := 7;
@@ -90,30 +90,9 @@ table 62697 "PG SR Line V"
 
     trigger OnInsert()
     var
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-I ' + Format("Line No."));
-    end;
-}
-
-codeunit 62692 "PG SR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' | ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
     end;
 }
 
@@ -141,14 +120,14 @@ page 62693 "PG SR Lines"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -179,14 +158,14 @@ page 62698 "PG SR Lines V"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -269,7 +248,7 @@ codeunit 62696 "PG SR Split Key RunModal"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG SR Log";
+        Log: Codeunit "SH Trace";
         TypeThree: Boolean;
 
     local procedure Seed()
@@ -339,6 +318,8 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Head: Record "PG SR Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Head.Get('H1');
@@ -348,7 +329,7 @@ codeunit 62696 "PG SR Split Key RunModal"
             Error('');
         end;
         Observer.ObserveError('RunModal');
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('RunModal|text', 'The line cannot be split.');
         Observer.Expect('RunModal|code', 'TestWrapped');
@@ -364,11 +345,13 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Head: Record "PG SR Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Head.Get('H2');
         Page.RunModal(Page::"PG SR Card", Head);
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('handler New', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('handler Descr', '[]');
@@ -387,12 +370,14 @@ codeunit 62696 "PG SR Split Key RunModal"
         Head: Record "PG SR Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Head.Get('H2');
         Result := Page.RunModal(Page::"PG SR Card", Head);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('handler New', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('handler Descr', '[]');
@@ -412,13 +397,15 @@ codeunit 62696 "PG SR Split Key RunModal"
         Head: Record "PG SR Head";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         TypeThree := true;
         Head.Get('H2');
         Result := Page.RunModal(Page::"PG SR Card", Head);
         Observer.Observe('result', Format(Result));
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('handler New', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('handler Descr', '[]');
@@ -437,12 +424,14 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Head: Record "PG SR Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         TypeThree := true;
         Head.Get('H2');
         Page.RunModal(Page::"PG SR Card", Head);
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('handler New', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('handler Descr', '[]');
@@ -458,14 +447,14 @@ codeunit 62696 "PG SR Split Key RunModal"
     procedure CardHandler(var Card: TestPage "PG SR Card")
     begin
         Card.Lines.New();
-        Observer.Observe('handler New', Log.Take());
+        Observer.Observe('handler New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('modal');
-        Observer.Observe('handler Descr', Log.Take());
+        Observer.Observe('handler Descr', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('handler Seq', Log.Take());
+        Observer.Observe('handler Seq', '[' + Log.Take() + ']');
         if TypeThree then begin
             Card.Lines.Qty.SetValue(3);
-            Observer.Observe('handler Qty', Log.Take());
+            Observer.Observe('handler Qty', '[' + Log.Take() + ']');
         end;
         Observer.Observe('handler shown', Card.Lines."Line No.".Value);
         Card.OK().Invoke();
@@ -477,6 +466,8 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Card: TestPage "PG SR Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -484,16 +475,16 @@ codeunit 62696 "PG SR Split Key RunModal"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log Descr', Log.Take());
+        Observer.Observe('log Descr', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('log Seq', Log.Take());
+        Observer.Observe('log Seq', '[' + Log.Take() + ']');
         Card.Lines.Qty.SetValue(3);
-        Observer.Observe('log Qty', Log.Take());
+        Observer.Observe('log Qty', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value);
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('log Descr', '[]');
@@ -511,6 +502,8 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Doc: TestPage "PG SR Document";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -518,12 +511,12 @@ codeunit 62696 "PG SR Split Key RunModal"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('new');
-        Observer.Observe('log Descr', Log.Take());
+        Observer.Observe('log Descr', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value);
         Doc.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('log Descr', '[]');
@@ -538,18 +531,20 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Doc: TestPage "PG SR Document";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
         Doc.GoToKey('H2');
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('new');
-        Observer.Observe('log Descr', Log.Take());
+        Observer.Observe('log Descr', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value);
         Doc.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('log New', '[NEW 0 x=30000 below=Yes]');
         Observer.Expect('log Descr', '[]');
@@ -565,6 +560,8 @@ codeunit 62696 "PG SR Split Key RunModal"
     var
         Card: TestPage "PG SR Card V";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -572,14 +569,14 @@ codeunit 62696 "PG SR Split Key RunModal"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('log New', Log.Take());
+        Observer.Observe('log New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('new');
-        Observer.Observe('log Descr', Log.Take());
+        Observer.Observe('log Descr', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('log Seq', Log.Take());
+        Observer.Observe('log Seq', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ':' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('log close', Log.Take());
+        Observer.Observe('log close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesV('H1'));
         Observer.Expect('log New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('log Descr', '[T-V 0]');

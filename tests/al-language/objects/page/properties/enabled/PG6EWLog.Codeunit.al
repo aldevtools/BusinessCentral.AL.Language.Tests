@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enabled-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75300 75301, pages 75302..75305, log codeunit 75306, test codeunit 75307
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75300 75301, pages 75302..75305, log codeunit 75306, test codeunit 75307; SH Trace (codeunit 53001)
 // Probe (al-runner 7916): an action whose Enabled is a page variable that OnAfterGetRecord sets from the row (NextEnabled :=
 //   Rec.Rel <> 0), read with TestAction.Enabled() after the open and after each cursor move: GoToKey to a row with Rel <> 0, to a row
 //   with Rel = 0 and back, GoToRecord, Next, Previous, First, Last. Opens: OpenView, OpenEdit, Trap + Page.Run(Page, Rec) with a
@@ -89,7 +89,7 @@ page 75302 "PG6 EW List"
     }
 
     var
-        Log: Codeunit "PG6 EW Log";
+        Log: Codeunit "SH Trace";
         NextEnabled: Boolean;
 
     trigger OnAfterGetRecord()
@@ -159,7 +159,7 @@ page 75303 "PG6 EW List Mix"
     }
 
     var
-        Log: Codeunit "PG6 EW Log";
+        Log: Codeunit "SH Trace";
         NextEnabled: Boolean;
         CurrEnabled: Boolean;
 
@@ -218,7 +218,7 @@ page 75304 "PG6 EW Card"
     }
 
     var
-        Log: Codeunit "PG6 EW Log";
+        Log: Codeunit "SH Trace";
         NextEnabled: Boolean;
 
     trigger OnAfterGetRecord()
@@ -272,7 +272,7 @@ page 75305 "PG6 EW Field List"
     }
 
     var
-        Log: Codeunit "PG6 EW Log";
+        Log: Codeunit "SH Trace";
         NextEnabled: Boolean;
 
     trigger OnAfterGetRecord()
@@ -287,32 +287,6 @@ page 75305 "PG6 EW Field List"
     end;
 }
 
-codeunit 75306 "PG6 EW Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
-    end;
-}
-
 codeunit 75307 "PG6 EW Enabled Walk"
 {
     Subtype = Test;
@@ -320,7 +294,7 @@ codeunit 75307 "PG6 EW Enabled Walk"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG6 EW Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -336,6 +310,7 @@ codeunit 75307 "PG6 EW Enabled Walk"
         AddRow('D', 349);
         AddRow('E', 0);
         Log.Reset();
+        Log.SetSeparator(' ', true);
     end;
 
     local procedure AddRow(RowCode: Code[10]; RelValue: Integer)
@@ -350,7 +325,7 @@ codeunit 75307 "PG6 EW Enabled Walk"
 
     local procedure Say(Name: Text; Value: Boolean)
     begin
-        Observer.Observe(Name, Format(Value) + ' ' + Log.Take());
+        Observer.Observe(Name, Format(Value) + ' ' + '[' + Log.Take() + ']');
     end;
 
     local procedure WalkList(var P: TestPage "PG6 EW List")
@@ -379,7 +354,7 @@ codeunit 75307 "PG6 EW Enabled Walk"
         P.Last();
         Say('last', P.NextAction.Enabled());
         P.Close();
-        Observer.Observe('closed', Log.Take());
+        Observer.Observe('closed', '[' + Log.Take() + ']');
     end;
 
     [Test]
@@ -387,6 +362,8 @@ codeunit 75307 "PG6 EW Enabled Walk"
     var
         P: TestPage "PG6 EW List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         WalkList(P);
@@ -409,6 +386,8 @@ codeunit 75307 "PG6 EW Enabled Walk"
     var
         P: TestPage "PG6 EW List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         WalkList(P);
@@ -432,6 +411,8 @@ codeunit 75307 "PG6 EW Enabled Walk"
         Row: Record "PG6 EW Row";
         P: TestPage "PG6 EW List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         Row.SetRange("Code", 'B', 'E');
         P.Trap();
@@ -457,6 +438,8 @@ codeunit 75307 "PG6 EW Enabled Walk"
         Row: Record "PG6 EW Row";
         P: TestPage "PG6 EW List Mix";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.CurrAction.Enabled());
@@ -500,6 +483,8 @@ codeunit 75307 "PG6 EW Enabled Walk"
         Row: Record "PG6 EW Row";
         P: TestPage "PG6 EW List Mix";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.VisAction.Visible());
@@ -543,22 +528,24 @@ codeunit 75307 "PG6 EW Enabled Walk"
         Row: Record "PG6 EW Row";
         P: TestPage "PG6 EW List Mix";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('open', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('B');
-        Observer.Observe('gotokey-b', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-b', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('C');
-        Observer.Observe('gotokey-c', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-c', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('D');
-        Observer.Observe('gotokey-d', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-d', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         Row.Get('E');
         P.GoToRecord(Row);
-        Observer.Observe('gotorecord-e', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('gotorecord-e', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         P.Previous();
-        Observer.Observe('previous', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('previous', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         P.First();
-        Observer.Observe('first', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + Log.Take());
+        Observer.Observe('first', Format(P.FlagCtl.Enabled()) + '/' + Format(P.FlagCtl.Editable()) + ' ' + '[' + Log.Take() + ']');
         P.Close();
         Observer.Expect('open', 'No/No [agr(A) agr(B) agr(C) agr(D) agr(E) agr(A) agr(A) agcr(A)]');
         Observer.Expect('gotokey-b', 'Yes/No [agr(B) agr(B) agcr(B)]');
@@ -576,24 +563,26 @@ codeunit 75307 "PG6 EW Enabled Walk"
         Row: Record "PG6 EW Row";
         P: TestPage "PG6 EW Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('open', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('B');
-        Observer.Observe('gotokey-b', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-b', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('C');
-        Observer.Observe('gotokey-c', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-c', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey('D');
-        Observer.Observe('gotokey-d', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-d', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         Row.Get('E');
         P.GoToRecord(Row);
-        Observer.Observe('gotorecord-e', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotorecord-e', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.Previous();
-        Observer.Observe('previous', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('previous', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.First();
-        Observer.Observe('first', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('first', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.Last();
-        Observer.Observe('last', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('last', Format(P.NextAction.Enabled()) + '/' + Format(P.FlagCtl.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.Close();
         Observer.Expect('open', 'No/No [agr(A) agcr(A)]');
         Observer.Expect('gotokey-b', 'Yes/Yes [agr(A) agcr(A) agr(B) agcr(B)]');
@@ -612,20 +601,22 @@ codeunit 75307 "PG6 EW Enabled Walk"
         F: Record Field;
         P: TestPage "PG6 EW Field List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         F.SetRange(TableNo, Database::"PG6 EW Rel Src");
         F.SetRange("No.", 1, 3);
         P.Trap();
         Page.Run(Page::"PG6 EW Field List", F);
-        Observer.Observe('open', Format(P.NextAction.Enabled()) + ' rel=' + P.RelCtl.Value() + ' ' + Log.Take());
+        Observer.Observe('open', Format(P.NextAction.Enabled()) + ' rel=' + P.RelCtl.Value() + ' ' + '[' + Log.Take() + ']');
         P.GoToKey(Database::"PG6 EW Rel Src", 2);
-        Observer.Observe('gotokey-2', Format(P.NextAction.Enabled()) + ' rel=' + Format(P.RelCtl.AsInteger() <> 0) + ' ' + Log.Take());
+        Observer.Observe('gotokey-2', Format(P.NextAction.Enabled()) + ' rel=' + Format(P.RelCtl.AsInteger() <> 0) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey(Database::"PG6 EW Rel Src", 1);
-        Observer.Observe('gotokey-1', Format(P.NextAction.Enabled()) + ' rel=' + P.RelCtl.Value() + ' ' + Log.Take());
+        Observer.Observe('gotokey-1', Format(P.NextAction.Enabled()) + ' rel=' + P.RelCtl.Value() + ' ' + '[' + Log.Take() + ']');
         P.GoToKey(Database::"PG6 EW Rel Src", 2);
-        Observer.Observe('gotokey-2-again', Format(P.NextAction.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-2-again', Format(P.NextAction.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.GoToKey(Database::"PG6 EW Rel Src", 3);
-        Observer.Observe('gotokey-3', Format(P.NextAction.Enabled()) + ' ' + Log.Take());
+        Observer.Observe('gotokey-3', Format(P.NextAction.Enabled()) + ' ' + '[' + Log.Take() + ']');
         P.Close();
         Observer.Expect('open', 'No rel=0 [agr(1) agr(2) agr(3) agr(1) agr(1) agcr(1)]');
         Observer.Expect('gotokey-2', 'Yes rel=Yes [agr(2) agr(2) agcr(2)]');

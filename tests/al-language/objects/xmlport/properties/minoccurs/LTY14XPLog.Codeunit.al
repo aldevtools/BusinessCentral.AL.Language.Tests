@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91675-91676, xmlport 91677, codeunits 91678-91679
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91675-91676, xmlport 91677, codeunits 91678-91679; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: XmlPort export where a table element is LINKED to its parent table element (LinkTable and LinkFields) with MinOccurs = Zero and MaxOccurs = Once:
 //   the XML for a parent with no, one and two child rows (the parent keys are inserted out of order, the child rows of the last parent too), which child row is
@@ -31,28 +31,6 @@ table 91676 "LT Y14 XP Child"
         field(3; Txt; Text[30]) { }
     }
     keys { key(PK; ParentNo, Seq) { Clustered = true; } }
-}
-
-codeunit 91678 "LT Y14 XP Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text;
-        Text := '';
-        exit(Result);
-    end;
 }
 
 xmlport 91677 "LT Y14 XP Linked Zero Once"
@@ -104,7 +82,7 @@ xmlport 91677 "LT Y14 XP Linked Zero Once"
     }
 
     var
-        Log: Codeunit "LT Y14 XP Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 91679 "LT Y14 XP Tests"
@@ -136,10 +114,11 @@ codeunit 91679 "LT Y14 XP Tests"
     procedure LinkedZeroOnce_ZeroOneTwoChildren()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y14 XP Log";
+        Log: Codeunit "SH Trace";
         P: Record "LT Y14 XP Parent";
         C: Record "LT Y14 XP Child";
     begin
+        Log.Reset();
         P.DeleteAll();
         C.DeleteAll();
         Log.Take();

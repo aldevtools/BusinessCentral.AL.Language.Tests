@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-types-and-layouts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75310 75311 75312, part pages 75313 75314, host pages 75315 75316 75317,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75310 75311 75312, part pages 75313 75314, host pages 75315 75316 75317,; SH Trace (codeunit 53001)
 //   codeunit 75318 (the send codeunit), log codeunit 75319, test codeunit 75320
 // Probe (al-runner 7922): the journal shape of a workflow status FactBox. The host's OnOpenPage, OnAfterGetCurrRecord and an action all run
 //   ShowStatus := CurrPage.Status.Page.Fill(Rec."No."); the part control has Editable = false, Enabled = false, ShowFilter = false and
@@ -93,7 +93,7 @@ page 75313 "PG6 HJ Status Part"
     }
 
     var
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -155,7 +155,7 @@ page 75314 "PG6 HJ Stored Part"
     }
 
     var
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -249,7 +249,7 @@ page 75315 "PG6 HJ Worksheet"
     }
 
     var
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
         ShowStatus: Boolean;
 
     local procedure RefreshStatus()
@@ -339,7 +339,7 @@ page 75316 "PG6 HJ List"
     }
 
     var
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
         ShowStatus: Boolean;
 
     local procedure RefreshStatus()
@@ -416,7 +416,7 @@ page 75317 "PG6 HJ Worksheet Stored"
     }
 
     var
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
         ShowStatus: Boolean;
 
     local procedure RefreshStatus()
@@ -457,7 +457,7 @@ codeunit 75318 "PG6 HJ Send"
     local procedure AddRequest(DocNo: Code[10])
     var
         Request: Record "PG6 HJ Request";
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
         NextNo: Integer;
     begin
         if Request.FindLast() then
@@ -470,32 +470,6 @@ codeunit 75318 "PG6 HJ Send"
     end;
 }
 
-codeunit 75319 "PG6 HJ Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
-    end;
-}
-
 codeunit 75320 "PG6 HJ Journal Shape"
 {
     Subtype = Test;
@@ -503,7 +477,7 @@ codeunit 75320 "PG6 HJ Journal Shape"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG6 HJ Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -520,20 +494,21 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc."No." := 'H2';
         Doc.Insert();
         Log.Reset();
+        Log.SetSeparator(' ', true);
     end;
 
     local procedure Say(Name: Text; PartVisible: Boolean)
     var
         Request: Record "PG6 HJ Request";
     begin
-        Observer.Observe(Name, Format(Request.Count()) + ' ' + Format(PartVisible) + ' ' + Log.Take());
+        Observer.Observe(Name, Format(Request.Count()) + ' ' + Format(PartVisible) + ' ' + '[' + Log.Take() + ']');
     end;
 
     local procedure Say(Name: Text)
     var
         Request: Record "PG6 HJ Request";
     begin
-        Observer.Observe(Name, Format(Request.Count()) + ' ' + Log.Take());
+        Observer.Observe(Name, Format(Request.Count()) + ' ' + '[' + Log.Take() + ']');
     end;
 
     [Test]
@@ -542,6 +517,8 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -576,6 +553,8 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -610,6 +589,8 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -644,6 +625,8 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -680,6 +663,8 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Send: Codeunit "PG6 HJ Send";
         P: TestPage "PG6 HJ Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         Doc.Get('H1');
         Send.SendByValue(Doc);
@@ -718,6 +703,8 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ Worksheet Stored";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());

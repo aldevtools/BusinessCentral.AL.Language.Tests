@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-defaultfieldsvalidation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 81670 and 81671, log codeunit 81672, xmlports 81673 to 81675, test codeunit 81676
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 81670 and 81671, log codeunit 81672, xmlports 81673 to 81675, test codeunit 81676; SH Trace (codeunit 53001)
 // Probe: corpus issue 601 item 14. XmlPort DefaultFieldsValidation = true (set explicitly), = false and not set, on an import: which OnValidate
 //   triggers run for a field element without FieldValidate, with FieldValidate = Yes and with FieldValidate = No, in which order, and what a
 //   value that is not in the related table does under each setting.
@@ -42,7 +42,7 @@ table 81671 "LT BJ Xv Row"
         {
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val Plain=' + Plain + ' xRec=' + xRec.Plain);
             end;
@@ -51,7 +51,7 @@ table 81671 "LT BJ Xv Row"
         {
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val Forced=' + Forced);
             end;
@@ -60,7 +60,7 @@ table 81671 "LT BJ Xv Row"
         {
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val Skipped=' + Skipped);
             end;
@@ -71,7 +71,7 @@ table 81671 "LT BJ Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val Rel=' + Rel);
             end;
@@ -86,31 +86,9 @@ table 81671 "LT BJ Xv Row"
 
     trigger OnInsert()
     var
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
     begin
         XvLog.Add('insert ' + Format(Id));
-    end;
-}
-
-codeunit 81672 "LT BJ Xv Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
     end;
 }
 
@@ -198,7 +176,7 @@ table 87927 "LT RG Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val AttrDef=' + AttrDef);
             end;
@@ -209,7 +187,7 @@ table 87927 "LT RG Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val AttrNo=' + AttrNo);
             end;
@@ -220,7 +198,7 @@ table 87927 "LT RG Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val AttrYes=' + AttrYes);
             end;
@@ -231,7 +209,7 @@ table 87927 "LT RG Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val ElDef=' + ElDef);
             end;
@@ -242,7 +220,7 @@ table 87927 "LT RG Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val ElNo=' + ElNo);
             end;
@@ -253,7 +231,7 @@ table 87927 "LT RG Xv Row"
 
             trigger OnValidate()
             var
-                XvLog: Codeunit "LT BJ Xv Log";
+                XvLog: Codeunit "SH Trace";
             begin
                 XvLog.Add('val ElYes=' + ElYes);
             end;
@@ -267,7 +245,7 @@ table 87927 "LT RG Xv Row"
 
     trigger OnInsert()
     var
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
     begin
         XvLog.Add('insert ' + Format(Id));
     end;
@@ -303,7 +281,7 @@ xmlport 87928 "LT RG Xv True Save"
     }
 
     var
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
 }
 
 xmlport 87929 "LT RG Xv False Save"
@@ -336,7 +314,7 @@ xmlport 87929 "LT RG Xv False Save"
     }
 
     var
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
 }
 
 xmlport 87930 "LT RG Xv True NoSave"
@@ -370,7 +348,7 @@ xmlport 87930 "LT RG Xv True NoSave"
     }
 
     var
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
 }
 
 xmlport 87931 "LT RG Xv False NoSave"
@@ -404,7 +382,7 @@ xmlport 87931 "LT RG Xv False NoSave"
     }
 
     var
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
 }
 
 codeunit 81676 "LT BJ Xv Tests"
@@ -414,7 +392,7 @@ codeunit 81676 "LT BJ Xv Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        XvLog: Codeunit "LT BJ Xv Log";
+        XvLog: Codeunit "SH Trace";
         OrderXml: Label '<?xml version="1.0" encoding="utf-8"?><Root><Row Id="1"><Plain>p1</Plain><Forced>f1</Forced><Skipped>s1</Skipped><Rel>R1</Rel></Row><Row Id="2"><Skipped>s2</Skipped><Plain>p2</Plain></Row></Root>', Locked = true;
         GoodXml: Label '<?xml version="1.0" encoding="utf-8"?><Root><Row Id="1"><Plain>p1</Plain><Forced>f1</Forced><Skipped>s1</Skipped><Rel>R1</Rel></Row><Row Id="2"><Plain>p2</Plain><Skipped>s2</Skipped></Row></Root>', Locked = true;
         BadRelXml: Label '<?xml version="1.0" encoding="utf-8"?><Root><Row Id="3"><Plain>p3</Plain><Rel>NOPE</Rel></Row></Root>', Locked = true;
@@ -487,6 +465,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure XmlPort_DefaultFieldsValidation_True()
     begin
+        XvLog.Reset();
         Probe('true', Xmlport::"LT BJ Xv True");
         Observer.Expect('true order ok', 'No');
         Observer.Expect('true order error', 'Imported XML cannot validate with the schema: The element ''Row'' has invalid child element ''Plain''. List of possible elements expected: ''Rel''.');
@@ -502,6 +481,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure XmlPort_DefaultFieldsValidation_False()
     begin
+        XvLog.Reset();
         Probe('false', Xmlport::"LT BJ Xv False");
         Observer.Expect('false order ok', 'No');
         Observer.Expect('false order error', 'Imported XML cannot validate with the schema: The element ''Row'' has invalid child element ''Plain''. List of possible elements expected: ''Rel''.');
@@ -516,6 +496,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure XmlPort_DefaultFieldsValidation_Unset()
     begin
+        XvLog.Reset();
         Probe('unset', Xmlport::"LT BJ Xv Unset");
         Observer.Expect('unset order ok', 'No');
         Observer.Expect('unset order error', 'Imported XML cannot validate with the schema: The element ''Row'' has invalid child element ''Plain''. List of possible elements expected: ''Rel''.');
@@ -531,6 +512,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure XmlPort_DefaultFieldsValidation_True_InOrder()
     begin
+        XvLog.Reset();
         ProbeInOrder('true', Xmlport::"LT BJ Xv True");
         Observer.Expect('true good ok', 'Yes');
         Observer.Expect('true good error', '');
@@ -542,6 +524,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure XmlPort_DefaultFieldsValidation_False_InOrder()
     begin
+        XvLog.Reset();
         ProbeInOrder('false', Xmlport::"LT BJ Xv False");
         Observer.Expect('false good ok', 'Yes');
         Observer.Expect('false good error', '');
@@ -553,6 +536,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure XmlPort_DefaultFieldsValidation_Unset_InOrder()
     begin
+        XvLog.Reset();
         ProbeInOrder('unset', Xmlport::"LT BJ Xv Unset");
         Observer.Expect('unset good ok', 'Yes');
         Observer.Expect('unset good error', '');
@@ -624,6 +608,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldAttribute_Relation_DfvTrue_AutoSaveOn()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv True Save", true);
         Observer.Expect('AttrDef R1', 'Yes |  |  | val AttrDef=R1;before insert 1:R1:::::;insert 1; | 1:R1:::::,');
         Observer.Expect('AttrDef NOPE', 'No | The field AttrDef of table LT RG Xv Row contains a value (NOPE) that cannot be found in the related table (LT BJ Xv Rel). | DB:PrimRecordNotFound |  | ');
@@ -640,6 +625,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldElement_Relation_DfvTrue_AutoSaveOn()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv True Save", false);
         Observer.Expect('ElDef R1', 'Yes |  |  | val ElDef=R1;before insert 1::::R1::;insert 1; | 1::::R1::,');
         Observer.Expect('ElDef NOPE', 'No | The field ElDef of table LT RG Xv Row contains a value (NOPE) that cannot be found in the related table (LT BJ Xv Rel). | DB:PrimRecordNotFound |  | ');
@@ -656,6 +642,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldAttribute_Relation_DfvFalse_AutoSaveOn()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv False Save", true);
         Observer.Expect('AttrDef R1', 'Yes |  |  | before insert 1:R1:::::;insert 1; | 1:R1:::::,');
         Observer.Expect('AttrDef NOPE', 'Yes |  |  | before insert 1:NOPE:::::;insert 1; | 1:NOPE:::::,');
@@ -672,6 +659,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldElement_Relation_DfvFalse_AutoSaveOn()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv False Save", false);
         Observer.Expect('ElDef R1', 'Yes |  |  | before insert 1::::R1::;insert 1; | 1::::R1::,');
         Observer.Expect('ElDef NOPE', 'Yes |  |  | before insert 1::::NOPE::;insert 1; | 1::::NOPE::,');
@@ -688,6 +676,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldAttribute_Relation_DfvTrue_AutoSaveOff()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv True NoSave", true);
         Observer.Expect('AttrDef R1', 'Yes |  |  | val AttrDef=R1;before insert 1:R1:::::; | ');
         Observer.Expect('AttrDef NOPE', 'No | The field AttrDef of table LT RG Xv Row contains a value (NOPE) that cannot be found in the related table (LT BJ Xv Rel). | DB:PrimRecordNotFound |  | ');
@@ -704,6 +693,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldElement_Relation_DfvTrue_AutoSaveOff()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv True NoSave", false);
         Observer.Expect('ElDef R1', 'Yes |  |  | val ElDef=R1;before insert 1::::R1::; | ');
         Observer.Expect('ElDef NOPE', 'No | The field ElDef of table LT RG Xv Row contains a value (NOPE) that cannot be found in the related table (LT BJ Xv Rel). | DB:PrimRecordNotFound |  | ');
@@ -720,6 +710,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldAttribute_Relation_DfvFalse_AutoSaveOff()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv False NoSave", true);
         Observer.Expect('AttrDef R1', 'Yes |  |  | before insert 1:R1:::::; | ');
         Observer.Expect('AttrDef NOPE', 'Yes |  |  | before insert 1:NOPE:::::; | ');
@@ -736,6 +727,7 @@ codeunit 81676 "LT BJ Xv Tests"
     [Test]
     procedure RG_FieldElement_Relation_DfvFalse_AutoSaveOff()
     begin
+        XvLog.Reset();
         RgProbe(Xmlport::"LT RG Xv False NoSave", false);
         Observer.Expect('ElDef R1', 'Yes |  |  | before insert 1::::R1::; | ');
         Observer.Expect('ElDef NOPE', 'Yes |  |  | before insert 1::::NOPE::; | ');

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62720-62722, log codeunit 62723, part pages 62724-62726, host pages
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62720-62722, log codeunit 62723, part pages 62724-62726, host pages; SH Trace (codeunit 53001)
 //   62727-62732 and 62734, test codeunit 62733
 // Probe: observe-only. Area: when a new row of an AutoSplitKey ListPart is inserted (al-runner issue 7402), measured step by step with a
 //   log of every part and table trigger after each TestPage call:
@@ -51,7 +51,7 @@ table 62721 "PG ST Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-I ' + Format("Line No."));
     end;
@@ -71,7 +71,7 @@ table 62722 "PG ST Line W"
 
             trigger OnValidate()
             var
-                Log: Codeunit "PG ST Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T-V Seq ' + Format("Line No."));
                 Qty := Qty + 1;
@@ -83,7 +83,7 @@ table 62722 "PG ST Line W"
 
             trigger OnValidate()
             var
-                Log: Codeunit "PG ST Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T-V Descr ' + Format("Line No."));
                 Qty := 7;
@@ -100,31 +100,10 @@ table 62722 "PG ST Line W"
 
     trigger OnInsert()
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-I ' + Format("Line No."));
         Descr := Descr + '+ins';
-    end;
-}
-
-codeunit 62723 "PG ST Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' | ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
     end;
 }
 
@@ -152,14 +131,14 @@ page 62724 "PG ST Lines"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -213,14 +192,14 @@ page 62726 "PG ST Lines W"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' x=' + Format(xRec."Line No.") + ' below=' + Format(BelowxRec));
         exit(true);
@@ -319,14 +298,14 @@ page 62730 "PG ST Doc HostTrig"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H-N');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H-I');
         exit(true);
@@ -409,7 +388,7 @@ codeunit 62733 "PG ST Insert Timing"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG ST Log";
+        Log: Codeunit "SH Trace";
         TypeThree: Boolean;
 
     local procedure Seed()
@@ -477,6 +456,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -484,12 +465,12 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -504,6 +485,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -511,12 +494,12 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('2 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('2 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Seq No  SetValue 25', '[]');
@@ -531,6 +514,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -538,14 +523,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -561,6 +546,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -568,14 +555,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('2 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('2 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('3 Descr SetValue a', Log.Take());
+        Observer.Observe('3 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Seq No  SetValue 25', '[]');
@@ -591,6 +578,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -598,14 +587,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Qty.SetValue(3);
-        Observer.Observe('2 Qty SetValue 3', Log.Take());
+        Observer.Observe('2 Qty SetValue 3', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('3 Descr SetValue a', Log.Take());
+        Observer.Observe('3 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Qty SetValue 3', '[]');
@@ -621,6 +610,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -628,16 +619,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Card.Lines.Qty.SetValue(3);
-        Observer.Observe('4 Qty SetValue 3', Log.Take());
+        Observer.Observe('4 Qty SetValue 3', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -654,6 +645,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -661,16 +654,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines.Qty.Activate();
-        Observer.Observe('3 Qty Activate', Log.Take());
+        Observer.Observe('3 Qty Activate', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".Activate();
-        Observer.Observe('4 Seq No  Activate', Log.Take());
+        Observer.Observe('4 Seq No  Activate', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -687,6 +680,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -694,16 +689,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.Activate();
-        Observer.Observe('2 Descr Activate', Log.Take());
+        Observer.Observe('2 Descr Activate', '[' + Log.Take() + ']');
         Card.Lines.Qty.Activate();
-        Observer.Observe('3 Qty Activate', Log.Take());
+        Observer.Observe('3 Qty Activate', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".Activate();
-        Observer.Observe('4 Seq No  Activate', Log.Take());
+        Observer.Observe('4 Seq No  Activate', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr Activate', '[]');
@@ -720,6 +715,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -727,14 +724,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines.First();
-        Observer.Observe('3 First', Log.Take());
+        Observer.Observe('3 First', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -750,6 +747,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -757,14 +756,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines.Previous();
-        Observer.Observe('3 Previous', Log.Take());
+        Observer.Observe('3 Previous', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -780,6 +779,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -787,16 +788,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Card.Lines.First();
-        Observer.Observe('4 First', Log.Take());
+        Observer.Observe('4 First', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -813,6 +814,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -820,12 +823,12 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.First();
-        Observer.Observe('2 First', Log.Take());
+        Observer.Observe('2 First', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 First', '[]');
@@ -840,6 +843,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -847,16 +852,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines.New();
-        Observer.Observe('3 New', Log.Take());
+        Observer.Observe('3 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('b');
-        Observer.Observe('4 Descr SetValue b', Log.Take());
+        Observer.Observe('4 Descr SetValue b', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -873,6 +878,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card PK";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -880,12 +887,12 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=40000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -900,6 +907,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card PK";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -907,14 +916,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines.Qty.SetValue(3);
-        Observer.Observe('3 Qty SetValue 3', Log.Take());
+        Observer.Observe('3 Qty SetValue 3', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=40000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -930,6 +939,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card PK";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -937,16 +948,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Card.Lines.Qty.SetValue(3);
-        Observer.Observe('4 Qty SetValue 3', Log.Take());
+        Observer.Observe('4 Qty SetValue 3', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=40000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -963,6 +974,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -970,12 +983,12 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -990,6 +1003,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -997,14 +1012,14 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -1020,6 +1035,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1027,16 +1044,16 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Doc.Lines.Qty.SetValue(3);
-        Observer.Observe('4 Qty SetValue 3', Log.Take());
+        Observer.Observe('4 Qty SetValue 3', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -1053,6 +1070,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1060,14 +1079,14 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -1083,6 +1102,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc HostTrig";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1090,14 +1111,14 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -1113,6 +1134,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1120,14 +1143,14 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -1143,6 +1166,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1150,16 +1175,16 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Doc.Lines.Qty.SetValue(3);
-        Observer.Observe('4 Qty SetValue 3', Log.Take());
+        Observer.Observe('4 Qty SetValue 3', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('1 New', '[]');
         Observer.Expect('2 Descr SetValue a', '[]');
@@ -1176,6 +1201,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card W";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -1183,14 +1210,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesW('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[T-V Descr 0]');
@@ -1206,6 +1233,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card W";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -1213,14 +1242,14 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('2 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('2 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('3 Descr SetValue a', Log.Take());
+        Observer.Observe('3 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesW('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Seq No  SetValue 25', '[T-V Seq 0]');
@@ -1236,6 +1265,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card W";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -1243,12 +1274,12 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesW('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[T-V Descr 0]');
@@ -1263,6 +1294,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card W";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenEdit();
@@ -1270,16 +1303,16 @@ codeunit 62733 "PG ST Insert Timing"
         Card.Lines.Last();
         Log.Take();
         Card.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Card.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Card.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Card.Lines.Qty.SetValue(3);
-        Observer.Observe('4 Qty SetValue 3', Log.Take());
+        Observer.Observe('4 Qty SetValue 3', '[' + Log.Take() + ']');
         Observer.Observe('shown', Card.Lines."Line No.".Value + ' ' + Card.Lines."Seq No.".Value + ' ' + Card.Lines.Descr.Value + ' ' + Card.Lines.Qty.Value);
         Card.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesW('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[T-V Descr 0]');
@@ -1296,6 +1329,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc W";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1303,14 +1338,14 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('3 Seq No  SetValue 25', Log.Take());
+        Observer.Observe('3 Seq No  SetValue 25', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesW('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[T-V Descr 0]');
@@ -1326,6 +1361,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc W";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenEdit();
@@ -1333,12 +1370,12 @@ codeunit 62733 "PG ST Insert Timing"
         Doc.Lines.Last();
         Log.Take();
         Doc.Lines.New();
-        Observer.Observe('1 New', Log.Take());
+        Observer.Observe('1 New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('a');
-        Observer.Observe('2 Descr SetValue a', Log.Take());
+        Observer.Observe('2 Descr SetValue a', '[' + Log.Take() + ']');
         Observer.Observe('shown', Doc.Lines."Line No.".Value + ' ' + Doc.Lines."Seq No.".Value + ' ' + Doc.Lines.Descr.Value + ' ' + Doc.Lines.Qty.Value);
         Doc.Close();
-        Observer.Observe('close', Log.Take());
+        Observer.Observe('close', '[' + Log.Take() + ']');
         Observer.Observe('lines', LinesW('H1'));
         Observer.Expect('1 New', '[NEW 0 x=20000 below=Yes]');
         Observer.Expect('2 Descr SetValue a', '[T-V Descr 0]');
@@ -1354,6 +1391,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenView();
@@ -1370,7 +1409,7 @@ codeunit 62733 "PG ST Insert Timing"
             Error('');
         end;
         Observer.ObserveError('view');
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Doc.Close();
         Observer.Expect('editable', 'No');
         Observer.Expect('view|text', 'New method failed because Insert is not allowed. Page = PG ST Lines, Id = 62724.');
@@ -1384,6 +1423,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Card: TestPage "PG ST Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Card.OpenView();
@@ -1400,7 +1441,7 @@ codeunit 62733 "PG ST Insert Timing"
             Error('');
         end;
         Observer.ObserveError('view');
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Card.Close();
         Observer.Expect('editable', 'No');
         Observer.Expect('view|text', 'New method failed because Insert is not allowed. Page = PG ST Lines, Id = 62724.');
@@ -1417,12 +1458,14 @@ codeunit 62733 "PG ST Insert Timing"
         Doc: TestPage "PG ST Doc";
         Head: Record "PG ST Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenNew();
         Doc.Code.SetValue('H3');
         Doc.Close();
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('head', Format(Head.Get('H3')));
         Observer.Expect('log', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('head', 'Yes');
@@ -1434,6 +1477,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenNew();
@@ -1452,7 +1497,7 @@ codeunit 62733 "PG ST Insert Timing"
             Error('');
         end;
         Observer.ObserveError('opennew');
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Expect('opennew|text', '');
         Observer.Expect('opennew|code', 'Dialog');
         Observer.Expect('log', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | after New | after Descr | INS 20000 x=0 below=Yes | T-I 20000 | after Seq [20000/0=a:0 ] | after Close [20000/25=a:0 ]]');
@@ -1464,12 +1509,14 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Doc: TestPage "PG ST Doc HostTrig";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Doc.OpenNew();
-        Observer.Observe('log open', Log.Take());
+        Observer.Observe('log open', '[' + Log.Take() + ']');
         Doc.Code.SetValue('H3');
-        Observer.Observe('log code', Log.Take());
+        Observer.Observe('log code', '[' + Log.Take() + ']');
         asserterror
         begin
             Doc.Lines.New();
@@ -1483,7 +1530,7 @@ codeunit 62733 "PG ST Insert Timing"
             Error('');
         end;
         Observer.ObserveError('opennew');
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Expect('log open', '[H-N]');
         Observer.Expect('log code', '[]');
         Observer.Expect('opennew|text', '');
@@ -1499,6 +1546,8 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Head: Record "PG ST Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Head.Get('H1');
@@ -1508,7 +1557,7 @@ codeunit 62733 "PG ST Insert Timing"
             Error('');
         end;
         Observer.ObserveError('RunModal');
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H1'));
         Observer.Expect('RunModal|text', 'The line cannot be split.');
         Observer.Expect('RunModal|code', 'TestWrapped');
@@ -1523,11 +1572,13 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Head: Record "PG ST Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         Head.Get('H2');
         Page.RunModal(Page::"PG ST Doc", Head);
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('handler New', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('handler Descr', '[]');
@@ -1544,12 +1595,14 @@ codeunit 62733 "PG ST Insert Timing"
     var
         Head: Record "PG ST Head";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Observer.Discard();
         Seed();
         TypeThree := true;
         Head.Get('H2');
         Page.RunModal(Page::"PG ST Doc", Head);
-        Observer.Observe('log', Log.Take());
+        Observer.Observe('log', '[' + Log.Take() + ']');
         Observer.Observe('lines', Lines('H2'));
         Observer.Expect('handler New', '[NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes | NEW 0 x=0 below=Yes]');
         Observer.Expect('handler Descr', '[]');
@@ -1565,14 +1618,14 @@ codeunit 62733 "PG ST Insert Timing"
     procedure DocHandler(var Doc: TestPage "PG ST Doc")
     begin
         Doc.Lines.New();
-        Observer.Observe('handler New', Log.Take());
+        Observer.Observe('handler New', '[' + Log.Take() + ']');
         Doc.Lines.Descr.SetValue('modal');
-        Observer.Observe('handler Descr', Log.Take());
+        Observer.Observe('handler Descr', '[' + Log.Take() + ']');
         Doc.Lines."Seq No.".SetValue(25);
-        Observer.Observe('handler Seq', Log.Take());
+        Observer.Observe('handler Seq', '[' + Log.Take() + ']');
         if TypeThree then begin
             Doc.Lines.Qty.SetValue(3);
-            Observer.Observe('handler Qty', Log.Take());
+            Observer.Observe('handler Qty', '[' + Log.Take() + ']');
         end;
         Observer.Observe('handler shown', Doc.Lines."Line No.".Value);
         Doc.OK().Invoke();

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-delayedinsert-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62630 62631, log codeunit 62632, part pages 62633..62637, host pages
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62630 62631, log codeunit 62632, part pages 62633..62637, host pages; SH Trace (codeunit 53001)
 //   62638..62642, test codeunit 62643
 // Probe: observe-only. Area: SetValue on a control over a page variable on a new row of a ListPart, crossed with DelayedInsert,
 //   AutoSplitKey and PopulateAllFields. QiRowPageVar.al pins what such a control shows on stored rows and on a new row of a plain
@@ -51,7 +51,7 @@ table 62631 "PG NV Line"
 
             trigger OnValidate()
             var
-                Log: Codeunit "PG NV Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T-V ' + Format("Line No.") + ' ' + "Actual Value");
             end;
@@ -65,37 +65,16 @@ table 62631 "PG NV Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-I ' + Format("Line No.") + ' ' + "Actual Value");
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T-M ' + Format("Line No.") + ' ' + "Actual Value");
-    end;
-}
-
-codeunit 62632 "PG NV Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' | ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
     end;
 }
 
@@ -121,7 +100,7 @@ page 62633 "PG NV Lines Plain"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-UPD ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", ActValueTxt);
@@ -134,7 +113,7 @@ page 62633 "PG NV Lines Plain"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-KEEP ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", KeepTxt);
@@ -157,7 +136,7 @@ page 62633 "PG NV Lines Plain"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         ActValueTxt := Rec."Actual Value";
         KeepTxt := Rec."Actual Value";
@@ -166,14 +145,14 @@ page 62633 "PG NV Lines Plain"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No."));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -181,7 +160,7 @@ page 62633 "PG NV Lines Plain"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('MOD ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -235,7 +214,7 @@ page 62634 "PG NV Lines Delayed"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-UPD ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", ActValueTxt);
@@ -248,7 +227,7 @@ page 62634 "PG NV Lines Delayed"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-KEEP ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", KeepTxt);
@@ -271,7 +250,7 @@ page 62634 "PG NV Lines Delayed"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         ActValueTxt := Rec."Actual Value";
         KeepTxt := Rec."Actual Value";
@@ -280,14 +259,14 @@ page 62634 "PG NV Lines Delayed"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No."));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -295,7 +274,7 @@ page 62634 "PG NV Lines Delayed"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('MOD ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -349,7 +328,7 @@ page 62635 "PG NV Lines Split"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-UPD ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", ActValueTxt);
@@ -362,7 +341,7 @@ page 62635 "PG NV Lines Split"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-KEEP ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", KeepTxt);
@@ -385,7 +364,7 @@ page 62635 "PG NV Lines Split"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         ActValueTxt := Rec."Actual Value";
         KeepTxt := Rec."Actual Value";
@@ -394,14 +373,14 @@ page 62635 "PG NV Lines Split"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No."));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -409,7 +388,7 @@ page 62635 "PG NV Lines Split"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('MOD ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -464,7 +443,7 @@ page 62636 "PG NV Lines DelayedSplit"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-UPD ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", ActValueTxt);
@@ -477,7 +456,7 @@ page 62636 "PG NV Lines DelayedSplit"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-KEEP ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", KeepTxt);
@@ -500,7 +479,7 @@ page 62636 "PG NV Lines DelayedSplit"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         ActValueTxt := Rec."Actual Value";
         KeepTxt := Rec."Actual Value";
@@ -509,14 +488,14 @@ page 62636 "PG NV Lines DelayedSplit"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No."));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -524,7 +503,7 @@ page 62636 "PG NV Lines DelayedSplit"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('MOD ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -580,7 +559,7 @@ page 62637 "PG NV Lines DelayedSplitPop"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-UPD ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", ActValueTxt);
@@ -593,7 +572,7 @@ page 62637 "PG NV Lines DelayedSplitPop"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG NV Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('V-KEEP ' + Format(Rec."Line No."));
                         Rec.Validate("Actual Value", KeepTxt);
@@ -616,7 +595,7 @@ page 62637 "PG NV Lines DelayedSplitPop"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         ActValueTxt := Rec."Actual Value";
         KeepTxt := Rec."Actual Value";
@@ -625,14 +604,14 @@ page 62637 "PG NV Lines DelayedSplitPop"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('NEW ' + Format(Rec."Line No."));
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('INS ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -640,7 +619,7 @@ page 62637 "PG NV Lines DelayedSplitPop"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('MOD ' + Format(Rec."Line No.") + ' ' + Rec."Actual Value");
         exit(true);
@@ -678,7 +657,7 @@ codeunit 62643 "PG NV New Row Page Variable"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG NV Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -707,7 +686,7 @@ codeunit 62643 "PG NV New Row Page Variable"
             repeat
                 Lines += Line."Doc No." + '/' + Format(Line."Line No.") + ':' + Format(Line.Type) + ':' + Line.Code + ':' + Line."Actual Value" + ' ';
             until Line.Next() = 0;
-        Observer.Observe(Name, 'lines=[' + Lines + '] log=' + Log.Take());
+        Observer.Observe(Name, 'lines=[' + Lines + '] log=' + '[' + Log.Take() + ']');
     end;
 
     [Test]
@@ -715,6 +694,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -745,6 +726,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -772,6 +755,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -802,6 +787,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -829,6 +816,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -859,6 +848,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -886,6 +877,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -913,6 +906,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -937,6 +932,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Plain";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         Card."No.".SetValue('D2');
@@ -967,6 +964,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -997,6 +996,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1024,6 +1025,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1054,6 +1057,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1081,6 +1086,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1111,6 +1118,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1138,6 +1147,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1165,6 +1176,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1189,6 +1202,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Delayed";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         Card."No.".SetValue('D2');
@@ -1219,6 +1234,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1249,6 +1266,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1276,6 +1295,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1306,6 +1327,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1333,6 +1356,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1363,6 +1388,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1390,6 +1417,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1417,6 +1446,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1441,6 +1472,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc Split";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         Card."No.".SetValue('D2');
@@ -1471,6 +1504,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1501,6 +1536,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1528,6 +1565,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1558,6 +1597,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1585,6 +1626,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1615,6 +1658,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1642,6 +1687,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1669,6 +1716,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1693,6 +1742,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplit";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         Card."No.".SetValue('D2');
@@ -1723,6 +1774,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1753,6 +1806,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1780,6 +1835,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1810,6 +1867,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1837,6 +1896,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1867,6 +1928,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1894,6 +1957,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1921,6 +1986,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('D1');
@@ -1945,6 +2012,8 @@ codeunit 62643 "PG NV New Row Page Variable"
     var
         Card: TestPage "PG NV Doc DelayedSplitPop";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         Card."No.".SetValue('D2');

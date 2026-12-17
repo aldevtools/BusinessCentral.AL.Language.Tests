@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-provider-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); PVD Header (69140), PVD Line (69141), PVD Detail (69142); own log 77410, part pages 77411 77412,
+// Fixtures used: Probe Observer (codeunit 69160); PVD Header (69140), PVD Line (69141), PVD Detail (69142); own log 77410, part pages 77411 77412,; SH Trace (codeunit 53001)
 //   host pages 77413 77415 77417, page extensions 77414 77416, test codeunit 77418
 // Probe: observe-only. ProviderLinkedPartsMatrix.al pins a Provider chain in the base page (Provider in Content, linked part in FactBoxes) and a chain
 //   that a page extension adds to the FactBoxes area. This file records the Provider chains it does not cover:
@@ -15,37 +15,6 @@
 //   extension adds to FactBoxes in ProviderLinkedPartsMatrix.al), while the two Content chains read it twice and do not insert.
 // local object: the host pages are the fixtures under test (where their Provider chain is declared), the log records the part triggers.
 // BC versions: 27, 28, 29
-
-codeunit 77410 "LT PX Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
-    end;
-}
 
 page 77411 "LT PX Lines Part"
 {
@@ -68,14 +37,14 @@ page 77411 "LT PX Lines Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('lines-open(' + Rec.GetFilters() + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('lines-row(' + Format(Rec."Line No.") + ')');
     end;
@@ -102,14 +71,14 @@ page 77412 "LT PX Detail Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('detail-open(' + Rec.GetFilters() + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('detail-row(' + Rec.Info + ')');
     end;
@@ -137,7 +106,7 @@ page 77413 "LT PX Host Ext Content"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-row(' + Rec."No." + ')');
     end;
@@ -190,7 +159,7 @@ page 77415 "LT PX Host Base FB"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-row(' + Rec."No." + ')');
     end;
@@ -213,7 +182,7 @@ page 77417 "LT PX Host Both Ext"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-row(' + Rec."No." + ')');
     end;
@@ -247,7 +216,7 @@ codeunit 77418 "LT PX Provider Outside FB"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PX Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -272,6 +241,7 @@ codeunit 77418 "LT PX Provider Outside FB"
         InsertDetail(2, 20, 'twenty');
         InsertDetail(3, 0, 'zero');
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     local procedure InsertLine(HeaderNo: Code[20]; LineNo: Integer)
@@ -297,8 +267,9 @@ codeunit 77418 "LT PX Provider Outside FB"
 
     local procedure Say(Name: Text; Rows: Text)
     begin
-        Observer.Observe(Name, Rows + ' log=' + Log.Dump());
+        Observer.Observe(Name, Rows + ' log=' + '[' + Log.Dump() + ']');
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     local procedure ErrorOr(Ok: Boolean; Value: Text): Text
@@ -384,6 +355,8 @@ codeunit 77418 "LT PX Provider Outside FB"
         Header: Record "PVD Header";
         Card: TestPage "LT PX Host Ext Content";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Header.Get('H1');
         Card.OpenView();
@@ -407,6 +380,8 @@ codeunit 77418 "LT PX Provider Outside FB"
     var
         Card: TestPage "LT PX Host Ext Content";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
@@ -428,6 +403,8 @@ codeunit 77418 "LT PX Provider Outside FB"
         Header: Record "PVD Header";
         Card: TestPage "LT PX Host Ext Content";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         SnapA('new', Card);
@@ -447,6 +424,8 @@ codeunit 77418 "LT PX Provider Outside FB"
         Header: Record "PVD Header";
         Card: TestPage "LT PX Host Base FB";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Header.Get('H1');
         Card.OpenView();
@@ -470,6 +449,8 @@ codeunit 77418 "LT PX Provider Outside FB"
     var
         Card: TestPage "LT PX Host Base FB";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
@@ -491,6 +472,8 @@ codeunit 77418 "LT PX Provider Outside FB"
         Header: Record "PVD Header";
         Card: TestPage "LT PX Host Base FB";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         SnapB('new', Card);
@@ -510,6 +493,8 @@ codeunit 77418 "LT PX Provider Outside FB"
         Header: Record "PVD Header";
         Card: TestPage "LT PX Host Both Ext";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Header.Get('H1');
         Card.OpenView();
@@ -533,6 +518,8 @@ codeunit 77418 "LT PX Provider Outside FB"
     var
         Card: TestPage "LT PX Host Both Ext";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenEdit();
         Card.GoToKey('H2');
@@ -554,6 +541,8 @@ codeunit 77418 "LT PX Provider Outside FB"
         Header: Record "PVD Header";
         Card: TestPage "LT PX Host Both Ext";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Card.OpenNew();
         SnapC('new', Card);
