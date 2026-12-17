@@ -826,7 +826,7 @@ codeunit 90087 "LT TS XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Unbounded: XmlPort "LT TS XP Linked Unbounded";
         Linked: XmlPort "LT TS XP Linked Default";
         RootOnce: XmlPort "LT TS XP Root Once";

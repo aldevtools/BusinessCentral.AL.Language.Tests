@@ -331,7 +331,7 @@ codeunit 90024 "LT TP XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Nested: XmlPort "LT TP XP Nested Text";
         Unlinked: XmlPort "LT TP XP Unlinked Temp";
         OutS: OutStream;

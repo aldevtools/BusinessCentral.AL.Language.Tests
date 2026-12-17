@@ -284,7 +284,7 @@ codeunit 90043 "LT TQ XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Port: XmlPort "LT TQ XP Response";
         OutS: OutStream;
         InS: InStream;

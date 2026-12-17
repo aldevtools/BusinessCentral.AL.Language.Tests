@@ -612,14 +612,14 @@ codeunit 90107 "LT TT XP Import Runner"
     // Import.
     var
         Port: XmlPort "LT TT XP Import Twice";
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         InS: InStream;
         Mode: Integer;
         Input2: Text;
 
     trigger OnRun()
     var
-        Buffer2: Record "LT QR XP Blob" temporary;
+        Buffer2: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS2: InStream;
         Line: Text;

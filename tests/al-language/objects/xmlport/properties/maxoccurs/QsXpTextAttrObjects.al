@@ -174,7 +174,7 @@ codeunit 87362 "LT QS XP Attr Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Port: XmlPort "LT QS XP Text Attributes";
         OutS: OutStream;
         InS: InStream;

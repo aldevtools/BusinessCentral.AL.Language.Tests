@@ -356,7 +356,7 @@ codeunit 90004 "LT TO XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Trig: XmlPort "LT TO XP Attr Item Trigger";
         Plain: XmlPort "LT TO XP Attr Item Plain";
         Content: XmlPort "LT TO XP Text Content";

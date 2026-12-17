@@ -63,22 +63,6 @@ table 87276 "LT QR XP Line"
     }
 }
 
-table 87279 "LT QR XP Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 xmlport 87277 "LT QR XP Containers"
 {
     Direction = Both;
@@ -201,7 +185,7 @@ codeunit 87278 "LT QR XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Port: XmlPort "LT QR XP Containers";
         OutS: OutStream;
         InS: InStream;
@@ -240,7 +224,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure Exported(var Port: XmlPort "LT QR XP Containers"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
         Line: Text;
@@ -422,7 +406,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure QsExported(var Port: XmlPort "LT QS XP Text Attributes"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
         Line: Text;
@@ -551,7 +535,7 @@ codeunit 87280 "LT QR XP Container Tests"
         Observer.Verify();
     end;
 
-    local procedure ToRead(var Buffer: Record "LT QR XP Blob" temporary): Text
+    local procedure ToRead(var Buffer: Record "LT Y71 Blob Row" temporary): Text
     var
         InS: InStream;
         Line: Text;
@@ -569,7 +553,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure ToExportTrigger(var Port: XmlPort "LT TO XP Attr Item Trigger"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -582,7 +566,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure ToExportPlain(var Port: XmlPort "LT TO XP Attr Item Plain"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -595,7 +579,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure ToExportContent(var Port: XmlPort "LT TO XP Text Content"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -761,7 +745,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TpExportNested(var Port: XmlPort "LT TP XP Nested Text"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -774,7 +758,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TpExportUnlinked(var Port: XmlPort "LT TP XP Unlinked Temp"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -934,7 +918,7 @@ codeunit 87280 "LT QR XP Container Tests"
     // a text element with content, MinOccurs = Zero and MaxOccurs = Once, of field elements and leaf text elements below a temporary table element.
     local procedure TqExport(var Port: XmlPort "LT TQ XP Response"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -947,7 +931,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TqExportNs(var Port: XmlPort "LT TQ XP Response Ns"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1085,7 +1069,7 @@ codeunit 87280 "LT QR XP Container Tests"
     // import into the same instance; import of empty leaf elements written as <x /> and as <x></x>.
     local procedure TrExportBooking(var Port: XmlPort "LT TR XP Booking"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1104,7 +1088,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TrImportBooking(var Port: XmlPort "LT TR XP Booking"; Body: Text)
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
     begin
@@ -1120,7 +1104,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TrExportMember(var Port: XmlPort "LT TR XP Member Reply"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1133,7 +1117,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TrImportMember(var Port: XmlPort "LT TR XP Member Reply"; Body: Text)
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
     begin
@@ -1435,7 +1419,7 @@ codeunit 87280 "LT QR XP Container Tests"
     // of Guid values with FormatEvaluate = Xml.
     local procedure TsExportAgain(var Port: XmlPort "LT TS XP Booking Again"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1460,7 +1444,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TsExportUnbounded(var Port: XmlPort "LT TS XP Linked Unbounded"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1473,7 +1457,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TsExportLinked(var Port: XmlPort "LT TS XP Linked Default"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1486,7 +1470,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TsExportCards(var Port: XmlPort "LT TS XP Cards Default"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1499,7 +1483,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TsExportRootOnce(var Port: XmlPort "LT TS XP Root Once"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1512,7 +1496,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TsExportGuid(var Port: XmlPort "LT TS XP Guid"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -1525,7 +1509,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TsExportView(var Port: XmlPort "LT TS XP View Again"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2083,7 +2067,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TtExportConfirm(var Port: XmlPort "LT TT XP Confirm Reply"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2096,7 +2080,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TtExportChange(var Port: XmlPort "LT TT XP Change Reply"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2109,7 +2093,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TtExportOptional(var Port: XmlPort "LT TT XP Optional Unlinked"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2421,7 +2405,7 @@ codeunit 87280 "LT QR XP Container Tests"
         Observer: Codeunit "Probe Observer";
         Again: XmlPort "LT TT XP Import Twice";
         NewSource: XmlPort "LT TT XP Import Twice";
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
         InS2: InStream;
@@ -2491,7 +2475,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TuExportKeyOnce(var Port: XmlPort "LT TU XP Key Once"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2504,7 +2488,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TuExportKeyUnbounded(var Port: XmlPort "LT TU XP Key Unbounded"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2517,7 +2501,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TuExportReal(var Port: XmlPort "LT TU XP Nested Real"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;
@@ -2530,7 +2514,7 @@ codeunit 87280 "LT QR XP Container Tests"
 
     local procedure TuExportTemp(var Port: XmlPort "LT TU XP Nested Temp"): Text
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
     begin
         Buffer.Id := 1;

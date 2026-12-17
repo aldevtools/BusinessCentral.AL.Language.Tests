@@ -728,7 +728,7 @@ codeunit 90067 "LT TR XP Leaf Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Port: XmlPort "LT TR XP Empty Leaf";
         OutS: OutStream;
         InS: InStream;
