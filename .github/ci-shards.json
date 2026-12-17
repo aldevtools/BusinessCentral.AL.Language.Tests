@@ -411,6 +411,11 @@
    ]
   }
  },
+ "units_apart": {
+  "tests/al-language": [
+   "objects/permissionset"
+  ]
+ },
  "units_source": {
   "tests/al-language": "master run 49459298291, times of 29.0 for every major (the 27.5 and 28.5 timestamps of that run are unusable)"
  }

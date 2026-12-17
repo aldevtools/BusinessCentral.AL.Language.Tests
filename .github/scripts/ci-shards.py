@@ -47,6 +47,15 @@ units, which bc-leg.yml passes to slim-app.py apply, so the shard publishes only
 same identity). A new codeunit lands in the shard of its unit; a unit missing from FILE (a new chapter) goes to the shard
 with the fewest units. Without "units" in FILE nothing changes.
 
+UNITS APART. "units_apart" of FILE ({app: [unit, ...]}) names units that run in one shard of their own, after the packed shards, in every
+unit run (measure-units leaves them out of the packing, plan appends them as the last shard). A probe that checks the first load of a Base
+Application object in the session fails when an earlier test of the same container loaded that object. objects/permissionset holds
+LTY93WildScope (Y93_Cross_SetInXapp_C_1) expects the denial "CodeUnit 365 Format Address Execute" on its control case. In the failed job
+(CI run 50063955954, BC 29.0 / shard 5 of 5) the Execute check passed and the next check failed (TableData 98 General Ledger Setup Read):
+Format Address was already loaded in the session. Only 29.0 failed; the other shards of 29.0 were not run through it, and 27.5 and 28.5 passed. The
+likely loader is a report dataset header test of the same shard (the header carries a company address block from BC 29, AhDatasetHeader.al); the
+old id ranges had put the unit behind none of them. The reason is a guess; the placement does not depend on it.
+
 COMPANY SHARDS (issue 1919). A test codeunit that copies, creates, renames, deletes or locks a company (COMPANY_OP,
 directly or through any object of tests/ it names) runs in a "company" shard of its own, never beside the other
 codeunits. Why: company operations create or drop a table per table of the app in one transaction (100 to 600 s
@@ -362,14 +371,19 @@ def slim_units(app, units):
 
 def unit_shard_ids(conf, app, major, units):
     """[set of codeunit ids] per unit shard of the app on a BC major, or None when FILE has no unit shards for it. `units` is
-    unit_tests(app). A unit that FILE does not list joins the shard with the fewest units."""
+    unit_tests(app). A unit that FILE does not list joins the shard with the fewest units. The units under "units_apart" of FILE
+    (UNITS APART in the module text) are in no listed group: they make the last shard together."""
     groups = _starts(conf.get('units', {}).get(app, {}), major)
     if not groups:
         return None
-    groups = [list(g) for g in groups]
-    listed = {u for g in groups for u in g}
+    apart = [u for u in conf.get('units_apart', {}).get(app, []) if u in units]
+    groups = [[u for u in g if u not in apart] for g in groups]
+    groups = [g for g in groups if g]
+    listed = {u for g in groups for u in g} | set(apart)
     for u in sorted(set(units) - listed):
         min(groups, key=len).append(u)
+    if apart:
+        groups.append(sorted(apart))
     return [{i for u in g for i in units.get(u, {})} for g in groups], groups
 
 
@@ -617,8 +631,11 @@ def main(argv=None):
             for i, c in wall_costs(path, groups).items():
                 if i in of and i not in cids:
                     cost[of[i]] = cost.get(of[i], 0) + c
+            apart = set(conf.get('units_apart', {}).get(a.app, []))  # they run in a shard of their own, outside the packing
+            cost = {u: c for u, c in cost.items() if u not in apart}
             for u in units:  # a unit with no measured time still gets a shard
-                cost.setdefault(u, 0.0)
+                if u not in apart:
+                    cost.setdefault(u, 0.0)
             out[major] = pack(cost, counts.get(major, a.shards))
         conf.setdefault('units', {})[a.app] = out
         if a.source:

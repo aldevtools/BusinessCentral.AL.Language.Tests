@@ -339,6 +339,13 @@ codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin Copy
     units2 = {'tests/main': dict(units['tests/main'], d={50070: 'f5'})}
     out = cs.plan(full, jobs, VERSIONS, uconf, 'push', units=units2)
     check('unit plan: a new unit joins the shard with the fewest units', [s['range'] for s in out['27.5']['tests/main']] == ['50010|50020|50060', '50030|50070'], out['27.5'])
+    aconf = dict(uconf, units_apart={'tests/main': ['b', 'x']})  # x: not in the tree, ignored
+    out = cs.plan(full, jobs, VERSIONS, aconf, 'push', units=units2)
+    check('unit plan: a unit apart runs in the last shard alone, the others keep theirs',
+          [s['range'] for s in out['27.5']['tests/main']] == ['50010|50020|50060|50070', '50030'], out['27.5'])
+    check('unit plan: the shards count the shard apart', [s['n'] for s in out['27.5']['tests/main']] == ['1 of 2', '2 of 2'], out['27.5'])
+    check('unit plan: on 29 the packed shard is followed by the shard apart',
+          [s['range'] for s in out['29.0']['tests/main']] == ['50010|50020|50060|50070', '50030'], out['29.0'])
     sel = sel_subset([50010, 50020], [])
     out = cs.plan(sel, jobs, VERSIONS, uconf, 'pull_request', units=units2, slim={'tests/main': {'a', 'b', 'c', 'd'}})
     m27 = out['27.5']['tests/main']
@@ -371,6 +378,13 @@ codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin Copy
             check('measure-units: 29 is one shard of all units', got['units']['tests/main']['29'] == [['datatypes/page', 'events', 'record']], got)
             check('measure-units: 27 is two shards, every unit once', sorted(u for g in got['units']['tests/main']['27'] for u in g) == ['datatypes/page', 'events', 'record'] and len(got['units']['tests/main']['27']) == 2, got)
             check('measure-units: the source is kept', got['units_source']['tests/main'] == 'test', got)
+            conf2 = os.path.join(d, 'c2.json')
+            json.dump({'units_apart': {'tests/main': ['events']}}, open(conf2, 'w'))
+            cs.main(['measure-units', '--junit', '27=' + p, '--shards', '2', '--app', 'tests/main', '--file', conf2])
+            got = json.load(open(conf2))
+            check('measure-units: a unit apart is left out of the packing and the entry is kept',
+                  sorted(u for g in got['units']['tests/main']['27'] for u in g) == ['datatypes/page', 'record']
+                  and got['units_apart'] == {'tests/main': ['events']}, got)
         finally:
             os.chdir(cwd)
             cs._company_objects.cache_clear()
