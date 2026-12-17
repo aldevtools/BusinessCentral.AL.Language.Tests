@@ -25,8 +25,9 @@
 // Not measured: a CardPart, a part with a link or a stored source, other row counts or targets, a sort order other than Seq
 //   descending set by the host, other host types, OpenView, the host's code setting the primary key descending, a page or table
 //   extension, a find with a filter on Rec.
-// Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;); each cell asserts the
-//   log with one O<n>; (OpenLog, which says where it was seen).
+// Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
+//   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
+//   rest of the log in full.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -453,7 +454,6 @@ codeunit 57555 "LT PX Edge Tests"
         Observer.Verify();
     end;
 
-    // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
     // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes
     // logged twice at the second open of a warm open (O2;O2; where other tries of the same cell give O2;): cell
     // OpenEdit_N10R2_PartAction_LogsB gave it in job 154386814834 and passed in jobs 151370854271 and 152339785664; cell
@@ -473,6 +473,7 @@ codeunit 57555 "LT PX Edge Tests"
         exit(Log);
     end;
 
+    // The log of reads of the rows FromNo to ToNo, in that order (P<n>; for each).
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text
     var
         No: Integer;
