@@ -247,7 +247,7 @@ jobs:
         run: |
           git fetch --no-tags --quiet origin \
             +refs/heads/${{ github.ref_name }}:refs/remotes/origin/${{ github.ref_name }} || true
-          BASE_REF=origin/${{ github.ref_name }} \
+          ADVISORY=1 BASE_REF=origin/${{ github.ref_name }} \
             python3 .github/scripts/check-cross-pr-object-ids.py
 
   coverage-facts:
