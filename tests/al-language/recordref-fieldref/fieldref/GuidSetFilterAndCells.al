@@ -16,8 +16,8 @@
 //   Kind: BracesUpper, NoBracesUpper, NoBracesLower = A and B in that spelling. NullFirst, NullSecond = the null Guid and A. XyFirst,
 //     XySecond = the text XY, which is not a Guid, and A. SameTwice = A and A. Variables = A and B, for GuidGuid only. In the Null, Xy, SameTwice
 //     and Variables cells the values have no braces, and A and B are in lower case.
-//     A Code[50] variable keeps its text in upper case, so CodeCode has the same values in NoBracesUpper and NoBracesLower.
-// Measured (CI run 49288540789, BC 27.5, 28.5 and 29.0, the same in all 88 cells on the three versions, and the same for Rec and Fr):
+//     A Code[50] variable keeps its text in upper case, so CodeCode has no NoBracesLower cell: it would repeat NoBracesUpper.
+// Measured (the CI run of the last head of pull request 2257, BC 27.5, 28.5 and 29.0, the same in every cell on the three versions, and the same for Rec and Fr):
 //   - Both texts are read as Guids, from every source and in every spelling. The rows with either Guid are left out.
 //   - GetFilter gives '<>{A}&<>{B}': both Guids with braces and in upper case, in the order of the call. The null Guid is written out, and the
 //     same Guid twice stays there twice.
@@ -374,30 +374,6 @@ codeunit 94017 "GSA Record Tests"
     begin
         Helper.Seed(false);
         Probe.Observe('cell', Helper.RecOutcome(TryRec_NoBracesLower_TextText(Row), Row));
-        Probe.Expect('cell', 'ok: <>{3B7E1C52-9D04-4F6A-8E21-5C0A7D94B3F1}&<>{C84F20D6-17AB-4E39-9B5D-E2610F73A8C4} n=1 ids=3');
-        Probe.Verify();
-    end;
-
-    [TryFunction]
-    local procedure TryRec_NoBracesLower_CodeCode(var Row: Record "GSA Row")
-    var
-        Value1: Code[50];
-        Value2: Code[50];
-    begin
-        Value1 := '3b7e1c52-9d04-4f6a-8e21-5c0a7d94b3f1';
-        Value2 := 'c84f20d6-17ab-4e39-9b5d-e2610f73a8c4';
-        Row.SetFilter(G, '<>%1&<>%2', Value1, Value2);
-    end;
-
-    [Test]
-    procedure Rec_NoBracesLower_CodeCode()
-    var
-        Row: Record "GSA Row";
-        Helper: Codeunit "GSA Helper";
-        Probe: Codeunit "Probe Observer";
-    begin
-        Helper.Seed(false);
-        Probe.Observe('cell', Helper.RecOutcome(TryRec_NoBracesLower_CodeCode(Row), Row));
         Probe.Expect('cell', 'ok: <>{3B7E1C52-9D04-4F6A-8E21-5C0A7D94B3F1}&<>{C84F20D6-17AB-4E39-9B5D-E2610F73A8C4} n=1 ids=3');
         Probe.Verify();
     end;
@@ -1400,33 +1376,6 @@ codeunit 94018 "GSA FieldRef Tests"
         RecRef.Open(Database::"GSA Row");
         GuidField := RecRef.Field(2);
         Probe.Observe('cell', Helper.FrOutcome(TryFr_NoBracesLower_TextText(GuidField), RecRef, GuidField));
-        Probe.Expect('cell', 'ok: <>{3B7E1C52-9D04-4F6A-8E21-5C0A7D94B3F1}&<>{C84F20D6-17AB-4E39-9B5D-E2610F73A8C4} n=1 ids=3');
-        Probe.Verify();
-    end;
-
-    [TryFunction]
-    local procedure TryFr_NoBracesLower_CodeCode(var GuidField: FieldRef)
-    var
-        Value1: Code[50];
-        Value2: Code[50];
-    begin
-        Value1 := '3b7e1c52-9d04-4f6a-8e21-5c0a7d94b3f1';
-        Value2 := 'c84f20d6-17ab-4e39-9b5d-e2610f73a8c4';
-        GuidField.SetFilter('<>%1&<>%2', Value1, Value2);
-    end;
-
-    [Test]
-    procedure Fr_NoBracesLower_CodeCode()
-    var
-        RecRef: RecordRef;
-        GuidField: FieldRef;
-        Helper: Codeunit "GSA Helper";
-        Probe: Codeunit "Probe Observer";
-    begin
-        Helper.Seed(false);
-        RecRef.Open(Database::"GSA Row");
-        GuidField := RecRef.Field(2);
-        Probe.Observe('cell', Helper.FrOutcome(TryFr_NoBracesLower_CodeCode(GuidField), RecRef, GuidField));
         Probe.Expect('cell', 'ok: <>{3B7E1C52-9D04-4F6A-8E21-5C0A7D94B3F1}&<>{C84F20D6-17AB-4E39-9B5D-E2610F73A8C4} n=1 ids=3');
         Probe.Verify();
     end;

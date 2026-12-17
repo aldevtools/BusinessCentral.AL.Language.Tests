@@ -57,6 +57,31 @@ assert 'not a commit of this pull request' in run([('f.al', 1, '4')])[0]
 assert 'does not exist' in run([(None, 0, '8')])[0] and run([(None, 0, '8')])[0].startswith('PR body:')
 # earlier commit: fine while the citing file is unchanged since, not after
 assert run([('f.al', 1, '5')]) == []
-assert 'changed since' in run([('f.al', 1, '5')], changed=('f.al',))[0]
+assert 'code of f.al changed since' in run([('f.al', 1, '5')], changed=('f.al',))[0]
 assert 'No green run of the PR head yet' in run([('f.al', 1, '2')], green=None)[0]
+
+# what counts as a code change (issue 2305): comments and whitespace do not, anything else does
+BASE = "codeunit 50000 X\n{\n    procedure P()\n    var s: Text;\n    begin\n        s := 'a // b';\n        Message('%1', s);\n    end;\n}\n"
+
+
+def same(new, old=BASE):
+    return chk.code_of(old) == chk.code_of(new)
+
+
+assert same(BASE)
+assert same(BASE.replace('    begin\n', '    begin\n        // CI run 11111111111\n'))  # a line comment added
+assert same(BASE.replace('    begin\n', '    begin // run 11111111111\n'))  # a trailing comment added
+assert same(BASE.replace('    begin\n', '    /* run 11111111111\n       over two lines */\n    begin\n'))  # a block comment added
+assert same(BASE.replace('    begin\n', '    begin\n\n\n'))  # blank lines
+assert same(BASE.replace('    ', '\t'))  # indentation
+assert same('// header\n' + BASE)
+assert not same(BASE.replace("'a // b'", "'a // c'"))  # '//' inside a string is code
+assert not same(BASE.replace("'a // b'", "'a  // b'"))  # whitespace inside a string is code
+assert not same(BASE.replace('Message', 'Error'))  # code change
+assert not same(BASE.replace('s := ', '// s := '))  # code commented out
+assert not same(BASE.replace('procedure P', 'procedureP'))  # whitespace removed between tokens
+assert not same(BASE.replace("Message('%1', s);\n", "Message('%1', s);\n        Message('%1', s);\n"))
+# mixed: a comment change together with a code change is a code change
+assert not same(BASE.replace('    begin\n', '    begin\n        // note\n').replace('Message', 'Error'))
+assert chk.code_of('a /* x */ b // y\nc') == 'a b c'
 print('self-test OK')
