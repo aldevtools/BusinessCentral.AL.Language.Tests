@@ -15,26 +15,10 @@
 // Source: al-runner issue 6288 (the reporter's repro passed on a real BC 29 container).
 // BC versions: 27, 28, 29
 
-table 90921 "LT Y1 Reapply Detail"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; "Line No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id, "Line No.") { Clustered = true; }
-    }
-}
-
 page 90924 "LT Y1 Reapply Part"
 {
     PageType = ListPart;
-    SourceTable = "LT Y1 Reapply Detail";
+    SourceTable = "LT Y15 SK Detail";
     InsertAllowed = false;
     DeleteAllowed = false;
     ApplicationArea = All;
@@ -177,7 +161,7 @@ codeunit 90926 "LT Y1 Reapply Tests"
     local procedure SeedRows()
     var
         Row: Record "ALT Shape 12";
-        Detail: Record "LT Y1 Reapply Detail";
+        Detail: Record "LT Y15 SK Detail";
     begin
         ExternalRefresh.Reset();
         Row.DeleteAll();
@@ -190,7 +174,7 @@ codeunit 90926 "LT Y1 Reapply Tests"
     local procedure AddRow(Id: Integer; Flag: Boolean)
     var
         Row: Record "ALT Shape 12";
-        Detail: Record "LT Y1 Reapply Detail";
+        Detail: Record "LT Y15 SK Detail";
     begin
         Row.Init();
         Row.Id := Id;

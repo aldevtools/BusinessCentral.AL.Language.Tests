@@ -18,7 +18,7 @@ codeunit 60954 "Test Page Caption Tests"
 
     local procedure Initialize()
     var
-        CaptionRow: Record "TP Caption Row";
+        CaptionRow: Record "PXQ Row";
         FieldCaptionRow: Record "TP Field Caption Row";
     begin
         CaptionRow.DeleteAll();

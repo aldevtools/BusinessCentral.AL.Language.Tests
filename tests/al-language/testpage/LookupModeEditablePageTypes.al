@@ -8,23 +8,10 @@
 //   NavigatePage and ConfirmationDialog.
 // BC versions: 27, 28, 29
 
-table 63450 "PNL LE Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 page 63451 "PNL LE List Part"
 {
     PageType = ListPart;
-    SourceTable = "PNL LE Row";
+    SourceTable = "PNL Modal Row";
     ApplicationArea = All;
 
     layout
@@ -46,7 +33,7 @@ page 63451 "PNL LE List Part"
 page 63452 "PNL LE Card Part"
 {
     PageType = CardPart;
-    SourceTable = "PNL LE Row";
+    SourceTable = "PNL Modal Row";
     ApplicationArea = All;
 
     layout
@@ -68,7 +55,7 @@ page 63452 "PNL LE Card Part"
 page 63453 "PNL LE Dialog"
 {
     PageType = StandardDialog;
-    SourceTable = "PNL LE Row";
+    SourceTable = "PNL Modal Row";
     ApplicationArea = All;
 
     layout
@@ -90,7 +77,7 @@ page 63453 "PNL LE Dialog"
 page 63454 "PNL LE Navigate"
 {
     PageType = NavigatePage;
-    SourceTable = "PNL LE Row";
+    SourceTable = "PNL Modal Row";
     ApplicationArea = All;
 
     layout
@@ -112,7 +99,7 @@ page 63454 "PNL LE Navigate"
 page 63455 "PNL LE Confirm"
 {
     PageType = ConfirmationDialog;
-    SourceTable = "PNL LE Row";
+    SourceTable = "PNL Modal Row";
     ApplicationArea = All;
 
     layout
@@ -142,7 +129,7 @@ codeunit 63459 "PNL Lookup Editable Types"
 
     local procedure Initialize()
     var
-        Row: Record "PNL LE Row";
+        Row: Record "PNL Modal Row";
     begin
         Row.DeleteAll();
         Observer.Discard();

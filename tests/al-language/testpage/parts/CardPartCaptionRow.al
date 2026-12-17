@@ -22,39 +22,6 @@
 //   part page types.
 // BC versions: 27-29
 
-table 81937 "LT CPC Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 81938 "LT CPC Dcf Row"
-{
-    DataClassification = SystemMetadata;
-    DataCaptionFields = Name;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 81939 "LT CPC Line"
 {
     DataClassification = SystemMetadata;
@@ -74,7 +41,7 @@ table 81939 "LT CPC Line"
 page 81940 "LT CPC Host"
 {
     PageType = Card;
-    SourceTable = "LT CPC Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -109,7 +76,7 @@ page 81940 "LT CPC Host"
 page 81941 "LT CPC Info"
 {
     PageType = CardPart;
-    SourceTable = "LT CPC Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -126,7 +93,7 @@ page 81941 "LT CPC Info"
 page 81942 "LT CPC Other Info"
 {
     PageType = CardPart;
-    SourceTable = "LT CPC Row";
+    SourceTable = "LT Y41 GK Row";
     Caption = 'LT CPC Other Caption';
     ApplicationArea = All;
     UsageCategory = None;
@@ -144,7 +111,7 @@ page 81942 "LT CPC Other Info"
 page 81943 "LT CPC Dcf Info"
 {
     PageType = CardPart;
-    SourceTable = "LT CPC Dcf Row";
+    SourceTable = "LT NDC Dcf Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -327,8 +294,8 @@ codeunit 81945 "LT CPC Tests"
     // WithDcf = false leaves the table with DataCaptionFields empty.
     local procedure Initialize(WithDcf: Boolean)
     var
-        Row: Record "LT CPC Row";
-        Dcf: Record "LT CPC Dcf Row";
+        Row: Record "LT Y41 GK Row";
+        Dcf: Record "LT NDC Dcf Row";
         Line: Record "LT CPC Line";
     begin
         Row.DeleteAll();

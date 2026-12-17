@@ -193,7 +193,7 @@ codeunit 70182 "LT PnG New Record"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT PnG Log";
         Doc: TestPage "LT PnG Doc";
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
     begin
         Head.DeleteAll();

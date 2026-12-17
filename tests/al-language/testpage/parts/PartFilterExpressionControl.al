@@ -17,21 +17,6 @@
 // local object: the find triggers of the parts and the expression controls are what the test checks
 // BC versions: 27, 28, 29
 
-table 62650 "TP PF Item"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 62651 "TP PF Entry"
 {
     DataClassification = SystemMetadata;
@@ -249,7 +234,7 @@ page 62655 "TP PF Entry Find Part"
 page 62656 "TP PF Host"
 {
     PageType = ListPlus;
-    SourceTable = "TP PF Item";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -297,7 +282,7 @@ codeunit 62657 "TP PF Part Filter Expression"
 
     local procedure Seed()
     var
-        Item: Record "TP PF Item";
+        Item: Record "PG NV Head";
         Entry: Record "TP PF Entry";
     begin
         Entry.DeleteAll();
@@ -315,7 +300,7 @@ codeunit 62657 "TP PF Part Filter Expression"
 
     local procedure AddItem(No: Code[10])
     var
-        Item: Record "TP PF Item";
+        Item: Record "PG NV Head";
     begin
         Item."No." := No;
         Item.Insert();

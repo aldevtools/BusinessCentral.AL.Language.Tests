@@ -13,7 +13,7 @@ codeunit 70180 "LT PnG Part Triggers"
 
     local procedure Seed()
     var
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
     begin
         Head.DeleteAll();

@@ -10,7 +10,7 @@
 page 60417 "TPMF Part"
 {
     PageType = ListPart;
-    SourceTable = "TPMF Line";
+    SourceTable = "TPRL Line";
     ApplicationArea = All;
 
     layout

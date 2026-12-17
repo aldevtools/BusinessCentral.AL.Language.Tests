@@ -9,7 +9,7 @@
 page 60936 "TP Static Caption Card"
 {
     PageType = Card;
-    SourceTable = "TP Caption Row";
+    SourceTable = "PXQ Row";
     ApplicationArea = All;
     UsageCategory = Administration;
     Caption = 'Static Caption';
@@ -26,7 +26,7 @@ page 60936 "TP Static Caption Card"
 page 60937 "TP Dynamic Caption Card"
 {
     PageType = Card;
-    SourceTable = "TP Caption Row";
+    SourceTable = "PXQ Row";
     ApplicationArea = All;
     UsageCategory = Administration;
     Caption = 'Static Caption';

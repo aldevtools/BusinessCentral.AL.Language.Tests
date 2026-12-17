@@ -119,7 +119,7 @@ codeunit 70174 "LT PnG Hidden Controls"
     var
         Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT PnG Doc";
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
         Got: Text;
     begin

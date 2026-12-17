@@ -15,19 +15,6 @@
 //   testpage/Y5PartArrayElementControl.al (array elements shown by a ListPart).
 // BC versions: 27, 28, 29
 
-table 63480 "PNL NS Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Description; Text[50]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 page 63481 "PNL NS Input Dialog"
 {
     PageType = StandardDialog;
@@ -157,8 +144,8 @@ page 63482 "PNL NS Wizard"
     end;
 
     var
-        Contact: Record "PNL NS Doc";
-        Doc: Record "PNL NS Doc";
+        Contact: Record "LT Y45 Ref Desc";
+        Doc: Record "LT Y45 Ref Desc";
         DocNo: Code[20];
         Step1Visible: Boolean;
         Step2Visible: Boolean;
@@ -176,7 +163,7 @@ codeunit 63489 "PNL No Source Array Wizard"
 
     local procedure Initialize()
     var
-        Doc: Record "PNL NS Doc";
+        Doc: Record "LT Y45 Ref Desc";
     begin
         Doc.DeleteAll();
         Observer.Discard();

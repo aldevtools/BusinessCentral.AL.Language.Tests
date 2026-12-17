@@ -13,7 +13,7 @@ codeunit 70181 "LT PnG Part Rows"
 
     local procedure Seed()
     var
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
         i: Integer;
     begin
@@ -220,7 +220,7 @@ codeunit 70181 "LT PnG Part Rows"
     procedure PartLinkWithHostWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
         Doc: TestPage "LT PnG Doc";
     begin
