@@ -28,8 +28,9 @@
 //   E4 F: an Evaluate without a return value that fails.
 //   E5 C: NumberSequence.Current of a sequence that does not exist.
 // PREDICTED, not measured yet: no test in between, failed or with a TestPage, and no trapped error of any kind undoes a draw; a trapped error undoes
-//   the rows since the last Commit(), and the end of a test all rows. The codes of E1 and E2 are predicted Dialog and that of E3 DB:RecordExists; those
-//   of E4 and E5 are not predicted (the expected string says unknown), the first run reads them.
+//   the rows since the last Commit(), and the end of a test all rows. The codes of E1 and E2 are predicted Dialog and that of E3 DB:RecordExists. E5:
+//   AL, as tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist. E4 is not
+//   predicted: no corpus test pins the code of a failed Evaluate into an Integer, so the expected string says unknown and the first run reads it.
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage in a web-service session has no reading yet, and a call without a result
 //   would cost the readings of the other cells.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
@@ -716,7 +717,7 @@ codeunit 55794 "LT SQBS E5 C"
     [Test]
     procedure Z_Report()
     begin
-        Cell.VerifyCell('BSE5C', 'a:range(3)=S+0;next=S+3;code=unknown;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+        Cell.VerifyCell('BSE5C', 'a:range(3)=S+0;next=S+3;code=AL;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
 
