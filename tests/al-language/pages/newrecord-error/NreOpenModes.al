@@ -359,6 +359,7 @@ codeunit 94458 "NRE Open Tests"
         Row.Id := 2;
         Row.Name := 'Two';
         Row.Insert();
+        Commit();
         Log.Start(Kind, Mode, Hide, Raise);
         ClearLastError();
         Ran := Codeunit.Run(Codeunit::"NRE Opener");
