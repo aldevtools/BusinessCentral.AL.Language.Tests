@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); objects of AqFixtures.al; test codeunits 79750-79753
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); objects of AqFixtures.al; test codeunits 79750-79753; SH Trace 2 (codeunit 53002)
 // Probe: observed values; every literal asserted below is what the BC tiers of the corpus matrix produced (corpus issue 646).
 // Facts: CurrReport.Language out of range (item 11), the data item systemId of two SaveAs runs (12), RequestOptionsPage.Caption set in
 // OnOpenPage (13), SaveValues on a report extension request page (14), stored filter against SetTableView and a record passed to
@@ -516,7 +516,7 @@ codeunit 79753 "LT AQ Filter Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT AQ Log Filter";
+        Log: Codeunit "SH Trace 2";
         SeenFilter: Text;
 
     local procedure Seed()
@@ -542,6 +542,7 @@ codeunit 79753 "LT AQ Filter Tests"
         WithView: Report "LT AQ Saved Filter";
         Plain: Report "LT AQ Saved Filter";
     begin
+        Log.Reset(0);
         Seed();
         Log.SetMode(1);
         Stored.RunModal();
@@ -583,6 +584,7 @@ codeunit 79753 "LT AQ Filter Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT AQ Proc Filter";
     begin
+        Log.Reset(0);
         Seed();
         SeenFilter := '';
         Rep.SetCallerFilter('B*');
