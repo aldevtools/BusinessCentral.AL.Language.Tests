@@ -15,14 +15,6 @@
 //  - Format(RecordRef) is the same text and Format(FieldRef) is the Format of the field.
 // BC versions: 27.5
 
-enum 68830 "Probe FmtRec Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
-
 table 68831 "Probe FmtRec Table"
 {
     DataClassification = SystemMetadata;
@@ -40,7 +32,7 @@ table 68831 "Probe FmtRec Table"
             OptionMembers = Alpha,Beta;
             OptionCaption = 'Alpha cap,Beta cap';
         }
-        field(8; En; Enum "Probe FmtRec Enum") { }
+        field(8; En; Enum "LT TFE Named") { }
         field(9; Flow; Integer)
         {
             FieldClass = FlowField;

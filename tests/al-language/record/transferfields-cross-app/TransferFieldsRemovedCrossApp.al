@@ -47,23 +47,6 @@ table 95850 "REC TFR Main Tgt Bool"
     }
 }
 
-table 95851 "REC TFR Main Tgt Int"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; F2; Integer) { }
-        field(9; Keep; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 95852 "REC TFR Main Tgt Code"
 {
     DataClassification = SystemMetadata;
@@ -72,23 +55,6 @@ table 95852 "REC TFR Main Tgt Code"
     {
         field(1; "No."; Code[20]) { }
         field(2; F2; Code[5]) { }
-        field(9; Keep; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 95853 "REC TFR Main Src Live"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; F2; Boolean) { }
         field(9; Keep; Integer) { }
     }
 
@@ -220,7 +186,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryP2(var Tgt: Record "REC TFR Main Tgt Int"; var Src: Record "REC TFR XA Src Removed"; Mode: Integer)
+    local procedure TryP2(var Tgt: Record "TFR T LiveInt"; var Src: Record "REC TFR XA Src Removed"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -235,7 +201,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     local procedure RunP2(Mode: Integer): Text
     var
         Src: Record "REC TFR XA Src Removed";
-        Tgt: Record "REC TFR Main Tgt Int";
+        Tgt: Record "TFR T LiveInt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -313,7 +279,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryC2(var Tgt: Record "REC TFR Main Tgt Int"; var Src: Record "REC TFR Main Src Removed"; Mode: Integer)
+    local procedure TryC2(var Tgt: Record "TFR T LiveInt"; var Src: Record "REC TFR Main Src Removed"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -328,7 +294,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     local procedure RunC2(Mode: Integer): Text
     var
         Src: Record "REC TFR Main Src Removed";
-        Tgt: Record "REC TFR Main Tgt Int";
+        Tgt: Record "TFR T LiveInt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -375,7 +341,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryP4(var Tgt: Record "REC TFR XA Tgt Removed Bool"; var Src: Record "REC TFR Main Src Live"; Mode: Integer)
+    local procedure TryP4(var Tgt: Record "REC TFR XA Tgt Removed Bool"; var Src: Record "REC Removed Boolean Target"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -389,7 +355,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
 
     local procedure RunP4(Mode: Integer): Text
     var
-        Src: Record "REC TFR Main Src Live";
+        Src: Record "REC Removed Boolean Target";
         Tgt: Record "REC TFR XA Tgt Removed Bool";
     begin
         Src.Init();
@@ -406,7 +372,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryP5(var Tgt: Record "REC TFR XA Tgt Removed Code"; var Src: Record "REC TFR Main Src Live"; Mode: Integer)
+    local procedure TryP5(var Tgt: Record "REC TFR XA Tgt Removed Code"; var Src: Record "REC Removed Boolean Target"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -420,7 +386,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
 
     local procedure RunP5(Mode: Integer): Text
     var
-        Src: Record "REC TFR Main Src Live";
+        Src: Record "REC Removed Boolean Target";
         Tgt: Record "REC TFR XA Tgt Removed Code";
     begin
         Src.Init();

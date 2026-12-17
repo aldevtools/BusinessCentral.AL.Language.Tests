@@ -1,85 +1,3 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fieldno-method
-// Scope: in-scope
-// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97926 (REC FNF Forms), 97933-97939, 97927-97929, 97908 (REC FNF Row 1 to 11), 97999 (REC FNF Row 11 List)
-// Probe: follow-up of FieldNoGlobalFilter.al, which measured one filter form (SetFilter on a non-key Integer field in group 1).
-//   The question is whether FieldNo of a fresh variable also ignores the other filter forms another variable holds in group 1.
-// Area: Record.FieldNo(Field) on a table whose filter group 1 another variable set with:
-//   - SetRange on a non-key field;
-//   - SetView on a non-key field;
-//   - SetFilter, SetRange and SetView on the key field;
-//   - a group 2 filter next to a group 1 filter;
-//   - filters on two fields in group 1;
-//   - a RecordRef setter (FieldRef.SetRange, RecordRef.SetView), a temporary Record setter, and Rec in a page OnOpenPage.
-//   Every cell also reads GetFilter in group 1 on the fresh variable and on the setter, so the held filter is shown to exist.
-// Facts: in every cell FieldNo(Id) is 1 and FieldNo(Qty) is 2 on the fresh variable and on the setter, and in group 1
-//   GetFilter on both returns the filter the setter set (for example '3..5', '>=3'); group 0 stays empty.
-// local object: a filter in group 1 stays on the table for the session (record/filters/FieldNoGlobalFilter.al,
-//   FilterGroupOtherVariable.al), so each test has its own table.
-// BC versions: 27, 28, 29 (all eleven tests passed on local 27.5, 28.5 and 29.1 containers; the corpus CI measures 27.5, 28.5 and 29.0)
-table 97933 "REC FNF Row 1"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 97934 "REC FNF Row 2"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 97935 "REC FNF Row 3"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 97936 "REC FNF Row 4"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 97937 "REC FNF Row 5"
 {
     DataClassification = SystemMetadata;
@@ -229,10 +147,10 @@ codeunit 97926 "REC FNF Forms"
 
     local procedure Initialize()
     var
-        Row1: Record "REC FNF Row 1";
-        Row2: Record "REC FNF Row 2";
-        Row3: Record "REC FNF Row 3";
-        Row4: Record "REC FNF Row 4";
+        Row1: Record "LT QD MW Sub Row";
+        Row2: Record "LT QF MW Plain Row";
+        Row3: Record "REC FNG Row 3";
+        Row4: Record "REC FNG Row 4";
         Row5: Record "REC FNF Row 5";
         Row6: Record "REC FNF Row 6";
         Row7: Record "REC FNF Row 7";
@@ -258,8 +176,8 @@ codeunit 97926 "REC FNF Forms"
     [Test]
     procedure FieldNo_SetRangeInGroup1ByAnother_ReturnsFieldNumbers()
     var
-        Setter: Record "REC FNF Row 1";
-        Fresh: Record "REC FNF Row 1";
+        Setter: Record "LT QD MW Sub Row";
+        Fresh: Record "LT QD MW Sub Row";
     begin
         Initialize();
         Setter.FilterGroup(1);
@@ -281,8 +199,8 @@ codeunit 97926 "REC FNF Forms"
     [Test]
     procedure FieldNo_SetViewInGroup1ByAnother_ReturnsFieldNumbers()
     var
-        Setter: Record "REC FNF Row 2";
-        Fresh: Record "REC FNF Row 2";
+        Setter: Record "LT QF MW Plain Row";
+        Fresh: Record "LT QF MW Plain Row";
     begin
         Initialize();
         Setter.FilterGroup(1);
@@ -304,8 +222,8 @@ codeunit 97926 "REC FNF Forms"
     [Test]
     procedure FieldNo_KeyFieldSetFilterInGroup1ByAnother_ReturnsFieldNumbers()
     var
-        Setter: Record "REC FNF Row 3";
-        Fresh: Record "REC FNF Row 3";
+        Setter: Record "REC FNG Row 3";
+        Fresh: Record "REC FNG Row 3";
     begin
         Initialize();
         Setter.FilterGroup(1);
@@ -327,8 +245,8 @@ codeunit 97926 "REC FNF Forms"
     [Test]
     procedure FieldNo_KeyFieldSetRangeInGroup1ByAnother_ReturnsFieldNumbers()
     var
-        Setter: Record "REC FNF Row 4";
-        Fresh: Record "REC FNF Row 4";
+        Setter: Record "REC FNG Row 4";
+        Fresh: Record "REC FNG Row 4";
     begin
         Initialize();
         Setter.FilterGroup(1);

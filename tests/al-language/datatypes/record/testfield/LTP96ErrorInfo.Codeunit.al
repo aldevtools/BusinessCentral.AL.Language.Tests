@@ -148,7 +148,7 @@ codeunit 70747 "LT P96 ErrorInfo"
         Full: Record "LT P96 Rec";
         Empty: Record "LT P96 Rec";
         G9: Guid;
-        EZero: Enum "LT P96 Kind";
+        EZero: Enum "LT CW Kind";
     begin
         Full.DeleteAll();
         H.Seed();
@@ -204,7 +204,7 @@ codeunit 70747 "LT P96 ErrorInfo"
         Full: Record "LT P96 Rec";
         Empty: Record "LT P96 Rec";
         G9: Guid;
-        EZero: Enum "LT P96 Kind";
+        EZero: Enum "LT CW Kind";
     begin
         Full.DeleteAll();
         H.Seed();

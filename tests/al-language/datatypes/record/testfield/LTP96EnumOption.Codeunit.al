@@ -17,9 +17,9 @@ codeunit 70744 "LT P96 EnumOption"
         H: Codeunit "LT P96 Helper";
         Full: Record "LT P96 Rec";
         Empty: Record "LT P96 Rec";
-        EZero: Enum "LT P96 Kind";
-        ETwo: Enum "LT P96 Kind";
-        EOne: Enum "LT P96 Kind";
+        EZero: Enum "LT CW Kind";
+        ETwo: Enum "LT CW Kind";
+        EOne: Enum "LT CW Kind";
     begin
         Full.DeleteAll();
         H.Seed();

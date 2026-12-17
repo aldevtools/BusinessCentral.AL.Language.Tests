@@ -23,22 +23,13 @@ table 70738 "LT P96 Rec"
         field(9; Tm; Time) { Caption = 'Tm Cap'; }
         field(10; Dtm; DateTime) { Caption = 'Dtm Cap'; }
         field(11; Gd; Guid) { Caption = 'Gd Cap'; }
-        field(12; Kind; Enum "LT P96 Kind") { Caption = 'Kind Cap'; }
+        field(12; Kind; Enum "LT CW Kind") { Caption = 'Kind Cap'; }
         field(13; Opt; Option) { Caption = 'Opt Cap'; OptionMembers = Alpha,Beta,Gamma; }
     }
     keys
     {
         key(PK; "Code") { Clustered = true; }
     }
-}
-
-enum 70739 "LT P96 Kind"
-{
-    Extensible = true;
-
-    value(0; Zero) { }
-    value(1; One) { }
-    value(2; Two) { }
 }
 
 codeunit 70740 "LT P96 Helper"
@@ -258,12 +249,12 @@ codeunit 70740 "LT P96 Helper"
     end;
 
     [TryFunction]
-    local procedure TryRecEnum(var Rec: Record "LT P96 Rec"; V: Enum "LT P96 Kind")
+    local procedure TryRecEnum(var Rec: Record "LT P96 Rec"; V: Enum "LT CW Kind")
     begin
         Rec.TestField(Kind, V);
     end;
 
-    procedure RecEnum(var Rec: Record "LT P96 Rec"; V: Enum "LT P96 Kind"): Text
+    procedure RecEnum(var Rec: Record "LT P96 Rec"; V: Enum "LT CW Kind"): Text
     begin
         exit(Outcome(TryRecEnum(Rec, V)));
     end;
