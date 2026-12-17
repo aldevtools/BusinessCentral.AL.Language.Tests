@@ -263,6 +263,8 @@ codeunit 91172 "NRE Opener"
                 OpenList();
             'ListRO':
                 OpenListRO();
+            'ListRONew':
+                OpenListRONew();
             'Card':
                 OpenCard();
             'ListSub':
@@ -286,6 +288,43 @@ codeunit 91172 "NRE Opener"
         Log.Step('open');
         if Log.Mode() <> 'New' then
             Log.Step('first=' + Format(P.First()));
+        P.Close();
+        Log.Step('closed');
+    end;
+
+    // What a TestPage on the read-only List answers after OpenNew (Mode names the call that follows the open).
+    local procedure OpenListRONew()
+    var
+        Log: Codeunit "NRE Log";
+        Row: Record "NRE Row";
+        P: TestPage "NRE List RO";
+    begin
+        P.OpenNew();
+        Log.Step('open');
+        case Log.Mode() of
+            'First':
+                Log.Step('first=' + Format(P.First()));
+            'Next':
+                Log.Step('next=' + Format(P.Next()));
+            'Field':
+                Log.Step('id=' + P.Id.Value());
+            'GoTo':
+                begin
+                    Row.Get(2);
+                    Log.Step('goto=' + Format(P.GoToRecord(Row)));
+                    Log.Step('id=' + P.Id.Value());
+                end;
+            'OpenNewAgain':
+                begin
+                    P.OpenNew();
+                    Log.Step('open2');
+                end;
+            'CloseTwice':
+                begin
+                    P.Close();
+                    Log.Step('close1');
+                end;
+        end;
         P.Close();
         Log.Step('closed');
     end;
@@ -693,6 +732,80 @@ codeunit 91178 "NRE Open Tests"
         Observer.Expect('cell.newrecord', '1');
         Observer.Expect('cell.err', '');
         Observer.Verify();
+    end;
+
+    local procedure Summary(Mode: Text; Hide: Boolean; Raise: Boolean): Text
+    var
+        Ran: Boolean;
+    begin
+        Seed();
+        Commit();
+        Log.Start('ListRONew', Mode, Hide, Raise);
+        ClearLastError();
+        Ran := Codeunit.Run(Codeunit::"NRE Opener");
+        exit(StrSubstNo('ran=%1 trail=%2 newrecord=%3 err=%4', Ran, Log.Trail(), Log.NewRecords(), GetLastErrorText()));
+    end;
+
+    local procedure RoNewMode(Mode: Text; Raise: Boolean)
+    var
+        Rows: Text;
+        NoRows: Text;
+    begin
+        Rows := Summary(Mode, false, Raise);
+        ClearLastError();
+        NoRows := Summary(Mode, true, Raise);
+        ClearLastError();
+        Observer.Observe('all', Rows + ' || ' + NoRows);
+        Observer.Expect('all', '?');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenClose()
+    begin
+        RoNewMode('Close', false);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenFirst()
+    begin
+        RoNewMode('First', false);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenFirst_Raise()
+    begin
+        RoNewMode('First', true);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenNext()
+    begin
+        RoNewMode('Next', false);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenField()
+    begin
+        RoNewMode('Field', false);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenGoToRecord()
+    begin
+        RoNewMode('GoTo', false);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenOpenNewAgain()
+    begin
+        RoNewMode('OpenNewAgain', false);
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenCloseTwice()
+    begin
+        RoNewMode('CloseTwice', false);
     end;
 
     local procedure Seed()
