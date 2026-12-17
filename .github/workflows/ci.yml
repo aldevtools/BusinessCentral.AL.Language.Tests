@@ -900,7 +900,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: 8408200edfbd10097fd7efcf486654bc4aea1a02
+          ref: 4980532f61364068a1c2d23ffb6626d3ef86485d
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
