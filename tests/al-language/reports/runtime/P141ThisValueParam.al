@@ -6,21 +6,6 @@
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71539 "LT P141 V Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 71541 "LT P141 V Helper"
 {
     var
@@ -74,7 +59,7 @@ report 71542 "LT P141 V Rpt"
 
     dataset
     {
-        dataitem(Row; "LT P141 V Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             DataItemTableView = sorting(Id);
 
@@ -138,7 +123,7 @@ codeunit 71543 "LT P141 V Tests"
 
     local procedure Seed(Count: Integer)
     var
-        Row: Record "LT P141 V Row";
+        Row: Record "LT UJ Bg Row";
         Log: Codeunit "SH Trace";
         i: Integer;
     begin

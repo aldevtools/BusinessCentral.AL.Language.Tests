@@ -12,7 +12,7 @@ report 89587 "LT SQ Subst Source"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row") { }
+        dataitem(Row; "LT PnF SFE Row") { }
     }
 }
 
@@ -23,7 +23,7 @@ report 89588 "LT SQ Subst Target"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row") { }
+        dataitem(Row; "LT PnF SFE Row") { }
     }
 }
 

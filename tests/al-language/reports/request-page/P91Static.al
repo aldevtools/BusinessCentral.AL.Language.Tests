@@ -14,7 +14,7 @@ report 71597 "LT P91 NoLayout"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
             column(IdCol; Id) { }
             column(NameCol; Name) { }
@@ -29,7 +29,7 @@ report 71598 "LT P91 ProcOnly"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
             column(IdCol; Id) { }
         }

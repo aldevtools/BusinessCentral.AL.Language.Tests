@@ -427,7 +427,7 @@ codeunit 84592 "LT CI Report Run Leads"
     procedure PendingWrite_ReportRun_WithRequestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT CI Row";
+        Row: Record "LT P128 PE Row";
     begin
         Start(0);
         Row.DeleteAll();
@@ -446,7 +446,7 @@ codeunit 84592 "LT CI Report Run Leads"
     procedure PendingWrite_ReportRun_WithRequestPage_AssertError()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT CI Row";
+        Row: Record "LT P128 PE Row";
     begin
         Start(0);
         Row.DeleteAll();
@@ -466,7 +466,7 @@ codeunit 84592 "LT CI Report Run Leads"
     procedure PendingWrite_ReportRun_WithoutRequestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT CI Row";
+        Row: Record "LT P128 PE Row";
     begin
         Start(0);
         Row.DeleteAll();
@@ -490,7 +490,7 @@ codeunit 84592 "LT CI Report Run Leads"
     procedure PendingWrite_ReportRunModal_WithRequestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT CI Row";
+        Row: Record "LT P128 PE Row";
     begin
         Start(0);
         Row.DeleteAll();
@@ -506,13 +506,13 @@ codeunit 84592 "LT CI Report Run Leads"
     end;
 
     [TryFunction]
-    local procedure TryRunTx(RequestWindow: Boolean; var Row: Record "LT CI Row")
+    local procedure TryRunTx(RequestWindow: Boolean; var Row: Record "LT P128 PE Row")
     begin
         Report.Run(Report::"LT CI Tx Rpt", RequestWindow, false, Row);
     end;
 
     [TryFunction]
-    local procedure TryRunModalTx(RequestWindow: Boolean; var Row: Record "LT CI Row")
+    local procedure TryRunModalTx(RequestWindow: Boolean; var Row: Record "LT P128 PE Row")
     begin
         Report.RunModal(Report::"LT CI Tx Rpt", RequestWindow, false, Row);
     end;
@@ -523,7 +523,7 @@ codeunit 84592 "LT CI Report Run Leads"
     procedure SetTableView_RecordOfAnotherTable()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT CI Row";
+        Row: Record "LT P128 PE Row";
         Other: Record "Report Layout Selection";
         Rpt: Report "LT CI Tx Rpt";
     begin
@@ -566,7 +566,7 @@ codeunit 84592 "LT CI Report Run Leads"
 
     local procedure SeedRows(Count: Integer)
     var
-        Row: Record "LT CI Row";
+        Row: Record "LT P128 PE Row";
         i: Integer;
     begin
         Row.DeleteAll();

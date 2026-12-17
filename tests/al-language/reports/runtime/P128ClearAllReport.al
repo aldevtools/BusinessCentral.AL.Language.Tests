@@ -6,22 +6,6 @@
 // a List, a global Record with a filter, the data item's record with its filters) and how the data item loop continues. Codeunits and pages are pinned in record/ProbeClearAllSetKeyHyperlink.al.
 // BC versions: 29 (27 and 28 by CI)
 
-table 73159 "LT P128 CA Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 73161 "LT P128 CA Log"
 {
     SingleInstance = true;
@@ -59,7 +43,7 @@ report 73160 "LT P128 ClearAll Rpt"
 
     dataset
     {
-        dataitem(Item; "LT P128 CA Row")
+        dataitem(Item; "LT THR Row")
         {
             trigger OnPreDataItem()
             var
@@ -94,7 +78,7 @@ report 73160 "LT P128 ClearAll Rpt"
         Name: Text;
         Flag: Boolean;
         Dec: Decimal;
-        Extra: Record "LT P128 CA Row";
+        Extra: Record "LT THR Row";
         Items: List of [Text];
 
     local procedure Snapshot(Where: Text)
@@ -141,7 +125,7 @@ codeunit 73162 "LT P128 ClearAll Tests"
 
     local procedure Seed(Mode: Integer)
     var
-        Row: Record "LT P128 CA Row";
+        Row: Record "LT THR Row";
         Log: Codeunit "LT P128 CA Log";
     begin
         Row.DeleteAll();

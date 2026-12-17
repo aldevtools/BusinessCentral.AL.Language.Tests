@@ -6,31 +6,6 @@
 // OnPostDataItem or OnAfterGetRecord, a procedure called from OnPreReport, and OnPostDataItem of a nested data item: the log of the triggers that ran and whether the run raised an error (text and code).
 // BC versions: 29 (27 and 28 by CI)
 
-table 73314 "LT P129 Brk Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
-table 73315 "LT P129 Brk Child"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; ParentId; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 73316 "LT P129 Brk Log"
 {
     SingleInstance = true;
@@ -71,9 +46,9 @@ report 73317 "LT P129 Brk Report"
 
     dataset
     {
-        dataitem(Row; "LT P129 Brk Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
-            dataitem(Child; "LT P129 Brk Child")
+            dataitem(Child; "LT P165 SaveAs Child")
             {
                 DataItemLink = ParentId = field(Id);
 
@@ -177,8 +152,8 @@ codeunit 73318 "LT P129 Report Break"
 
     local procedure RunMode(Mode: Text): Text
     var
-        Row: Record "LT P129 Brk Row";
-        Child: Record "LT P129 Brk Child";
+        Row: Record "LT UJ Bg Row";
+        Child: Record "LT P165 SaveAs Child";
         Outcome: Text;
     begin
         Row.DeleteAll();

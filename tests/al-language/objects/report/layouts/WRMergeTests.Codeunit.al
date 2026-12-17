@@ -106,7 +106,7 @@ codeunit 91140 "WR Merge Tests"
     // Seeds WR Head rows 1..H named WRHEAD<h> and, for each head up to WithLines, N lines with Txt WRH<h>L<i>.
     local procedure HeadsAndLines(H: Integer; WithLines: Integer; N: Integer)
     var
-        Head: Record "WR Head";
+        Head: Record "LT P170 Flow Item";
         Line: Record "WR Line";
         I: Integer;
         J: Integer;

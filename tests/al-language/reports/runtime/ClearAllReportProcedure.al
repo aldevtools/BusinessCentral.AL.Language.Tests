@@ -5,22 +5,6 @@
 // Facts: ClearAll() called in a local procedure called from OnPreReport, OnPostReport and OnInitReport of a report that holds globals of Integer, Text, Boolean, Record (with a filter), a plain Codeunit and a SingleInstance Codeunit type, a request page variable and a data item: which globals are reset, whether the SingleInstance state is kept, whether the data item record keeps its row and filters, and how the data item loop continues (rows read, triggers run).
 // BC versions: 29 (27 and 28 by CI)
 
-table 73368 "LT CAR Proc Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 73369 "LT CAR Proc Log"
 {
     SingleInstance = true;
@@ -96,7 +80,7 @@ report 73372 "LT CAR Proc Report"
 
     dataset
     {
-        dataitem(Item; "LT CAR Proc Row")
+        dataitem(Item; "LT THR Row")
         {
             trigger OnPreDataItem()
             var
@@ -152,7 +136,7 @@ report 73372 "LT CAR Proc Report"
         Title: Text;
         Flag: Boolean;
         ReqText: Text;
-        Extra: Record "LT CAR Proc Row";
+        Extra: Record "LT THR Row";
         PlainCu: Codeunit "LT CAR Proc Plain";
         SingleCu: Codeunit "LT CAR Proc Single";
 
@@ -229,7 +213,7 @@ codeunit 73373 "LT CAR Proc Tests"
 
     local procedure Seed(Mode: Integer)
     var
-        Row: Record "LT CAR Proc Row";
+        Row: Record "LT THR Row";
         Log: Codeunit "LT CAR Proc Log";
         SingleCu: Codeunit "LT CAR Proc Single";
         i: Integer;
