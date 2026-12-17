@@ -383,7 +383,8 @@ def parse_ci(text):
     out = []
     for j in jobs:
         w = j['with']
-        if 'test_app_dirs' not in w or 'codeunit_range' not in w:
+        # The job `base` publishes apps and runs no test (codeunit_range ""): it is not a test job.
+        if 'test_app_dirs' not in w or 'codeunit_range' not in w or 'backup_database' in w:
             continue
         rng, key = w['codeunit_range'], None
         m = RANGE_EXPR.match(rng)

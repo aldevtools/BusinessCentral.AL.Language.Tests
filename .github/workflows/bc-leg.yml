@@ -56,6 +56,11 @@ on:
       # the full app. When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
       # reason, job `shard` runs the full app and its result is the leg's result.
       slim_seeds_b64:         {type: string, default: ""}
+      # Publish once (ci.yml job `base`): the name of the artifact that holds the database with the base apps already published
+      # (database-base-<bc version>), or "" (the leg publishes every app itself). base_app_dirs lists those apps; the leg restores the
+      # database and publishes only the apps it lists after them (ci-base.py check: its own list starts with them, in the same order).
+      base_database:          {type: string, default: ""}
+      base_app_dirs:          {type: string, default: ""}
 
 jobs:
   # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the same commit as the full run.
@@ -157,10 +162,32 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
           done < folders.txt
 
+  # Publish once: the app ids of the base database, which the full run's shards skip (bc-linux skip_publish_app_ids).
+  base_plan:
+    if: ${{ inputs.base_database != '' && inputs.shards != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests
+            .github/scripts
+      - id: ids
+        name: App ids of the base database
+        env:
+          BASE_APP_DIRS: ${{ inputs.base_app_dirs }}
+        run: python3 .github/scripts/ci-base.py ids --dirs "$BASE_APP_DIRS" --github
+
+
   # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
   shard:
-    needs: [slim_check, drop_slim_results]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' }}
+    needs: [slim_check, drop_slim_results, base_plan]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' && needs.base_plan.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
@@ -190,6 +217,9 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
+      database_bak_artifact:  ${{ inputs.base_database }}
+      skip_publish_app_ids:   ${{ inputs.base_database != '' && needs.base_plan.outputs.ids || '' }}
 
   test:
     needs: [slim_check, drop_slim_results, shard]
