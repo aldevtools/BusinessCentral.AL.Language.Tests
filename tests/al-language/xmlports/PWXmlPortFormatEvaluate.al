@@ -8,14 +8,6 @@
 //   00:00:00 without a fraction); Legacy drops them. A row in the database table holds the value SQL Server stored: .789 comes back as .79,
 //   00:00:00.001 as 00:00:00 and 23:59:59.999 as 00:00:00 (the DateTime moves to the next day). A temporary record keeps the exact value.
 
-enum 69767 "PW FE Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
-
 table 69768 "PW FE Table"
 {
     DataClassification = SystemMetadata;
@@ -26,7 +18,7 @@ table 69768 "PW FE Table"
         field(2; Tm; Time) { }
         field(3; Dur; Duration) { }
         field(4; Opt; Option) { OptionMembers = Alpha,Beta,Gamma; OptionCaption = 'Alpha cap,Beta cap,Gamma cap'; }
-        field(5; En; Enum "PW FE Enum") { }
+        field(5; En; Enum "LT TFE Named") { }
         field(6; Dec; Decimal) { }
         field(7; Bl; Boolean) { }
         field(8; Dtm; DateTime) { }
