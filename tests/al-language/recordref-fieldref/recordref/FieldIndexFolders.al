@@ -128,6 +128,7 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Four table extensions in the folders a, a/sub and b and beside them.
     [Test]
     procedure Order_Folders()
+    // CLAIM: FieldCount is 5 and FieldIndex(1) to FieldIndex(5) give the fields 1, 55716, 55715, 55714, 55713.
     begin
         CheckOrder(Database::"LT FXF Folders", '5', '1,55716,55715,55714,55713');
     end;
@@ -135,6 +136,7 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Three table extensions in one folder; the name of one file starts with a capital letter.
     [Test]
     procedure Order_FileCase()
+    // CLAIM: FieldCount is 4 and FieldIndex(1) to FieldIndex(4) give the fields 1, 55724, 55722, 55723.
     begin
         CheckOrder(Database::"LT FXF Case", '4', '1,55724,55722,55723');
     end;
@@ -142,6 +144,7 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Six table extensions in one folder; the names of the files differ in a dash, a dot, a digit, a letter or an underscore.
     [Test]
     procedure Order_Characters()
+    // CLAIM: FieldCount is 7 and FieldIndex(1) to FieldIndex(7) give the fields 1, 55744, 55739, 55742, 55738, 55743, 55740.
     begin
         CheckOrder(Database::"LT FXF Chars", '7', '1,55744,55739,55742,55738,55743,55740');
     end;
@@ -149,6 +152,7 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Folders and a file whose names begin alike: the characters - and . come before /, so the path as one string is not the order part by part.
     [Test]
     procedure Order_PathParts()
+    // CLAIM: FieldCount is 5 and FieldIndex(1) to FieldIndex(5) give the fields 1, 55747, 55745, 55748, 55746.
     begin
         CheckOrder(Database::"LT FXF Parts", '5', '1,55747,55745,55748,55746');
     end;
