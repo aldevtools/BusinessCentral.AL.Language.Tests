@@ -857,37 +857,37 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_ThenPrevious()
     begin
-        RoNewMode('Previous', false, 'X', 'X', 'X');
+        RoNewMode('Previous', false, 'OnOpenPage;open;prev=No;id=1;closed;', 'OnOpenPage;open;prev=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenLast()
     begin
-        RoNewMode('Last', false, 'X', 'X', 'X');
+        RoNewMode('Last', false, 'OnOpenPage;open;last=Yes;id=2;closed;', 'OnOpenPage;open;last=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenLastPrevious()
     begin
-        RoNewMode('LastPrevious', false, 'X', 'X', 'X');
+        RoNewMode('LastPrevious', false, 'OnOpenPage;open;last=Yes;prev=Yes;id=1;closed;', 'OnOpenPage;open;last=No;prev=No;id=;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenSetValue()
     begin
-        RoNewMode('SetValue', false, 'X', 'X', 'X');
+        RoNewMode('SetValue', false, 'OnOpenPage;open;set;name=Changed;closed;', 'OnOpenPage;open;set;name=Changed;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenAction()
     begin
-        RoNewMode('Action', false, 'X', 'X', 'X');
+        RoNewMode('Action', false, 'OnOpenPage;open;act-ran;invoked;closed;', 'OnOpenPage;open;act-ran;invoked;closed;', '');
     end;
 
     [Test]
     procedure ListRO_OpenNew_ThenFilter()
     begin
-        RoNewMode('Filter', false, 'X', 'X', 'X');
+        RoNewMode('Filter', false, 'OnOpenPage;open;first=Yes;id=2;closed;', 'OnOpenPage;open;first=No;id=;closed;', '');
     end;
 
     [Test]
