@@ -12,18 +12,10 @@ table 74464 "LT VT Row"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; Kind; Enum "LT VT Kind") { }
+        field(2; Kind; Enum "LT ON Kind") { }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-enum 74465 "LT VT Kind"
-{
-    Extensible = true;
-
-    value(0; Alpha) { Caption = 'Alpha Caption'; }
-    value(1; Beta) { Caption = 'Beta Caption'; }
 }
 
 codeunit 74466 "LT Variant Time Enum"

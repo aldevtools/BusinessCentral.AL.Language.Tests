@@ -18,23 +18,12 @@ enum 72612 "LT PnE Src Enum"
     value(9; Nine) { }
 }
 
-enum 72613 "LT PnE Dst Enum"
-{
-    Extensible = true;
-    AssignmentCompatibility = true;
-
-    value(0; None) { }
-    value(1; Uno) { }
-    value(2; Dos) { }
-    value(9; Nueve) { }
-}
-
 table 72615 "LT PnE Enum Row"
 {
     fields
     {
         field(1; Code; Code[20]) { }
-        field(2; Kind; Enum "LT PnE Dst Enum") { }
+        field(2; Kind; Enum "PX Dst Compat") { }
         field(3; Info; Text[30]) { }
     }
     keys
@@ -48,12 +37,12 @@ codeunit 72611 "LT PnE Enum Convert"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure TakeDst(D: Enum "LT PnE Dst Enum"): Text
+    local procedure TakeDst(D: Enum "PX Dst Compat"): Text
     begin
         exit(Format(D) + '|' + Format(D.AsInteger()));
     end;
 
-    local procedure ReturnDst(S: Enum "LT PnE Src Enum"): Enum "LT PnE Dst Enum"
+    local procedure ReturnDst(S: Enum "LT PnE Src Enum"): Enum "PX Dst Compat"
     begin
         exit(S);
     end;
@@ -63,7 +52,7 @@ codeunit 72611 "LT PnE Enum Convert"
         exit(TakeDst(I));
     end;
 
-    local procedure ReturnDstFromInt(I: Integer): Enum "LT PnE Dst Enum"
+    local procedure ReturnDstFromInt(I: Integer): Enum "PX Dst Compat"
     begin
         exit(I);
     end;
@@ -73,7 +62,7 @@ codeunit 72611 "LT PnE Enum Convert"
     var
         Observer: Codeunit "Probe Observer";
         S: Enum "LT PnE Src Enum";
-        D: Enum "LT PnE Dst Enum";
+        D: Enum "PX Dst Compat";
     begin
         S := S::One;
         Observer.Observe('argDeclared', TakeDst(S));
@@ -106,7 +95,7 @@ codeunit 72611 "LT PnE Enum Convert"
     var
         Observer: Codeunit "Probe Observer";
         S: Enum "LT PnE Src Enum";
-        D: Enum "LT PnE Dst Enum";
+        D: Enum "PX Dst Compat";
     begin
         S := S::One;
         D := D::Uno;
@@ -132,7 +121,7 @@ codeunit 72611 "LT PnE Enum Convert"
     procedure Compare_NeitherCompatible()
     var
         Observer: Codeunit "Probe Observer";
-        P: Enum "LT P67 Plain";
+        P: Enum "PX Dst Plain";
         Other: Enum "LT PnE Src Enum";
     begin
         Other := Other::One;
@@ -152,7 +141,7 @@ codeunit 72611 "LT PnE Enum Convert"
     procedure BigInteger_IntoEnum()
     var
         Observer: Codeunit "Probe Observer";
-        D: Enum "LT PnE Dst Enum";
+        D: Enum "PX Dst Compat";
         B: BigInteger;
     begin
         B := 2;

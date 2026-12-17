@@ -63,7 +63,7 @@ codeunit 67221 "LT O Small Builtins"
 
     local procedure CopyIt(Source: Text; Destination: Text): Boolean
     var
-        Runner: Codeunit "LT O Copy Runner";
+        Runner: Codeunit "LT CS Copy Runner";
     begin
         Runner.Setup(Source, Destination);
         exit(Runner.Run());
@@ -94,23 +94,5 @@ codeunit 67221 "LT O Small Builtins"
         Observer.Expect('existing destination|text', 'The record in table Company already exists. Identification fields and values: Name=''<Company>''');
         Observer.Expect('existing destination|code', 'DB:RecordExists');
         Observer.Verify();
-    end;
-}
-
-codeunit 67222 "LT O Copy Runner"
-{
-    var
-        SourceName: Text;
-        DestinationName: Text;
-
-    procedure Setup(Source: Text; Destination: Text)
-    begin
-        SourceName := Source;
-        DestinationName := Destination;
-    end;
-
-    trigger OnRun()
-    begin
-        Database.CopyCompany(SourceName, DestinationName);
     end;
 }

@@ -78,7 +78,7 @@ codeunit 71033 "LT VaT Convert Errors"
     procedure TextVariant_To_Record_RecordRef_Codeunit_List()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         RecRef: RecordRef;
         L: List of [Text];
         V: Variant;
@@ -108,7 +108,7 @@ codeunit 71033 "LT VaT Convert Errors"
         Dec: Decimal;
         Bo: Boolean;
         BI: BigInteger;
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         V: Variant;
     begin
         V := 5;
@@ -241,8 +241,8 @@ codeunit 71033 "LT VaT Convert Errors"
     procedure RecordVariant_To_Other_Types()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT VaT Rec";
-        Rec2: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
+        Rec2: Record "LT GUB Int Row";
         RecRef: RecordRef;
         I: Integer;
         T: Text;
@@ -278,7 +278,7 @@ codeunit 71033 "LT VaT Convert Errors"
         D: Date;
         Dec: Decimal;
         Bo: Boolean;
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         V: Variant;
     begin
         asserterror I := V;

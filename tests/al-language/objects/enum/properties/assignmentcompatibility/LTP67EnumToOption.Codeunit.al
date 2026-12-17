@@ -48,7 +48,7 @@ codeunit 70195 "LT P67 Enum To Option"
     var
         Observer: Codeunit "Probe Observer";
         D: Enum "LT P67 Dst";
-        P: Enum "LT P67 Plain";
+        P: Enum "PX Dst Plain";
         Opt: Option A,B,C;
     begin
         D := D::Tres;

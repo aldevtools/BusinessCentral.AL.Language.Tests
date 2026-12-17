@@ -197,7 +197,7 @@ codeunit 71032 "LT VaT Is Objects"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT VaT Helper";
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
         V: Variant;
@@ -206,7 +206,7 @@ codeunit 71032 "LT VaT Is Objects"
         V := Rec; Observer.Observe('record', Helper.Flags(V));
         RecRef.GetTable(Rec); V := RecRef; Observer.Observe('recordref', Helper.Flags(V));
         FldRef := RecRef.Field(1); V := FldRef; Observer.Observe('fieldref', Helper.Flags(V));
-        asserterror RecRef.Open(Database::"LT VaT Rec"); V := RecRef; Observer.Observe('recordref_open', Helper.Flags(V));
+        asserterror RecRef.Open(Database::"LT GUB Int Row"); V := RecRef; Observer.Observe('recordref_open', Helper.Flags(V));
         Observer.ObserveError('af137');
         Observer.Expect('record', 'Record,');
         Observer.Expect('recordref', 'RecordRef,');

@@ -13,13 +13,6 @@
 //   IsXmlElement; a Format()ted TransactionType IsText; an unassigned Variant matches nothing.
 // BC versions: 27, 28, 29
 
-enum 71904 "LT VaM Color"
-{
-    Extensible = false;
-    value(0; Red) { }
-    value(1; Green) { }
-}
-
 table 71905 "LT VaM Row"
 {
     DataClassification = SystemMetadata;
@@ -194,7 +187,7 @@ codeunit 71906 "LT VaM Is Matrix"
         T: Text;
         C: Code[10];
         O: Option A,B;
-        E: Enum "LT VaM Color";
+        E: Enum "LT AZ Color";
         V: Variant;
     begin
         Bo := true;

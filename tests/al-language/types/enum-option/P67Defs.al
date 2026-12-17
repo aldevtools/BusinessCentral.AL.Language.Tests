@@ -27,15 +27,6 @@ enum 70191 "LT P67 Dst"
     value(3; Tres) { Caption = 'Tres Cap'; }
 }
 
-enum 70192 "LT P67 Plain"
-{
-    Extensible = true;
-
-    value(0; None) { }
-    value(1; Uno) { }
-    value(2; Dos) { }
-}
-
 enum 70193 "LT P67 Plain2"
 {
     Extensible = true;
@@ -61,7 +52,7 @@ table 70190 "LT P67 Row"
     {
         field(1; Code; Code[20]) { }
         field(2; Kind; Enum "LT P67 Dst") { }
-        field(3; Plain; Enum "LT P67 Plain") { }
+        field(3; Plain; Enum "PX Dst Plain") { }
         field(4; Opt; Option) { OptionMembers = A,B,C,D,E; }
         field(5; InitKind; Enum "LT P67 Dst") { InitValue = Dos; }
         field(6; Info; Text[30]) { }

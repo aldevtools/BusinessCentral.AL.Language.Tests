@@ -41,7 +41,7 @@ codeunit 70196 "LT P67 Option To Enum"
     procedure OptionToEnumVariable_Plain()
     var
         Observer: Codeunit "Probe Observer";
-        P: Enum "LT P67 Plain";
+        P: Enum "PX Dst Plain";
         Opt: Option A,B,C,D,E;
         i: Integer;
     begin

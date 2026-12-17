@@ -39,8 +39,8 @@ codeunit 71036 "LT VaT Collections"
     procedure Variant_Holds_Copy_Of_Record_And_Container()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT VaT Rec";
-        Back: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
+        Back: Record "LT GUB Int Row";
         V: Variant;
         L: List of [Text];
         BackL: List of [Text];

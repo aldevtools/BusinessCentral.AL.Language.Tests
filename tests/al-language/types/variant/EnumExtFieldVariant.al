@@ -7,13 +7,6 @@
 // Microsoft's Library Assert (AreEqual) decides its error from these answers; its text lives in Microsoft's AL source.
 // BC versions: 27, 28, 29
 
-enum 73775 "LT EEV Base Enum"
-{
-    Extensible = true;
-    value(0; A) { }
-    value(1; B) { }
-}
-
 enum 73776 "LT EEV Internal Enum"
 {
     Access = Internal;
@@ -27,7 +20,7 @@ table 73777 "LT EEV Rec"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; BaseEnum; Enum "LT EEV Base Enum") { }
+        field(2; BaseEnum; Enum "P10419 Kind") { }
     }
     keys
     {

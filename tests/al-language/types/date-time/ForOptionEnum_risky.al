@@ -6,15 +6,6 @@
 // Facts: passes, the member held in each round, the value after the loop, downto, a body that changes the variable
 // BC versions: 29 (27 and 28 by CI)
 
-enum 73744 "LT ForOpt Kind"
-{
-    Extensible = true;
-
-    value(0; Red) { }
-    value(1; Green) { }
-    value(5; Blue) { }
-}
-
 table 73745 "LT ForOpt Enum Row"
 {
     DataClassification = SystemMetadata;
@@ -22,7 +13,7 @@ table 73745 "LT ForOpt Enum Row"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; Kind; Enum "LT ForOpt Kind") { }
+        field(2; Kind; Enum "LT RcB Color") { }
     }
 
     keys
@@ -40,7 +31,7 @@ codeunit 73746 "LT ForOpt Enum"
     procedure For_EnumVariable_RedToBlue()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT ForOpt Kind";
+        K: Enum "LT RcB Color";
         Passes: Integer;
         Seen: Text;
     begin
@@ -83,7 +74,7 @@ codeunit 73746 "LT ForOpt Enum"
     procedure For_EnumVariable_Downto()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT ForOpt Kind";
+        K: Enum "LT RcB Color";
         Passes: Integer;
         Seen: Text;
     begin
@@ -104,7 +95,7 @@ codeunit 73746 "LT ForOpt Enum"
     procedure For_IntegerVariable_EnumBound()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT ForOpt Kind";
+        K: Enum "LT RcB Color";
         I: Integer;
         Passes: Integer;
     begin
