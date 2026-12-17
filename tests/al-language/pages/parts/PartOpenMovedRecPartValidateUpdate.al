@@ -239,8 +239,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (1): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 10, Rec on row 2; then Close.
+    // CLAIM: the part's OnValidate that logs and calls CurrPage.Update(true) on the row its OnOpenPage left Rec on (row 2 of 1 to 10) reads that row, logs, then the window again; the close reads the row.
     [Test]
-    procedure OpenEdit_N10R2_UpdateTrue()
+    procedure Part_ValidateLogsUpdateTrue_MovedRecRow2Of10_ReadsRowThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -261,8 +262,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (2): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 10, Rec on row 2; then Close.
+    // CLAIM: the part's OnValidate that logs and calls CurrPage.Update(false) on the row its OnOpenPage left Rec on (row 2 of 1 to 10) reads that row, logs, then the window again; the close reads the row.
     [Test]
-    procedure OpenEdit_N10R2_UpdateFalse()
+    procedure Part_ValidateLogsUpdateFalse_MovedRecRow2Of10_ReadsRowThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -283,8 +285,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (3): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(), rows 1 to 10, Rec on row 2; then Close.
+    // CLAIM: the part's OnValidate that logs and calls CurrPage.Update() on the row its OnOpenPage left Rec on (row 2 of 1 to 10) reads that row, logs, then the window again; the close reads the row.
     [Test]
-    procedure OpenEdit_N10R2_UpdateDefault()
+    procedure Part_ValidateLogsUpdateDefault_MovedRecRow2Of10_ReadsRowThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -305,8 +308,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (4): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 30, Rec on row 2; then Close.
+    // CLAIM: the part's OnValidate that logs and calls CurrPage.Update(true) on the row its OnOpenPage left Rec on (row 2 of 1 to 30) reads that row, logs, then the window again; the close reads the row.
     [Test]
-    procedure OpenEdit_N30R2_UpdateTrue()
+    procedure Part_ValidateLogsUpdateTrue_MovedRecRow2Of30_ReadsRowThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -327,8 +331,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (5): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 30, Rec on row 2; then Close.
+    // CLAIM: the part's OnValidate that logs and calls CurrPage.Update(false) on the row its OnOpenPage left Rec on (row 2 of 1 to 30) reads that row, logs, then the window again; the close reads the row.
     [Test]
-    procedure OpenEdit_N30R2_UpdateFalse()
+    procedure Part_ValidateLogsUpdateFalse_MovedRecRow2Of30_ReadsRowThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -349,8 +354,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (6): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 60, Rec on row 25; then Close.
+    // CLAIM: the part's OnValidate that logs and calls CurrPage.Update(true) on the row its OnOpenPage left Rec on (row 25 of 1 to 60) reads that row, logs, then the window again; the close reads the row.
     [Test]
-    procedure OpenEdit_N60R25_UpdateTrue()
+    procedure Part_ValidateLogsUpdateTrue_MovedRecRow25Of60_ReadsRowThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -371,8 +377,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (7): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(true), rows 1 to 10, FindFirst (Rec on row 1); then Close.
+    // CLAIM: the same OnValidate with CurrPage.Update(true) on a part that stays on row 1 of 1 to 10 logs, then reads the window again; the close reads nothing.
     [Test]
-    procedure OpenEdit_N10Row1_UpdateTrue()
+    procedure Part_ValidateLogsUpdateTrue_RecOnRow1_LogsThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
@@ -393,8 +400,9 @@ codeunit 57931 "LT PVU Part Validate Tests"
     end;
 
     // Cell (8): a value typed into the part's Note, whose OnValidate logs V<n> and calls CurrPage.Update(false), rows 1 to 10, FindFirst (Rec on row 1); then Close.
+    // CLAIM: the same OnValidate with CurrPage.Update(false) on a part that stays on row 1 of 1 to 10 logs, then reads the window again; the close reads nothing.
     [Test]
-    procedure OpenEdit_N10Row1_UpdateFalse()
+    procedure Part_ValidateLogsUpdateFalse_RecOnRow1_LogsThenWindowAgain()
     var
         Host: TestPage "LT PVU Host";
     begin
