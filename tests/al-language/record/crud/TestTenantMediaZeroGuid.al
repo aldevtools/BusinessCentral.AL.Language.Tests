@@ -87,7 +87,7 @@ codeunit 51775 "REC TenantMediaZeroGu Tests"
 }
 
 // local object: the empty Media field supplies the ID to the subscriber.
-table 69986 "REC Empty Media Source"
+table 68536 "REC Empty Media Source"
 {
     DataClassification = SystemMetadata;
 
