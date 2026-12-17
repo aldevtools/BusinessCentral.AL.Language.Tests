@@ -394,9 +394,10 @@ codeunit 69532 "Probe ClearAll Key Hyperlink"
     var
         Card: Page "Probe Ui Card";
         CardView: TestPage "Probe Ui Card";
-        Trace: Codeunit "LT BO ClearAll Trace";
+        Trace: Codeunit "SH Trace 2";
         Observer: Codeunit "Probe Observer";
     begin
+        Trace.Reset(0);
         Card.LtBoSetPageGlobals(5, 'set');
         Observer.Observe('before', Card.LtBoDescribe());
         Observer.Observe('page ext procedure', Card.LtBoClearAllInPageExt());

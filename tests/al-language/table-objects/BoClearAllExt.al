@@ -55,7 +55,7 @@ pageextension 82361 "LT BO Ui Card Ext" extends "Probe Ui Card"
 
     trigger OnOpenPage()
     var
-        Trace: Codeunit "LT BO ClearAll Trace";
+        Trace: Codeunit "SH Trace 2";
     begin
         Trace.Add('open before=' + LtBoDescribe());
         LtBoPageGlobal := 3;
@@ -79,27 +79,5 @@ pageextension 82361 "LT BO Ui Card Ext" extends "Probe Ui Card"
     begin
         ClearAll();
         exit(LtBoDescribe());
-    end;
-}
-
-codeunit 82362 "LT BO ClearAll Trace"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
