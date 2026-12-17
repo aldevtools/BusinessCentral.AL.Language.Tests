@@ -250,13 +250,6 @@ table 82974 "TNX ObsT A"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 82975 "TNX ObsT B"
-{
-    DataClassification = SystemMetadata;
-    fields { field(1; "No."; Code[20]) { } }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
-
 table 82976 "TNX Kinds2"
 {
     DataClassification = SystemMetadata;
