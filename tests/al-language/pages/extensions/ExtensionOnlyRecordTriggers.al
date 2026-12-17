@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 75360, pages 75361 75362 75363, page extensions 75364 75365, log codeunit
+// Fixtures used: Probe Observer (codeunit 69160); own table 75360, pages 75361 75362 75363, page extensions 75364 75365, log codeunit; SH Trace (codeunit 53001)
 //   75366, test codeunit 75367
 // Probe (al-runner 7629): OnAfterGetRecord and OnAfterGetCurrRecord declared only by a page extension (the base page declares neither),
 //   at the moves and calls events/extension-events/PageExtensionSender.al does not pin: Last, Previous, GoToKey and GoToRecord on a
@@ -62,7 +62,7 @@ page 75361 "PG6 XT List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "PG6 XT Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('act');
                 end;
@@ -73,7 +73,7 @@ page 75361 "PG6 XT List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "PG6 XT Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('act-upd');
                     CurrPage.Update(false);
@@ -104,7 +104,7 @@ page 75362 "PG6 XT Fn List"
     }
 
     var
-        Log: Codeunit "PG6 XT Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -154,7 +154,7 @@ page 75363 "PG6 XT Opener"
 pageextension 75364 "PG6 XT List Ext" extends "PG6 XT List"
 {
     var
-        Log: Codeunit "PG6 XT Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -170,37 +170,11 @@ pageextension 75364 "PG6 XT List Ext" extends "PG6 XT List"
 pageextension 75365 "PG6 XT Fn List Ext" extends "PG6 XT Fn List"
 {
     var
-        XLog: Codeunit "PG6 XT Log";
+        XLog: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
         XLog.Add('x-agr(' + Rec."Code" + ')');
-    end;
-}
-
-codeunit 75366 "PG6 XT Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
     end;
 }
 
@@ -211,7 +185,7 @@ codeunit 75367 "PG6 XT Extension Triggers"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PG6 XT Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -224,6 +198,7 @@ codeunit 75367 "PG6 XT Extension Triggers"
         AddRow('C', 'charlie');
         AddRow('D', 'delta');
         Log.Reset();
+        Log.SetSeparator(' ', true);
     end;
 
     local procedure AddRow(RowCode: Code[10]; RowName: Text[30])
@@ -238,7 +213,7 @@ codeunit 75367 "PG6 XT Extension Triggers"
 
     local procedure Say(Name: Text)
     begin
-        Observer.Observe(Name, Log.Take());
+        Observer.Observe(Name, '[' + Log.Take() + ']');
     end;
 
     [Test]
@@ -247,6 +222,8 @@ codeunit 75367 "PG6 XT Extension Triggers"
         Row: Record "PG6 XT Row";
         P: TestPage "PG6 XT List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         Say('open');
@@ -281,6 +258,8 @@ codeunit 75367 "PG6 XT Extension Triggers"
     var
         P: TestPage "PG6 XT List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.GoToKey('B');
@@ -300,6 +279,8 @@ codeunit 75367 "PG6 XT Extension Triggers"
     var
         P: TestPage "PG6 XT List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open');
@@ -324,6 +305,8 @@ codeunit 75367 "PG6 XT Extension Triggers"
     var
         P: TestPage "PG6 XT Fn List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open');
@@ -354,6 +337,8 @@ codeunit 75367 "PG6 XT Extension Triggers"
         Opener: TestPage "PG6 XT Opener";
         P: TestPage "PG6 XT List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         Opener.OpenView();
         Row.Get('B');

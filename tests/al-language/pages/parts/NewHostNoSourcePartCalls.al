@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83623, log
 //   codeunit 83624, pages 83303-83308 and 83625-83630, test codeunit 83344; the parts of NewHostNoSourcePart.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures Visible() of the part and Value() of its field),
@@ -40,38 +40,16 @@ table 83623 "LT NNC Call Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NNC Call Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No." + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NNC Call Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name);
-    end;
-}
-
-codeunit 83624 "LT NNC Call Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
     end;
 }
 
@@ -340,7 +318,7 @@ codeunit 83344 "LT NNC Call Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNC Call Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -387,14 +365,14 @@ codeunit 83344 "LT NNC Call Tests"
     local procedure AfterRead(Name: Text; Value: Text)
     begin
         Observer.Observe(Name, Value);
-        Observer.Observe(Name + '_log', Log.Take());
+        Observer.Observe(Name + '_log', '[' + Log.Take() + ']');
         Observer.Observe(Name + '_rows', Rows());
     end;
 
     // What Close did: the log and the host rows after it.
     local procedure AfterClose()
     begin
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
     end;
 
@@ -412,10 +390,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -454,10 +432,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -496,10 +474,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -538,10 +516,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -580,10 +558,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -622,10 +600,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -664,10 +642,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -696,10 +674,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -728,10 +706,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -760,10 +738,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -792,10 +770,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -824,10 +802,10 @@ codeunit 83344 "LT NNC Call Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -847,6 +825,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew');
         AfterRead('read', ReadCL(P, 'PartEditable'));
@@ -866,6 +845,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew');
         AfterRead('read', ReadCL(P, 'PartFirst'));
@@ -885,6 +865,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew');
         AfterRead('read', ReadCL(P, 'PartLast'));
@@ -904,6 +885,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew');
         AfterRead('read', ReadCL(P, 'ControlVisible'));
@@ -923,6 +905,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew');
         AfterRead('read', ReadCL(P, 'ControlEditable'));
@@ -942,11 +925,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew');
         asserterror ReadCL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -965,6 +949,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew_New');
         AfterRead('read', ReadCL(P, 'PartEditable'));
@@ -986,6 +971,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew_New');
         AfterRead('read', ReadCL(P, 'PartFirst'));
@@ -1007,6 +993,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew_New');
         AfterRead('read', ReadCL(P, 'PartLast'));
@@ -1028,6 +1015,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew_New');
         AfterRead('read', ReadCL(P, 'ControlVisible'));
@@ -1049,6 +1037,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew_New');
         AfterRead('read', ReadCL(P, 'ControlEditable'));
@@ -1070,11 +1059,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenNew_New');
         asserterror ReadCL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1095,6 +1085,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCL(P, 'PartEditable'));
@@ -1116,6 +1107,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCL(P, 'PartFirst'));
@@ -1137,6 +1129,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCL(P, 'PartLast'));
@@ -1158,6 +1151,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCL(P, 'ControlVisible'));
@@ -1179,6 +1173,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCL(P, 'ControlEditable'));
@@ -1200,11 +1195,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_HostRow_New');
         asserterror ReadCL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1225,6 +1221,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCL(P, 'PartEditable'));
@@ -1246,6 +1243,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCL(P, 'PartFirst'));
@@ -1267,6 +1265,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCL(P, 'PartLast'));
@@ -1288,6 +1287,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCL(P, 'ControlVisible'));
@@ -1309,6 +1309,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCL(P, 'ControlEditable'));
@@ -1330,11 +1331,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenEdit_Empty_New');
         asserterror ReadCL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1355,6 +1357,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCL(P, 'PartEditable'));
@@ -1376,6 +1379,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCL(P, 'PartFirst'));
@@ -1397,6 +1401,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCL(P, 'PartLast'));
@@ -1418,6 +1423,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCL(P, 'ControlVisible'));
@@ -1439,6 +1445,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCL(P, 'ControlEditable'));
@@ -1460,11 +1467,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_HostRow_New');
         asserterror ReadCL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1485,6 +1493,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCL(P, 'PartEditable'));
@@ -1506,6 +1515,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCL(P, 'PartFirst'));
@@ -1527,6 +1537,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCL(P, 'PartLast'));
@@ -1548,6 +1559,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCL(P, 'ControlVisible'));
@@ -1569,6 +1581,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCL(P, 'ControlEditable'));
@@ -1590,11 +1603,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenCL(P, 'OpenView_Empty_New');
         asserterror ReadCL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1615,6 +1629,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew');
         AfterRead('read', ReadCC(P, 'PartEditable'));
@@ -1634,6 +1649,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew');
         AfterRead('read', ReadCC(P, 'PartFirst'));
@@ -1653,6 +1669,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew');
         AfterRead('read', ReadCC(P, 'PartLast'));
@@ -1672,6 +1689,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew');
         AfterRead('read', ReadCC(P, 'ControlVisible'));
@@ -1691,6 +1709,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew');
         AfterRead('read', ReadCC(P, 'ControlEditable'));
@@ -1710,11 +1729,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew');
         asserterror ReadCC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1733,6 +1753,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew_New');
         AfterRead('read', ReadCC(P, 'PartEditable'));
@@ -1754,6 +1775,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew_New');
         AfterRead('read', ReadCC(P, 'PartFirst'));
@@ -1775,6 +1797,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew_New');
         AfterRead('read', ReadCC(P, 'PartLast'));
@@ -1796,6 +1819,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew_New');
         AfterRead('read', ReadCC(P, 'ControlVisible'));
@@ -1817,6 +1841,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew_New');
         AfterRead('read', ReadCC(P, 'ControlEditable'));
@@ -1838,11 +1863,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenNew_New');
         asserterror ReadCC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1863,6 +1889,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCC(P, 'PartEditable'));
@@ -1884,6 +1911,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCC(P, 'PartFirst'));
@@ -1905,6 +1933,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCC(P, 'PartLast'));
@@ -1926,6 +1955,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCC(P, 'ControlVisible'));
@@ -1947,6 +1977,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCC(P, 'ControlEditable'));
@@ -1968,11 +1999,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_HostRow_New');
         asserterror ReadCC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -1993,6 +2025,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCC(P, 'PartEditable'));
@@ -2014,6 +2047,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCC(P, 'PartFirst'));
@@ -2035,6 +2069,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCC(P, 'PartLast'));
@@ -2056,6 +2091,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCC(P, 'ControlVisible'));
@@ -2077,6 +2113,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCC(P, 'ControlEditable'));
@@ -2098,11 +2135,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenEdit_Empty_New');
         asserterror ReadCC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2123,6 +2161,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCC(P, 'PartEditable'));
@@ -2144,6 +2183,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCC(P, 'PartFirst'));
@@ -2165,6 +2205,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCC(P, 'PartLast'));
@@ -2186,6 +2227,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCC(P, 'ControlVisible'));
@@ -2207,6 +2249,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCC(P, 'ControlEditable'));
@@ -2228,11 +2271,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_HostRow_New');
         asserterror ReadCC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2253,6 +2297,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCC(P, 'PartEditable'));
@@ -2274,6 +2319,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCC(P, 'PartFirst'));
@@ -2295,6 +2341,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCC(P, 'PartLast'));
@@ -2316,6 +2363,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCC(P, 'ControlVisible'));
@@ -2337,6 +2385,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCC(P, 'ControlEditable'));
@@ -2358,11 +2407,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Card";
     begin
+        Log.Reset();
         Initialize();
         OpenCC(P, 'OpenView_Empty_New');
         asserterror ReadCC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2383,6 +2433,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew');
         AfterRead('read', ReadCD(P, 'PartEditable'));
@@ -2402,6 +2453,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew');
         AfterRead('read', ReadCD(P, 'PartFirst'));
@@ -2421,6 +2473,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew');
         AfterRead('read', ReadCD(P, 'PartLast'));
@@ -2440,6 +2493,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew');
         AfterRead('read', ReadCD(P, 'ControlVisible'));
@@ -2459,6 +2513,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew');
         AfterRead('read', ReadCD(P, 'ControlEditable'));
@@ -2478,11 +2533,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew');
         asserterror ReadCD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2501,6 +2557,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew_New');
         AfterRead('read', ReadCD(P, 'PartEditable'));
@@ -2522,6 +2579,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew_New');
         AfterRead('read', ReadCD(P, 'PartFirst'));
@@ -2543,6 +2601,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew_New');
         AfterRead('read', ReadCD(P, 'PartLast'));
@@ -2564,6 +2623,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew_New');
         AfterRead('read', ReadCD(P, 'ControlVisible'));
@@ -2585,6 +2645,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew_New');
         AfterRead('read', ReadCD(P, 'ControlEditable'));
@@ -2606,11 +2667,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenNew_New');
         asserterror ReadCD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2631,6 +2693,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCD(P, 'PartEditable'));
@@ -2652,6 +2715,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCD(P, 'PartFirst'));
@@ -2673,6 +2737,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCD(P, 'PartLast'));
@@ -2694,6 +2759,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCD(P, 'ControlVisible'));
@@ -2715,6 +2781,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadCD(P, 'ControlEditable'));
@@ -2736,11 +2803,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_HostRow_New');
         asserterror ReadCD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2761,6 +2829,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCD(P, 'PartEditable'));
@@ -2782,6 +2851,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCD(P, 'PartFirst'));
@@ -2803,6 +2873,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCD(P, 'PartLast'));
@@ -2824,6 +2895,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCD(P, 'ControlVisible'));
@@ -2845,6 +2917,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadCD(P, 'ControlEditable'));
@@ -2866,11 +2939,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenEdit_Empty_New');
         asserterror ReadCD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -2891,6 +2965,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCD(P, 'PartEditable'));
@@ -2912,6 +2987,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCD(P, 'PartFirst'));
@@ -2933,6 +3009,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCD(P, 'PartLast'));
@@ -2954,6 +3031,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCD(P, 'ControlVisible'));
@@ -2975,6 +3053,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadCD(P, 'ControlEditable'));
@@ -2996,11 +3075,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_HostRow_New');
         asserterror ReadCD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3021,6 +3101,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCD(P, 'PartEditable'));
@@ -3042,6 +3123,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCD(P, 'PartFirst'));
@@ -3063,6 +3145,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCD(P, 'PartLast'));
@@ -3084,6 +3167,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCD(P, 'ControlVisible'));
@@ -3105,6 +3189,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadCD(P, 'ControlEditable'));
@@ -3126,11 +3211,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info Document";
     begin
+        Log.Reset();
         Initialize();
         OpenCD(P, 'OpenView_Empty_New');
         asserterror ReadCD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3151,6 +3237,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew');
         AfterRead('read', ReadFL(P, 'PartEditable'));
@@ -3170,6 +3257,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew');
         AfterRead('read', ReadFL(P, 'PartFirst'));
@@ -3189,6 +3277,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew');
         AfterRead('read', ReadFL(P, 'PartLast'));
@@ -3208,6 +3297,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew');
         AfterRead('read', ReadFL(P, 'ControlVisible'));
@@ -3227,6 +3317,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew');
         AfterRead('read', ReadFL(P, 'ControlEditable'));
@@ -3246,11 +3337,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew');
         asserterror ReadFL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3269,6 +3361,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew_New');
         AfterRead('read', ReadFL(P, 'PartEditable'));
@@ -3290,6 +3383,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew_New');
         AfterRead('read', ReadFL(P, 'PartFirst'));
@@ -3311,6 +3405,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew_New');
         AfterRead('read', ReadFL(P, 'PartLast'));
@@ -3332,6 +3427,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew_New');
         AfterRead('read', ReadFL(P, 'ControlVisible'));
@@ -3353,6 +3449,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew_New');
         AfterRead('read', ReadFL(P, 'ControlEditable'));
@@ -3374,11 +3471,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenNew_New');
         asserterror ReadFL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3399,6 +3497,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFL(P, 'PartEditable'));
@@ -3420,6 +3519,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFL(P, 'PartFirst'));
@@ -3441,6 +3541,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFL(P, 'PartLast'));
@@ -3462,6 +3563,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFL(P, 'ControlVisible'));
@@ -3483,6 +3585,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFL(P, 'ControlEditable'));
@@ -3504,11 +3607,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_HostRow_New');
         asserterror ReadFL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3529,6 +3633,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFL(P, 'PartEditable'));
@@ -3550,6 +3655,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFL(P, 'PartFirst'));
@@ -3571,6 +3677,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFL(P, 'PartLast'));
@@ -3592,6 +3699,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFL(P, 'ControlVisible'));
@@ -3613,6 +3721,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFL(P, 'ControlEditable'));
@@ -3634,11 +3743,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenEdit_Empty_New');
         asserterror ReadFL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3659,6 +3769,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFL(P, 'PartEditable'));
@@ -3680,6 +3791,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFL(P, 'PartFirst'));
@@ -3701,6 +3813,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFL(P, 'PartLast'));
@@ -3722,6 +3835,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFL(P, 'ControlVisible'));
@@ -3743,6 +3857,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFL(P, 'ControlEditable'));
@@ -3764,11 +3879,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_HostRow_New');
         asserterror ReadFL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3789,6 +3905,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFL(P, 'PartEditable'));
@@ -3810,6 +3927,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFL(P, 'PartFirst'));
@@ -3831,6 +3949,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFL(P, 'PartLast'));
@@ -3852,6 +3971,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFL(P, 'ControlVisible'));
@@ -3873,6 +3993,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFL(P, 'ControlEditable'));
@@ -3894,11 +4015,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenFL(P, 'OpenView_Empty_New');
         asserterror ReadFL(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -3919,6 +4041,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew');
         AfterRead('read', ReadFC(P, 'PartEditable'));
@@ -3938,6 +4061,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew');
         AfterRead('read', ReadFC(P, 'PartFirst'));
@@ -3957,6 +4081,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew');
         AfterRead('read', ReadFC(P, 'PartLast'));
@@ -3976,6 +4101,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew');
         AfterRead('read', ReadFC(P, 'ControlVisible'));
@@ -3995,6 +4121,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew');
         AfterRead('read', ReadFC(P, 'ControlEditable'));
@@ -4014,11 +4141,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew');
         asserterror ReadFC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4037,6 +4165,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew_New');
         AfterRead('read', ReadFC(P, 'PartEditable'));
@@ -4058,6 +4187,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew_New');
         AfterRead('read', ReadFC(P, 'PartFirst'));
@@ -4079,6 +4209,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew_New');
         AfterRead('read', ReadFC(P, 'PartLast'));
@@ -4100,6 +4231,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew_New');
         AfterRead('read', ReadFC(P, 'ControlVisible'));
@@ -4121,6 +4253,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew_New');
         AfterRead('read', ReadFC(P, 'ControlEditable'));
@@ -4142,11 +4275,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenNew_New');
         asserterror ReadFC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4167,6 +4301,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFC(P, 'PartEditable'));
@@ -4188,6 +4323,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFC(P, 'PartFirst'));
@@ -4209,6 +4345,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFC(P, 'PartLast'));
@@ -4230,6 +4367,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFC(P, 'ControlVisible'));
@@ -4251,6 +4389,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFC(P, 'ControlEditable'));
@@ -4272,11 +4411,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_HostRow_New');
         asserterror ReadFC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4297,6 +4437,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFC(P, 'PartEditable'));
@@ -4318,6 +4459,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFC(P, 'PartFirst'));
@@ -4339,6 +4481,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFC(P, 'PartLast'));
@@ -4360,6 +4503,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFC(P, 'ControlVisible'));
@@ -4381,6 +4525,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFC(P, 'ControlEditable'));
@@ -4402,11 +4547,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenEdit_Empty_New');
         asserterror ReadFC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4427,6 +4573,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFC(P, 'PartEditable'));
@@ -4448,6 +4595,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFC(P, 'PartFirst'));
@@ -4469,6 +4617,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFC(P, 'PartLast'));
@@ -4490,6 +4639,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFC(P, 'ControlVisible'));
@@ -4511,6 +4661,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFC(P, 'ControlEditable'));
@@ -4532,11 +4683,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_HostRow_New');
         asserterror ReadFC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4557,6 +4709,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFC(P, 'PartEditable'));
@@ -4578,6 +4731,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFC(P, 'PartFirst'));
@@ -4599,6 +4753,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFC(P, 'PartLast'));
@@ -4620,6 +4775,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFC(P, 'ControlVisible'));
@@ -4641,6 +4797,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFC(P, 'ControlEditable'));
@@ -4662,11 +4819,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenFC(P, 'OpenView_Empty_New');
         asserterror ReadFC(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4687,6 +4845,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew');
         AfterRead('read', ReadFD(P, 'PartEditable'));
@@ -4706,6 +4865,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew');
         AfterRead('read', ReadFD(P, 'PartFirst'));
@@ -4725,6 +4885,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew');
         AfterRead('read', ReadFD(P, 'PartLast'));
@@ -4744,6 +4905,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew');
         AfterRead('read', ReadFD(P, 'ControlVisible'));
@@ -4763,6 +4925,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew');
         AfterRead('read', ReadFD(P, 'ControlEditable'));
@@ -4782,11 +4945,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew');
         asserterror ReadFD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4805,6 +4969,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew_New');
         AfterRead('read', ReadFD(P, 'PartEditable'));
@@ -4826,6 +4991,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew_New');
         AfterRead('read', ReadFD(P, 'PartFirst'));
@@ -4847,6 +5013,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew_New');
         AfterRead('read', ReadFD(P, 'PartLast'));
@@ -4868,6 +5035,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew_New');
         AfterRead('read', ReadFD(P, 'ControlVisible'));
@@ -4889,6 +5057,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew_New');
         AfterRead('read', ReadFD(P, 'ControlEditable'));
@@ -4910,11 +5079,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenNew_New');
         asserterror ReadFD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -4935,6 +5105,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFD(P, 'PartEditable'));
@@ -4956,6 +5127,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFD(P, 'PartFirst'));
@@ -4977,6 +5149,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFD(P, 'PartLast'));
@@ -4998,6 +5171,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFD(P, 'ControlVisible'));
@@ -5019,6 +5193,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadFD(P, 'ControlEditable'));
@@ -5040,11 +5215,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_HostRow_New');
         asserterror ReadFD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -5065,6 +5241,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFD(P, 'PartEditable'));
@@ -5086,6 +5263,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFD(P, 'PartFirst'));
@@ -5107,6 +5285,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFD(P, 'PartLast'));
@@ -5128,6 +5307,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFD(P, 'ControlVisible'));
@@ -5149,6 +5329,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadFD(P, 'ControlEditable'));
@@ -5170,11 +5351,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenEdit_Empty_New');
         asserterror ReadFD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -5195,6 +5377,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFD(P, 'PartEditable'));
@@ -5216,6 +5399,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFD(P, 'PartFirst'));
@@ -5237,6 +5421,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFD(P, 'PartLast'));
@@ -5258,6 +5443,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFD(P, 'ControlVisible'));
@@ -5279,6 +5465,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadFD(P, 'ControlEditable'));
@@ -5300,11 +5487,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_HostRow_New');
         asserterror ReadFD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -5325,6 +5513,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFD(P, 'PartEditable'));
@@ -5346,6 +5535,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFD(P, 'PartFirst'));
@@ -5367,6 +5557,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFD(P, 'PartLast'));
@@ -5388,6 +5579,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFD(P, 'ControlVisible'));
@@ -5409,6 +5601,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadFD(P, 'ControlEditable'));
@@ -5430,11 +5623,12 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Info FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenFD(P, 'OpenView_Empty_New');
         asserterror ReadFD(P, 'ControlAsInteger');
         Observer.ObserveError('read');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
         AfterClose();
@@ -5455,6 +5649,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenECL(P, 'OpenNew');
         AfterRead('read', ReadECL(P, 'PartVisible'));
@@ -5474,6 +5669,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenECL(P, 'OpenNew_New');
         AfterRead('read', ReadECL(P, 'PartVisible'));
@@ -5495,6 +5691,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenECL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadECL(P, 'PartVisible'));
@@ -5516,6 +5713,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenECL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadECL(P, 'PartVisible'));
@@ -5537,6 +5735,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenECL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadECL(P, 'PartVisible'));
@@ -5558,6 +5757,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenECL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadECL(P, 'PartVisible'));
@@ -5579,6 +5779,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenECC(P, 'OpenNew');
         AfterRead('read', ReadECC(P, 'PartVisible'));
@@ -5598,6 +5799,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenECC(P, 'OpenNew_New');
         AfterRead('read', ReadECC(P, 'PartVisible'));
@@ -5619,6 +5821,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenECC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadECC(P, 'PartVisible'));
@@ -5640,6 +5843,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenECC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadECC(P, 'PartVisible'));
@@ -5661,6 +5865,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenECC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadECC(P, 'PartVisible'));
@@ -5682,6 +5887,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenECC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadECC(P, 'PartVisible'));
@@ -5703,6 +5909,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenECD(P, 'OpenNew');
         AfterRead('read', ReadECD(P, 'PartVisible'));
@@ -5722,6 +5929,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenECD(P, 'OpenNew_New');
         AfterRead('read', ReadECD(P, 'PartVisible'));
@@ -5743,6 +5951,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenECD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadECD(P, 'PartVisible'));
@@ -5764,6 +5973,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenECD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadECD(P, 'PartVisible'));
@@ -5785,6 +5995,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenECD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadECD(P, 'PartVisible'));
@@ -5806,6 +6017,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenECD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadECD(P, 'PartVisible'));
@@ -5827,6 +6039,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenEFL(P, 'OpenNew');
         AfterRead('read', ReadEFL(P, 'PartVisible'));
@@ -5846,6 +6059,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenEFL(P, 'OpenNew_New');
         AfterRead('read', ReadEFL(P, 'PartVisible'));
@@ -5867,6 +6081,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenEFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadEFL(P, 'PartVisible'));
@@ -5888,6 +6103,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenEFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadEFL(P, 'PartVisible'));
@@ -5909,6 +6125,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenEFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadEFL(P, 'PartVisible'));
@@ -5930,6 +6147,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenEFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadEFL(P, 'PartVisible'));
@@ -5951,6 +6169,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenEFC(P, 'OpenNew');
         AfterRead('read', ReadEFC(P, 'PartVisible'));
@@ -5970,6 +6189,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenEFC(P, 'OpenNew_New');
         AfterRead('read', ReadEFC(P, 'PartVisible'));
@@ -5991,6 +6211,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenEFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadEFC(P, 'PartVisible'));
@@ -6012,6 +6233,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenEFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadEFC(P, 'PartVisible'));
@@ -6033,6 +6255,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenEFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadEFC(P, 'PartVisible'));
@@ -6054,6 +6277,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenEFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadEFC(P, 'PartVisible'));
@@ -6075,6 +6299,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenEFD(P, 'OpenNew');
         AfterRead('read', ReadEFD(P, 'PartVisible'));
@@ -6094,6 +6319,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenEFD(P, 'OpenNew_New');
         AfterRead('read', ReadEFD(P, 'PartVisible'));
@@ -6115,6 +6341,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenEFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadEFD(P, 'PartVisible'));
@@ -6136,6 +6363,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenEFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadEFD(P, 'PartVisible'));
@@ -6157,6 +6385,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenEFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadEFD(P, 'PartVisible'));
@@ -6178,6 +6407,7 @@ codeunit 83344 "LT NNC Call Tests"
     var
         P: TestPage "LT NNC Empty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenEFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadEFD(P, 'PartVisible'));

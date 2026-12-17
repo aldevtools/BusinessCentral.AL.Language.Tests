@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' part are under test (tables 78092 and 78093,
 //   log codeunit 78094, pages 78095-78097, test codeunit 78098).
 // Probe: a TestPage opened with OpenNew on a ListPlus or a Document host whose part has no link (no SubPageLink). A host field
@@ -28,14 +28,14 @@ table 78092 "LT HPS Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT HPS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No." + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT HPS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name);
     end;
@@ -55,28 +55,6 @@ table 78093 "LT HPS Line"
     {
         key(PK; "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 78094 "LT HPS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
-    end;
 }
 
 page 78095 "LT HPS Lines"
@@ -145,7 +123,7 @@ codeunit 78098 "LT HPS Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT HPS Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -196,17 +174,18 @@ codeunit 78098 "LT HPS Tests"
     var
         P: TestPage "LT HPS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect();
     end;
@@ -216,17 +195,18 @@ codeunit 78098 "LT HPS Tests"
     var
         P: TestPage "LT HPS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect();
     end;

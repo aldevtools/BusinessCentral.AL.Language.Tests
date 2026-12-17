@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83631, log
 //   codeunit 83632, pages 83300-83302 and 83309-83326, test codeunit 83345).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures a CardPart with one Text field), asked by the
@@ -36,38 +36,16 @@ table 83631 "LT NNC Field Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NNC Field Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No." + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NNC Field Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name);
-    end;
-}
-
-codeunit 83632 "LT NNC Field Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
     end;
 }
 
@@ -540,7 +518,7 @@ codeunit 83345 "LT NNC Field Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNC Field Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -587,14 +565,14 @@ codeunit 83345 "LT NNC Field Tests"
     local procedure AfterRead(Name: Text; Value: Text)
     begin
         Observer.Observe(Name, Value);
-        Observer.Observe(Name + '_log', Log.Take());
+        Observer.Observe(Name + '_log', '[' + Log.Take() + ']');
         Observer.Observe(Name + '_rows', Rows());
     end;
 
     // What Close did: the log and the host rows after it.
     local procedure AfterClose()
     begin
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
     end;
 
@@ -612,10 +590,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -646,10 +624,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -680,10 +658,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -714,10 +692,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -748,10 +726,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -782,10 +760,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -816,10 +794,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -850,10 +828,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -884,10 +862,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -918,10 +896,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -952,10 +930,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -986,10 +964,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1020,10 +998,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1056,10 +1034,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1092,10 +1070,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1128,10 +1106,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1164,10 +1142,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1200,10 +1178,10 @@ codeunit 83345 "LT NNC Field Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1227,6 +1205,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenNew');
         AfterRead('read', ReadTwoCL(P, 'PartVisible'));
@@ -1246,6 +1225,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenNew');
         AfterRead('read', ReadTwoCL(P, 'Note1Value'));
@@ -1265,6 +1245,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenNew_New');
         AfterRead('read', ReadTwoCL(P, 'PartVisible'));
@@ -1286,6 +1267,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenNew_New');
         AfterRead('read', ReadTwoCL(P, 'Note1Value'));
@@ -1307,6 +1289,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoCL(P, 'PartVisible'));
@@ -1328,6 +1311,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoCL(P, 'Note1Value'));
@@ -1349,6 +1333,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoCL(P, 'PartVisible'));
@@ -1370,6 +1355,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoCL(P, 'Note1Value'));
@@ -1391,6 +1377,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoCL(P, 'PartVisible'));
@@ -1412,6 +1399,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoCL(P, 'Note1Value'));
@@ -1433,6 +1421,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoCL(P, 'PartVisible'));
@@ -1454,6 +1443,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoCL(P, 'Note1Value'));
@@ -1475,6 +1465,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenNew');
         AfterRead('read', ReadTwoCC(P, 'PartVisible'));
@@ -1494,6 +1485,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenNew');
         AfterRead('read', ReadTwoCC(P, 'Note1Value'));
@@ -1513,6 +1505,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenNew_New');
         AfterRead('read', ReadTwoCC(P, 'PartVisible'));
@@ -1534,6 +1527,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenNew_New');
         AfterRead('read', ReadTwoCC(P, 'Note1Value'));
@@ -1555,6 +1549,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoCC(P, 'PartVisible'));
@@ -1576,6 +1571,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoCC(P, 'Note1Value'));
@@ -1597,6 +1593,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoCC(P, 'PartVisible'));
@@ -1618,6 +1615,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoCC(P, 'Note1Value'));
@@ -1639,6 +1637,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoCC(P, 'PartVisible'));
@@ -1660,6 +1659,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoCC(P, 'Note1Value'));
@@ -1681,6 +1681,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoCC(P, 'PartVisible'));
@@ -1702,6 +1703,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoCC(P, 'Note1Value'));
@@ -1723,6 +1725,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenNew');
         AfterRead('read', ReadTwoCD(P, 'PartVisible'));
@@ -1742,6 +1745,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenNew');
         AfterRead('read', ReadTwoCD(P, 'Note1Value'));
@@ -1761,6 +1765,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenNew_New');
         AfterRead('read', ReadTwoCD(P, 'PartVisible'));
@@ -1782,6 +1787,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenNew_New');
         AfterRead('read', ReadTwoCD(P, 'Note1Value'));
@@ -1803,6 +1809,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoCD(P, 'PartVisible'));
@@ -1824,6 +1831,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoCD(P, 'Note1Value'));
@@ -1845,6 +1853,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoCD(P, 'PartVisible'));
@@ -1866,6 +1875,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoCD(P, 'Note1Value'));
@@ -1887,6 +1897,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoCD(P, 'PartVisible'));
@@ -1908,6 +1919,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoCD(P, 'Note1Value'));
@@ -1929,6 +1941,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoCD(P, 'PartVisible'));
@@ -1950,6 +1963,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoCD(P, 'Note1Value'));
@@ -1971,6 +1985,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenNew');
         AfterRead('read', ReadTwoFL(P, 'PartVisible'));
@@ -1990,6 +2005,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenNew');
         AfterRead('read', ReadTwoFL(P, 'Note1Value'));
@@ -2009,6 +2025,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenNew_New');
         AfterRead('read', ReadTwoFL(P, 'PartVisible'));
@@ -2030,6 +2047,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenNew_New');
         AfterRead('read', ReadTwoFL(P, 'Note1Value'));
@@ -2051,6 +2069,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoFL(P, 'PartVisible'));
@@ -2072,6 +2091,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoFL(P, 'Note1Value'));
@@ -2093,6 +2113,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoFL(P, 'PartVisible'));
@@ -2114,6 +2135,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoFL(P, 'Note1Value'));
@@ -2135,6 +2157,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoFL(P, 'PartVisible'));
@@ -2156,6 +2179,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoFL(P, 'Note1Value'));
@@ -2177,6 +2201,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoFL(P, 'PartVisible'));
@@ -2198,6 +2223,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoFL(P, 'Note1Value'));
@@ -2219,6 +2245,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenNew');
         AfterRead('read', ReadTwoFC(P, 'PartVisible'));
@@ -2238,6 +2265,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenNew');
         AfterRead('read', ReadTwoFC(P, 'Note1Value'));
@@ -2257,6 +2285,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenNew_New');
         AfterRead('read', ReadTwoFC(P, 'PartVisible'));
@@ -2278,6 +2307,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenNew_New');
         AfterRead('read', ReadTwoFC(P, 'Note1Value'));
@@ -2299,6 +2329,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoFC(P, 'PartVisible'));
@@ -2320,6 +2351,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoFC(P, 'Note1Value'));
@@ -2341,6 +2373,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoFC(P, 'PartVisible'));
@@ -2362,6 +2395,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoFC(P, 'Note1Value'));
@@ -2383,6 +2417,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoFC(P, 'PartVisible'));
@@ -2404,6 +2439,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoFC(P, 'Note1Value'));
@@ -2425,6 +2461,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoFC(P, 'PartVisible'));
@@ -2446,6 +2483,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoFC(P, 'Note1Value'));
@@ -2467,6 +2505,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenNew');
         AfterRead('read', ReadTwoFD(P, 'PartVisible'));
@@ -2486,6 +2525,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenNew');
         AfterRead('read', ReadTwoFD(P, 'Note1Value'));
@@ -2505,6 +2545,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenNew_New');
         AfterRead('read', ReadTwoFD(P, 'PartVisible'));
@@ -2526,6 +2567,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenNew_New');
         AfterRead('read', ReadTwoFD(P, 'Note1Value'));
@@ -2547,6 +2589,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoFD(P, 'PartVisible'));
@@ -2568,6 +2611,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTwoFD(P, 'Note1Value'));
@@ -2589,6 +2633,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoFD(P, 'PartVisible'));
@@ -2610,6 +2655,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTwoFD(P, 'Note1Value'));
@@ -2631,6 +2677,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoFD(P, 'PartVisible'));
@@ -2652,6 +2699,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTwoFD(P, 'Note1Value'));
@@ -2673,6 +2721,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoFD(P, 'PartVisible'));
@@ -2694,6 +2743,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Two FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTwoFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTwoFD(P, 'Note1Value'));
@@ -2715,6 +2765,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenNew');
         AfterRead('read', ReadTenCL(P, 'PartVisible'));
@@ -2734,6 +2785,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenNew');
         AfterRead('read', ReadTenCL(P, 'Note1Value'));
@@ -2753,6 +2805,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenNew_New');
         AfterRead('read', ReadTenCL(P, 'PartVisible'));
@@ -2774,6 +2827,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenNew_New');
         AfterRead('read', ReadTenCL(P, 'Note1Value'));
@@ -2795,6 +2849,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenCL(P, 'PartVisible'));
@@ -2816,6 +2871,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenCL(P, 'Note1Value'));
@@ -2837,6 +2893,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenCL(P, 'PartVisible'));
@@ -2858,6 +2915,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenCL(P, 'Note1Value'));
@@ -2879,6 +2937,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenCL(P, 'PartVisible'));
@@ -2900,6 +2959,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenCL(P, 'Note1Value'));
@@ -2921,6 +2981,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenCL(P, 'PartVisible'));
@@ -2942,6 +3003,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenCL(P, 'Note1Value'));
@@ -2963,6 +3025,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenNew');
         AfterRead('read', ReadTenCC(P, 'PartVisible'));
@@ -2982,6 +3045,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenNew');
         AfterRead('read', ReadTenCC(P, 'Note1Value'));
@@ -3001,6 +3065,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenNew_New');
         AfterRead('read', ReadTenCC(P, 'PartVisible'));
@@ -3022,6 +3087,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenNew_New');
         AfterRead('read', ReadTenCC(P, 'Note1Value'));
@@ -3043,6 +3109,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenCC(P, 'PartVisible'));
@@ -3064,6 +3131,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenCC(P, 'Note1Value'));
@@ -3085,6 +3153,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenCC(P, 'PartVisible'));
@@ -3106,6 +3175,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenCC(P, 'Note1Value'));
@@ -3127,6 +3197,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenCC(P, 'PartVisible'));
@@ -3148,6 +3219,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenCC(P, 'Note1Value'));
@@ -3169,6 +3241,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenCC(P, 'PartVisible'));
@@ -3190,6 +3263,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenCC(P, 'Note1Value'));
@@ -3211,6 +3285,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenNew');
         AfterRead('read', ReadTenCD(P, 'PartVisible'));
@@ -3230,6 +3305,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenNew');
         AfterRead('read', ReadTenCD(P, 'Note1Value'));
@@ -3249,6 +3325,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenNew_New');
         AfterRead('read', ReadTenCD(P, 'PartVisible'));
@@ -3270,6 +3347,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenNew_New');
         AfterRead('read', ReadTenCD(P, 'Note1Value'));
@@ -3291,6 +3369,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenCD(P, 'PartVisible'));
@@ -3312,6 +3391,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenCD(P, 'Note1Value'));
@@ -3333,6 +3413,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenCD(P, 'PartVisible'));
@@ -3354,6 +3435,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenCD(P, 'Note1Value'));
@@ -3375,6 +3457,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenCD(P, 'PartVisible'));
@@ -3396,6 +3479,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenCD(P, 'Note1Value'));
@@ -3417,6 +3501,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenCD(P, 'PartVisible'));
@@ -3438,6 +3523,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenCD(P, 'Note1Value'));
@@ -3459,6 +3545,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenNew');
         AfterRead('read', ReadTenFL(P, 'PartVisible'));
@@ -3478,6 +3565,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenNew');
         AfterRead('read', ReadTenFL(P, 'Note1Value'));
@@ -3497,6 +3585,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenNew_New');
         AfterRead('read', ReadTenFL(P, 'PartVisible'));
@@ -3518,6 +3607,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenNew_New');
         AfterRead('read', ReadTenFL(P, 'Note1Value'));
@@ -3539,6 +3629,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenFL(P, 'PartVisible'));
@@ -3560,6 +3651,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenFL(P, 'Note1Value'));
@@ -3581,6 +3673,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenFL(P, 'PartVisible'));
@@ -3602,6 +3695,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenFL(P, 'Note1Value'));
@@ -3623,6 +3717,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenFL(P, 'PartVisible'));
@@ -3644,6 +3739,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenFL(P, 'Note1Value'));
@@ -3665,6 +3761,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenFL(P, 'PartVisible'));
@@ -3686,6 +3783,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenFL(P, 'Note1Value'));
@@ -3707,6 +3805,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenNew');
         AfterRead('read', ReadTenFC(P, 'PartVisible'));
@@ -3726,6 +3825,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenNew');
         AfterRead('read', ReadTenFC(P, 'Note1Value'));
@@ -3745,6 +3845,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenNew_New');
         AfterRead('read', ReadTenFC(P, 'PartVisible'));
@@ -3766,6 +3867,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenNew_New');
         AfterRead('read', ReadTenFC(P, 'Note1Value'));
@@ -3787,6 +3889,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenFC(P, 'PartVisible'));
@@ -3808,6 +3911,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenFC(P, 'Note1Value'));
@@ -3829,6 +3933,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenFC(P, 'PartVisible'));
@@ -3850,6 +3955,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenFC(P, 'Note1Value'));
@@ -3871,6 +3977,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenFC(P, 'PartVisible'));
@@ -3892,6 +3999,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenFC(P, 'Note1Value'));
@@ -3913,6 +4021,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenFC(P, 'PartVisible'));
@@ -3934,6 +4043,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenFC(P, 'Note1Value'));
@@ -3955,6 +4065,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenNew');
         AfterRead('read', ReadTenFD(P, 'PartVisible'));
@@ -3974,6 +4085,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenNew');
         AfterRead('read', ReadTenFD(P, 'Note1Value'));
@@ -3993,6 +4105,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenNew_New');
         AfterRead('read', ReadTenFD(P, 'PartVisible'));
@@ -4014,6 +4127,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenNew_New');
         AfterRead('read', ReadTenFD(P, 'Note1Value'));
@@ -4035,6 +4149,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenFD(P, 'PartVisible'));
@@ -4056,6 +4171,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTenFD(P, 'Note1Value'));
@@ -4077,6 +4193,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenFD(P, 'PartVisible'));
@@ -4098,6 +4215,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTenFD(P, 'Note1Value'));
@@ -4119,6 +4237,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenFD(P, 'PartVisible'));
@@ -4140,6 +4259,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTenFD(P, 'Note1Value'));
@@ -4161,6 +4281,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenFD(P, 'PartVisible'));
@@ -4182,6 +4303,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Ten FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTenFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTenFD(P, 'Note1Value'));
@@ -4203,6 +4325,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenNew');
         AfterRead('read', ReadTypedCL(P, 'QtyValue'));
@@ -4222,6 +4345,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenNew');
         AfterRead('read', ReadTypedCL(P, 'FlagValue'));
@@ -4241,6 +4365,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenNew');
         AfterRead('read', ReadTypedCL(P, 'DayValue'));
@@ -4260,6 +4385,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCL(P, 'QtyValue'));
@@ -4281,6 +4407,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCL(P, 'FlagValue'));
@@ -4302,6 +4429,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCL(P, 'DayValue'));
@@ -4323,6 +4451,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCL(P, 'QtyValue'));
@@ -4344,6 +4473,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCL(P, 'FlagValue'));
@@ -4365,6 +4495,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCL(P, 'DayValue'));
@@ -4386,6 +4517,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCL(P, 'QtyValue'));
@@ -4407,6 +4539,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCL(P, 'FlagValue'));
@@ -4428,6 +4561,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCL(P, 'DayValue'));
@@ -4449,6 +4583,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCL(P, 'QtyValue'));
@@ -4470,6 +4605,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCL(P, 'FlagValue'));
@@ -4491,6 +4627,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCL(P, 'DayValue'));
@@ -4512,6 +4649,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCL(P, 'QtyValue'));
@@ -4533,6 +4671,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCL(P, 'FlagValue'));
@@ -4554,6 +4693,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCL(P, 'DayValue'));
@@ -4575,6 +4715,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenNew');
         AfterRead('read', ReadTypedCC(P, 'QtyValue'));
@@ -4594,6 +4735,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenNew');
         AfterRead('read', ReadTypedCC(P, 'FlagValue'));
@@ -4613,6 +4755,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenNew');
         AfterRead('read', ReadTypedCC(P, 'DayValue'));
@@ -4632,6 +4775,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCC(P, 'QtyValue'));
@@ -4653,6 +4797,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCC(P, 'FlagValue'));
@@ -4674,6 +4819,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCC(P, 'DayValue'));
@@ -4695,6 +4841,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCC(P, 'QtyValue'));
@@ -4716,6 +4863,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCC(P, 'FlagValue'));
@@ -4737,6 +4885,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCC(P, 'DayValue'));
@@ -4758,6 +4907,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCC(P, 'QtyValue'));
@@ -4779,6 +4929,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCC(P, 'FlagValue'));
@@ -4800,6 +4951,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCC(P, 'DayValue'));
@@ -4821,6 +4973,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCC(P, 'QtyValue'));
@@ -4842,6 +4995,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCC(P, 'FlagValue'));
@@ -4863,6 +5017,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCC(P, 'DayValue'));
@@ -4884,6 +5039,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCC(P, 'QtyValue'));
@@ -4905,6 +5061,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCC(P, 'FlagValue'));
@@ -4926,6 +5083,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCC(P, 'DayValue'));
@@ -4947,6 +5105,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenNew');
         AfterRead('read', ReadTypedCD(P, 'QtyValue'));
@@ -4966,6 +5125,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenNew');
         AfterRead('read', ReadTypedCD(P, 'FlagValue'));
@@ -4985,6 +5145,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenNew');
         AfterRead('read', ReadTypedCD(P, 'DayValue'));
@@ -5004,6 +5165,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCD(P, 'QtyValue'));
@@ -5025,6 +5187,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCD(P, 'FlagValue'));
@@ -5046,6 +5209,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenNew_New');
         AfterRead('read', ReadTypedCD(P, 'DayValue'));
@@ -5067,6 +5231,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCD(P, 'QtyValue'));
@@ -5088,6 +5253,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCD(P, 'FlagValue'));
@@ -5109,6 +5275,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedCD(P, 'DayValue'));
@@ -5130,6 +5297,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCD(P, 'QtyValue'));
@@ -5151,6 +5319,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCD(P, 'FlagValue'));
@@ -5172,6 +5341,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedCD(P, 'DayValue'));
@@ -5193,6 +5363,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCD(P, 'QtyValue'));
@@ -5214,6 +5385,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCD(P, 'FlagValue'));
@@ -5235,6 +5407,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedCD(P, 'DayValue'));
@@ -5256,6 +5429,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCD(P, 'QtyValue'));
@@ -5277,6 +5451,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCD(P, 'FlagValue'));
@@ -5298,6 +5473,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedCD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedCD(P, 'DayValue'));
@@ -5319,6 +5495,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenNew');
         AfterRead('read', ReadTypedFL(P, 'QtyValue'));
@@ -5338,6 +5515,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenNew');
         AfterRead('read', ReadTypedFL(P, 'FlagValue'));
@@ -5357,6 +5535,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenNew');
         AfterRead('read', ReadTypedFL(P, 'DayValue'));
@@ -5376,6 +5555,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFL(P, 'QtyValue'));
@@ -5397,6 +5577,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFL(P, 'FlagValue'));
@@ -5418,6 +5599,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFL(P, 'DayValue'));
@@ -5439,6 +5621,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFL(P, 'QtyValue'));
@@ -5460,6 +5643,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFL(P, 'FlagValue'));
@@ -5481,6 +5665,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFL(P, 'DayValue'));
@@ -5502,6 +5687,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFL(P, 'QtyValue'));
@@ -5523,6 +5709,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFL(P, 'FlagValue'));
@@ -5544,6 +5731,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFL(P, 'DayValue'));
@@ -5565,6 +5753,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFL(P, 'QtyValue'));
@@ -5586,6 +5775,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFL(P, 'FlagValue'));
@@ -5607,6 +5797,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFL(P, 'DayValue'));
@@ -5628,6 +5819,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFL(P, 'QtyValue'));
@@ -5649,6 +5841,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFL(P, 'FlagValue'));
@@ -5670,6 +5863,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFL(P, 'DayValue'));
@@ -5691,6 +5885,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenNew');
         AfterRead('read', ReadTypedFC(P, 'QtyValue'));
@@ -5710,6 +5905,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenNew');
         AfterRead('read', ReadTypedFC(P, 'FlagValue'));
@@ -5729,6 +5925,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenNew');
         AfterRead('read', ReadTypedFC(P, 'DayValue'));
@@ -5748,6 +5945,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFC(P, 'QtyValue'));
@@ -5769,6 +5967,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFC(P, 'FlagValue'));
@@ -5790,6 +5989,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFC(P, 'DayValue'));
@@ -5811,6 +6011,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFC(P, 'QtyValue'));
@@ -5832,6 +6033,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFC(P, 'FlagValue'));
@@ -5853,6 +6055,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFC(P, 'DayValue'));
@@ -5874,6 +6077,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFC(P, 'QtyValue'));
@@ -5895,6 +6099,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFC(P, 'FlagValue'));
@@ -5916,6 +6121,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFC(P, 'DayValue'));
@@ -5937,6 +6143,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFC(P, 'QtyValue'));
@@ -5958,6 +6165,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFC(P, 'FlagValue'));
@@ -5979,6 +6187,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFC(P, 'DayValue'));
@@ -6000,6 +6209,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFC(P, 'QtyValue'));
@@ -6021,6 +6231,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFC(P, 'FlagValue'));
@@ -6042,6 +6253,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFC(P, 'DayValue'));
@@ -6063,6 +6275,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenNew');
         AfterRead('read', ReadTypedFD(P, 'QtyValue'));
@@ -6082,6 +6295,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenNew');
         AfterRead('read', ReadTypedFD(P, 'FlagValue'));
@@ -6101,6 +6315,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenNew');
         AfterRead('read', ReadTypedFD(P, 'DayValue'));
@@ -6120,6 +6335,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFD(P, 'QtyValue'));
@@ -6141,6 +6357,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFD(P, 'FlagValue'));
@@ -6162,6 +6379,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenNew_New');
         AfterRead('read', ReadTypedFD(P, 'DayValue'));
@@ -6183,6 +6401,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFD(P, 'QtyValue'));
@@ -6204,6 +6423,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFD(P, 'FlagValue'));
@@ -6225,6 +6445,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadTypedFD(P, 'DayValue'));
@@ -6246,6 +6467,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFD(P, 'QtyValue'));
@@ -6267,6 +6489,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFD(P, 'FlagValue'));
@@ -6288,6 +6511,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadTypedFD(P, 'DayValue'));
@@ -6309,6 +6533,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFD(P, 'QtyValue'));
@@ -6330,6 +6555,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFD(P, 'FlagValue'));
@@ -6351,6 +6577,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadTypedFD(P, 'DayValue'));
@@ -6372,6 +6599,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFD(P, 'QtyValue'));
@@ -6393,6 +6621,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFD(P, 'FlagValue'));
@@ -6414,6 +6643,7 @@ codeunit 83345 "LT NNC Field Tests"
     var
         P: TestPage "LT NNC Typed FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenTypedFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadTypedFD(P, 'DayValue'));

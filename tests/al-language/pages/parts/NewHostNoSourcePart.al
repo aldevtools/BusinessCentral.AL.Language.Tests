@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (tables 78385 and 78386,
 //   log codeunit 78387, pages 78388-78398, test codeunit 78399).
 // Probe: a TestPage host whose part has NO link (no SubPageLink) and whose part page has NO SourceTable, on a new, unsaved
@@ -45,14 +45,14 @@ table 78385 "LT NNS Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NNS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No." + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NNS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name);
     end;
@@ -72,28 +72,6 @@ table 78386 "LT NNS Line"
     {
         key(PK; "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 78387 "LT NNS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
-    end;
 }
 
 page 78388 "LT NNS Lines"
@@ -316,7 +294,7 @@ codeunit 78399 "LT NNS Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNS Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -364,14 +342,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -387,14 +366,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', '<>');
@@ -410,17 +390,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -438,17 +419,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -466,18 +448,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -495,18 +478,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -524,17 +508,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -552,17 +537,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -580,18 +566,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -609,18 +596,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -638,17 +626,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -666,17 +655,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -694,14 +684,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -717,14 +708,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', '<>');
@@ -740,17 +732,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -768,17 +761,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -796,18 +790,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -825,18 +820,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -854,17 +850,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -882,17 +879,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -910,18 +908,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -939,18 +938,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -968,17 +968,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -996,17 +997,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1024,14 +1026,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1047,14 +1050,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', '<>');
@@ -1070,17 +1074,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1098,17 +1103,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1126,18 +1132,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1155,18 +1162,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1184,17 +1192,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1212,17 +1221,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1240,18 +1250,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1269,18 +1280,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1298,17 +1310,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1326,17 +1339,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1354,14 +1368,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1377,14 +1392,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', '<>');
@@ -1400,17 +1416,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1428,17 +1445,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1456,18 +1474,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1485,18 +1504,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1514,17 +1534,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1542,17 +1563,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1570,18 +1592,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1599,18 +1622,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1628,17 +1652,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1656,17 +1681,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1684,14 +1710,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1707,14 +1734,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', '<>');
@@ -1730,17 +1758,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1758,17 +1787,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1786,18 +1816,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1815,18 +1846,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1844,17 +1876,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1872,17 +1905,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1900,18 +1934,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1929,18 +1964,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1958,17 +1994,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -1986,17 +2023,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2014,14 +2052,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -2037,14 +2076,15 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', '<>');
@@ -2060,17 +2100,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2088,17 +2129,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2116,18 +2158,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2145,18 +2188,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2174,17 +2218,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2202,17 +2247,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2230,18 +2276,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2259,18 +2306,19 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2288,17 +2336,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2316,17 +2365,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenView();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.New();
-        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_log', '[' + Log.Take() + ']');
         Observer.Observe('new_rows', Rows());
         Observer.Observe('read', '<' + P.Info.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('new_log', '[]');
@@ -2344,17 +2394,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Two Parts ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read1', Answer(P.Lines.Visible()));
-        Observer.Observe('read1_log', Log.Take());
+        Observer.Observe('read1_log', '[' + Log.Take() + ']');
         Observer.Observe('read1_rows', Rows());
         Observer.Observe('read2', Answer(P.Info.Visible()));
-        Observer.Observe('read2_log', Log.Take());
+        Observer.Observe('read2_log', '[' + Log.Take() + ']');
         Observer.Observe('read2_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read1', 'true');
@@ -2373,17 +2424,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Two Parts ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read1', Answer(P.Info.Visible()));
-        Observer.Observe('read1_log', Log.Take());
+        Observer.Observe('read1_log', '[' + Log.Take() + ']');
         Observer.Observe('read1_rows', Rows());
         Observer.Observe('read2', Answer(P.Lines.Visible()));
-        Observer.Observe('read2_log', Log.Take());
+        Observer.Observe('read2_log', '[' + Log.Take() + ']');
         Observer.Observe('read2_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read1', 'true');
@@ -2402,17 +2454,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Empty Parts ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read1', Answer(P.Lines.Visible()));
-        Observer.Observe('read1_log', Log.Take());
+        Observer.Observe('read1_log', '[' + Log.Take() + ']');
         Observer.Observe('read1_rows', Rows());
         Observer.Observe('read2', Answer(P.Empty.Visible()));
-        Observer.Observe('read2_log', Log.Take());
+        Observer.Observe('read2_log', '[' + Log.Take() + ']');
         Observer.Observe('read2_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read1', 'true');
@@ -2431,17 +2484,18 @@ codeunit 78399 "LT NNS Tests"
     var
         P: TestPage "LT NNS Empty Parts ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read1', Answer(P.Empty.Visible()));
-        Observer.Observe('read1_log', Log.Take());
+        Observer.Observe('read1_log', '[' + Log.Take() + ']');
         Observer.Observe('read1_rows', Rows());
         Observer.Observe('read2', Answer(P.Lines.Visible()));
-        Observer.Observe('read2_log', Log.Take());
+        Observer.Observe('read2_log', '[' + Log.Take() + ']');
         Observer.Observe('read2_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read1', 'true');

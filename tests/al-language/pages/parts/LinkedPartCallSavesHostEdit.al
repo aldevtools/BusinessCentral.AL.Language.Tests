@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify, the host pages (their type, the area of their part) and their part are under
 //   test (tables 62940, 62941, log codeunit 62942, pages 62943-62949, test codeunit 62950: one test codeunit, as the log codeunit is
 //   SingleInstance).
@@ -47,14 +47,14 @@ table 62940 "LPS Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LPS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + Show());
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LPS Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + Show());
     end;
@@ -79,28 +79,6 @@ table 62941 "LPS Line"
     {
         key(PK; "Doc No.", "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 62942 "LPS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
-    end;
 }
 
 page 62943 "LPS Lines"
@@ -257,7 +235,7 @@ codeunit 62950 "LPS Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LPS Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -304,17 +282,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -332,17 +311,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -360,17 +340,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -388,17 +369,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -416,17 +398,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -443,17 +426,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -471,14 +455,15 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -493,18 +478,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -522,18 +508,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -551,18 +538,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -580,18 +568,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -609,18 +598,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -637,18 +627,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -666,15 +657,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -689,18 +681,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -718,18 +711,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -747,18 +741,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -776,18 +771,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -805,18 +801,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -833,18 +830,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -862,15 +860,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -885,17 +884,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -913,14 +913,15 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -935,18 +936,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -964,15 +966,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -987,18 +990,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1016,15 +1020,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1039,17 +1044,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1067,17 +1073,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1095,17 +1102,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1123,17 +1131,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1151,17 +1160,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1178,17 +1188,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1206,14 +1217,15 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1228,18 +1240,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1257,18 +1270,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1286,18 +1300,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1315,18 +1330,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1344,18 +1360,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1372,18 +1389,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1401,15 +1419,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1424,18 +1443,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1453,18 +1473,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1482,18 +1503,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1511,18 +1533,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1540,18 +1563,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1568,18 +1592,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1597,15 +1622,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1620,17 +1646,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1648,14 +1675,15 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1670,18 +1698,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1699,15 +1728,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1722,18 +1752,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1751,15 +1782,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Card";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -1774,17 +1806,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1802,17 +1835,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1830,17 +1864,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1858,17 +1893,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1886,17 +1922,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1913,17 +1950,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1941,14 +1979,15 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1963,18 +2002,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -1992,18 +2032,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2021,18 +2062,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2050,18 +2092,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2079,18 +2122,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2107,18 +2151,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2136,15 +2181,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2159,18 +2205,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2188,18 +2235,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2217,18 +2265,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2246,18 +2295,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2275,18 +2325,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Lines.New();
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2303,18 +2354,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', P.Lines."Line No.".Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2332,15 +2384,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS Linked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2355,17 +2408,18 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2383,14 +2437,15 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2405,18 +2460,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2434,15 +2490,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
         P.New();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[H.OnInsert:/;]');
@@ -2457,18 +2514,19 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');
@@ -2486,15 +2544,16 @@ codeunit 62950 "LPS Tests"
     var
         P: TestPage "LPS FactBoxLinked Document";
     begin
+        Log.Reset();
         Initialize();
         AddHost();
         P.OpenEdit();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('typed_log', '[]');

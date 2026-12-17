@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-class
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 67556, pages 67557-67559 and 67570, log codeunit 67571, test codeunit 67572
+// Fixtures used: Probe Observer (69160); own table 67556, pages 67557-67559 and 67570, log codeunit 67571, test codeunit 67572; SH Trace (codeunit 53001)
 // Probe: CurrPage.SetSelectionFilter called by a procedure of a ListPart whose part control is hidden (Visible = false literal, Visible = a Boolean variable that is false, and, for comparison, a visible part). The filter text, the view and the count of the record that receives the selection, for a separate record variable and for Rec of the part (issue 581 item 1).
 // BC versions: 27+
 
@@ -18,37 +18,6 @@ table 67556 "LT HPSF Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 67571 "LT HPSF Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
-    end;
 }
 
 page 67557 "LT HPSF Part"
@@ -72,7 +41,7 @@ page 67557 "LT HPSF Part"
 
     procedure RunSelectionFilter()
     var
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
         Sel: Record "LT HPSF Row";
     begin
         Log.Add('proc-start');
@@ -102,7 +71,7 @@ page 67557 "LT HPSF Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('part-OnOpenPage');
     end;
@@ -130,7 +99,7 @@ page 67558 "LT HPSF Host Literal"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-start:' + Format(Rec.Id));
         CurrPage.PartCtl.Page.RunSelectionFilter();
@@ -163,7 +132,7 @@ page 67559 "LT HPSF Host Expr"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-start:' + Format(Rec.Id));
         CurrPage.PartCtl.Page.RunSelectionFilter();
@@ -192,7 +161,7 @@ page 67570 "LT HPSF Host Visible"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-start:' + Format(Rec.Id));
         CurrPage.PartCtl.Page.RunSelectionFilter();
@@ -208,7 +177,7 @@ codeunit 67572 "LT HPSF Tests"
     local procedure Seed()
     var
         Row: Record "LT HPSF Row";
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -221,6 +190,7 @@ codeunit 67572 "LT HPSF Tests"
         Row.Name := 'three';
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [TryFunction]
@@ -245,20 +215,23 @@ codeunit 67572 "LT HPSF Tests"
     procedure SelectionFilter_HiddenLiteral_FilterAndCount()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT HPSF Host Literal";
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Opened := TryOpenLiteral(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error text', GetLastErrorText());
         Observer.Observe('error code', GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log after next', Log.Dump());
+            Observer.Observe('log after next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         Observer.Expect('opened', 'Yes');
@@ -274,20 +247,23 @@ codeunit 67572 "LT HPSF Tests"
     procedure SelectionFilter_HiddenByVariable_FilterAndCount()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT HPSF Host Expr";
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Opened := TryOpenExpr(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error text', GetLastErrorText());
         Observer.Observe('error code', GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log after next', Log.Dump());
+            Observer.Observe('log after next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         Observer.Expect('opened', 'Yes');
@@ -303,20 +279,23 @@ codeunit 67572 "LT HPSF Tests"
     procedure SelectionFilter_VisiblePart_FilterAndCount()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT HPSF Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT HPSF Host Visible";
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Opened := TryOpenVisible(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error text', GetLastErrorText());
         Observer.Observe('error code', GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log after next', Log.Dump());
+            Observer.Observe('log after next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         Observer.Expect('opened', 'Yes');

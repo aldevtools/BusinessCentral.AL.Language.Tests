@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and the host pages' parts are under test (tables 78010 and 78011, log codeunit 78012,
 //   pages 78013-78016, test codeunit 78017).
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink, no SubPageView): does the first
@@ -33,7 +33,7 @@ table 78010 "LT NU Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NU Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No.");
     end;
@@ -53,28 +53,6 @@ table 78011 "LT NU Line"
     {
         key(PK; "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 78012 "LT NU Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
-    end;
 }
 
 page 78013 "LT NU Lines"
@@ -160,7 +138,7 @@ codeunit 78017 "LT NU Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NU Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -205,14 +183,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('true', '[H.OnInsert:;]', '1', '[]', '1');
     end;
@@ -222,14 +201,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('true', '[H.OnInsert:;]', '1', '[]', '1');
     end;
@@ -239,14 +219,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('', '[]', '0', '[]', '0');
     end;
@@ -256,14 +237,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P."No.".Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('true', '[]', '0', '[]', '0');
     end;
@@ -275,14 +257,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('true', '[H.OnInsert:;]', '1', '[]', '1');
     end;
@@ -292,14 +275,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('', '[]', '0', '[]', '0');
     end;
@@ -311,14 +295,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('true', '[H.OnInsert:;]', '1', '[]', '1');
     end;
@@ -328,14 +313,15 @@ codeunit 78017 "LT NU Tests"
     var
         P: TestPage "LT NU Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('', '[]', '0', '[]', '0');
     end;

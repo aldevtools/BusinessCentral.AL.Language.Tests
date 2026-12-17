@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83633, log
 //   codeunit 83634, pages 83327-83343, 83347-83359, 83540-83544, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
 //   NewHostNoSourcePartFields.al).
@@ -61,38 +61,16 @@ table 83633 "LT NNC Sibling Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NNC Sibling Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No." + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NNC Sibling Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name);
-    end;
-}
-
-codeunit 83634 "LT NNC Sibling Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
     end;
 }
 
@@ -1006,7 +984,7 @@ codeunit 83346 "LT NNC Sibling Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NNC Sibling Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -1053,14 +1031,14 @@ codeunit 83346 "LT NNC Sibling Tests"
     local procedure AfterRead(Name: Text; Value: Text)
     begin
         Observer.Observe(Name, Value);
-        Observer.Observe(Name + '_log', Log.Take());
+        Observer.Observe(Name + '_log', '[' + Log.Take() + ']');
         Observer.Observe(Name + '_rows', Rows());
     end;
 
     // What Close did: the log and the host rows after it.
     local procedure AfterClose()
     begin
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
     end;
 
@@ -1078,10 +1056,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1110,10 +1088,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1142,10 +1120,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1174,10 +1152,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1206,10 +1184,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1238,10 +1216,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1270,10 +1248,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1302,10 +1280,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1334,10 +1312,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1366,10 +1344,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1398,10 +1376,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1430,10 +1408,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1462,10 +1440,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1496,10 +1474,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1532,10 +1510,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1568,10 +1546,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1606,10 +1584,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1640,10 +1618,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1674,10 +1652,10 @@ codeunit 83346 "LT NNC Sibling Tests"
             Route.StartsWith('OpenView'):
                 P.OpenView();
         end;
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         if Route.EndsWith('_New') then begin
             P.New();
-            Observer.Observe('new_log', Log.Take());
+            Observer.Observe('new_log', '[' + Log.Take() + ']');
             Observer.Observe('new_rows', Rows());
         end;
     end;
@@ -1699,6 +1677,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLICL(P, 'OpenNew_New');
         AfterRead('read', ReadLICL(P, 'PartVisible'));
@@ -1720,6 +1699,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLICL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLICL(P, 'PartVisible'));
@@ -1741,6 +1721,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLICL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLICL(P, 'PartVisible'));
@@ -1762,6 +1743,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLICL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLICL(P, 'PartVisible'));
@@ -1783,6 +1765,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLICL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLICL(P, 'PartVisible'));
@@ -1804,6 +1787,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLICC(P, 'OpenNew');
         AfterRead('read', ReadLICC(P, 'PartVisible'));
@@ -1823,6 +1807,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLICC(P, 'OpenNew_New');
         AfterRead('read', ReadLICC(P, 'PartVisible'));
@@ -1844,6 +1829,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLICC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLICC(P, 'PartVisible'));
@@ -1865,6 +1851,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLICC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLICC(P, 'PartVisible'));
@@ -1886,6 +1873,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLICC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLICC(P, 'PartVisible'));
@@ -1907,6 +1895,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLICC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLICC(P, 'PartVisible'));
@@ -1928,6 +1917,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLICD(P, 'OpenNew');
         AfterRead('read', ReadLICD(P, 'PartVisible'));
@@ -1947,6 +1937,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLICD(P, 'OpenNew_New');
         AfterRead('read', ReadLICD(P, 'PartVisible'));
@@ -1968,6 +1959,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLICD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLICD(P, 'PartVisible'));
@@ -1989,6 +1981,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLICD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLICD(P, 'PartVisible'));
@@ -2010,6 +2003,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLICD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLICD(P, 'PartVisible'));
@@ -2031,6 +2025,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLICD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLICD(P, 'PartVisible'));
@@ -2052,6 +2047,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFL(P, 'OpenNew');
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
@@ -2071,6 +2067,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFL(P, 'OpenNew_New');
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
@@ -2092,6 +2089,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
@@ -2113,6 +2111,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
@@ -2134,6 +2133,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
@@ -2155,6 +2155,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLIFL(P, 'PartVisible'));
@@ -2176,6 +2177,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFC(P, 'OpenNew');
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
@@ -2195,6 +2197,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFC(P, 'OpenNew_New');
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
@@ -2216,6 +2219,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
@@ -2237,6 +2241,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
@@ -2258,6 +2263,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
@@ -2279,6 +2285,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLIFC(P, 'PartVisible'));
@@ -2300,6 +2307,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFD(P, 'OpenNew');
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
@@ -2319,6 +2327,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFD(P, 'OpenNew_New');
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
@@ -2340,6 +2349,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
@@ -2361,6 +2371,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
@@ -2382,6 +2393,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
@@ -2403,6 +2415,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LInfo FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLIFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLIFD(P, 'PartVisible'));
@@ -2424,6 +2437,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLECL(P, 'OpenNew_New');
         AfterRead('read', ReadLECL(P, 'PartVisible'));
@@ -2445,6 +2459,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLECL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLECL(P, 'PartVisible'));
@@ -2466,6 +2481,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLECL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLECL(P, 'PartVisible'));
@@ -2487,6 +2503,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLECL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLECL(P, 'PartVisible'));
@@ -2508,6 +2525,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLECL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLECL(P, 'PartVisible'));
@@ -2529,6 +2547,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLECC(P, 'OpenNew');
         AfterRead('read', ReadLECC(P, 'PartVisible'));
@@ -2548,6 +2567,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLECC(P, 'OpenNew_New');
         AfterRead('read', ReadLECC(P, 'PartVisible'));
@@ -2569,6 +2589,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLECC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLECC(P, 'PartVisible'));
@@ -2590,6 +2611,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLECC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLECC(P, 'PartVisible'));
@@ -2611,6 +2633,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLECC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLECC(P, 'PartVisible'));
@@ -2632,6 +2655,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLECC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLECC(P, 'PartVisible'));
@@ -2653,6 +2677,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLECD(P, 'OpenNew');
         AfterRead('read', ReadLECD(P, 'PartVisible'));
@@ -2672,6 +2697,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLECD(P, 'OpenNew_New');
         AfterRead('read', ReadLECD(P, 'PartVisible'));
@@ -2693,6 +2719,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLECD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLECD(P, 'PartVisible'));
@@ -2714,6 +2741,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLECD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLECD(P, 'PartVisible'));
@@ -2735,6 +2763,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLECD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLECD(P, 'PartVisible'));
@@ -2756,6 +2785,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLECD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLECD(P, 'PartVisible'));
@@ -2777,6 +2807,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFL(P, 'OpenNew');
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
@@ -2796,6 +2827,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFL(P, 'OpenNew_New');
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
@@ -2817,6 +2849,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFL(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
@@ -2838,6 +2871,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFL(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
@@ -2859,6 +2893,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFL(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
@@ -2880,6 +2915,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFL(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLEFL(P, 'PartVisible'));
@@ -2901,6 +2937,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFC(P, 'OpenNew');
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
@@ -2920,6 +2957,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFC(P, 'OpenNew_New');
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
@@ -2941,6 +2979,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFC(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
@@ -2962,6 +3001,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFC(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
@@ -2983,6 +3023,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFC(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
@@ -3004,6 +3045,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFC(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLEFC(P, 'PartVisible'));
@@ -3025,6 +3067,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFD(P, 'OpenNew');
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
@@ -3044,6 +3087,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFD(P, 'OpenNew_New');
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
@@ -3065,6 +3109,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFD(P, 'OpenEdit_HostRow_New');
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
@@ -3086,6 +3131,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFD(P, 'OpenEdit_Empty_New');
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
@@ -3107,6 +3153,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFD(P, 'OpenView_HostRow_New');
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
@@ -3128,6 +3175,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LEmpty FactBox Document";
     begin
+        Log.Reset();
         Initialize();
         OpenLEFD(P, 'OpenView_Empty_New');
         AfterRead('read', ReadLEFD(P, 'PartVisible'));
@@ -3149,6 +3197,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Info Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMInfoEmpty(P, 'OpenNew');
         AfterRead('read1_Info', ReadMInfoEmpty(P, 'Info'));
@@ -3172,6 +3221,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Info Empty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMInfoEmpty(P, 'OpenNew');
         AfterRead('read1_Empty', ReadMInfoEmpty(P, 'Empty'));
@@ -3195,6 +3245,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Three ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMThree(P, 'OpenNew');
         AfterRead('read1_Info', ReadMThree(P, 'Info'));
@@ -3222,6 +3273,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LinesInfoEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesInfoEmpty(P, 'OpenNew');
         AfterRead('read1_Lines', ReadMLinesInfoEmpty(P, 'Lines'));
@@ -3249,6 +3301,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC LinesInfoEmpty ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesInfoEmpty(P, 'OpenNew');
         AfterRead('read1_Info', ReadMLinesInfoEmpty(P, 'Info'));
@@ -3276,6 +3329,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Three ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesThree(P, 'OpenNew');
         AfterRead('read1_Lines', ReadMLinesThree(P, 'Lines'));
@@ -3307,6 +3361,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Three ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesThree(P, 'OpenNew');
         AfterRead('read1_Two', ReadMLinesThree(P, 'Two'));
@@ -3330,6 +3385,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Two ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesTwo(P, 'OpenNew');
         AfterRead('read1_Lines', ReadMLinesTwo(P, 'Lines'));
@@ -3353,6 +3409,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Ten ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesTen(P, 'OpenNew');
         AfterRead('read1_Lines', ReadMLinesTen(P, 'Lines'));
@@ -3376,6 +3433,7 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Typed ListPlus";
     begin
+        Log.Reset();
         Initialize();
         OpenMLinesTyped(P, 'OpenNew');
         AfterRead('read1_Lines', ReadMLinesTyped(P, 'Lines'));
@@ -3399,9 +3457,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines ThreeTen ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_TenA', Answer(P.TenA.Visible()));
         AfterRead('read3_TenB', Answer(P.TenB.Visible()));
@@ -3431,9 +3490,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines ThreeTen ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_TenA', Answer(P.TenA.Visible()));
         AfterRead('read2_TenB', Answer(P.TenB.Visible()));
         AfterRead('read3_TenC', Answer(P.TenC.Visible()));
@@ -3463,9 +3523,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC ThreeTen Lines ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_TenA', Answer(P.TenA.Visible()));
         AfterRead('read3_TenB', Answer(P.TenB.Visible()));
@@ -3495,9 +3556,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC ThreeTen Lines ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_TenA', Answer(P.TenA.Visible()));
         AfterRead('read2_TenB', Answer(P.TenB.Visible()));
         AfterRead('read3_TenC', Answer(P.TenC.Visible()));
@@ -3527,9 +3589,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Typed Mix ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_Typed', Answer(P.Typed.Visible()));
         AfterRead('read3_Ten', Answer(P.Ten.Visible()));
@@ -3559,9 +3622,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Typed Mix ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Typed', Answer(P.Typed.Visible()));
         AfterRead('read2_Ten', Answer(P.Ten.Visible()));
         AfterRead('read3_Two', Answer(P.Two.Visible()));
@@ -3591,9 +3655,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Typed3 Lines ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_TypedA', Answer(P.TypedA.Visible()));
         AfterRead('read3_TypedB', Answer(P.TypedB.Visible()));
@@ -3623,9 +3688,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Typed3 Lines ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_TypedA', Answer(P.TypedA.Visible()));
         AfterRead('read2_TypedB', Answer(P.TypedB.Visible()));
         AfterRead('read3_TypedC', Answer(P.TypedC.Visible()));
@@ -3655,9 +3721,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines MixTen ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_MixA', Answer(P.MixA.Visible()));
         AfterRead('read3_MixB', Answer(P.MixB.Visible()));
@@ -3687,9 +3754,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines MixTen ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_MixA', Answer(P.MixA.Visible()));
         AfterRead('read2_MixB', Answer(P.MixB.Visible()));
         AfterRead('read3_MixC', Answer(P.MixC.Visible()));
@@ -3719,9 +3787,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC MixTen Lines ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_MixA', Answer(P.MixA.Visible()));
         AfterRead('read3_MixB', Answer(P.MixB.Visible()));
@@ -3751,9 +3820,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC MixTen Lines ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_MixA', Answer(P.MixA.Visible()));
         AfterRead('read2_MixB', Answer(P.MixB.Visible()));
         AfterRead('read3_MixC', Answer(P.MixC.Visible()));
@@ -3783,9 +3853,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Four ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_InfoA', Answer(P.InfoA.Visible()));
         AfterRead('read3_InfoB', Answer(P.InfoB.Visible()));
@@ -3819,9 +3890,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Four ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_InfoA', Answer(P.InfoA.Visible()));
         AfterRead('read2_InfoB', Answer(P.InfoB.Visible()));
         AfterRead('read3_InfoC', Answer(P.InfoC.Visible()));
@@ -3855,9 +3927,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Five ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_InfoA', Answer(P.InfoA.Visible()));
         AfterRead('read3_InfoB', Answer(P.InfoB.Visible()));
@@ -3895,9 +3968,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Five ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_InfoA', Answer(P.InfoA.Visible()));
         AfterRead('read2_InfoB', Answer(P.InfoB.Visible()));
         AfterRead('read3_InfoC', Answer(P.InfoC.Visible()));
@@ -3935,9 +4009,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Twelve ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_InfoA', Answer(P.InfoA.Visible()));
         AfterRead('read3_InfoB', Answer(P.InfoB.Visible()));
@@ -4003,9 +4078,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Twelve ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_InfoA', Answer(P.InfoA.Visible()));
         AfterRead('read2_InfoB', Answer(P.InfoB.Visible()));
         AfterRead('read3_InfoC', Answer(P.InfoC.Visible()));
@@ -4071,9 +4147,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Eleven ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_Eleven', Answer(P.Eleven.Visible()));
         P.Close();
@@ -4095,9 +4172,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Eleven ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Eleven', Answer(P.Eleven.Visible()));
         AfterRead('read2_Lines', Answer(P.Lines.Visible()));
         P.Close();
@@ -4119,9 +4197,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines F25 ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_TwentyFive', Answer(P.TwentyFive.Visible()));
         P.Close();
@@ -4143,9 +4222,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines F25 ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_TwentyFive', Answer(P.TwentyFive.Visible()));
         AfterRead('read2_Lines', Answer(P.Lines.Visible()));
         P.Close();
@@ -4167,9 +4247,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Mix ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_Info', Answer(P.Info.Visible()));
         AfterRead('read3_Lines2', Answer(P.Lines2.Visible()));
@@ -4195,9 +4276,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Mix ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Info', Answer(P.Info.Visible()));
         AfterRead('read2_Lines2', Answer(P.Lines2.Visible()));
         AfterRead('read3_Lines', Answer(P.Lines.Visible()));
@@ -4223,9 +4305,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Decimal ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_Amount', Answer(P.Amount.Visible()));
         P.Close();
@@ -4247,9 +4330,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines Decimal ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Amount', Answer(P.Amount.Visible()));
         AfterRead('read2_Lines', Answer(P.Lines.Visible()));
         P.Close();
@@ -4271,9 +4355,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines FB ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Lines', Answer(P.Lines.Visible()));
         AfterRead('read2_Info', Answer(P.Info.Visible()));
         P.Close();
@@ -4295,9 +4380,10 @@ codeunit 83346 "LT NNC Sibling Tests"
     var
         P: TestPage "LT NNC Lines FB ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         AfterRead('read1_Info', Answer(P.Info.Visible()));
         AfterRead('read2_Lines', Answer(P.Lines.Visible()));
         P.Close();

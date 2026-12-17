@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert, the host pages' parts and the page triggers are under test (tables 78018 and 78019,
 //   log codeunit 78020, pages 78021-78029, 78033, 78035 and 78036, test codeunit 78034).
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink): which first calls on the part insert
@@ -38,14 +38,14 @@ table 78018 "LT NX Host"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnInsert:' + "No." + '/' + Name);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT NX Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('H.OnModify:' + "No." + '/' + Name);
     end;
@@ -65,28 +65,6 @@ table 78019 "LT NX Line"
     {
         key(PK; "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 78020 "LT NX Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit('[' + Result + ']');
-    end;
 }
 
 page 78021 "LT NX Lines"
@@ -147,7 +125,7 @@ page 78022 "LT NX Traced Lines"
     end;
 
     var
-        Log: Codeunit "LT NX Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 78023 "LT NX Info"
@@ -319,7 +297,7 @@ page 78029 "LT NX Traced ListPlus"
     end;
 
     var
-        Log: Codeunit "LT NX Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 78033 "LT NX Traced Document"
@@ -368,7 +346,7 @@ page 78033 "LT NX Traced Document"
     end;
 
     var
-        Log: Codeunit "LT NX Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 78035 "LT NX CardPart Card"
@@ -421,7 +399,7 @@ codeunit 78034 "LT NX Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT NX Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -481,14 +459,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -498,14 +477,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -517,16 +497,17 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('first', Answer(P.Lines.Visible()));
-        Observer.Observe('first_log', Log.Take());
+        Observer.Observe('first_log', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('first', 'true');
@@ -546,15 +527,16 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         AddLine();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()) + ':' + P.Lines.Note.Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true:A', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -564,15 +546,16 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         AddLine();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()) + ':' + P.Lines.Note.Value());
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true:A', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -584,14 +567,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Note.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -601,14 +585,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Note.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -618,14 +603,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Note.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -637,14 +623,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', '<>', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -654,14 +641,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', '<>', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -671,14 +659,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '<' + P.Lines.Note.Value() + '>');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', '<>', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -690,14 +679,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -707,14 +697,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -724,14 +715,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.First()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -743,14 +735,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -760,14 +753,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -777,14 +771,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Last()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -796,14 +791,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Note.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -813,14 +809,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Note.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -830,14 +827,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Note.Editable()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -849,14 +847,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX View ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -868,14 +867,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX FactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[]', '0', '[]', '0');
     end;
@@ -887,14 +887,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Traced ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', 'true', '[P.OnInsertRecord:;H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -904,14 +905,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Traced ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', '', '[]', '0', '[]', '0');
     end;
@@ -921,14 +923,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Traced Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', 'true', '[P.OnInsertRecord:;H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -938,14 +941,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Traced Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', '');
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', '', '[]', '0', '[]', '0');
     end;
@@ -955,18 +959,19 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -985,18 +990,19 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListPlus";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P."No.".SetValue('A1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1015,18 +1021,19 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1045,18 +1052,19 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P."No.".SetValue('A1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1075,18 +1083,19 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1105,18 +1114,19 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX Document";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P."No.".SetValue('A1');
-        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
         Observer.Observe('typed_rows', Rows());
         Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Observer.Expect('open', '[]');
         Observer.Expect('read', 'true');
@@ -1135,14 +1145,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX CardPart Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Info.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
@@ -1152,14 +1163,15 @@ codeunit 78034 "LT NX Tests"
     var
         P: TestPage "LT NX ListFactBox Card";
     begin
+        Log.Reset();
         Initialize();
         P.OpenNew();
-        Observer.Observe('open', Log.Take());
+        Observer.Observe('open', '[' + Log.Take() + ']');
         Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
         Observer.Observe('read_rows', Rows());
         P.Close();
-        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
         Observer.Observe('close_rows', Rows());
         Expect('[]', 'true', '[]', '0', '[]', '0');
     end;
