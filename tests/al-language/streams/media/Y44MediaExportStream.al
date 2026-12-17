@@ -10,22 +10,6 @@
 //        bytes come back unchanged whatever the file name or MIME type; the 68-byte PNG comes back as the same 99 bytes on every major.
 // BC versions: 27, 28, 29
 
-table 92866 "LT Y44 Media Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Pic; Media) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 92865 "LT Y44 Media ExportStream"
 {
     Subtype = Test;
@@ -167,7 +151,7 @@ codeunit 92865 "LT Y44 Media ExportStream"
 
     local procedure OwnCase(Name: Text; var InS: InStream; Mime: Text; UseMime: Boolean; WithText: Boolean)
     var
-        Row: Record "LT Y44 Media Row";
+        Row: Record "LT P163 TG Media";
         Exported: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
