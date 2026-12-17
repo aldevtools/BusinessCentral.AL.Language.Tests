@@ -32,6 +32,17 @@ table 62238 "LT DMH Other"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+table 62240 "LT DMH MediaOnly"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Pic; Media) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
 codeunit 62239 "LT DMH Tests"
 {
     Subtype = Test;
@@ -92,6 +103,20 @@ codeunit 62239 "LT DMH Tests"
         exit(Rest);
     end;
 
+    local procedure LeftMediaOnly(): Text
+    var
+        M: Record "LT DMH MediaOnly";
+        Rest: Text;
+    begin
+        if M.FindSet() then
+            repeat
+                Rest += Format(M.Id) + '=' + Format(not IsNullGuid(M.Pic.MediaId())) + ' ';
+            until M.Next() = 0;
+        if Rest = '' then
+            exit('');
+        exit(' M[' + Rest + ']');
+    end;
+
     local procedure LeftOther(): Text
     var
         O: Record "LT DMH Other";
@@ -139,6 +164,7 @@ codeunit 62239 "LT DMH Tests"
     var
         R: Record "LT DMX Body";
         O: Record "LT DMH Other";
+        M: Record "LT DMH MediaOnly";
         TempBlob: Codeunit "Temp Blob";
         Cfg: Codeunit "LT DMX Cfg";
         Ins: InStream;
@@ -149,6 +175,7 @@ codeunit 62239 "LT DMH Tests"
         Cfg.SetMode('');
         R.DeleteAll();
         O.DeleteAll();
+        M.DeleteAll();
         Clear(Items);
         Clear(ItemNames);
         Clear(PicIds);
@@ -163,7 +190,7 @@ codeunit 62239 "LT DMH Tests"
             R.T := 100000T + n * 1000;
             PngIn(TempBlob, Ins);
             R.Pic.ImportStream(Ins, 'pic');
-            Evaluate(K, CopyStr(Sizes, n, 1));
+            K := StrPos('0123456789abcdef', LowerCase(CopyStr(Sizes, n, 1))) - 1;
             for j := 1 to K do begin
                 PngIn(TempBlob, Ins);
                 R.Pics.ImportStream(Ins, 'set');
@@ -182,12 +209,16 @@ codeunit 62239 "LT DMH Tests"
     // Extra rows that hold what a row of the seed holds. Each word of Extra is a letter, the row it takes from and the row (or other-table id) it gives to:
     //   c: row B is a copy of row A (the same Media and the same set id); s: row B holds the set id of row A (its own Media); m: row B holds the Media of A;
     //   r: row B (a row of the seed) holds the set id of row A instead of its own; x: the set of row B also (k, u, n: as o, t, p, for a row of the table in another company) takes the first item of row A (a member of another set);
+    //   q: the table with only a Media field, id B, holds a new Media; w: that table, id B, holds the Media of A;
     //   o: other table, id B, holds a new set with the first item of row A; t: other table, id B, holds the set id of row A; p: other table, id B, holds the Media of A.
     local procedure Extras(Extra: Text)
     var
         R: Record "LT DMX Body";
         S: Record "LT DMX Body";
         O: Record "LT DMH Other";
+        M: Record "LT DMH MediaOnly";
+        TempBlob: Codeunit "Temp Blob";
+        Ins: InStream;
         W: Text;
         A: Integer;
         B: Integer;
@@ -278,6 +309,22 @@ codeunit 62239 "LT DMH Tests"
                         O.Pics := R.Pics;
                         O.Insert();
                     end;
+                'q':
+                    begin
+                        PngIn(TempBlob, Ins);
+                        M.Init();
+                        M.Id := B;
+                        M.Pic.ImportStream(Ins, 'pic');
+                        M.Insert();
+                    end;
+                'w':
+                    begin
+                        R.Get(A);
+                        M.Init();
+                        M.Id := B;
+                        M.Pic := R.Pic;
+                        M.Insert();
+                    end;
                 'p':
                     begin
                         R.Get(A);
@@ -300,10 +347,14 @@ codeunit 62239 "LT DMH Tests"
         Hi: Integer;
         P: Integer;
         Expr: Text;
+        Words: List of [Text];
     begin
         if Flt <> '' then
             foreach F in Flt.Split(' ') do begin
-                Evaluate(G, CopyStr(F, 1, 1));
+                if CopyStr(F, 1, 1) = 'm' then
+                    G := -1
+                else
+                    Evaluate(G, CopyStr(F, 1, 1));
                 Expr := F.Substring(3);
                 R.FilterGroup(G);
                 P := StrPos(Expr, '..');
@@ -326,8 +377,19 @@ codeunit 62239 "LT DMH Tests"
                     R.Ascending(false);
                 end;
         end;
-        if Opt = 'load' then
+        Words := Opt.Split(' ');
+        if Words.Contains('load') then
             R.SetLoadFields(Id);
+        if Words.Contains('loadgrp') then
+            R.SetLoadFields(Grp);
+        if Words.Contains('loadpics') then
+            R.SetLoadFields(Pics);
+        if Words.Contains('loadpic') then
+            R.SetLoadFields(Pic);
+        if Words.Contains('g2') then
+            R.FilterGroup(2);
+        if Words.Contains('gm') then
+            R.FilterGroup(-1);
         if How = 'da' then
             R.DeleteAll()
         else
@@ -343,7 +405,7 @@ codeunit 62239 "LT DMH Tests"
         Cfg.SetTracked(Items, PicIds);
         Cfg.SetMode(Mode);
         Run(How, Flt, Ord, Opt);
-        Observer.Observe(Name, Kept() + ' R[' + LeftRows() + ']' + LeftOther() + LogText());
+        Observer.Observe(Name, Kept() + ' R[' + LeftRows() + ']' + LeftOther() + LeftMediaOnly() + LogText());
         if StrPos(Extra, 'k') + StrPos(Extra, 'u') + StrPos(Extra, 'n') > 0 then
             Observer.Observe(Name + ' (company)', LeftOtherCompany());
     end;
@@ -1112,5 +1174,123 @@ codeunit 62239 "LT DMH Tests"
         Observer.Expect('m:obs dat load item of row 1 in set of row 3, filter 1..2', 'S[1.1,2.1,] P[3,] R[3=1 ] L[1:2/3 2:2/3 ]');
         Observer.Verify();
     end;
-}
 
+    // The view of the statement: the filter group the filter is stored in (-1, 1, 2, 3), the group active when DeleteAll runs (g2, gm), the load list (the primary key,
+    // a field, the set, the Media), each with the empty and the SetRange to the row OnDelete (rows 1 to 4, ties in Grp, a set of one item each).
+    local procedure View(F: Text)
+    var
+        Mode: Text;
+        Opt: Text;
+    begin
+        foreach Mode in ',sr'.Split(',') do
+            foreach Opt in ',load,g2,gm,loadgrp,loadpics,loadpic'.Split(',') do
+                Cell('v' + Mode + ' ' + Opt + ' f:' + F, '1111', true, '', Mode, 'dat', F, '', Opt);
+        Cell('v da f:' + F, '1111', true, '', '', 'da', F, '', '');
+        Cell('v sr da f:' + F, '1111', true, '', 'sr', 'da', F, '', '');
+    end;
+
+    [Test]
+    procedure View_m()
+    begin
+        Clear(Observer);
+        View('m:2..3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure View_G1()
+    begin
+        Clear(Observer);
+        View('1:2..3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure View_G3()
+    begin
+        Clear(Observer);
+        View('3:2..3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure View_0m()
+    begin
+        Clear(Observer);
+        View('0:1..4 m:2..3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure View_0G2()
+    begin
+        Clear(Observer);
+        View('0:1..4 2:2..3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure View_mG2()
+    begin
+        Clear(Observer);
+        View('m:2..3 2:2..4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure View_m0()
+    begin
+        Clear(Observer);
+        View('m:1..2 0:2..3');
+        Observer.Verify();
+    end;
+
+    // Set sizes above nine (a is 10, f is 15): the first set, a later set, and a large set that shares its first item with the set of a surviving row.
+    [Test]
+    procedure Holders_SetSizesLarge()
+    var
+        S: Text;
+        H: Text;
+    begin
+        Clear(Observer);
+        foreach S in 'a,a1,1a,a2,2a,f1,1f'.Split(',') do
+            foreach H in 'da,dat'.Split(',') do
+                Cell('size ' + S + ' ' + H, S, false, '', '', H, '', '', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Holders_SetSizesLargeShared()
+    var
+        H: Text;
+    begin
+        Clear(Observer);
+        foreach H in 'da,dat'.Split(',') do begin
+            Cell('a10 item of row 1 in row 3 ' + H, 'a10', false, 'x1>3', '', H, '0:1..2', '', '');
+            Cell('f10 item of row 1 in row 3 ' + H, 'f10', false, 'x1>3', '', H, '0:1..2', '', '');
+            Cell('1a0 item of row 2 in row 3 ' + H, '1a0', false, 'x2>3', '', H, '0:1..2', '', '');
+            Cell('0a0 item of row 2 in row 3 ' + H, '0a0', false, 'x2>3', '', H, '0:1..2', '', '');
+        end;
+        Observer.Verify();
+    end;
+
+    // A table that cannot hold a MediaSet (only a Media field), and two sets of a table outside the statement that list the same item.
+    [Test]
+    procedure Holders_UnrelatedTables()
+    var
+        H: Text;
+    begin
+        Clear(Observer);
+        foreach H in 'da,dat'.Split(',') do begin
+            Cell('control ' + H, '111', false, '', '', H, '0:1..2', '', '');
+            Cell('media-only table, new media ' + H, '111', false, 'q1>1', '', H, '0:1..2', '', '');
+            Cell('media-only table, media of row 1 ' + H, '111', false, 'w1>1', '', H, '0:1..2', '', '');
+            Cell('media-only table, media of row 3 ' + H, '111', false, 'w3>1', '', H, '0:1..2', '', '');
+            Cell('duplicate pair of unrelated sets ' + H, '111', false, 'o3>1 o3>2', '', H, '0:1..2', '', '');
+            Cell('duplicate pair and media-only table ' + H, '111', false, 'o3>1 o3>2 q1>1', '', H, '0:1..2', '', '');
+            Cell('duplicate pair with row 1 item ' + H, '111', false, 'o1>1 o1>2', '', H, '0:1..2', '', '');
+            Cell('item of row 1 in a set of another table ' + H, '111', false, 'o1>1', '', H, '0:1..2', '', '');
+        end;
+        Observer.Verify();
+    end;
+}
