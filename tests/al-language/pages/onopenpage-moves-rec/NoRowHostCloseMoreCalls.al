@@ -36,6 +36,8 @@
 //   the filter 'R2' then First and after the host's filter then First. The three stored parts read the same: nothing after First,
 //   R:R2; after First, Next, R:R3; after First, Next, Last, and R:R2; after each longer sequence. The part with an
 //   OnAfterGetCurrRecord reads nothing at the Close or the OK in its four cells.
+// Each cell also asserts the log of the open and each call's answer, log and row: they are kept on purpose as the context of
+//   'close_log' and 'ok_log', the values under test.
 // BC versions: 27, 28, 29
 
 table 82110 "LT NCQ OFR Row"
@@ -1565,6 +1567,8 @@ codeunit 82109 "LT NCQ Tests"
             Observer.ObserveError(Name);
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the OFR self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure OFR_CardNoRow_PartFilterMovesThenFirst_Close()
     var
@@ -1597,6 +1601,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the OFR self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure OFR_CardNoRow_PartFilterMovesThenFirst_OK()
     var
@@ -1629,6 +1635,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the OFR self-filled
+    //   part, the host's Close logs nothing.
     [Test]
     procedure OFR_CardNoRow_PartFilterOneThenFirst_Close()
     var
@@ -1661,6 +1669,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the OFR self-filled
+    //   part, the host's OK action logs nothing.
     [Test]
     procedure OFR_CardNoRow_PartFilterOneThenFirst_OK()
     var
@@ -1693,6 +1703,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the OFR self-filled part,
+    //   the host's Close logs 'R:R1;'.
     [Test]
     procedure OFR_CardNoRow_CurrentKeyThenFirst_Close()
     var
@@ -1725,6 +1737,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the OFR self-filled part,
+    //   the host's OK action logs 'R:R1;'.
     [Test]
     procedure OFR_CardNoRow_CurrentKeyThenFirst_OK()
     var
@@ -1757,6 +1771,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the OFR self-filled part, the
+    //   host's Close logs 'R:R3;'.
     [Test]
     procedure OFR_CardNoRow_DescendingThenFirst_Close()
     var
@@ -1789,6 +1805,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the OFR self-filled part, the
+    //   host's OK action logs 'R:R3;'.
     [Test]
     procedure OFR_CardNoRow_DescendingThenFirst_OK()
     var
@@ -1821,6 +1839,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the OFR
+    //   self-filled part, the host's Close logs nothing.
     [Test]
     procedure OFR_CardNoRow_HostFilterThenFirst_Close()
     var
@@ -1853,6 +1873,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the OFR
+    //   self-filled part, the host's OK action logs nothing.
     [Test]
     procedure OFR_CardNoRow_HostFilterThenFirst_OK()
     var
@@ -1885,6 +1907,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the OFR self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure OFR_CardNoRow_NextThenPartFilter_Close()
     var
@@ -1917,6 +1941,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the OFR self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure OFR_CardNoRow_NextThenPartFilter_OK()
     var
@@ -1949,6 +1975,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the NRH self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRH_CardNoRow_PartFilterMovesThenFirst_Close()
     var
@@ -1981,6 +2009,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the NRH self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRH_CardNoRow_PartFilterMovesThenFirst_OK()
     var
@@ -2013,6 +2043,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the NRH self-filled
+    //   part, the host's Close logs nothing.
     [Test]
     procedure NRH_CardNoRow_PartFilterOneThenFirst_Close()
     var
@@ -2045,6 +2077,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the NRH self-filled
+    //   part, the host's OK action logs nothing.
     [Test]
     procedure NRH_CardNoRow_PartFilterOneThenFirst_OK()
     var
@@ -2077,6 +2111,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the NRH self-filled part,
+    //   the host's Close logs 'R:R1;'.
     [Test]
     procedure NRH_CardNoRow_CurrentKeyThenFirst_Close()
     var
@@ -2109,6 +2145,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the NRH self-filled part,
+    //   the host's OK action logs 'R:R1;'.
     [Test]
     procedure NRH_CardNoRow_CurrentKeyThenFirst_OK()
     var
@@ -2141,6 +2179,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the NRH self-filled part, the
+    //   host's Close logs 'R:R3;'.
     [Test]
     procedure NRH_CardNoRow_DescendingThenFirst_Close()
     var
@@ -2173,6 +2213,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the NRH self-filled part, the
+    //   host's OK action logs 'R:R3;'.
     [Test]
     procedure NRH_CardNoRow_DescendingThenFirst_OK()
     var
@@ -2205,6 +2247,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the NRH
+    //   self-filled part, the host's Close logs nothing.
     [Test]
     procedure NRH_CardNoRow_HostFilterThenFirst_Close()
     var
@@ -2237,6 +2281,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the NRH
+    //   self-filled part, the host's OK action logs nothing.
     [Test]
     procedure NRH_CardNoRow_HostFilterThenFirst_OK()
     var
@@ -2269,6 +2315,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the NRH self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRH_CardNoRow_NextThenPartFilter_Close()
     var
@@ -2301,6 +2349,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the NRH self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRH_CardNoRow_NextThenPartFilter_OK()
     var
@@ -2333,6 +2383,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the NRX self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRX_CardNoRow_PartFilterMovesThenFirst_Close()
     var
@@ -2365,6 +2417,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the NRX self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRX_CardNoRow_PartFilterMovesThenFirst_OK()
     var
@@ -2397,6 +2451,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the NRX self-filled
+    //   part, the host's Close logs nothing.
     [Test]
     procedure NRX_CardNoRow_PartFilterOneThenFirst_Close()
     var
@@ -2429,6 +2485,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the NRX self-filled
+    //   part, the host's OK action logs nothing.
     [Test]
     procedure NRX_CardNoRow_PartFilterOneThenFirst_OK()
     var
@@ -2461,6 +2519,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the NRX self-filled part,
+    //   the host's Close logs 'R:R1;'.
     [Test]
     procedure NRX_CardNoRow_CurrentKeyThenFirst_Close()
     var
@@ -2493,6 +2553,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the NRX self-filled part,
+    //   the host's OK action logs 'R:R1;'.
     [Test]
     procedure NRX_CardNoRow_CurrentKeyThenFirst_OK()
     var
@@ -2525,6 +2587,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the NRX self-filled part, the
+    //   host's Close logs 'R:R3;'.
     [Test]
     procedure NRX_CardNoRow_DescendingThenFirst_Close()
     var
@@ -2557,6 +2621,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the NRX self-filled part, the
+    //   host's OK action logs 'R:R3;'.
     [Test]
     procedure NRX_CardNoRow_DescendingThenFirst_OK()
     var
@@ -2589,6 +2655,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the NRX
+    //   self-filled part, the host's Close logs nothing.
     [Test]
     procedure NRX_CardNoRow_HostFilterThenFirst_Close()
     var
@@ -2621,6 +2689,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the NRX
+    //   self-filled part, the host's OK action logs nothing.
     [Test]
     procedure NRX_CardNoRow_HostFilterThenFirst_OK()
     var
@@ -2653,6 +2723,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the NRX self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRX_CardNoRow_NextThenPartFilter_Close()
     var
@@ -2685,6 +2757,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the NRX self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRX_CardNoRow_NextThenPartFilter_OK()
     var
@@ -2717,6 +2791,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the NRC self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRC_CardNoRow_PartFilterMovesThenFirst_Close()
     var
@@ -2749,6 +2825,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') then First on the NRC self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRC_CardNoRow_PartFilterMovesThenFirst_OK()
     var
@@ -2781,6 +2859,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the NRC self-filled
+    //   part, the host's Close logs nothing.
     [Test]
     procedure NRC_CardNoRow_PartFilterOneThenFirst_Close()
     var
@@ -2813,6 +2893,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2') then First on the NRC self-filled
+    //   part, the host's OK action logs nothing.
     [Test]
     procedure NRC_CardNoRow_PartFilterOneThenFirst_OK()
     var
@@ -2845,6 +2927,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the NRC self-filled part,
+    //   the host's Close logs 'R:R1;'.
     [Test]
     procedure NRC_CardNoRow_CurrentKeyThenFirst_Close()
     var
@@ -2877,6 +2961,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetCurrentKey("No.") then First on the NRC self-filled part,
+    //   the host's OK action logs 'R:R1;'.
     [Test]
     procedure NRC_CardNoRow_CurrentKeyThenFirst_OK()
     var
@@ -2909,6 +2995,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the NRC self-filled part, the
+    //   host's Close logs 'R:R3;'.
     [Test]
     procedure NRC_CardNoRow_DescendingThenFirst_Close()
     var
@@ -2941,6 +3029,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.Ascending(false) then First on the NRC self-filled part, the
+    //   host's OK action logs 'R:R3;'.
     [Test]
     procedure NRC_CardNoRow_DescendingThenFirst_OK()
     var
@@ -2973,6 +3063,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the NRC
+    //   self-filled part, the host's Close logs nothing.
     [Test]
     procedure NRC_CardNoRow_HostFilterThenFirst_Close()
     var
@@ -3005,6 +3097,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the host's Filter.SetFilter("No.", 'H') then the part's First on the NRC
+    //   self-filled part, the host's OK action logs nothing.
     [Test]
     procedure NRC_CardNoRow_HostFilterThenFirst_OK()
     var
@@ -3037,6 +3131,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the NRC self-filled
+    //   part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRC_CardNoRow_NextThenPartFilter_Close()
     var
@@ -3069,6 +3165,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Next then Filter.SetFilter("No.", 'R2..R3') on the NRC self-filled
+    //   part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRC_CardNoRow_NextThenPartFilter_OK()
     var
@@ -3101,6 +3199,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First on the NRH stored part, the host's Close logs nothing.
     [Test]
     procedure NRHStored_CardNoRow_Sequence1_Close()
     var
@@ -3129,6 +3228,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First on the NRH stored part, the host's OK action logs nothing.
     [Test]
     procedure NRHStored_CardNoRow_Sequence1_OK()
     var
@@ -3157,6 +3257,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next on the NRH stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence2_Close()
     var
@@ -3190,6 +3291,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next on the NRH stored part, the host's OK action logs
+    //   'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence2_OK()
     var
@@ -3223,6 +3326,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last on the NRH stored part, the host's Close logs
+    //   'R:R3;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence3_Close()
     var
@@ -3261,6 +3366,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last on the NRH stored part, the host's OK action logs
+    //   'R:R3;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence3_OK()
     var
@@ -3299,6 +3406,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous on the NRH stored part, the host's
+    //   Close logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence4_Close()
     var
@@ -3342,6 +3451,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous on the NRH stored part, the host's OK
+    //   action logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence4_OK()
     var
@@ -3385,6 +3496,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2') on the NRH stored part,
+    //   the host's Close logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence5_Close()
     var
@@ -3433,6 +3546,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2') on the NRH stored part,
+    //   the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence5_OK()
     var
@@ -3481,6 +3596,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3') on the NRH stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence6_Close()
     var
@@ -3534,6 +3651,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3') on the NRH stored part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence6_OK()
     var
@@ -3587,6 +3706,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3'), First on the NRH stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence7_Close()
     var
@@ -3645,6 +3766,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3'), First on the NRH stored part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRHStored_CardNoRow_Sequence7_OK()
     var
@@ -3703,6 +3826,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First on the NRX stored part, the host's Close logs nothing.
     [Test]
     procedure NRXStored_CardNoRow_Sequence1_Close()
     var
@@ -3731,6 +3855,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First on the NRX stored part, the host's OK action logs nothing.
     [Test]
     procedure NRXStored_CardNoRow_Sequence1_OK()
     var
@@ -3759,6 +3884,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next on the NRX stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence2_Close()
     var
@@ -3792,6 +3918,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next on the NRX stored part, the host's OK action logs
+    //   'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence2_OK()
     var
@@ -3825,6 +3953,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last on the NRX stored part, the host's Close logs
+    //   'R:R3;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence3_Close()
     var
@@ -3863,6 +3993,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last on the NRX stored part, the host's OK action logs
+    //   'R:R3;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence3_OK()
     var
@@ -3901,6 +4033,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous on the NRX stored part, the host's
+    //   Close logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence4_Close()
     var
@@ -3944,6 +4078,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous on the NRX stored part, the host's OK
+    //   action logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence4_OK()
     var
@@ -3987,6 +4123,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2') on the NRX stored part,
+    //   the host's Close logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence5_Close()
     var
@@ -4035,6 +4173,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2') on the NRX stored part,
+    //   the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence5_OK()
     var
@@ -4083,6 +4223,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3') on the NRX stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence6_Close()
     var
@@ -4136,6 +4278,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3') on the NRX stored part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence6_OK()
     var
@@ -4189,6 +4333,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3'), First on the NRX stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence7_Close()
     var
@@ -4247,6 +4393,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3'), First on the NRX stored part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRXStored_CardNoRow_Sequence7_OK()
     var
@@ -4305,6 +4453,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First on the NRC stored part, the host's Close logs nothing.
     [Test]
     procedure NRCStored_CardNoRow_Sequence1_Close()
     var
@@ -4333,6 +4482,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First on the NRC stored part, the host's OK action logs nothing.
     [Test]
     procedure NRCStored_CardNoRow_Sequence1_OK()
     var
@@ -4361,6 +4511,7 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next on the NRC stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence2_Close()
     var
@@ -4394,6 +4545,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next on the NRC stored part, the host's OK action logs
+    //   'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence2_OK()
     var
@@ -4427,6 +4580,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last on the NRC stored part, the host's Close logs
+    //   'R:R3;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence3_Close()
     var
@@ -4465,6 +4620,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last on the NRC stored part, the host's OK action logs
+    //   'R:R3;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence3_OK()
     var
@@ -4503,6 +4660,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous on the NRC stored part, the host's
+    //   Close logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence4_Close()
     var
@@ -4546,6 +4705,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous on the NRC stored part, the host's OK
+    //   action logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence4_OK()
     var
@@ -4589,6 +4750,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2') on the NRC stored part,
+    //   the host's Close logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence5_Close()
     var
@@ -4637,6 +4800,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2') on the NRC stored part,
+    //   the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence5_OK()
     var
@@ -4685,6 +4850,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3') on the NRC stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence6_Close()
     var
@@ -4738,6 +4905,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3') on the NRC stored part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence6_OK()
     var
@@ -4791,6 +4960,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3'), First on the NRC stored part, the host's Close logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence7_Close()
     var
@@ -4849,6 +5020,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's First, Next, Last, Previous, GoToKey('R2'), Filter.SetFilter("No.",
+    //   'R2..R3'), First on the NRC stored part, the host's OK action logs 'R:R2;'.
     [Test]
     procedure NRCStored_CardNoRow_Sequence7_OK()
     var
@@ -4907,6 +5080,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after no call on the part with an OnAfterGetCurrRecord, the host's Close logs
+    //   nothing.
     [Test]
     procedure NRXCur_CardNoRow_ReadsOnly_Close()
     var
@@ -4929,6 +5104,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after no call on the part with an OnAfterGetCurrRecord, the host's OK action logs
+    //   nothing.
     [Test]
     procedure NRXCur_CardNoRow_ReadsOnly_OK()
     var
@@ -4951,6 +5128,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') on the part with an
+    //   OnAfterGetCurrRecord, the host's Close logs nothing.
     [Test]
     procedure NRXCur_CardNoRow_PartFilterMoves_Close()
     var
@@ -4978,6 +5157,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R2..R3') on the part with an
+    //   OnAfterGetCurrRecord, the host's OK action logs nothing.
     [Test]
     procedure NRXCur_CardNoRow_PartFilterMoves_OK()
     var
@@ -5005,6 +5186,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R1|R2') on the part with an
+    //   OnAfterGetCurrRecord, the host's Close logs nothing.
     [Test]
     procedure NRXCur_CardNoRow_PartFilterStays_Close()
     var
@@ -5032,6 +5215,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter("No.", 'R1|R2') on the part with an
+    //   OnAfterGetCurrRecord, the host's OK action logs nothing.
     [Test]
     procedure NRXCur_CardNoRow_PartFilterStays_OK()
     var
@@ -5059,6 +5244,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter(Name, 'bravo|charlie') on the part with an
+    //   OnAfterGetCurrRecord, the host's Close logs nothing.
     [Test]
     procedure NRXCur_CardNoRow_PartFilterName_Close()
     var
@@ -5086,6 +5273,8 @@ codeunit 82109 "LT NCQ Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: on the Card host with no row, after the part's Filter.SetFilter(Name, 'bravo|charlie') on the part with an
+    //   OnAfterGetCurrRecord, the host's OK action logs nothing.
     [Test]
     procedure NRXCur_CardNoRow_PartFilterName_OK()
     var
