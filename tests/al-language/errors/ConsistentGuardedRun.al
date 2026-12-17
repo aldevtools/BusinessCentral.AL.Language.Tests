@@ -81,13 +81,6 @@ codeunit 97439 "ERR Consist Insert Other"
     end;
 }
 
-codeunit 97440 "ERR Consist Nothing"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 codeunit 97441 "ERR Consist Insert Fail"
 {
     trigger OnRun()
@@ -211,7 +204,7 @@ codeunit 97444 "ERR Consist Run Tests"
         Row.Consistent(false);
         // BC 27.5, 28.5 and 29.0 (CI batch runs 42826078233, 42826192322, 42826312960): this guarded Codeunit.Run does not return;
         // it raises the inconsistency error of ERR Consist Row, and the Ok := form does not catch it.
-        asserterror Ok := Codeunit.Run(Codeunit::"ERR Consist Nothing");
+        asserterror Ok := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
         Observer.Observe('guarded run', GetLastErrorText());
         Observer.Expect('guarded run', 'The transaction cannot be completed because it will cause inconsistencies in the ERR Consist Row table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
         Observer.Verify();
