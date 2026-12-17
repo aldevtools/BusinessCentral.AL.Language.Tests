@@ -8,6 +8,8 @@
 //   FactBox runs, in OnAfterGetCurrRecord, a procedure of the SingleInstance codeunit that calls a procedure of the held page, which calls
 //   a procedure of the held page's own part (CurrPage.Fb.Page.Refresh()). The tests run in declaration order in one session, in pairs:
 //   the first test of a pair opens the held page and ends it one way, the second opens the other page.
+//   F01-F16 run the same way: each pair must run in order, because the second test reads the log the first one saved in the
+//   SingleInstance codeunit "PGA HE Subs" (the first test asserts nothing by design); run alone, the second test fails.
 //   Ways the held page ended: TestPage.Close(), still open at the end of the test, OK of the TestPage, Page.Run with a PageHandler that
 //   does nothing, Page.RunModal with a ModalPageHandler that invokes OK.
 //   Already pinned: pages/parts/HeldSenderPartAccess.al (the held page closed by TestPage.Close(), reached from a FactBox event while
@@ -402,6 +404,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         // no Close(): the page closes when the test ends
     end;
 
+    // CLAIM: QC host opened with OpenView and left open (gated): at the test end BC asks OnQueryClosePage (OK) and closes host and part; the next test's other host opens and its gated factbox does not reach the held host.
     [Test]
     procedure F02_QcHostOpenView_LeftOpenAtTestEnd_Gated_NextTestSecondHost()
     begin
@@ -430,6 +433,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         // no Close(): the page closes when the test ends
     end;
 
+    // CLAIM: As F02 with OpenEdit: the same close at the test end and the same second host log.
     [Test]
     procedure F04_QcHostOpenEdit_LeftOpenAtTestEnd_Gated_NextTestSecondHost()
     begin
@@ -458,6 +462,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         // no Close(): the page closes when the test ends
     end;
 
+    // CLAIM: QC host left open, ungated: closed at the test end as in F02; the next test's factbox still reaches the closed held host and its part (refresh n=2), no error.
     [Test]
     procedure F06_QcHostOpenView_LeftOpenAtTestEnd_Ungated_NextTestSecondHost()
     begin
@@ -486,6 +491,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         // no Close(): the page closes when the test ends
     end;
 
+    // CLAIM: Host without OnQueryClosePage left open (gated): closed at the test end without an OnQueryClosePage call; the next test's other host opens without reaching it.
     [Test]
     procedure F08_PlainHostOpenView_LeftOpenAtTestEnd_Gated_NextTestSecondHost()
     begin
@@ -514,6 +520,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         // no Close(): the page closes when the test ends
     end;
 
+    // CLAIM: Host without OnQueryClosePage left open, ungated: the next test's factbox still reaches the closed held host and its part (refresh n=2), no error.
     [Test]
     procedure F10_PlainHostOpenView_LeftOpenAtTestEnd_Ungated_NextTestSecondHost()
     begin
@@ -542,6 +549,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         // no Close(): the page closes when the test ends
     end;
 
+    // CLAIM: QC host whose OnQueryClosePage vetoes, left open (gated): at the test end OnQueryClosePage is asked and no close event follows; the next test's other host opens without reaching it.
     [Test]
     procedure F12_QcHostVetoes_LeftOpenAtTestEnd_Gated_NextTestSecondHost()
     begin
@@ -571,6 +579,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Subs.Save();
     end;
 
+    // CLAIM: Control, gated: TestPage.Close() in the test body runs OnQueryClosePage and the close events there, nothing runs at the test end; the next test's other host opens without reaching it.
     [Test]
     procedure F14_QcHostOpenView_ExplicitClose_Gated_NextTestSecondHost()
     begin
@@ -600,6 +609,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Subs.Save();
     end;
 
+    // CLAIM: Control, ungated: after TestPage.Close() in the test body the next test's factbox still reaches the closed held host and its part (refresh n=2), no error.
     [Test]
     procedure F16_QcHostOpenView_ExplicitClose_Ungated_NextTestSecondHost()
     begin
