@@ -8,7 +8,9 @@
 //   primary key while the key is blank. NewHostTypedPartCallShapes.al (corpus PR 2213) measures that on a host with one part that has
 //   no link the SetValue inserts the new host with the typed field still blank, and the part's first Visible() saves the edit. This
 //   file measures the neighbourhood of that insert, one fact at a time on each of the three host types:
-//   - the part: none, one with no link, one linked by SubPageLink on the host key, one with no link in the FactBoxes;
+//   - the part: none, one linked by SubPageLink on the host key, one with no link in the FactBoxes (a part with no link in the
+//     content area is NewHostTypedPartCallShapes.al's Save_{ListPlus,Card,Document}_{OpenNew_New,OpenEdit_HostRow_New,
+//     OpenEdit_Empty_New}, with the same values, so this file does not repeat it);
 //   - the route: OpenNew + New(), OpenEdit on a stored host + New(), OpenEdit on an empty table + New();
 //   - the typed field: a Text field (Name), a Code field, an Integer field, the key;
 //   - what came before New(): an edit of the stored row in the control typed after New(), or in another control; a second New();
@@ -20,7 +22,7 @@
 //   OpenNew of the Worksheet ("The view mode 'Create' is not supported by the page ID ..."), whose cell is dropped.
 //   - On a ListPlus, Card or Document page, a SetValue after New() of a field outside the blank key inserts the new row with the field
 //     still blank (`typed_log` = `[H.OnInsert:///0;]`) and keeps the typed value as an edit that the next save stores (Close:
-//     `[H.OnModify:/N1//0;]`). The same with no part, a part with no link, a part linked by SubPageLink and a part in the FactBoxes;
+//     `[H.OnModify:/N1//0;]`). The same with no part, a part linked by SubPageLink and a part in the FactBoxes;
 //     on all three routes; for a Code and an Integer field; with OnNewRecord, OnInsertRecord and OnModifyRecord declared
 //     (`[P.OnInsertRecord:///0;H.OnInsert:///0;]`, Close `[P.OnModifyRecord:/N1//0;H.OnModify:/N1//0;]`); after a second New(); and
 //     after an edit of the stored row in another control than the one typed next (*_Code2ThenNew: New() saves the edit first,
@@ -159,28 +161,6 @@ page 62908 "NSI NoPart ListPlus"
     }
 }
 
-page 62909 "NSI Unlinked ListPlus"
-{
-    PageType = ListPlus;
-    SourceTable = "NSI Host";
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field("No."; Rec."No.") { ApplicationArea = All; }
-                field(Name; Rec.Name) { ApplicationArea = All; }
-                field(Code2; Rec.Code2) { ApplicationArea = All; }
-                field(Qty; Rec.Qty) { ApplicationArea = All; }
-            }
-            part(Lines; "NSI Lines") { ApplicationArea = All; }
-        }
-    }
-}
-
 page 62910 "NSI Linked ListPlus"
 {
     PageType = ListPlus;
@@ -315,28 +295,6 @@ page 62914 "NSI NoPart Card"
     }
 }
 
-page 62915 "NSI Unlinked Card"
-{
-    PageType = Card;
-    SourceTable = "NSI Host";
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field("No."; Rec."No.") { ApplicationArea = All; }
-                field(Name; Rec.Name) { ApplicationArea = All; }
-                field(Code2; Rec.Code2) { ApplicationArea = All; }
-                field(Qty; Rec.Qty) { ApplicationArea = All; }
-            }
-            part(Lines; "NSI Lines") { ApplicationArea = All; }
-        }
-    }
-}
-
 page 62916 "NSI Linked Card"
 {
     PageType = Card;
@@ -467,28 +425,6 @@ page 62920 "NSI NoPart Document"
                 field(Code2; Rec.Code2) { ApplicationArea = All; }
                 field(Qty; Rec.Qty) { ApplicationArea = All; }
             }
-        }
-    }
-}
-
-page 62921 "NSI Unlinked Document"
-{
-    PageType = Document;
-    SourceTable = "NSI Host";
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            group(General)
-            {
-                field("No."; Rec."No.") { ApplicationArea = All; }
-                field(Name; Rec.Name) { ApplicationArea = All; }
-                field(Code2; Rec.Code2) { ApplicationArea = All; }
-                field(Qty; Rec.Qty) { ApplicationArea = All; }
-            }
-            part(Lines; "NSI Lines") { ApplicationArea = All; }
         }
     }
 }
@@ -699,6 +635,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew_New()
+    // CLAIM: On a ListPlus host with no part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -724,6 +661,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenEdit_HostRow_New()
+    // CLAIM: On a ListPlus host with no part, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -750,6 +688,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenEdit_Empty_New()
+    // CLAIM: On a ListPlus host with no part, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -774,83 +713,8 @@ codeunit 62928 "NSI Tests"
     end;
 
     [Test]
-    procedure ListPlus_Unlinked_OpenNew_New()
-    var
-        P: TestPage "NSI Unlinked ListPlus";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ListPlus_Unlinked_OpenEdit_HostRow_New()
-    var
-        P: TestPage "NSI Unlinked ListPlus";
-    begin
-        Initialize();
-        AddHost();
-        P.OpenEdit();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '1|H1/Stored//0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ListPlus_Unlinked_OpenEdit_Empty_New()
-    var
-        P: TestPage "NSI Unlinked ListPlus";
-    begin
-        Initialize();
-        P.OpenEdit();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure ListPlus_Linked_OpenNew_New()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -876,6 +740,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenEdit_HostRow_New()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -902,6 +767,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenEdit_Empty_New()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -927,6 +793,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_FactBox_OpenNew_New()
+    // CLAIM: On a ListPlus host with a FactBox part with no link, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox ListPlus";
     begin
@@ -952,6 +819,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_FactBox_OpenEdit_HostRow_New()
+    // CLAIM: On a ListPlus host with a FactBox part with no link, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox ListPlus";
     begin
@@ -978,6 +846,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_FactBox_OpenEdit_Empty_New()
+    // CLAIM: On a ListPlus host with a FactBox part with no link, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox ListPlus";
     begin
@@ -1003,6 +872,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew_New_Code2Typed()
+    // CLAIM: On a ListPlus host with no part, after OpenNew + New(): SetValue of Code2 inserts the row with Code2 blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1028,6 +898,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew_New_QtyTyped()
+    // CLAIM: On a ListPlus host with no part, after OpenNew + New(): SetValue of Qty inserts the row with Qty blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1053,6 +924,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew_New_KeyTyped()
+    // CLAIM: On a ListPlus host with no part, after OpenNew + New(): SetValue of No. inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1078,6 +950,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenEdit_HostRow_NameThenNew()
+    // CLAIM: On a ListPlus host with no part, after OpenEdit on a stored row + New(), after an edit in Name before New(): SetValue of Name inserts nothing; New() first saves the stored row's edit; Close inserts the row.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1107,6 +980,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenEdit_HostRow_Code2ThenNew()
+    // CLAIM: On a ListPlus host with no part, after OpenEdit on a stored row + New(), after an edit in Code2 before New(): SetValue of Name inserts the row with Name blank; New() first saves the stored row's edit; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1136,6 +1010,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew_NewTwice()
+    // CLAIM: On a ListPlus host with no part, after OpenNew + New() twice: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1162,6 +1037,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew_New_SecondSetValue()
+    // CLAIM: On a ListPlus host with no part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; a second SetValue runs nothing; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1192,6 +1068,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Traced_OpenNew_New()
+    // CLAIM: On a ListPlus host with no part and logging page triggers, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Traced ListPlus";
     begin
@@ -1217,6 +1094,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Delayed_OpenNew_New()
+    // CLAIM: On a ListPlus host with DelayedInsert, after OpenNew + New(): SetValue of Name inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI Delayed ListPlus";
     begin
@@ -1242,6 +1120,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_NoPart_OpenNew()
+    // CLAIM: On a ListPlus host with no part, after OpenNew: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart ListPlus";
     begin
@@ -1266,6 +1145,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -1290,6 +1170,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_Linked_OpenNew_New_PartVisible()
+    // CLAIM: On a ListPlus host with a SubPageLink part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; the part's first Visible() saves the edit; Close saves nothing.
     var
         P: TestPage "NSI Linked ListPlus";
     begin
@@ -1321,6 +1202,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure ListPlus_FactBox_OpenNew_New_PartVisible()
+    // CLAIM: On a ListPlus host with a FactBox part with no link, after OpenNew + New(): SetValue of Name inserts the row with Name blank; the part's first Visible() saves nothing; Close saves the edit.
     var
         P: TestPage "NSI FactBox ListPlus";
     begin
@@ -1352,6 +1234,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew_New()
+    // CLAIM: On a Card host with no part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1377,6 +1260,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenEdit_HostRow_New()
+    // CLAIM: On a Card host with no part, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1403,6 +1287,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenEdit_Empty_New()
+    // CLAIM: On a Card host with no part, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1427,83 +1312,8 @@ codeunit 62928 "NSI Tests"
     end;
 
     [Test]
-    procedure Card_Unlinked_OpenNew_New()
-    var
-        P: TestPage "NSI Unlinked Card";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Card_Unlinked_OpenEdit_HostRow_New()
-    var
-        P: TestPage "NSI Unlinked Card";
-    begin
-        Initialize();
-        AddHost();
-        P.OpenEdit();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '1|H1/Stored//0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Card_Unlinked_OpenEdit_Empty_New()
-    var
-        P: TestPage "NSI Unlinked Card";
-    begin
-        Initialize();
-        P.OpenEdit();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Card_Linked_OpenNew_New()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -1529,6 +1339,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenEdit_HostRow_New()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -1555,6 +1366,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenEdit_Empty_New()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -1580,6 +1392,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_FactBox_OpenNew_New()
+    // CLAIM: On a Card host with a FactBox part with no link, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox Card";
     begin
@@ -1605,6 +1418,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_FactBox_OpenEdit_HostRow_New()
+    // CLAIM: On a Card host with a FactBox part with no link, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox Card";
     begin
@@ -1631,6 +1445,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_FactBox_OpenEdit_Empty_New()
+    // CLAIM: On a Card host with a FactBox part with no link, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox Card";
     begin
@@ -1656,6 +1471,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew_New_Code2Typed()
+    // CLAIM: On a Card host with no part, after OpenNew + New(): SetValue of Code2 inserts the row with Code2 blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1681,6 +1497,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew_New_QtyTyped()
+    // CLAIM: On a Card host with no part, after OpenNew + New(): SetValue of Qty inserts the row with Qty blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1706,6 +1523,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew_New_KeyTyped()
+    // CLAIM: On a Card host with no part, after OpenNew + New(): SetValue of No. inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1731,6 +1549,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenEdit_HostRow_NameThenNew()
+    // CLAIM: On a Card host with no part, after OpenEdit on a stored row + New(), after an edit in Name before New(): SetValue of Name inserts nothing; New() first saves the stored row's edit; Close inserts the row.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1760,6 +1579,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenEdit_HostRow_Code2ThenNew()
+    // CLAIM: On a Card host with no part, after OpenEdit on a stored row + New(), after an edit in Code2 before New(): SetValue of Name inserts the row with Name blank; New() first saves the stored row's edit; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1789,6 +1609,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew_NewTwice()
+    // CLAIM: On a Card host with no part, after OpenNew + New() twice: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1815,6 +1636,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew_New_SecondSetValue()
+    // CLAIM: On a Card host with no part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; a second SetValue runs nothing; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1845,6 +1667,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Traced_OpenNew_New()
+    // CLAIM: On a Card host with no part and logging page triggers, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Traced Card";
     begin
@@ -1870,6 +1693,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Delayed_OpenNew_New()
+    // CLAIM: On a Card host with DelayedInsert, after OpenNew + New(): SetValue of Name inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI Delayed Card";
     begin
@@ -1895,6 +1719,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_NoPart_OpenNew()
+    // CLAIM: On a Card host with no part, after OpenNew: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Card";
     begin
@@ -1919,6 +1744,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -1943,6 +1769,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_Linked_OpenNew_New_PartVisible()
+    // CLAIM: On a Card host with a SubPageLink part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; the part's first Visible() saves the edit; Close saves nothing.
     var
         P: TestPage "NSI Linked Card";
     begin
@@ -1974,6 +1801,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Card_FactBox_OpenNew_New_PartVisible()
+    // CLAIM: On a Card host with a FactBox part with no link, after OpenNew + New(): SetValue of Name inserts the row with Name blank; the part's first Visible() saves nothing; Close saves the edit.
     var
         P: TestPage "NSI FactBox Card";
     begin
@@ -2005,6 +1833,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew_New()
+    // CLAIM: On a Document host with no part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2030,6 +1859,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenEdit_HostRow_New()
+    // CLAIM: On a Document host with no part, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2056,6 +1886,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenEdit_Empty_New()
+    // CLAIM: On a Document host with no part, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2080,83 +1911,8 @@ codeunit 62928 "NSI Tests"
     end;
 
     [Test]
-    procedure Document_Unlinked_OpenNew_New()
-    var
-        P: TestPage "NSI Unlinked Document";
-    begin
-        Initialize();
-        P.OpenNew();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Document_Unlinked_OpenEdit_HostRow_New()
-    var
-        P: TestPage "NSI Unlinked Document";
-    begin
-        Initialize();
-        AddHost();
-        P.OpenEdit();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '1|H1/Stored//0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '2|///0|H1/Stored//0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '2|/N1//0|H1/Stored//0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Document_Unlinked_OpenEdit_Empty_New()
-    var
-        P: TestPage "NSI Unlinked Document";
-    begin
-        Initialize();
-        P.OpenEdit();
-        P.New();
-        Observer.Observe('open', Log.Take());
-        Observer.Observe('open_rows', Rows());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('open_rows', '0');
-        Observer.Expect('typed_log', '[H.OnInsert:///0;]');
-        Observer.Expect('typed_rows', '1|///0');
-        Observer.Expect('close_log', '[H.OnModify:/N1//0;]');
-        Observer.Expect('close_rows', '1|/N1//0');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Document_Linked_OpenNew_New()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -2182,6 +1938,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenEdit_HostRow_New()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -2208,6 +1965,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenEdit_Empty_New()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -2233,6 +1991,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_FactBox_OpenNew_New()
+    // CLAIM: On a Document host with a FactBox part with no link, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox Document";
     begin
@@ -2258,6 +2017,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_FactBox_OpenEdit_HostRow_New()
+    // CLAIM: On a Document host with a FactBox part with no link, after OpenEdit on a stored row + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox Document";
     begin
@@ -2284,6 +2044,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_FactBox_OpenEdit_Empty_New()
+    // CLAIM: On a Document host with a FactBox part with no link, after OpenEdit on an empty table + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI FactBox Document";
     begin
@@ -2309,6 +2070,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew_New_Code2Typed()
+    // CLAIM: On a Document host with no part, after OpenNew + New(): SetValue of Code2 inserts the row with Code2 blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2334,6 +2096,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew_New_QtyTyped()
+    // CLAIM: On a Document host with no part, after OpenNew + New(): SetValue of Qty inserts the row with Qty blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2359,6 +2122,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew_New_KeyTyped()
+    // CLAIM: On a Document host with no part, after OpenNew + New(): SetValue of No. inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2384,6 +2148,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenEdit_HostRow_NameThenNew()
+    // CLAIM: On a Document host with no part, after OpenEdit on a stored row + New(), after an edit in Name before New(): SetValue of Name inserts nothing; New() first saves the stored row's edit; Close inserts the row.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2413,6 +2178,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenEdit_HostRow_Code2ThenNew()
+    // CLAIM: On a Document host with no part, after OpenEdit on a stored row + New(), after an edit in Code2 before New(): SetValue of Name inserts the row with Name blank; New() first saves the stored row's edit; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2442,6 +2208,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew_NewTwice()
+    // CLAIM: On a Document host with no part, after OpenNew + New() twice: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2468,6 +2235,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew_New_SecondSetValue()
+    // CLAIM: On a Document host with no part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; a second SetValue runs nothing; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2498,6 +2266,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Traced_OpenNew_New()
+    // CLAIM: On a Document host with no part and logging page triggers, after OpenNew + New(): SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Traced Document";
     begin
@@ -2523,6 +2292,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Delayed_OpenNew_New()
+    // CLAIM: On a Document host with DelayedInsert, after OpenNew + New(): SetValue of Name inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI Delayed Document";
     begin
@@ -2548,6 +2318,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_NoPart_OpenNew()
+    // CLAIM: On a Document host with no part, after OpenNew: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI NoPart Document";
     begin
@@ -2572,6 +2343,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew: SetValue of Name inserts the row with Name blank; Close saves the edit.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -2596,6 +2368,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_Linked_OpenNew_New_PartVisible()
+    // CLAIM: On a Document host with a SubPageLink part, after OpenNew + New(): SetValue of Name inserts the row with Name blank; the part's first Visible() saves the edit; Close saves nothing.
     var
         P: TestPage "NSI Linked Document";
     begin
@@ -2627,6 +2400,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Document_FactBox_OpenNew_New_PartVisible()
+    // CLAIM: On a Document host with a FactBox part with no link, after OpenNew + New(): SetValue of Name inserts the row with Name blank; the part's first Visible() saves nothing; Close saves the edit.
     var
         P: TestPage "NSI FactBox Document";
     begin
@@ -2658,6 +2432,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure List_OpenNew_New()
+    // CLAIM: On a List page, after OpenNew + New(): SetValue of Name inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI Plain List";
     begin
@@ -2683,6 +2458,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure List_OpenEdit_HostRow_New()
+    // CLAIM: On a List page, after OpenEdit on a stored row + New(): SetValue of Name inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI Plain List";
     begin
@@ -2709,6 +2485,7 @@ codeunit 62928 "NSI Tests"
 
     [Test]
     procedure Worksheet_OpenEdit_HostRow_New()
+    // CLAIM: On a Worksheet page, after OpenEdit on a stored row + New(): SetValue of Name inserts nothing; Close inserts the row.
     var
         P: TestPage "NSI Plain Worksheet";
     begin
