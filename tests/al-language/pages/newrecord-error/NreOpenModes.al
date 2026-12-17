@@ -272,11 +272,12 @@ codeunit 94452 "NRE Opener"
                 P.OpenEdit();
             'View':
                 P.OpenView();
-            'New':
+            'New', 'NewFirst':
                 P.OpenNew();
         end;
         Log.Step('open');
-        Log.Step('first=' + Format(P.First()));
+        if Log.Mode() <> 'New' then
+            Log.Step('first=' + Format(P.First()));
         P.Close();
         Log.Step('closed');
     end;
@@ -291,11 +292,12 @@ codeunit 94452 "NRE Opener"
                 P.OpenEdit();
             'View':
                 P.OpenView();
-            'New':
+            'New', 'NewFirst':
                 P.OpenNew();
         end;
         Log.Step('open');
-        Log.Step('first=' + Format(P.First()));
+        if Log.Mode() <> 'New' then
+            Log.Step('first=' + Format(P.First()));
         P.Close();
         Log.Step('closed');
     end;
@@ -310,11 +312,12 @@ codeunit 94452 "NRE Opener"
                 P.OpenEdit();
             'View':
                 P.OpenView();
-            'New':
+            'New', 'NewFirst':
                 P.OpenNew();
         end;
         Log.Step('open');
-        Log.Step('first=' + Format(P.First()));
+        if Log.Mode() <> 'New' then
+            Log.Step('first=' + Format(P.First()));
         P.Close();
         Log.Step('closed');
     end;
@@ -329,11 +332,12 @@ codeunit 94452 "NRE Opener"
                 P.OpenEdit();
             'View':
                 P.OpenView();
-            'New':
+            'New', 'NewFirst':
                 P.OpenNew();
         end;
         Log.Step('open');
-        Log.Step('first=' + Format(P.First()));
+        if Log.Mode() <> 'New' then
+            Log.Step('first=' + Format(P.First()));
         P.Close();
         Log.Step('closed');
     end;
@@ -393,13 +397,6 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure List_OpenNew()
-    begin
-        Matrix('List', 'New');
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure ListRO_OpenEdit()
     begin
         Matrix('ListRO', 'Edit');
@@ -414,13 +411,6 @@ codeunit 94458 "NRE Open Tests"
     end;
 
     [Test]
-    procedure ListRO_OpenNew()
-    begin
-        Matrix('ListRO', 'New');
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure Card_OpenEdit()
     begin
         Matrix('Card', 'Edit');
@@ -431,13 +421,6 @@ codeunit 94458 "NRE Open Tests"
     procedure Card_OpenView()
     begin
         Matrix('Card', 'View');
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_OpenNew()
-    begin
-        Matrix('Card', 'New');
         Observer.Finish();
     end;
 
@@ -459,6 +442,118 @@ codeunit 94458 "NRE Open Tests"
     procedure ListSub_OpenNew()
     begin
         Matrix('ListSub', 'New');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNew_Rows_Quiet()
+    begin
+        Cell('cell', 'List', 'New', false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNew_Rows_Raise()
+    begin
+        Cell('cell', 'List', 'New', false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNew_NoRows_Quiet()
+    begin
+        Cell('cell', 'List', 'New', true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNew_NoRows_Raise()
+    begin
+        Cell('cell', 'List', 'New', true, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNew_Rows_Quiet()
+    begin
+        Cell('cell', 'Card', 'New', false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNew_Rows_Raise()
+    begin
+        Cell('cell', 'Card', 'New', false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNew_NoRows_Quiet()
+    begin
+        Cell('cell', 'Card', 'New', true, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNew_NoRows_Raise()
+    begin
+        Cell('cell', 'Card', 'New', true, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_Rows_Quiet()
+    begin
+        Cell('cell', 'ListRO', 'New', false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_Rows_Raise()
+    begin
+        Cell('cell', 'ListRO', 'New', false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListSub_OpenNew_Rows_Quiet()
+    begin
+        Cell('cell', 'ListSub', 'New', false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListSub_OpenNew_Rows_Raise()
+    begin
+        Cell('cell', 'ListSub', 'New', false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNewFirst_Rows_Quiet()
+    begin
+        Cell('cell', 'List', 'NewFirst', false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenNewFirst_Rows_Raise()
+    begin
+        Cell('cell', 'List', 'NewFirst', false, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNewFirst_Rows_Quiet()
+    begin
+        Cell('cell', 'Card', 'NewFirst', false, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_OpenNewFirst_Rows_Raise()
+    begin
+        Cell('cell', 'Card', 'NewFirst', false, true);
         Observer.Finish();
     end;
 }
