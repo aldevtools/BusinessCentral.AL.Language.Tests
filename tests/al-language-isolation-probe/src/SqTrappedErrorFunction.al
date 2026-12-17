@@ -21,7 +21,7 @@
 //   C9 F: A, B and C each: the drawing run, unguarded, a row, a trapped Error.
 //   D1 C: A: Range(3), Next, a row, a trapped TestField on an empty field.
 //   D2 F: A: Range(3), Next, a row, a trapped Get without a row.
-// Weak predictions, because the error ends the code that drew. Each has a RunTests call of its own:
+// In these the error ends the code that drew. Each has a RunTests call of its own, because a codeunit may give no result there (each gave one):
 //   A4 C: A: a row, then a trapped procedure: Range(3), Next, Error.
 //   A4K F: A: a row, then a trapped procedure: Range(3), Next, Commit(), Error.
 //   B5 F: A: a row, then a trapped run, unguarded: Range(3), Next, a row, Error.
@@ -33,7 +33,8 @@
 //   B5K F: A: as B5K C.
 //   B5 C: A: as B5 F.
 // The drawing run is "LT SQPR Number Taker": Range(3), Commit(), Next, two rows, Commit().
-// PREDICTED, not measured yet: no trapped error undoes a draw. A trapped error undoes the rows since the last Commit(), and the end of a test all rows.
+// MEASURED in run 49961772401 (head 93958c75), the same on 27.5, 28.5 and 29.0, every cell as predicted: no trapped error undoes a draw.
+//   A trapped error undoes the rows since the last Commit(), and the end of a test all rows.
 // Not measured: a failed draw; a trapped error in a TestPage, a report or an XMLport; a nested asserterror; another isolation than Function.
 // Object ids 55750-55774: the helpers first, then the cells in the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
