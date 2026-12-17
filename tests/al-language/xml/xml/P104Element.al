@@ -167,7 +167,7 @@ codeunit 71828 "LT P104 Element"
     procedure P104_WriteTo_AllOverloads()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT P104 Blob";
+        Rec: Record "LT Y71 Blob Row";
         E: XmlElement;
         Opt: XmlWriteOptions;
         OutS: OutStream;
@@ -247,7 +247,7 @@ codeunit 71828 "LT P104 Element"
     procedure P104_WriteTo_Variants()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT P104 Blob";
+        Rec: Record "LT Y71 Blob Row";
         E: XmlElement;
         Doc: XmlDocument;
         Opt: XmlWriteOptions;

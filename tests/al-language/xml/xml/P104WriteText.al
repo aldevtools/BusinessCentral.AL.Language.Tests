@@ -73,7 +73,7 @@ codeunit 71814 "LT P104 Write Text"
     end;
 
     [TryFunction]
-    local procedure TryStream(var Nd: XmlText; Mode: Integer; var Rec: Record "LT P104 Blob")
+    local procedure TryStream(var Nd: XmlText; Mode: Integer; var Rec: Record "LT Y71 Blob Row")
     var
         OutS: OutStream;
         Opt: XmlWriteOptions;
@@ -99,7 +99,7 @@ codeunit 71814 "LT P104 Write Text"
 
     local procedure RunStream(var Observer: Codeunit "Probe Observer"; var Nd: XmlText; Name: Text; Mode: Integer)
     var
-        Rec: Record "LT P104 Blob";
+        Rec: Record "LT Y71 Blob Row";
         InS: InStream;
         L: Text;
         T: Text;

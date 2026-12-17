@@ -127,7 +127,7 @@ codeunit 71827 "LT P104 DocType Create"
     procedure P104_Create_WriteTo_Overloads()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT P104 Blob";
+        Rec: Record "LT Y71 Blob Row";
         DT: XmlDocumentType;
         Opt: XmlWriteOptions;
         OutS: OutStream;
