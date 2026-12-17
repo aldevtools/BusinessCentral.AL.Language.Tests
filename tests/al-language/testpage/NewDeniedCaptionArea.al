@@ -378,6 +378,7 @@ codeunit 81825 "LT NDA Tests"
         Observer: Codeunit "Probe Observer";
 
     // The base cell: a Card on R1 (the shape of corpus PR 2236, OpenEdit_Card_TwoRows_New), for the cells below to differ from.
+    // CLAIM: the error of TestPage.New on a denied Card on R1 names the page by its caption "LT NDA Plain Card - R1"; the page stays on R1.
     [Test]
     procedure OpenEdit_PlainCard_TwoRows_New()
     var
@@ -404,6 +405,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Worksheet.
+    // CLAIM: the error of TestPage.New on a denied Worksheet names the page by its caption, the page name "LT NDA Worksheet".
     [Test]
     procedure OpenEdit_Worksheet_TwoRows_New()
     var
@@ -430,6 +432,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A ListPlus.
+    // CLAIM: the error of TestPage.New on a denied ListPlus on R1 names the page by its caption "LT NDA ListPlus - R1".
     [Test]
     procedure OpenEdit_ListPlus_TwoRows_New()
     var
@@ -456,6 +459,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A CardPart that denies inserts, on a Card that allows them, on R1: TestPart.New.
+    // CLAIM: the error of TestPart.New on a denied CardPart names the part by its caption, the part page's name "LT NDA Info Part".
     [Test]
     procedure OpenEdit_Host_CardPart_New()
     var
@@ -486,6 +490,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A ListPart that denies inserts, on a Card that allows them, on R1 (lines 10000 and 20000): TestPart.New.
+    // CLAIM: the error of TestPart.New on a denied ListPart of a Card names the part by its caption, the part page's name "LT NDA Lines Part".
     [Test]
     procedure OpenEdit_Host_ListPart_New()
     var
@@ -516,6 +521,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Card with DataCaptionExpression = 'X ' + Rec.Name.
+    // CLAIM: the error of TestPage.New on a denied Card with a DataCaptionExpression names the page by its caption "LT NDA Dce Card - X First".
     [Test]
     procedure OpenEdit_DceCard_TwoRows_New()
     var
@@ -542,6 +548,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Card whose OnOpenPage sets CurrPage.Caption.
+    // CLAIM: the error of TestPage.New names the page by the caption CurrPage.Caption set in OnOpenPage, "LT NDA Set Other - R1".
     [Test]
     procedure OpenEdit_SetCaptionCard_TwoRows_New()
     var
@@ -568,6 +575,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Card without InsertAllowed whose page extension sets InsertAllowed = false.
+    // CLAIM: the error of TestPage.New on a Card a page extension denies names the page by its caption "LT NDA Ext Card - R1".
     [Test]
     procedure OpenEdit_ExtInsertAllowedCard_TwoRows_New()
     var
@@ -594,6 +602,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Card with CaptionML = ENU = 'LT NDA Ml Other'.
+    // CLAIM: the error of TestPage.New on a denied Card with CaptionML names the page by its caption "LT NDA Ml Other - R1".
     [Test]
     procedure OpenEdit_CaptionMlCard_TwoRows_New()
     var
@@ -620,6 +629,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A List with the page's DataCaptionFields = "No.", filtered to R2 by TestPage.Filter.
+    // CLAIM: the error of TestPage.New on a denied List filtered on its DataCaptionFields names the page by its caption "LT NDA Dcf List - R2".
     [Test]
     procedure OpenEdit_DcfList_FilterR2_New()
     var
@@ -648,6 +658,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // The Card trapped from Page.Run on R2.
+    // CLAIM: the error of TestPage.New on a denied Card trapped from Page.Run on R2 names the page by its caption "LT NDA Plain Card - R2".
     [Test]
     procedure Trap_Card_RunOnR2_New()
     var
@@ -676,6 +687,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // The Card in a ModalPageHandler of Page.RunModal on R2.
+    // CLAIM: the error of TestPage.New on a denied Card in a ModalPageHandler of Page.RunModal on R2 names the page by its caption "LT NDA Plain Card - R2".
     [Test]
     [HandlerFunctions('NdaCardModalHandler')]
     procedure RunModal_Card_OnR2_New()
@@ -697,6 +709,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Card on an empty table: the caption is the page name alone (control).
+    // CLAIM: the error of TestPage.New on a denied Card on an empty table names the page by its caption, the page name "LT NDA Plain Card".
     [Test]
     procedure OpenEdit_PlainCard_Empty_New()
     var
@@ -725,6 +738,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A ListPart that denies inserts, on a Document that allows them, on R1 (lines 10000 and 20000): TestPart.New.
+    // CLAIM: the error of TestPart.New on a denied ListPart of a Document names the part by its caption, the part page's name "LT NDA Lines Part".
     [Test]
     procedure OpenEdit_DocHost_ListPart_New()
     var
@@ -755,6 +769,7 @@ codeunit 81825 "LT NDA Tests"
     end;
 
     // A Card over a temporary source table that OnOpenPage fills with R2 and R1.
+    // CLAIM: the error of TestPage.New on a denied Card over a temporary source table names the page by its caption "LT NDA Temp Card - R1".
     [Test]
     procedure OpenEdit_TempCard_TwoRows_New()
     var
