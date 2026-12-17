@@ -16,7 +16,7 @@ codeunit 73076 "LT P94 Xp Path"
 
     local procedure ImportXml(var Xp: XmlPort "LT P94 Xml Path"; Xml: Text)
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InS: InStream;
     begin
@@ -37,7 +37,7 @@ codeunit 73076 "LT P94 Xp Path"
     procedure Export_PathsInTriggers()
     var
         Xp: XmlPort "LT P94 Xml Path";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -56,7 +56,7 @@ codeunit 73076 "LT P94 Xp Path"
     procedure Export_PathsTwoRows()
     var
         Xp: XmlPort "LT P94 Xml Path";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -74,7 +74,7 @@ codeunit 73076 "LT P94 Xp Path"
     procedure Export_PathsNoRows()
     var
         Xp: XmlPort "LT P94 Xml Path";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -133,7 +133,7 @@ codeunit 73076 "LT P94 Xp Path"
     procedure AfterRun_CurrentPath()
     var
         Xp: XmlPort "LT P94 Xml Path";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         Result: Text;
     begin
@@ -161,7 +161,7 @@ codeunit 73077 "LT P94 Xp Flow"
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT P94 Helper";
 
-    local procedure ExportMode(Mode: Integer; var Row: Record "LT P94 Blob" temporary; var Log: Text): Boolean
+    local procedure ExportMode(Mode: Integer; var Row: Record "LT PnE Stream Rec" temporary; var Log: Text): Boolean
     var
         Xp: XmlPort "LT P94 Xml Flow";
         OutS: OutStream;
@@ -178,7 +178,7 @@ codeunit 73077 "LT P94 Xp Flow"
     local procedure ImportMode(Mode: Integer; var Log: Text): Boolean
     var
         Xp: XmlPort "LT P94 Xml Flow";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InS: InStream;
         Result: Boolean;
@@ -196,7 +196,7 @@ codeunit 73077 "LT P94 Xp Flow"
     [Test]
     procedure Export_NoFlowControl()
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         Log: Text;
         Ok: Boolean;
     begin
@@ -215,7 +215,7 @@ codeunit 73077 "LT P94 Xp Flow"
     [Test]
     procedure Export_Break()
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         Log: Text;
         Ok: Boolean;
     begin
@@ -234,7 +234,7 @@ codeunit 73077 "LT P94 Xp Flow"
     [Test]
     procedure Export_BreakUnbound()
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         Log: Text;
         Ok: Boolean;
     begin
@@ -253,7 +253,7 @@ codeunit 73077 "LT P94 Xp Flow"
     [Test]
     procedure Export_Quit()
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         Log: Text;
         Ok: Boolean;
     begin

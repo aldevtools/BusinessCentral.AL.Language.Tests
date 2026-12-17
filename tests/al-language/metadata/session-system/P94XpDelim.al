@@ -16,7 +16,7 @@ codeunit 73073 "LT P94 Xp Delim"
 
     local procedure ExportPlain(var Xp: XmlPort "LT P94 Csv Plain"): Text
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Row.Data.CreateOutStream(OutS);
@@ -27,7 +27,7 @@ codeunit 73073 "LT P94 Xp Delim"
 
     local procedure ExportDeclared(var Xp: XmlPort "LT P94 Csv Declared"): Text
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Row.Data.CreateOutStream(OutS);
@@ -38,7 +38,7 @@ codeunit 73073 "LT P94 Xp Delim"
 
     local procedure ExportTwo(var Xp: XmlPort "LT P94 Csv Two"): Text
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Row.Data.CreateOutStream(OutS);
@@ -49,7 +49,7 @@ codeunit 73073 "LT P94 Xp Delim"
 
     local procedure ExportTwoDecl(var Xp: XmlPort "LT P94 Csv Two Decl"): Text
     var
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Row.Data.CreateOutStream(OutS);
@@ -535,7 +535,7 @@ codeunit 73073 "LT P94 Xp Delim"
     procedure InTrigger_SeeDeclaredValues()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -554,7 +554,7 @@ codeunit 73073 "LT P94 Xp Delim"
     procedure InTrigger_SeeValuesSetOutside()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -575,7 +575,7 @@ codeunit 73073 "LT P94 Xp Delim"
     procedure InTrigger_SetFieldSeparator()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -595,7 +595,7 @@ codeunit 73073 "LT P94 Xp Delim"
     procedure InTrigger_SetFieldDelimiter()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -615,7 +615,7 @@ codeunit 73073 "LT P94 Xp Delim"
     procedure InTrigger_SetRecordSeparator()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();

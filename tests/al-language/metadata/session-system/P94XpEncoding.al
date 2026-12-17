@@ -14,7 +14,7 @@ codeunit 73074 "LT P94 Xp Encoding"
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT P94 Helper";
 
-    local procedure ExportLen(var Xp: XmlPort "LT P94 Csv Plain"; var Row: Record "LT P94 Blob" temporary): Integer
+    local procedure ExportLen(var Xp: XmlPort "LT P94 Csv Plain"; var Row: Record "LT PnE Stream Rec" temporary): Integer
     var
         OutS: OutStream;
     begin
@@ -65,10 +65,10 @@ codeunit 73074 "LT P94 Xp Encoding"
         Xp2: XmlPort "LT P94 Csv Plain";
         Xp3: XmlPort "LT P94 Csv Plain";
         Xp4: XmlPort "LT P94 Csv Plain";
-        Row1: Record "LT P94 Blob" temporary;
-        Row2: Record "LT P94 Blob" temporary;
-        Row3: Record "LT P94 Blob" temporary;
-        Row4: Record "LT P94 Blob" temporary;
+        Row1: Record "LT PnE Stream Rec" temporary;
+        Row2: Record "LT PnE Stream Rec" temporary;
+        Row3: Record "LT PnE Stream Rec" temporary;
+        Row4: Record "LT PnE Stream Rec" temporary;
     begin
         Helper.Wipe();
         Helper.Seed();
@@ -102,10 +102,10 @@ codeunit 73074 "LT P94 Xp Encoding"
         Xp2: XmlPort "LT P94 Csv Plain";
         Xp3: XmlPort "LT P94 Csv Plain";
         Xp4: XmlPort "LT P94 Csv Plain";
-        Row1: Record "LT P94 Blob" temporary;
-        Row2: Record "LT P94 Blob" temporary;
-        Row3: Record "LT P94 Blob" temporary;
-        Row4: Record "LT P94 Blob" temporary;
+        Row1: Record "LT PnE Stream Rec" temporary;
+        Row2: Record "LT PnE Stream Rec" temporary;
+        Row3: Record "LT PnE Stream Rec" temporary;
+        Row4: Record "LT PnE Stream Rec" temporary;
         Name: Text;
     begin
         Helper.Wipe();
@@ -142,9 +142,9 @@ codeunit 73074 "LT P94 Xp Encoding"
         Xp1: XmlPort "LT P94 Csv Plain";
         Xp2: XmlPort "LT P94 Csv Plain";
         Xp3: XmlPort "LT P94 Csv Plain";
-        Row1: Record "LT P94 Blob" temporary;
-        Row2: Record "LT P94 Blob" temporary;
-        Row3: Record "LT P94 Blob" temporary;
+        Row1: Record "LT PnE Stream Rec" temporary;
+        Row2: Record "LT PnE Stream Rec" temporary;
+        Row3: Record "LT PnE Stream Rec" temporary;
         Name: Text;
     begin
         Helper.Wipe();
@@ -172,7 +172,7 @@ codeunit 73074 "LT P94 Xp Encoding"
     procedure Export_DeclaredUtf8_ThenOverrideUtf16()
     var
         Plain: XmlPort "LT P94 Csv Declared";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         LenUtf8: Integer;
         LenUtf16: Integer;
@@ -205,7 +205,7 @@ codeunit 73074 "LT P94 Xp Encoding"
     procedure InTrigger_SetEncoding()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();

@@ -68,7 +68,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Export_FilenameInTriggers_NotSet()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -87,7 +87,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Export_FilenameInTriggers_Set()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -109,7 +109,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Import_FilenameInTriggers_NotSet()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InS: InStream;
     begin
@@ -130,7 +130,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Import_FilenameInTriggers_Set()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InS: InStream;
     begin

@@ -67,10 +67,10 @@ codeunit 74214 "LT PlT TaskScheduler"
         Id: Guid;
         Id2: Guid;
     begin
-        Id := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false);
+        Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
         Observer.Observe('id_null', Format(IsNullGuid(Id)));
         Observer.Observe('exists', Format(TaskScheduler.TaskExists(Id)));
-        Id2 := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false);
+        Id2 := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
         Observer.Observe('second_differs', Format(Id <> Id2));
         Observer.Observe('second_exists', Format(TaskScheduler.TaskExists(Id2)));
         Observer.Observe('cancel_first', Format(TaskScheduler.CancelTask(Id)));
@@ -96,7 +96,7 @@ codeunit 74214 "LT PlT TaskScheduler"
         Observer: Codeunit "Probe Observer";
         Id: Guid;
     begin
-        Id := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", Codeunit::"LT PlT Task Failure", false);
+        Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", Codeunit::"LT STC Worker Committed", false);
         Observer.Observe('id_null', Format(IsNullGuid(Id)));
         Observer.Observe('exists', Format(TaskScheduler.TaskExists(Id)));
         Observer.Observe('cancel', Format(TaskScheduler.CancelTask(Id)));
@@ -113,9 +113,9 @@ codeunit 74214 "LT PlT TaskScheduler"
         Id: Guid;
         Id2: Guid;
     begin
-        Id := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false, CompanyName());
+        Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false, CompanyName());
         Observer.Observe('company_exists', Format(TaskScheduler.TaskExists(Id)));
-        Id2 := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false, CompanyName(), CurrentDateTime() + 86400000);
+        Id2 := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false, CompanyName(), CurrentDateTime() + 86400000);
         Observer.Observe('start_exists', Format(TaskScheduler.TaskExists(Id2)));
         Observer.Observe('cancel_company', Format(TaskScheduler.CancelTask(Id)));
         Observer.Observe('cancel_start', Format(TaskScheduler.CancelTask(Id2)));
@@ -137,7 +137,7 @@ codeunit 74214 "LT PlT TaskScheduler"
         Row.Init();
         Row."No." := 1;
         Row.Insert();
-        Id := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false, CompanyName(), CurrentDateTime() + 86400000, Row.RecordId());
+        Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false, CompanyName(), CurrentDateTime() + 86400000, Row.RecordId());
         Observer.Observe('exists', Format(TaskScheduler.TaskExists(Id)));
         Observer.Observe('cancel', Format(TaskScheduler.CancelTask(Id)));
         Row.DeleteAll();
@@ -176,7 +176,7 @@ codeunit 74214 "LT PlT TaskScheduler"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        asserterror TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 99999999, false);
+        asserterror TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 99999999, false);
         Observer.Observe('unknown_failure_codeunit|text', ScrubCaller(GetLastErrorText()));
         Observer.Observe('unknown_failure_codeunit|code', GetLastErrorCode());
         ClearLastError();
@@ -190,7 +190,7 @@ codeunit 74214 "LT PlT TaskScheduler"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false, 'No Such Company For Probe');
+        TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false, 'No Such Company For Probe');
         Observer.Observe('unknown_company', 'no error');
         Observer.Expect('unknown_company', 'no error');
         Observer.Verify();
@@ -204,7 +204,7 @@ codeunit 74214 "LT PlT TaskScheduler"
     begin
         asserterror
         begin
-            Id := TaskScheduler.CreateTask(Codeunit::"LT PlT Task Target", 0, false);
+            Id := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
             Error('boom');
         end;
         Observer.ObserveError('err');
