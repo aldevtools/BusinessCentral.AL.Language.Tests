@@ -399,6 +399,13 @@ codeunit 91172 "NRE Opener"
         end;
         P.Close();
         Log.Step('closed');
+        if Log.Mode() = 'KeySetValue' then begin
+            Row.SetCurrentKey(Id);
+            if Row.FindSet() then
+                repeat
+                    Log.Step('row=' + Format(Row.Id) + ':' + Row.Name);
+                until Row.Next() = 0;
+        end;
     end;
 
     local procedure OpenListRO()
@@ -898,7 +905,7 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_ThenKeySetValue()
     begin
-        RoNewModeErrs('KeySetValue', false, 'OnOpenPage;open;set;id=1;closed;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
+        RoNewModeErrs('KeySetValue', false, 'OnOpenPage;open;set;id=1;closed;row=1:One;row=2:Two;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
     end;
 
     [Test]
