@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own tables 59516, 59517 and 59520, helper codeunit 59519; another company of the database
 // local object: the cells need a table that nothing else writes or locks
 // Probe (AL Runner issue 10598): is a RecordRef.LockTable the same as a Record.LockTable for a write through an old buffer, whatever the buffer, the write and
-//   the number of Commits are? Corpus pull request 2315 (StaleModifyRecordRefLock.al) measures it for one shape: the buffer of an Insert, one Commit,
+//   the number of Commits are? Corpus pull request 2315 (StaleModifyRecordRefLock.al, not merged yet) measures it for one shape: the buffer of an Insert, one Commit,
 //   Modify(false). Each cell here with a RecordRef lock has the same steps with a Record lock as its control, and the first four groups one without a lock.
 // Every cell: the buffer of one variable, another variable modifies the row (Body 'other'), Commit, the lock step, then the write through the first
 //   variable (Body 'stale').
@@ -28,6 +28,8 @@
 //   TestRecordStaleBufferWrite.al has that with a Get under the lock).
 //   A Modify of the row or of another row of the table lets the write pass beside a lock of another table too, an Insert into another table does not.
 //   The trigger runs once, also before the error. A buffer of another company needs the lock in that company.
+// The cells with a Record lock repeat on purpose what RU_Stale_InsertBuffer_OtherLockTableGet and RU_Stale_GetBuffer_OtherLockTableGet of
+//   TestRecordStaleBufferWrite.al pin for a Get under the lock: each is the control of its RecordRef pair, with the same steps on the same table.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
@@ -98,6 +100,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyTrue_NoLock()
+    // CLAIM: The buffer of the variable's own Insert, no lock: Modify(true) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -111,6 +114,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyTrue_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table: Modify(true) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -124,6 +128,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyTrue_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table: Modify(true) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -137,6 +142,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_Delete_NoLock()
+    // CLAIM: The buffer of the variable's own Insert, no lock: Delete(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -150,6 +156,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_Delete_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table: Delete(false) goes through, and stored reads 'no row'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -163,6 +170,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_Delete_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table: Delete(false) goes through, and stored reads 'no row'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -176,6 +184,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure GetBuffer_ModifyFalse_NoLock()
+    // CLAIM: A buffer read by Get of the committed row, no lock: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -189,6 +198,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure GetBuffer_ModifyFalse_RecordLock()
+    // CLAIM: A buffer read by Get of the committed row, Record.LockTable of the table: Modify(false) raises DB:RecordChanged, and stored reads
+    //   'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -202,6 +213,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure GetBuffer_ModifyFalse_RecordRefLock()
+    // CLAIM: A buffer read by Get of the committed row, RecordRef.LockTable of the table: Modify(false) raises DB:RecordChanged, and stored reads
+    //   'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -215,6 +228,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_TwoCommits_ModifyFalse_NoLock()
+    // CLAIM: The buffer of the variable's own Insert with a Commit after the Insert, no lock: Modify(false) raises DB:RecordChanged, and stored
+    //   reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -228,6 +243,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_TwoCommits_ModifyFalse_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert with a Commit after the Insert, Record.LockTable of the table: Modify(false) goes through, and
+    //   stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -241,6 +258,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_TwoCommits_ModifyFalse_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert with a Commit after the Insert, RecordRef.LockTable of the table: Modify(false) goes through,
+    //   and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -254,6 +273,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table only: Modify(false) raises DB:RecordChanged, and stored
+    //   reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -267,6 +288,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table only: Modify(false) raises DB:RecordChanged, and stored
+    //   reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -280,6 +303,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock_ThenCommit()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then a Commit: Modify(false) raises DB:RecordChanged, and
+    //   stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -293,6 +318,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenCommit()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then a Commit: Modify(false) raises DB:RecordChanged, and
+    //   stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -306,6 +333,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_ThenThis_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table, then Record.LockTable of the table: Modify(false) goes
+    //   through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -319,6 +348,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_ThenThis_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table, then RecordRef.LockTable of the table: Modify(false)
+    //   goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -332,6 +363,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_DeleteTrue_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table: Delete(true) goes through, and stored reads 'no row'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -345,6 +377,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_DeleteTrue_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table: Delete(true) goes through, and stored reads 'no row'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -358,6 +391,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table: Modify(false) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -371,6 +405,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_GetTableLock()
+    // CLAIM: The buffer of the variable's own Insert, LockTable of the table through a RecordRef from GetTable: Modify(false) goes through, and
+    //   stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -384,6 +420,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure OwnModifyBuffer_ModifyFalse_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert and Modify, Record.LockTable of the table: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -397,6 +435,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure OwnModifyBuffer_ModifyFalse_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert and Modify, RecordRef.LockTable of the table: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -410,6 +450,7 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure GetInTransactionBuffer_ModifyFalse_RecordLock()
+    // CLAIM: A buffer read by Get of a row not committed yet, Record.LockTable of the table: Modify(false) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -423,6 +464,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure GetInTransactionBuffer_ModifyFalse_RecordRefLock()
+    // CLAIM: A buffer read by Get of a row not committed yet, RecordRef.LockTable of the table: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -436,6 +479,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock_ThenGet()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then a Get of the row: Modify(false) goes through, and stored
+    //   reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -449,6 +494,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenGet()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then a Get of the row: Modify(false) goes through, and
+    //   stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -462,6 +509,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock_ThenFindFirst()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then a FindFirst: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -475,6 +524,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenFindFirst()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then a FindFirst: Modify(false) goes through, and stored
+    //   reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -488,6 +539,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenGet()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table only, then a Get of the row: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -501,6 +554,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenGet()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table only, then a Get of the row: Modify(false) raises
+    //   DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -514,6 +569,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTableRecord_ThenThisRecordRef()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table, then RecordRef.LockTable of the table: Modify(false) goes
+    //   through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -527,6 +584,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTableRecordRef_ThenThisRecord()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table, then Record.LockTable of the table: Modify(false) goes
+    //   through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -540,6 +599,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_ThisRecord_ThenOtherTableRecord()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then Record.LockTable of another table: Modify(false) goes
+    //   through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -553,6 +614,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_ThisRecord_ThenOtherTableRecordRef()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then RecordRef.LockTable of another table: Modify(false) goes
+    //   through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -566,6 +629,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_ThisRecordRef_ThenOtherTableRecord()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then Record.LockTable of another table: Modify(false) goes
+    //   through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -579,6 +644,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_ThisRecordRef_ThenOtherTableRecordRef()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then RecordRef.LockTable of another table: Modify(false)
+    //   goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -592,6 +659,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock_ThenCount()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then a Count: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -605,6 +674,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenCount()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then a Count: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -618,6 +689,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock_ThenFindSet()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then a FindSet to the end: Modify(false) goes through, and
+    //   stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -631,6 +704,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenFindSet()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then a FindSet to the end: Modify(false) goes through, and
+    //   stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -644,6 +719,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordLock_ThenModifyOtherRow()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table, then a Modify of row 2: Modify(false) goes through, and stored
+    //   reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -657,6 +734,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_RecordRefLock_ThenModifyOtherRow()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table, then a Modify of row 2: Modify(false) goes through, and
+    //   stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -670,6 +749,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenModifyOtherRow()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table only, then a Modify of row 2: Modify(false) goes through,
+    //   and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -683,6 +764,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenModifyOtherRow()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table only, then a Modify of row 2: Modify(false) goes through,
+    //   and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -696,6 +779,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenModifyTheRow()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table only, then a Modify of the row by another variable:
+    //   Modify(false) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -709,6 +794,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenModifyTheRow()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table only, then a Modify of the row by another variable:
+    //   Modify(false) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -722,6 +809,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordLock_ThenInsertOfOtherTable()
+    // CLAIM: The buffer of the variable's own Insert, Record.LockTable of another table only, then an Insert into another table: Modify(false)
+    //   raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -735,6 +824,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure InsertBuffer_ModifyFalse_OtherTable_RecordRefLock_ThenInsertOfOtherTable()
+    // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of another table only, then an Insert into another table: Modify(false)
+    //   raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -748,6 +839,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_ModifyTrue_RecordLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, Record.LockTable of the table: Modify(true) goes
+    //   through, and stored reads 'stale', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -761,6 +854,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_ModifyTrue_RecordRefLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, RecordRef.LockTable of the table: Modify(true) goes
+    //   through, and stored reads 'stale', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -774,6 +869,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_ModifyTrue_OtherTable_RecordLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, Record.LockTable of another table only: Modify(true)
+    //   raises DB:RecordChanged, and stored reads 'other', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -787,6 +884,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_ModifyTrue_OtherTable_RecordRefLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, RecordRef.LockTable of another table only: Modify(true)
+    //   raises DB:RecordChanged, and stored reads 'other', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -800,6 +899,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_GetBuffer_ModifyTrue_RecordLock()
+    // CLAIM: On the table with triggers of its own: a buffer read by Get of the committed row, Record.LockTable of the table: Modify(true) raises
+    //   DB:RecordChanged, and stored reads 'other', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -813,6 +914,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_GetBuffer_ModifyTrue_RecordRefLock()
+    // CLAIM: On the table with triggers of its own: a buffer read by Get of the committed row, RecordRef.LockTable of the table: Modify(true) raises
+    //   DB:RecordChanged, and stored reads 'other', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -826,6 +929,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_DeleteTrue_RecordLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, Record.LockTable of the table: Delete(true) goes
+    //   through, and stored reads 'no row', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -839,6 +944,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_DeleteTrue_RecordRefLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, RecordRef.LockTable of the table: Delete(true) goes
+    //   through, and stored reads 'no row', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -852,6 +959,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_DeleteTrue_OtherTable_RecordLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, Record.LockTable of another table only: Delete(true)
+    //   raises DB:RecordChanged, and stored reads 'other', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -865,6 +974,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure Trigger_InsertBuffer_DeleteTrue_OtherTable_RecordRefLock()
+    // CLAIM: On the table with triggers of its own: the buffer of the variable's own Insert, RecordRef.LockTable of another table only: Delete(true)
+    //   raises DB:RecordChanged, and stored reads 'other', the trigger ran 1 time(s).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -878,6 +989,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure OtherCompanyBuffer_ModifyFalse_BufferCompany_RecordLock()
+    // CLAIM: A buffer of another company, Record.LockTable of the table in the company of the buffer: Modify(false) goes through, and stored reads
+    //   'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -890,6 +1003,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure OtherCompanyBuffer_ModifyFalse_BufferCompany_RecordRefLock()
+    // CLAIM: A buffer of another company, RecordRef.LockTable of the table in the company of the buffer: Modify(false) goes through, and stored
+    //   reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -902,6 +1017,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure OtherCompanyBuffer_ModifyFalse_SessionCompany_RecordLock()
+    // CLAIM: A buffer of another company, Record.LockTable of the table in the company of the session: Modify(false) raises DB:RecordChanged, and
+    //   stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
@@ -914,6 +1031,8 @@ codeunit 59518 "REC RefLm Tests"
 
     [Test]
     procedure OtherCompanyBuffer_ModifyFalse_SessionCompany_RecordRefLock()
+    // CLAIM: A buffer of another company, RecordRef.LockTable of the table in the company of the session: Modify(false) raises DB:RecordChanged, and
+    //   stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
