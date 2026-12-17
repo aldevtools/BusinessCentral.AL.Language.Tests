@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 57510 to 57512, codeunits 57552 (walker) and 57553 (tests), pages 57510 to 57518
+// Fixtures used: Probe Observer (69160); own tables 57510 to 57512, codeunits 57552 (walker) and 57553 (tests), pages 57510 to 57516
 // local object: what a moved-Rec ListPart reads and logs after the host's and the part's own moves in a sequence, after a host
 //   action that calls CurrPage.Update(true) or CurrPage.Update() on an asking host, and when a host update comes from outside an
 //   action.
