@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-commitbehavior-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 89277-89287
+// Fixtures used: Probe Observer (codeunit 69160); own objects 89277-89287 and 89307
 // Probe: al-runner issue 6924; observed first, then asserted, measured on BC 27.5, 28.5 and 29.0 (the same on all three). Follows GRNMode.Codeunit.al:
 //   the same nested guarded run that marks tables with Consistent(false) and ends with Error(''), here followed by a WRITE of the outer
 //   codeunit: after the nested run dropped, the outer OnRun inserts one row, then ends.
@@ -26,6 +26,11 @@
 //   No (code Dialog, text '' or 'check failed') and the change is rolled back with it (row unchanged after the run and after a Commit and an
 //   unrelated error), or Yes when the outer ends normally and the changed or deleted row is durable. The table the nested run marked and the
 //   untouched table behave the same.
+//   Third matrix (round 3): Modify and Delete after the nested drop for the other pairs (Ignore with Rec_DocTable and Rec_Other, Plain with
+//   NoArg_Other and Rec_Other: outer ends ErrEmpty with Same, Ends with Same and Untouched), and cells with the nested run held by a
+//   procedure with [CommitBehavior(CommitBehavior::Error)] (codeunit "CGI Outer Error"): Nested_Error_<Nested>_<ErrEmpty|Ends>_<Insert|Modify|Delete>,
+//   all three nested kinds, the table the nested run marked. Result: the same as for Ignore and Plain: no error on the write, outer No and
+//   the write rolled back with Error(''), Yes and durable when it ends normally.
 // BC versions: 27, 28, 29
 
 table 89277 "CGI Doc"
@@ -531,6 +536,116 @@ codeunit 89287 "CGI Outer Write Plain"
         end else begin
             Third.Delete();
             Mode.Add('deleted');
+        end;
+    end;
+}
+
+codeunit 89307 "CGI Outer Error"
+{
+    SingleInstance = true;
+    TableNo = "CGI Doc";
+
+    trigger OnRun()
+    var
+        Mode: Codeunit "CGI Mode";
+    begin
+        RunNested(Rec);
+        WriteAfter();
+        case Mode.OuterEnd() of
+            'ErrEmpty':
+                Error('');
+            'ErrText':
+                Error('check failed');
+        end;
+    end;
+
+    var
+        InnerRec: Codeunit "CGI Inner Rec";
+        Inner: Codeunit "CGI Inner";
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure RunNested(var Doc: Record "CGI Doc")
+    var
+        Mode: Codeunit "CGI Mode";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        if Mode.Nested() = 'NoArg_Other' then
+            Ok := Inner.Run()
+        else
+            Ok := InnerRec.Run(Doc);
+        Mode.Add('nested=' + Format(Ok) + ' code=' + GetLastErrorCode() + ' text=' + GetLastErrorText());
+    end;
+
+    // the outer codeunit inserts (a new row), modifies or deletes (the row that existed before the run) after the nested run dropped,
+    // in the table the nested run marked
+    local procedure WriteAfter()
+    var
+        Mode: Codeunit "CGI Mode";
+        Doc: Record "CGI Doc";
+        Other: Record "CGI Other";
+    begin
+        if Mode.Nested() = 'Rec_DocTable' then
+            WriteDoc(Doc)
+        else
+            WriteOther(Other);
+    end;
+
+    local procedure WriteDoc(var Doc: Record "CGI Doc")
+    var
+        Mode: Codeunit "CGI Mode";
+    begin
+        case Mode.Write() of
+            'Insert':
+                begin
+                    Doc.Init();
+                    Doc.Id := 0;
+                    Doc.Name := 'outer';
+                    Doc.Insert();
+                    Mode.Add('inserted');
+                end;
+            'Modify':
+                begin
+                    Doc.FindFirst();
+                    Doc.Name := 'outer';
+                    Doc.Modify();
+                    Mode.Add('modified');
+                end;
+            'Delete':
+                begin
+                    Doc.FindFirst();
+                    Doc.Delete();
+                    Mode.Add('deleted');
+                end;
+        end;
+    end;
+
+    local procedure WriteOther(var Other: Record "CGI Other")
+    var
+        Mode: Codeunit "CGI Mode";
+    begin
+        case Mode.Write() of
+            'Insert':
+                begin
+                    Other.Init();
+                    Other.Id := 0;
+                    Other.Name := 'outer';
+                    Other.Insert();
+                    Mode.Add('inserted');
+                end;
+            'Modify':
+                begin
+                    Other.FindFirst();
+                    Other.Name := 'outer';
+                    Other.Modify();
+                    Mode.Add('modified');
+                end;
+            'Delete':
+                begin
+                    Other.FindFirst();
+                    Other.Delete();
+                    Mode.Add('deleted');
+                end;
         end;
     end;
 }
@@ -1279,6 +1394,24 @@ codeunit 89285 "CGI Tests"
         Observer.Observe('durable rows', DurableRows());
     end;
 
+    local procedure ErrorCell(var Observer: Codeunit "Probe Observer")
+    var
+        Doc: Record "CGI Doc";
+        Outer: Codeunit "CGI Outer Error";
+        Mode: Codeunit "CGI Mode";
+        Ok: Boolean;
+    begin
+        Doc.FindFirst();
+        Ok := Outer.Run(Doc);
+        Observer.Observe('outer run', Format(Ok));
+        Observer.ObserveError('last error');
+        Observer.Observe('log', Mode.Log());
+        Observer.Observe('rows after run', Rows());
+        Commit();
+        Observer.Observe('commit', 'done');
+        Observer.Observe('durable rows', DurableRows());
+    end;
+
     [Test]
     procedure Nested_Ignore_NoArg_Other_ErrEmpty_ModifySame()
     var
@@ -1684,6 +1817,732 @@ codeunit 89285 "CGI Tests"
         Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[]');
         Observer.Expect('commit', 'done');
         Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_DocTable_ErrEmpty_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'ErrEmpty', 'Same', 'Modify');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_DocTable_Ends_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'Ends', 'Same', 'Modify');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[outer;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[outer;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_DocTable_Ends_ModifyUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'Ends', 'Untouched', 'Modify');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_DocTable_ErrEmpty_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'ErrEmpty', 'Same', 'Delete');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_DocTable_Ends_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'Ends', 'Same', 'Delete');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_DocTable_Ends_DeleteUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'Ends', 'Untouched', 'Delete');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_Other_ErrEmpty_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'ErrEmpty', 'Same', 'Modify');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_Other_Ends_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Same', 'Modify');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_Other_Ends_ModifyUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Untouched', 'Modify');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_Other_ErrEmpty_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'ErrEmpty', 'Same', 'Delete');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_Other_Ends_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Same', 'Delete');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Ignore_Rec_Other_Ends_DeleteUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Untouched', 'Delete');
+        WriteCell('Ignore', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_NoArg_Other_ErrEmpty_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'ErrEmpty', 'Same', 'Modify');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_NoArg_Other_Ends_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'Ends', 'Same', 'Modify');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_NoArg_Other_Ends_ModifyUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'Ends', 'Untouched', 'Modify');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_NoArg_Other_ErrEmpty_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'ErrEmpty', 'Same', 'Delete');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_NoArg_Other_Ends_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'Ends', 'Same', 'Delete');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_NoArg_Other_Ends_DeleteUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'Ends', 'Untouched', 'Delete');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_Rec_Other_ErrEmpty_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'ErrEmpty', 'Same', 'Modify');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_Rec_Other_Ends_ModifySame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Same', 'Modify');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_Rec_Other_Ends_ModifyUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Untouched', 'Modify');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[outer;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_Rec_Other_ErrEmpty_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'ErrEmpty', 'Same', 'Delete');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_Rec_Other_Ends_DeleteSame()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Same', 'Delete');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Plain_Rec_Other_Ends_DeleteUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Untouched', 'Delete');
+        WriteCell('Plain', Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_NoArg_Other_ErrEmpty_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "CGI Mode";
+    begin
+        Initialize('NoArg_Other', 'ErrEmpty', 'Same');
+        Mode.SetWrite('Insert');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;inserted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_NoArg_Other_ErrEmpty_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'ErrEmpty', 'Same', 'Modify');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_NoArg_Other_ErrEmpty_Delete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'ErrEmpty', 'Same', 'Delete');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_NoArg_Other_Ends_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "CGI Mode";
+    begin
+        Initialize('NoArg_Other', 'Ends', 'Same');
+        Mode.SetWrite('Insert');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;inserted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_NoArg_Other_Ends_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'Ends', 'Same', 'Modify');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_NoArg_Other_Ends_Delete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('NoArg_Other', 'Ends', 'Same', 'Delete');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_DocTable_ErrEmpty_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "CGI Mode";
+    begin
+        Initialize('Rec_DocTable', 'ErrEmpty', 'Same');
+        Mode.SetWrite('Insert');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;inserted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_DocTable_ErrEmpty_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'ErrEmpty', 'Same', 'Modify');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_DocTable_ErrEmpty_Delete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'ErrEmpty', 'Same', 'Delete');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_DocTable_Ends_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "CGI Mode";
+    begin
+        Initialize('Rec_DocTable', 'Ends', 'Same');
+        Mode.SetWrite('Insert');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;inserted;');
+        Observer.Expect('rows after run', 'doc=[doc;outer;] other=[] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;outer;] other=[] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_DocTable_Ends_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'Ends', 'Same', 'Modify');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[outer;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[outer;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_DocTable_Ends_Delete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_DocTable', 'Ends', 'Same', 'Delete');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_Other_ErrEmpty_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "CGI Mode";
+    begin
+        Initialize('Rec_Other', 'ErrEmpty', 'Same');
+        Mode.SetWrite('Insert');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;inserted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_Other_ErrEmpty_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'ErrEmpty', 'Same', 'Modify');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_Other_ErrEmpty_Delete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'ErrEmpty', 'Same', 'Delete');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'No');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[seed;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_Other_Ends_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "CGI Mode";
+    begin
+        Initialize('Rec_Other', 'Ends', 'Same');
+        Mode.SetWrite('Insert');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;inserted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_Other_Ends_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Same', 'Modify');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;modified;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[outer;] third=[seed;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nested_Error_Rec_Other_Ends_Delete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeWrite('Rec_Other', 'Ends', 'Same', 'Delete');
+        ErrorCell(Observer);
+        Observer.Expect('outer run', 'Yes');
+        Observer.Expect('last error|text', '');
+        Observer.Expect('last error|code', 'Dialog');
+        Observer.Expect('log', 'nested=No code=Dialog text=;deleted;');
+        Observer.Expect('rows after run', 'doc=[doc;] other=[] third=[seed;]');
+        Observer.Expect('commit', 'done');
+        Observer.Expect('durable rows', 'doc=[doc;] other=[] third=[seed;]');
         Observer.Verify();
     end;
 }
