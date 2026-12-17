@@ -175,6 +175,24 @@ page 91175 "NRE List RO"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(Act)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "NRE Log";
+                begin
+                    Log.Step('act-ran');
+                end;
+            }
+        }
+    }
+
     trigger OnOpenPage()
     var
         Log: Codeunit "NRE Log";
@@ -321,6 +339,39 @@ codeunit 91172 "NRE Opener"
                 begin
                     Row.Get(2);
                     Log.Step('goto=' + Format(P.GoToRecord(Row)));
+                    Log.Step('id=' + P.Id.Value());
+                end;
+            'Previous':
+                begin
+                    Log.Step('prev=' + Format(P.Previous()));
+                    Log.Step('id=' + P.Id.Value());
+                end;
+            'Last':
+                begin
+                    Log.Step('last=' + Format(P.Last()));
+                    Log.Step('id=' + P.Id.Value());
+                end;
+            'LastPrevious':
+                begin
+                    Log.Step('last=' + Format(P.Last()));
+                    Log.Step('prev=' + Format(P.Previous()));
+                    Log.Step('id=' + P.Id.Value());
+                end;
+            'SetValue':
+                begin
+                    P.Name.SetValue('Changed');
+                    Log.Step('set');
+                    Log.Step('name=' + P.Name.Value());
+                end;
+            'Action':
+                begin
+                    P.Act.Invoke();
+                    Log.Step('invoked');
+                end;
+            'Filter':
+                begin
+                    P.Filter.SetFilter(Id, '2');
+                    Log.Step('first=' + Format(P.First()));
                     Log.Step('id=' + P.Id.Value());
                 end;
             'OpenNewAgain':
@@ -801,6 +852,42 @@ codeunit 91178 "NRE Open Tests"
     procedure ListRO_OpenNew_ThenGoToRecord()
     begin
         RoNewMode('GoTo', false, 'OnOpenPage;open;goto=Yes;id=2;closed;', 'OnOpenPage;open;goto=No;id=;closed;', '');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenPrevious()
+    begin
+        RoNewMode('Previous', false, 'X', 'X', 'X');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenLast()
+    begin
+        RoNewMode('Last', false, 'X', 'X', 'X');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenLastPrevious()
+    begin
+        RoNewMode('LastPrevious', false, 'X', 'X', 'X');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenSetValue()
+    begin
+        RoNewMode('SetValue', false, 'X', 'X', 'X');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenAction()
+    begin
+        RoNewMode('Action', false, 'X', 'X', 'X');
+    end;
+
+    [Test]
+    procedure ListRO_OpenNew_ThenFilter()
+    begin
+        RoNewMode('Filter', false, 'X', 'X', 'X');
     end;
 
     [Test]
