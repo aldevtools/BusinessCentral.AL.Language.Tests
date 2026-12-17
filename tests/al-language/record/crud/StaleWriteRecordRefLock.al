@@ -35,6 +35,9 @@
 //   another table, or all three, before Modify(false); the lock alone before Modify(true) or Delete(false); and the lock after a second Commit. The Record
 //   cells repeat on purpose corpus pull request 2325 (FailedInsertEdgeShapes.al, Q3 to Q8 of StaleModifyLockOtherCompany.al, K1, W1, W-Delete) as the control
 //   of each RecordRef pair. Predicted: each raises DB:RecordChanged, as its control.
+// Commits and a current row (PREDICTED, not measured yet; the 8 tests after LockInOtherCompany): the buffer of an Insert with three and with five Commits
+//   after it, then a lock of the table by a Record or a RecordRef; and a lock by a variable that read the row first, by Get or FindFirst, a Record
+//   (the control) or a RecordRef. Predicted: each write goes through, as with the lock alone.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
@@ -1317,6 +1320,118 @@ codeunit 59518 "REC RefLm Tests"
         Observer.Expect('stored', 'other');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure InsertBuffer_ThreeCommits_ModifyFalse_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, three Commits after it, Record.LockTable of the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert3', 'lock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ThreeCommits_ModifyFalse_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, three Commits after it, RecordRef.LockTable of the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert3', 'lockref', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_FiveCommits_ModifyFalse_RecordLock()
+    // CLAIM: The buffer of the variable's own Insert, five Commits after it, Record.LockTable of the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert5', 'lock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_FiveCommits_ModifyFalse_RecordRefLock()
+    // CLAIM: The buffer of the variable's own Insert, five Commits after it, RecordRef.LockTable of the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert5', 'lockref', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordLock_AfterGetOnIt()
+    // CLAIM: The buffer of the variable's own Insert, another Record variable reads the row by Get and then locks the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'getlock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_AfterGetOnIt()
+    // CLAIM: The buffer of the variable's own Insert, a RecordRef reads the row by Get and then locks the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'getreflock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordLock_AfterFindFirstOnIt()
+    // CLAIM: The buffer of the variable's own Insert, another Record variable reads the row by FindFirst and then locks the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'findlock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_AfterFindFirstOnIt()
+    // CLAIM: The buffer of the variable's own Insert, a RecordRef reads the row by FindFirst and then locks the table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'findreflock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
 }
 
 codeunit 59519 "REC RefLm Cells"
@@ -1517,6 +1632,20 @@ codeunit 59519 "REC RefLm Cells"
                     InsertRow(Row);
                     Commit();
                 end;
+            'insert3':
+                begin
+                    InsertRow(Row);
+                    Commit();
+                    Commit();
+                end;
+            'insert5':
+                begin
+                    InsertRow(Row);
+                    Commit();
+                    Commit();
+                    Commit();
+                    Commit();
+                end;
             'ownmodify':
                 begin
                     InsertRow(Row);
@@ -1593,6 +1722,29 @@ codeunit 59519 "REC RefLm Cells"
             'lockrefother':
                 begin
                     Ref.Open(Database::"REC RefLm Row", false, OtherCompany());
+                    Ref.LockTable();
+                end;
+            'getlock':
+                begin
+                    Any.Get(1);
+                    Any.LockTable();
+                end;
+            'getreflock':
+                begin
+                    Any.Get(1);
+                    Ref.Open(Database::"REC RefLm Row");
+                    Ref.Get(Any.RecordId());
+                    Ref.LockTable();
+                end;
+            'findlock':
+                begin
+                    Any.FindFirst();
+                    Any.LockTable();
+                end;
+            'findreflock':
+                begin
+                    Ref.Open(Database::"REC RefLm Row");
+                    Ref.FindFirst();
                     Ref.LockTable();
                 end;
             'lockgettable':
