@@ -56,6 +56,13 @@
 //   Modify returned and after its rollback when it raised.
 // MEASURED in run 49805014959, the same on 27.5, 28.5 and 29.0: every cell, with the text of every Modify that raises. It is the text of FailedInsertTargetNotLast.al, but in G8
 //   the long one that names the row. Q4 and Q5 were predicted written; BC raises, so an imported row goes into the batch of the rows that AL code inserted.
+// C1 and C2 have the steps of cells A3 and A1 of FailedInsertTargetNotLast.al, but for the modify step: here the buffer's Body is set, there
+//   TransferFields runs. They stay as the controls of this file's modify step, which every other cell uses; G1 and G6 are the same controls on the
+//   trigger table and the event table.
+// No Initialize(), and no dependence on the test isolation: every helper empties its tables and commits before the cell's rows are written, and
+//   empties them again at its end, so a cell that fails after a Commit leaves nothing the next cell reads.
+// Names: FailedInsert_<cell>_<shape>. The cell code ties a test to its row in the table above, and each test's CLAIM line states the outcome
+//   (raises or writes), so the names stay those of the cited run.
 // BC versions: 27, 28, 29 by CI
 
 table 59277 "REC FailOb Row"
@@ -219,6 +226,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_C1_Control()
+    // CLAIM: C1, control: the buffer reads S/10000 by FindSet: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -232,6 +240,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_C2_ControlTargetLast()
+    // CLAIM: C2, control: as C1, without T/20000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -245,6 +254,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_W1_OwnInsert()
+    // CLAIM: W1, the buffer itself inserted A/30000 in an earlier transaction: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -258,6 +268,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_W2_OwnModify()
+    // CLAIM: W2, the buffer read S/10000 and modified it: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -271,6 +282,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_W3_OwnRename()
+    // CLAIM: W3, the buffer read S/10000 and renamed it to S/15000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -284,6 +296,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_W4_OwnDelete()
+    // CLAIM: W4, the buffer read S/10000 and deleted it: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -297,6 +310,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_W5_OwnModifyByRecordRef()
+    // CLAIM: W5, a RecordRef of the buffer modified S/10000, SetTable gives it back: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -310,6 +324,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_R1_ReadByRecordRef()
+    // CLAIM: R1, a RecordRef read S/10000, SetTable gives it to the buffer: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -323,6 +338,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_R2_GetBySystemId()
+    // CLAIM: R2, the buffer read S/10000 by GetBySystemId: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -336,6 +352,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_R3_FieldsOfAnotherRow()
+    // CLAIM: R3, setTable of a RecordRef that read A/10000 over a buffer that read S/10000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -349,6 +366,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_K1_KeyKept_ModifyAll()
+    // CLAIM: K1, the key is kept, a ModifyAll changed S/10000 since: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -362,6 +380,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_K2_KeyKept_DeletedAndInserted()
+    // CLAIM: K2, the key is kept, S/10000 was deleted and inserted again with S/20000 after it: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -375,6 +394,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q1_VersionReadBetween()
+    // CLAIM: Q1, systemRowVersion of the inserted buffer is read between T/10000 and T/20000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -388,6 +408,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q2_VersionReadByFieldRefBetween()
+    // CLAIM: Q2, the same through a FieldRef: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -401,6 +422,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q3_RenameOfRelatedRow()
+    // CLAIM: Q3, a Rename of the parent row rewrites T/10000 and T/20000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -414,6 +436,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q4_XmlPortBetween()
+    // CLAIM: Q4, an XMLport import inserts A/20000 between T/10000 and T/20000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -427,6 +450,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q5_XmlPortLast()
+    // CLAIM: Q5, an XMLport import inserts A/20000 after T/10000, which has no T/20000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -440,6 +464,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q6_XmlPortInsertsTheTarget()
+    // CLAIM: Q6, an XMLport import inserts T/10000 and T/20000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -453,6 +478,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_Q7_PageInsertLast()
+    // CLAIM: Q7, a page inserts A/20000 after T/10000, which has no T/20000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -466,6 +492,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_L1_RecordRefLockingRead()
+    // CLAIM: L1, a RecordRef with ReadIsolation UpdLock read the table: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -479,6 +506,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_L2_RecordRefLockTable()
+    // CLAIM: L2, a RecordRef locked the table: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -492,6 +520,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_L3_RepeatableReadAgain()
+    // CLAIM: L3, a variable got ReadIsolation RepeatableRead, and again after a Commit: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -505,6 +534,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_L4_TwoLocks()
+    // CLAIM: L4, a RecordRef with ReadIsolation UpdLock read the table, another locked the parent table: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -518,6 +548,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_L5_LockingTemporaryRecord()
+    // CLAIM: L5, a temporary record of the table got ReadIsolation UpdLock: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -531,6 +562,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_O1_OtherCompany()
+    // CLAIM: O1, all rows and the buffer are in the other company: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -544,6 +576,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_R4_Get_SetTable_TargetLast()
+    // CLAIM: R4, without T/20000: the buffer got S/10000 by Get, GetTable and SetTable: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -556,6 +589,7 @@ codeunit 59277 "REC FailOb Tests"
     end;
     [Test]
     procedure FailedInsert_G1_TriggerTable_Control()
+    // CLAIM: G1, trigger table: control: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -569,6 +603,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G2_TriggerTable_ModifyAllTrue()
+    // CLAIM: G2, trigger table: ModifyAll(Body, value, true) over both T rows: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -582,6 +617,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G3_TriggerTable_ModifyAllFalse()
+    // CLAIM: G3, trigger table: ModifyAll(Body, value) over both T rows: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -595,6 +631,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G4_TriggerTable_InsertCommits()
+    // CLAIM: G4, trigger table: OnInsert of the failed Insert commits: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -608,6 +645,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G5_TriggerTable_ModifyCommits()
+    // CLAIM: G5, trigger table: OnModify of the Modify commits: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -621,6 +659,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G6_EventTable_Control()
+    // CLAIM: G6, event table: control: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -634,6 +673,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G7_EventTable_ModifyAll()
+    // CLAIM: G7, event table: ModifyAll(Body, value) over both T rows: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -647,6 +687,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G8_TriggerChangesTarget_ReadBeforeWrite()
+    // CLAIM: G8, the rows are committed before the read; OnModify modifies T/10000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -660,6 +701,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G9_TriggerChangesTarget_OwnModify()
+    // CLAIM: G9, the buffer modified S/10000 after the read; OnModify modifies T/10000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -673,6 +715,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_G10_TriggerModifyAllOfTarget()
+    // CLAIM: G10, onModify runs ModifyAll(Body, value) over T/10000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -686,6 +729,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_X5_TargetLast_Trigger_SecondFailure()
+    // CLAIM: X5, T/10000 is the last row; an Insert on T/5000 failed before the one on T/10000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -699,6 +743,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_X6_TargetLast_AllFour()
+    // CLAIM: X6, as X5, T/10000 was T/15000 and was renamed after the read, the result of the Modify is used: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -712,6 +757,7 @@ codeunit 59277 "REC FailOb Tests"
 
     [Test]
     procedure FailedInsert_X7_TargetLast_SameKeyTwice()
+    // CLAIM: X7, T/10000 is the last row; the Insert on it failed twice: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -860,7 +906,8 @@ codeunit 59277 "REC FailOb Tests"
         Row.Insert();
     end;
 
-    // One G cell in a transaction of its own; All: the RunTrigger of the ModifyAll over the T rows, or none.
+    // One G cell in a transaction of its own; All: the RunTrigger of the ModifyAll over the T rows, or none. Act is not read: the event table
+    // has no trigger that could act on it.
     local procedure ObserveEventTable(var Observer: Codeunit "Probe Observer"; All: Text; Act: Text)
     var
         Buffer: Record "REC FailOb Event Row";
