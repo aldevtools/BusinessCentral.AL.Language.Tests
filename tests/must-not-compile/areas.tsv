@@ -1779,7 +1779,6 @@ stem	area
 5504-xmlport-onrun-trigger	xmlports
 5505-enum-trigger	types
 5506-enumextension-trigger	types
-5507-interface-trigger	codeunits
 5508-permissionset-trigger	permissions
 5509-permissionsetextension-trigger	permissions
 5510-table-without-id	table-objects
