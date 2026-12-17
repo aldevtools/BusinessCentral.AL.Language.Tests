@@ -5,7 +5,13 @@
 //   variable and RunModal without LookupMode) has a ModalPageHandler that invokes an action whose code raises an error; the page stays open
 //   and RunModal raises that error. The first five cells pin that close only in lookup mode (LookupMode(true), page type Worksheet, part
 //   with a temporary source table and a row inserted in OnOpenPage, RunModal read through exit()). Corpus PR 2352 measured a refused close
-//   outside lookup mode as FormCloseNotAllowed; these cells settle what separates the two: the lookup mode, the call form, the part.
+//   outside lookup mode as FormCloseNotAllowed; these cells test three candidates for what separates the two: the lookup mode, the
+//   call form, the part kind. None of them does (see Result). The two Twin2352_* cells (objects 90616-90619, WbModalTwin2352.al) repeat
+//   the exact shape of corpus PR 2352 (stored row, SetRecord, Page variable RunModal as a statement, the same page, part and handler code
+//   under own ids), so both shapes are measured on the same BC build in this codeunit.
+//   The grid is generated (one script writes the 88 cells, their Run_* procedures and handlers), which is why the procedures look alike.
+//   The four VarLookupTrue_Worksheet_TempRow_Exit_* cells repeat the shape of the first cells of this codeunit on purpose: they are the
+//   reference row of the grid, so every row of the grid is read the same way (Probe Observer, trace and error code).
 // Area (non-lookup cells): a ModalPageHandler (or the page action it invokes) raises an error and leaves the modal page with a ListPart
 //   open; the platform still closes it. Cells <Form>_<PageType>_<PartKind>_<Call>_<ErrorSource>_<Close>, 88 in all:
 //   - Form, how the page is run: VarNoLookup (Page variable, RunModal), VarLookupFalse (LookupMode(false) first), VarLookupTrue
@@ -24,6 +30,9 @@
 //   allowed: the page is asked next, with OK outside lookup mode (VarNoLookup, VarLookupFalse) and LookupCancel in lookup mode
 //   (VarLookupTrue, StaticId). Close refused: the part refuses, the page is not asked, and RunModal still raises the handler
 //   or action error (no FormCloseNotAllowed). Page type, part kind and call form change nothing.
+//   BC 29.0: the asserted cells pass on 29.0 (both legs). The existing first cell HandlerErrorLeavesPageOpenAndCloseIsAllowed fails
+//   on 29.0 with "Server page is already open." when this codeunit runs first in the session (the pull request legs run only this
+//   codeunit); on master it runs after the other codeunits and passes on 29.0. 27.5 and 28.5 pass in both orders.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
 //   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
@@ -170,6 +179,7 @@ codeunit 90605 "LT WB Modal Close Tests"
     end;
 
     // Non-lookup cells
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure VarNoLookup_Worksheet_TempRow_Exit_HandlerError_Allowed()
@@ -186,6 +196,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure VarNoLookup_Worksheet_TempRow_Exit_HandlerError_Refused()
@@ -202,6 +213,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure VarNoLookup_Worksheet_TempRow_Exit_ActionError_Allowed()
@@ -218,6 +230,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure VarNoLookup_Worksheet_TempRow_Exit_ActionError_Refused()
@@ -234,6 +247,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarNoLookup_Card_TempRow_Exit_HandlerError_Allowed()
@@ -250,6 +264,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarNoLookup_Card_TempRow_Exit_HandlerError_Refused()
@@ -266,6 +281,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarNoLookup_Card_TempRow_Exit_ActionError_Allowed()
@@ -282,6 +298,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarNoLookup_Card_TempRow_Exit_ActionError_Refused()
@@ -298,6 +315,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure VarNoLookup_List_TempRow_Exit_HandlerError_Allowed()
@@ -314,6 +332,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure VarNoLookup_List_TempRow_Exit_HandlerError_Refused()
@@ -330,6 +349,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure VarNoLookup_List_TempRow_Exit_ActionError_Allowed()
@@ -346,6 +366,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure VarNoLookup_List_TempRow_Exit_ActionError_Refused()
@@ -362,6 +383,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure VarLookupFalse_Worksheet_TempRow_Exit_HandlerError_Allowed()
@@ -378,6 +400,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure VarLookupFalse_Worksheet_TempRow_Exit_HandlerError_Refused()
@@ -394,6 +417,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure VarLookupFalse_Worksheet_TempRow_Exit_ActionError_Allowed()
@@ -410,6 +434,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure VarLookupFalse_Worksheet_TempRow_Exit_ActionError_Refused()
@@ -426,6 +451,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarLookupFalse_Card_TempRow_Exit_HandlerError_Allowed()
@@ -442,6 +468,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarLookupFalse_Card_TempRow_Exit_HandlerError_Refused()
@@ -458,6 +485,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarLookupFalse_Card_TempRow_Exit_ActionError_Allowed()
@@ -474,6 +502,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarLookupFalse_Card_TempRow_Exit_ActionError_Refused()
@@ -490,6 +519,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure VarLookupFalse_List_TempRow_Exit_HandlerError_Allowed()
@@ -506,6 +536,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure VarLookupFalse_List_TempRow_Exit_HandlerError_Refused()
@@ -522,6 +553,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure VarLookupFalse_List_TempRow_Exit_ActionError_Allowed()
@@ -538,6 +570,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure VarLookupFalse_List_TempRow_Exit_ActionError_Refused()
@@ -554,6 +587,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure StaticId_Worksheet_TempRow_Exit_HandlerError_Allowed()
@@ -570,6 +604,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure StaticId_Worksheet_TempRow_Exit_HandlerError_Refused()
@@ -586,6 +621,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure StaticId_Worksheet_TempRow_Exit_ActionError_Allowed()
@@ -602,6 +638,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure StaticId_Worksheet_TempRow_Exit_ActionError_Refused()
@@ -618,6 +655,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure StaticId_Card_TempRow_Exit_HandlerError_Allowed()
@@ -634,6 +672,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure StaticId_Card_TempRow_Exit_HandlerError_Refused()
@@ -650,6 +689,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure StaticId_Card_TempRow_Exit_ActionError_Allowed()
@@ -666,6 +706,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure StaticId_Card_TempRow_Exit_ActionError_Refused()
@@ -682,6 +723,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure StaticId_List_TempRow_Exit_HandlerError_Allowed()
@@ -698,6 +740,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure StaticId_List_TempRow_Exit_HandlerError_Refused()
@@ -714,6 +757,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure StaticId_List_TempRow_Exit_ActionError_Allowed()
@@ -730,6 +774,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure StaticId_List_TempRow_Exit_ActionError_Refused()
@@ -746,6 +791,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure VarLookupTrue_Worksheet_TempRow_Exit_HandlerError_Allowed()
@@ -762,6 +808,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
     procedure VarLookupTrue_Worksheet_TempRow_Exit_HandlerError_Refused()
@@ -778,6 +825,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure VarLookupTrue_Worksheet_TempRow_Exit_ActionError_Allowed()
@@ -794,6 +842,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
     procedure VarLookupTrue_Worksheet_TempRow_Exit_ActionError_Refused()
@@ -810,6 +859,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarLookupTrue_Card_TempRow_Exit_HandlerError_Allowed()
@@ -826,6 +876,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarLookupTrue_Card_TempRow_Exit_HandlerError_Refused()
@@ -842,6 +893,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarLookupTrue_Card_TempRow_Exit_ActionError_Allowed()
@@ -858,6 +910,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarLookupTrue_Card_TempRow_Exit_ActionError_Refused()
@@ -874,6 +927,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure VarLookupTrue_List_TempRow_Exit_HandlerError_Allowed()
@@ -890,6 +944,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_HandlerError')]
     procedure VarLookupTrue_List_TempRow_Exit_HandlerError_Refused()
@@ -906,6 +961,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure VarLookupTrue_List_TempRow_Exit_ActionError_Allowed()
@@ -922,6 +978,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_List_TempRow_ActionError')]
     procedure VarLookupTrue_List_TempRow_Exit_ActionError_Refused()
@@ -938,6 +995,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarNoLookup_Card_TempRow_Stmt_HandlerError_Allowed()
@@ -954,6 +1012,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarNoLookup_Card_TempRow_Stmt_HandlerError_Refused()
@@ -970,6 +1029,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarNoLookup_Card_TempRow_Stmt_ActionError_Allowed()
@@ -986,6 +1046,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarNoLookup_Card_TempRow_Stmt_ActionError_Refused()
@@ -1002,6 +1063,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarNoLookup_Card_TempNoRow_Exit_HandlerError_Allowed()
@@ -1018,6 +1080,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarNoLookup_Card_TempNoRow_Exit_HandlerError_Refused()
@@ -1034,6 +1097,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarNoLookup_Card_TempNoRow_Exit_ActionError_Allowed()
@@ -1050,6 +1114,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarNoLookup_Card_TempNoRow_Exit_ActionError_Refused()
@@ -1066,6 +1131,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarNoLookup_Card_TempNoRow_Stmt_HandlerError_Allowed()
@@ -1082,6 +1148,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarNoLookup_Card_TempNoRow_Stmt_HandlerError_Refused()
@@ -1098,6 +1165,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarNoLookup_Card_TempNoRow_Stmt_ActionError_Allowed()
@@ -1114,6 +1182,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarNoLookup_Card_TempNoRow_Stmt_ActionError_Refused()
@@ -1130,6 +1199,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarNoLookup_Card_Stored_Exit_HandlerError_Allowed()
@@ -1146,6 +1216,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarNoLookup_Card_Stored_Exit_HandlerError_Refused()
@@ -1162,6 +1233,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarNoLookup_Card_Stored_Exit_ActionError_Allowed()
@@ -1178,6 +1250,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarNoLookup_Card_Stored_Exit_ActionError_Refused()
@@ -1194,6 +1267,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarNoLookup_Card_Stored_Stmt_HandlerError_Allowed()
@@ -1210,6 +1284,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarNoLookup_Card_Stored_Stmt_HandlerError_Refused()
@@ -1226,6 +1301,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with OK.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarNoLookup_Card_Stored_Stmt_ActionError_Allowed()
@@ -1242,6 +1318,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarNoLookup_Card_Stored_Stmt_ActionError_Refused()
@@ -1258,6 +1335,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarLookupTrue_Card_TempRow_Stmt_HandlerError_Allowed()
@@ -1274,6 +1352,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_HandlerError')]
     procedure VarLookupTrue_Card_TempRow_Stmt_HandlerError_Refused()
@@ -1290,6 +1369,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarLookupTrue_Card_TempRow_Stmt_ActionError_Allowed()
@@ -1306,6 +1386,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempRow_ActionError')]
     procedure VarLookupTrue_Card_TempRow_Stmt_ActionError_Refused()
@@ -1322,6 +1403,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarLookupTrue_Card_TempNoRow_Exit_HandlerError_Allowed()
@@ -1338,6 +1420,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarLookupTrue_Card_TempNoRow_Exit_HandlerError_Refused()
@@ -1354,6 +1437,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarLookupTrue_Card_TempNoRow_Exit_ActionError_Allowed()
@@ -1370,6 +1454,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarLookupTrue_Card_TempNoRow_Exit_ActionError_Refused()
@@ -1386,6 +1471,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarLookupTrue_Card_TempNoRow_Stmt_HandlerError_Allowed()
@@ -1402,6 +1488,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
     procedure VarLookupTrue_Card_TempNoRow_Stmt_HandlerError_Refused()
@@ -1418,6 +1505,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarLookupTrue_Card_TempNoRow_Stmt_ActionError_Allowed()
@@ -1434,6 +1522,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_TempNoRow_ActionError')]
     procedure VarLookupTrue_Card_TempNoRow_Stmt_ActionError_Refused()
@@ -1450,6 +1539,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarLookupTrue_Card_Stored_Exit_HandlerError_Allowed()
@@ -1466,6 +1556,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarLookupTrue_Card_Stored_Exit_HandlerError_Refused()
@@ -1482,6 +1573,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarLookupTrue_Card_Stored_Exit_ActionError_Allowed()
@@ -1498,6 +1590,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarLookupTrue_Card_Stored_Exit_ActionError_Refused()
@@ -1514,6 +1607,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarLookupTrue_Card_Stored_Stmt_HandlerError_Allowed()
@@ -1530,6 +1624,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the handler error (Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_HandlerError')]
     procedure VarLookupTrue_Card_Stored_Stmt_HandlerError_Refused()
@@ -1546,6 +1641,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); the part is asked with None, then the page is asked with LookupCancel.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarLookupTrue_Card_Stored_Stmt_ActionError_Allowed()
@@ -1562,6 +1658,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Verify();
     end;
 
+    // CLAIM: RunModal raises the action error (TestWrapped:Dialog); only the part is asked (None) and refuses, the page is not asked.
     [Test]
     [HandlerFunctions('H_Card_Stored_ActionError')]
     procedure VarLookupTrue_Card_Stored_Stmt_ActionError_Refused()
@@ -1576,6 +1673,50 @@ codeunit 90605 "LT WB Modal Close Tests"
         Observer.Expect('run|code', 'TestWrapped:Dialog');
         Observer.Expect('trace', 'Part:None');
         Observer.Verify();
+    end;
+
+    // CLAIM: the exact shape of corpus PR 2352 (stored row, SetRecord, Page variable RunModal as a statement, page and part both
+    //   allow the close), measured on the same BC build as the grid.
+    [Test]
+    [HandlerFunctions('H_Twin_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowSetRecord_HandlerError_Allowed()
+    var
+        P: Page "LT WB Twin Wksht";
+        Row: Record "LT WB Twin Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        P.SetRecord(Row);
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
+    end;
+
+    // CLAIM: the exact shape of corpus PR 2352 (stored row, SetRecord, Page variable RunModal as a statement, page and part both
+    //   refuse the close), measured on the same BC build as the grid.
+    [Test]
+    [HandlerFunctions('H_Twin_HandlerError')]
+    procedure Twin2352_Worksheet_StoredRowSetRecord_HandlerError_Refused()
+    var
+        P: Page "LT WB Twin Wksht";
+        Row: Record "LT WB Twin Row";
+        T: Codeunit "LT WB Twin Trace";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        P.SetRecord(Row);
+        asserterror P.RunModal();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Finish();
     end;
 
     local procedure Run_VarNoLookup_Worksheet_TempRow_Exit(): Action
@@ -1795,6 +1936,12 @@ codeunit 90605 "LT WB Modal Close Tests"
     procedure H_Card_Stored_ActionError(var Modal: TestPage "LT WB Modal Card Stored")
     begin
         Modal.RaisePageError.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Twin_HandlerError(var Modal: TestPage "LT WB Twin Wksht")
+    begin
+        Error('Handler failure');
     end;
 
     var
