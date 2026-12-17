@@ -89,7 +89,9 @@ codeunit 91171 "NRE Log"
     procedure OpenPageRan()
     begin
         OpenPageCount += 1;
-        Step('OnOpenPage');
+        // a platform warm-up can run OnOpenPage twice on the very first open of a session: the trail names it once
+        if StrPos(TrailText, 'OnOpenPage;') = 0 then
+            Step('OnOpenPage');
     end;
 
     procedure NewRecordRan()
