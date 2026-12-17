@@ -5,7 +5,7 @@ The table object: table and field properties, table and field triggers, table ex
 ## Topics
 
 - (area folder itself): 12 AL files that are about the area as a whole or were not given a topic yet.
-- `extensions/`: extension objects of this object type (24 AL files).
+- `extensions/`: extension objects of this object type (25 AL files).
 - `globals/`: table globals (3 AL files).
 - `field-names/`: table field names that are words of the AL language (1 AL file).
 - `moved-tables/`: a table declared again as an ObsoleteState = Moved stub in a dependent app (1 AL file).
