@@ -8,28 +8,12 @@
 //   TempRecordRef_SetTable_IntoNonTemporaryRecord, NonTempRecordRef_SetTable_IntoTemporaryRecord; recordref/lt-recordref-fieldref-members/P92SetTable.al SetTable_TemporaryVariants).
 // BC versions: 29 (27 and 28 by CI)
 
-table 73748 "LT SetTblTmp Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
-
 codeunit 73749 "LT SetTblTmp Rows"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Seed(var Row: Record "LT SetTblTmp Row")
+    local procedure Seed(var Row: Record "LT PnF GR Two")
     begin
         Row.DeleteAll();
         Row.Init();
@@ -41,7 +25,7 @@ codeunit 73749 "LT SetTblTmp Rows"
         Row.Insert();
     end;
 
-    local procedure SeedTemp(var Tmp: Record "LT SetTblTmp Row" temporary)
+    local procedure SeedTemp(var Tmp: Record "LT PnF GR Two" temporary)
     begin
         Tmp.Init();
         Tmp.Code := 'T1';
@@ -59,9 +43,9 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_State()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT SetTblTmp Row";
-        Tmp: Record "LT SetTblTmp Row" temporary;
-        Perm: Record "LT SetTblTmp Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -89,10 +73,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_Insert()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT SetTblTmp Row";
-        Tmp: Record "LT SetTblTmp Row" temporary;
-        Perm: Record "LT SetTblTmp Row";
-        Check: Record "LT SetTblTmp Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
+        Check: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -122,10 +106,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_ModifyDelete()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT SetTblTmp Row";
-        Tmp: Record "LT SetTblTmp Row" temporary;
-        Perm: Record "LT SetTblTmp Row";
-        Check: Record "LT SetTblTmp Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
+        Check: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -154,10 +138,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_PermanentIntoTemporary_State()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT SetTblTmp Row";
-        Perm: Record "LT SetTblTmp Row";
-        Tmp: Record "LT SetTblTmp Row" temporary;
-        Check: Record "LT SetTblTmp Row";
+        Seeded: Record "LT PnF GR Two";
+        Perm: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Check: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -191,10 +175,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_ThenIntoTemp()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT SetTblTmp Row";
-        Tmp: Record "LT SetTblTmp Row" temporary;
-        Other: Record "LT SetTblTmp Row" temporary;
-        Perm: Record "LT SetTblTmp Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Other: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -217,9 +201,9 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_FilteredSource()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "LT SetTblTmp Row";
-        Tmp: Record "LT SetTblTmp Row" temporary;
-        Perm: Record "LT SetTblTmp Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);

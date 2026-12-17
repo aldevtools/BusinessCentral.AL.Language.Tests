@@ -6,22 +6,6 @@
 // Facts: error text and code (or no error) of every FieldRef member on a FieldRef never assigned; a FieldRef from the RecordRef of an empty table for comparison
 // BC versions: 29 (27 and 28 by CI)
 
-table 72036 "LT PnD Unassigned"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 72037 "LT PnD Unassigned FieldRef"
 {
     Subtype = Test;
@@ -158,12 +142,12 @@ codeunit 72037 "LT PnD Unassigned FieldRef"
     procedure Unassigned_AfterRecordRefFindFoundNothing()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT PnD Unassigned";
+        Row: Record "LT P137 Other";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
-        RecRef.Open(Database::"LT PnD Unassigned");
+        RecRef.Open(Database::"LT P137 Other");
         if RecRef.FindLast() then
             FldRef := RecRef.Field(2);
         asserterror FldRef.Value(5);
@@ -181,12 +165,12 @@ codeunit 72037 "LT PnD Unassigned FieldRef"
     procedure Assigned_FromEmptyTable_ForComparison()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT PnD Unassigned";
+        Row: Record "LT P137 Other";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
-        RecRef.Open(Database::"LT PnD Unassigned");
+        RecRef.Open(Database::"LT P137 Other");
         FldRef := RecRef.Field(2);
         Observer.Observe('isEnum', Format(FldRef.IsEnum()));
         Observer.Observe('class', Format(FldRef.Class()));
