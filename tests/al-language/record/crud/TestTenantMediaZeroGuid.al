@@ -40,6 +40,7 @@ codeunit 51775 "REC TenantMediaZeroGu Tests"
         // Tenant Media is shared. Only touch the test's own key, never bulk-delete media.
     end;
 
+    // The automatic reader must find the row created by the manually bound writer.
     [Test]
     procedure Record_CalcFields_NullMediaIdSubscriber_ContentEmpty()
     var
