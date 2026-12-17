@@ -30,12 +30,17 @@
 // Shape: each read clears the assignment, seeds, assigns, and runs inside asserterror, which ends with the own error 'LT NMR ok <result>'; text
 //   and code are observed. `perm` is ReadPermission() of the table in the test codeunit under the assigned sets.
 //
-// MEASURED in run 49625406193 (head f4e3fbdb) on BC 27.5, 28.5 and 29.0, identical on all three. Every value was predicted before its run.
+// MEASURED on BC 27.5, 28.5 and 29.0 before Initialize() and RestoreAnalysisViews() were added and the tests got names with their outcome,
+//   identical on all three. Every value was predicted before its run. The CLAIM line of each test names its cell.
 //   As in A, IsEmpty returns true and the other four are denied, in every cell from B to SF. In the codeunit with rm the denied right is IndirectRead.
 //   With a matching row IsEmpty is denied too (K, KF, KR). A second set that grants Read (SG): nothing is denied, and no read finds a row.
 //   P, U and X are as A, whatever app declares the table or makes the read: IsEmpty returns true, also in Microsoft's own code (U). With the
 //   matching row it is denied (PK, UK, XK), and the error names the app of the code that reads.
 // Demo rows of "Analysis View": each read of P, PK, U and UK starts with "Update on Posting" = false in all of them, so only the test's row decides.
+//   The test itself undoes that: the first seed notes which rows had it, and RestoreAnalysisViews gives it back and deletes the test's row LTNMR1
+//   before the Verify. UpdateAll runs inside the asserterror, so what it writes is rolled back with it. Nothing depends on the test isolation.
+// One test per cell, on purpose: a cell is one run of five reads with the same rows and sets, and the probe asks whether the reads of one cell
+//   agree. A failing read still names itself, because each reading is keyed <cell>_<read>. Initialize() empties the tables first in every test.
 // Not measured: FindFirst (it is in the same test as A), Get, Find('+'), Find('='), CountApprox, CalcSums, GetBySystemId, a RecordRef, a FlowField
 //   filter, marked records, rows of another company, a temporary table, inherent permissions, an entitlement, a read by code of xapp-a (it has no
 //   procedure that reads a stored table with a filter).
@@ -199,12 +204,17 @@ codeunit 85611 "LT NMR No Match Reads"
         Mock: Codeunit "Permissions Mock";
         PlainReader: Codeunit "LT NMR Plain Reader";
         GrantedReader: Codeunit "LT NMR Granted Reader";
+        ViewsOnPosting: List of [Code[10]];
+        ViewsSaved: Boolean;
 
     [Test]
-    procedure NMR_B_ThreeRows()
+    procedure Record_NoMatchReads_ThreeRows_IsEmptyTrueOthersDenied()
+    // CLAIM: cell B, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('B');
@@ -224,10 +234,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_C_OtherFilterValue()
+    procedure Record_NoMatchReads_OtherFilterValue_IsEmptyTrueOthersDenied()
+    // CLAIM: cell C, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('C');
@@ -247,10 +260,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_D_OtherCodeunit()
+    procedure Record_NoMatchReads_OtherCodeunit_IsEmptyTrueOthersDenied()
+    // CLAIM: cell D, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('D');
@@ -270,10 +286,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_E_CodeKey()
+    procedure Record_NoMatchReads_CodeKey_IsEmptyTrueOthersDenied()
+    // CLAIM: cell E, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('E');
@@ -293,10 +312,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_F_BooleanFilter()
+    procedure Record_NoMatchReads_BooleanFilter_IsEmptyTrueOthersDenied()
+    // CLAIM: cell F, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('F');
@@ -316,10 +338,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_G_GrantedCodeunit_TwoFilters_ReadUncommitted()
+    procedure Record_NoMatchReads_GrantedCodeunitTwoFiltersReadUncommitted_IsEmptyTrueOthersIndirectReadDenied()
+    // CLAIM: cell G, ReadPermission No: IsEmpty answers true, FindSet is denied (IndirectRead), FindLast is denied (IndirectRead), Find('-') is
+    //   denied (IndirectRead), Count is denied (IndirectRead).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('G');
@@ -339,10 +364,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_GR_GrantedCodeunit_KeyFilter()
+    procedure Record_NoMatchReads_GrantedCodeunitKeyFilter_IsEmptyTrueOthersIndirectReadDenied()
+    // CLAIM: cell GR, ReadPermission No: IsEmpty answers true, FindSet is denied (IndirectRead), FindLast is denied (IndirectRead), Find('-') is
+    //   denied (IndirectRead), Count is denied (IndirectRead).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('GR');
@@ -362,10 +390,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_GI_BooleanFilter_ReadUncommitted()
+    procedure Record_NoMatchReads_BooleanFilterReadUncommitted_IsEmptyTrueOthersDenied()
+    // CLAIM: cell GI, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('GI');
@@ -386,11 +417,14 @@ codeunit 85611 "LT NMR No Match Reads"
 
     // The reads are statements of the test method, not of a procedure that it calls.
     [Test]
-    procedure NMR_TA_InTestMethod_IntegerKey()
+    procedure Record_NoMatchReads_InTestMethodIntegerKey_IsEmptyTrueOthersDenied()
+    // CLAIM: cell TA, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         Row: Record "LT NMR Int";
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         Row.SetRange(Id, 100);
@@ -427,11 +461,14 @@ codeunit 85611 "LT NMR No Match Reads"
 
     // The reads are statements of the test method, not of a procedure that it calls.
     [Test]
-    procedure NMR_TF_InTestMethod_BooleanFilter()
+    procedure Record_NoMatchReads_InTestMethodBooleanFilter_IsEmptyTrueOthersDenied()
+    // CLAIM: cell TF, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         Row: Record "LT NMR Code";
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         Row.SetRange("On Posting", true);
@@ -467,10 +504,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_SA_TwoSets_IntegerKey()
+    procedure Record_NoMatchReads_TwoSetsIntegerKey_IsEmptyTrueOthersDenied()
+    // CLAIM: cell SA, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('SA');
@@ -490,10 +530,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_SF_TwoSets_BooleanFilter()
+    procedure Record_NoMatchReads_TwoSetsBooleanFilter_IsEmptyTrueOthersDenied()
+    // CLAIM: cell SF, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read), Count
+    //   is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('SF');
@@ -513,10 +556,12 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_SG_TwoSets_SecondGrants()
+    procedure Record_NoMatchReads_SecondSetGrantsRead_NothingDeniedNothingFound()
+    // CLAIM: cell SG, ReadPermission Yes: IsEmpty answers true, FindSet answers false, FindLast answers false, Find('-') answers false, Count answers 0.
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('SG');
@@ -536,10 +581,13 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_K_MatchingRow()
+    procedure Record_MatchingReads_IntegerKeyAndBooleanFilter_AllDenied()
+    // CLAIM: cell K, ReadPermission No: IsEmpty is denied (Read), FindSet is denied (Read), FindLast is denied (Read), Find('-') is denied (Read),
+    //   Count is denied (Read). Cell KF: IsEmpty is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunCell('K');
@@ -562,10 +610,12 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_KR_MatchingRow_GrantedCodeunit()
+    procedure Record_MatchingReads_GrantedCodeunitKeyFilter_IsEmptyIndirectReadDenied()
+    // CLAIM: cell KR: IsEmpty is denied (IndirectRead).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunRead('KR', 'isempty');
@@ -576,14 +626,17 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_P_BaseAppTable()
+    procedure Record_NoMatchReads_BaseAppTable_IsEmptyTrueOthersDenied()
+    // CLAIM: cell P, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), Count is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunOtherAppCell('P');
         Helper.RestoreMock(Mock, WasStarted);
+        RestoreAnalysisViews();
         Observer.Expect('P_perm', 'No');
         Observer.Expect('P_isempty|text', 'LT NMR ok Yes');
         Observer.Expect('P_isempty|code', 'Dialog');
@@ -595,14 +648,17 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_PK_BaseAppTable_MatchingRow()
+    procedure Record_MatchingReads_BaseAppTable_AllDenied()
+    // CLAIM: cell PK, ReadPermission No: IsEmpty is denied (Read), FindSet is denied (Read), Count is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunOtherAppCell('PK');
         Helper.RestoreMock(Mock, WasStarted);
+        RestoreAnalysisViews();
         Observer.Expect('PK_perm', 'No');
         Observer.Expect('PK_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View Read: AL Language Coverage Tests)');
         Observer.Expect('PK_isempty|code', 'DB:ClientReadDenied');
@@ -614,38 +670,46 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_U_BaseAppTable_BaseAppCode()
+    procedure Record_NoMatchReads_BaseAppCodeUpdateAll_Returns()
+    // CLAIM: cell U: UpdateAll of the Base Application, with no Read permission on "Analysis View", returns after its IsEmpty finds no row.
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunRead('U', 'isempty');
         Helper.RestoreMock(Mock, WasStarted);
+        RestoreAnalysisViews();
         Observer.Expect('U_isempty|text', 'LT NMR ok returned');
         Observer.Expect('U_isempty|code', 'Dialog');
         Observer.Verify();
     end;
 
     [Test]
-    procedure NMR_UK_BaseAppTable_BaseAppCode_MatchingRow()
+    procedure Record_MatchingReads_BaseAppCodeUpdateAll_IsEmptyIndirectReadDenied()
+    // CLAIM: cell UK: IsEmpty is denied (IndirectRead).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunRead('UK', 'isempty');
         Helper.RestoreMock(Mock, WasStarted);
+        RestoreAnalysisViews();
         Observer.Expect('UK_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 363 Analysis View IndirectRead: Base Application)');
         Observer.Expect('UK_isempty|code', 'DB:ClientReadDenied');
         Observer.Verify();
     end;
 
     [Test]
-    procedure NMR_X_XAppTable()
+    procedure Record_NoMatchReads_XAppTable_IsEmptyTrueOthersDenied()
+    // CLAIM: cell X, ReadPermission No: IsEmpty answers true, FindSet is denied (Read), Count is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunOtherAppCell('X');
@@ -661,10 +725,12 @@ codeunit 85611 "LT NMR No Match Reads"
     end;
 
     [Test]
-    procedure NMR_XK_XAppTable_MatchingRow()
+    procedure Record_MatchingReads_XAppTable_AllDenied()
+    // CLAIM: cell XK, ReadPermission No: IsEmpty is denied (Read), FindSet is denied (Read), Count is denied (Read).
     var
         WasStarted: Boolean;
     begin
+        Initialize();
         Observer.Discard();
         WasStarted := Helper.StartMock(Mock);
         RunOtherAppCell('XK');
@@ -677,6 +743,37 @@ codeunit 85611 "LT NMR No Match Reads"
         Observer.Expect('XK_count|text', 'Sorry, the current permissions prevented the action. (TableData 61184 LT Y19 XA Row Read: AL Language Coverage Tests)');
         Observer.Expect('XK_count|code', 'DB:ClientReadDenied');
         Observer.Verify();
+    end;
+
+    // The tables of the cells start empty: the two own tables, the row of xapp-a, and the row of "Analysis View" that a cell inserts. A cell
+    // that stopped before its RestoreAnalysisViews is undone here.
+    local procedure Initialize()
+    var
+        IntRow: Record "LT NMR Int";
+        CodeRow: Record "LT NMR Code";
+        XaRow: Record "LT Y19 XA Row";
+    begin
+        IntRow.DeleteAll();
+        CodeRow.DeleteAll();
+        XaRow.DeleteAll();
+        RestoreAnalysisViews();
+    end;
+
+    // The rows of "Analysis View" that had "Update on Posting" get it back, and the cell's own row goes (cells P, PK, U and UK).
+    local procedure RestoreAnalysisViews()
+    var
+        AnalysisView: Record "Analysis View";
+        ViewCode: Code[10];
+    begin
+        foreach ViewCode in ViewsOnPosting do
+            if AnalysisView.Get(ViewCode) then begin
+                AnalysisView."Update on Posting" := true;
+                AnalysisView.Modify();
+            end;
+        Clear(ViewsOnPosting);
+        ViewsSaved := false;
+        if AnalysisView.Get('LTNMR1') then
+            AnalysisView.Delete();
     end;
 
     local procedure RunOtherAppCell(Cell: Text)
@@ -744,6 +841,16 @@ codeunit 85611 "LT NMR No Match Reads"
     var
         AnalysisView: Record "Analysis View";
     begin
+        if not ViewsSaved then begin
+            AnalysisView.SetRange("Update on Posting", true);
+            AnalysisView.SetFilter("Code", '<>%1', 'LTNMR1');
+            if AnalysisView.FindSet() then
+                repeat
+                    ViewsOnPosting.Add(AnalysisView."Code");
+                until AnalysisView.Next() = 0;
+            AnalysisView.Reset();
+            ViewsSaved := true;
+        end;
         AnalysisView.ModifyAll("Update on Posting", false);
         if AnalysisView.Get('LTNMR1') then
             AnalysisView.Delete();
