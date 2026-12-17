@@ -26,13 +26,13 @@ codeunit 84894 "LT CN Task User"
         Task: Record "Scheduled Task";
         TaskId: Guid;
     begin
-        TaskId := TaskScheduler.CreateTask(Codeunit::"LT CN Noop", 0, false);
+        TaskId := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
         Observer.Observe('row', Format(Task.Get(TaskId)));
         Observer.Observe('user id is session user', Format(Task."User ID" = UserSecurityId()));
         Observer.Observe('user name is UserId', Format(Task."User Name" = UserId()));
         Observer.Observe('user name empty', Format(Task."User Name" = ''));
         Observer.Observe('company is current', Format(Task.Company = CompanyName()));
-        Observer.Observe('run codeunit', Format(Task."Run Codeunit" = Codeunit::"LT CN Noop"));
+        Observer.Observe('run codeunit', Format(Task."Run Codeunit" = Codeunit::"NTC Plain Codeunit"));
         Observer.Observe('is ready', Format(Task."Is Ready"));
         TaskScheduler.CancelTask(TaskId);
         Observer.Expect('row', 'Yes');

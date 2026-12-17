@@ -181,13 +181,6 @@ codeunit 84899 "LT CN BgTask Iso Get"
     end;
 }
 
-codeunit 84889 "LT CN Noop"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 page 84890 "LT CN Modal Page"
 {
     PageType = Card;
@@ -269,7 +262,7 @@ codeunit 84892 "LT CN Iso WriteTx"
     begin
         Clean();
         IsolatedStorage.Set('LTCNtx', 'v', DataScope::User);
-        asserterror Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT CN Noop")));
+        asserterror Observer.Observe('run', Format(Codeunit.Run(Codeunit::"NTC Plain Codeunit")));
         Observer.ObserveError('run');
         Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
         Observer.Expect('run|code', 'DB:Ok');
@@ -284,7 +277,7 @@ codeunit 84892 "LT CN Iso WriteTx"
         Clean();
         IsolatedStorage.Set('LTCNtx', 'v', DataScope::User);
         Commit();
-        Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT CN Noop")));
+        Observer.Observe('run', Format(Codeunit.Run(Codeunit::"NTC Plain Codeunit")));
         Observer.Expect('run', 'Yes');
         Observer.Verify();
     end;
