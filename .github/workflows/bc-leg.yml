@@ -53,7 +53,7 @@ on:
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
       # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
-      # the full app. When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
+      # the full app, or 'per-shard' (each shard of `shards` names its own seeds, or none for the full app). When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
       # reason, job `shard` runs the full app and its result is the leg's result.
       slim_seeds_b64:         {type: string, default: ""}
 
@@ -89,7 +89,8 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
-      pre_compile_script:     ${{ format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64) }}
+      # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app.
+      pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'true' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
   # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
