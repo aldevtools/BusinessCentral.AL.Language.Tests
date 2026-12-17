@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: TXT Row (60428), TXT Log (60429), TXT Row Ext (60430), TXT Owned (60431),
+// Fixtures used: TXT Row (60428), TXT Log (60429), TXT Row Ext (60430), TXT Owned (60431),; SH Trace (codeunit 53001)
 //                TXT Owned Ext (60432), Assert (60021)
 //
 // What a tableextension's table triggers do on a real write through AL. "TXT Row" declares
@@ -159,9 +159,11 @@ codeunit 60433 "TXT Table Trigger Tests"
     var
         Observer: Codeunit "Probe Observer";
         Base: Record "LT BS Base";
-        Log: Codeunit "LT BS Ext Log";
+        Log: Codeunit "SH Trace";
         Arr: array[3] of Text;
     begin
+        Log.Reset();
+        Log.SetSeparator('|', true);
         Base.DeleteAll();
         Log.Take();
         Base.Init();

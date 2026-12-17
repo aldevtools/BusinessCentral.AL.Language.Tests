@@ -139,21 +139,9 @@ page 94783 "LT Y90 Open 1"
 
     trigger OnOpenPage()
     var
-        Target: Codeunit "LT Y90 Target 1";
+        Target: Codeunit "LT Y84 Target 3";
     begin
         if Target.Ping() = '' then;
-    end;
-}
-
-codeunit 94792 "LT Y90 Target 1"
-{
-    trigger OnRun()
-    begin
-    end;
-
-    procedure Ping(): Text
-    begin
-        exit('ping');
     end;
 }
 
@@ -174,21 +162,9 @@ page 94784 "LT Y90 Open 2"
 
     trigger OnOpenPage()
     var
-        Target: Codeunit "LT Y90 Target 2";
+        Target: Codeunit "LT Y84 Target 5";
     begin
         if Target.Ping() = '' then;
-    end;
-}
-
-codeunit 94793 "LT Y90 Target 2"
-{
-    trigger OnRun()
-    begin
-    end;
-
-    procedure Ping(): Text
-    begin
-        exit('ping');
     end;
 }
 

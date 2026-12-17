@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the base pages (each calls CurrPage.Update in another form) are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 61830, log codeunit 61831, pages 61832 and 61833, page extensions 61834 and 61835, test codeunit 61836
+// Fixtures used: Probe Observer (codeunit 69160); own table 61830, log codeunit 61831, pages 61832 and 61833, page extensions 61834 and 61835, test codeunit 61836; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403, new rows): what xRec holds in a page extension's OnAfterValidate of a field whose base OnValidate calls
 //   CurrPage.Update, when the row is new. Area: the call (none, Update(), Update(true), Update(false), SaveRecord(), SaveRecord then
 //   Update(false)) crossed with the new row: on a list after New() from the stored row R1 with the key typed first (the row is inserted
@@ -30,28 +30,6 @@ table 61830 "PAG XRec New Row"
     }
 
     keys { key(PK; "No.") { Clustered = true; } }
-}
-
-codeunit 61831 "PAG XRec New Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Log += Line + '; ';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 page 61832 "PAG XRec New List"
@@ -132,7 +110,7 @@ page 61832 "PAG XRec New List"
     }
 
     var
-        Log: Codeunit "PAG XRec New Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 61833 "PAG XRec New Card"
@@ -213,7 +191,7 @@ page 61833 "PAG XRec New Card"
     }
 
     var
-        Log: Codeunit "PAG XRec New Log";
+        Log: Codeunit "SH Trace";
 }
 
 pageextension 61834 "PAG XRec New List Ext" extends "PAG XRec New List"
@@ -265,7 +243,7 @@ pageextension 61834 "PAG XRec New List Ext" extends "PAG XRec New List"
     }
 
     var
-        Log: Codeunit "PAG XRec New Log";
+        Log: Codeunit "SH Trace";
 }
 
 pageextension 61835 "PAG XRec New Card Ext" extends "PAG XRec New Card"
@@ -317,7 +295,7 @@ pageextension 61835 "PAG XRec New Card Ext" extends "PAG XRec New Card"
     }
 
     var
-        Log: Codeunit "PAG XRec New Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 61836 "PAG XRec New Row Tests"
@@ -326,7 +304,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "PAG XRec New Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -455,6 +433,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowKeyTyped(0, Observer);
         Observer.Expect('new row, first set 0 -> 5', 'base F0 (no call) rec=5 xrec=0 xno=N1; ext F0 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '0');
@@ -468,6 +447,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowKeyTyped(1, Observer);
         Observer.Expect('new row, first set 0 -> 5', 'base F1 (CurrPage.Update()) rec=5 xrec=0 xno=N1; ext F1 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -481,6 +461,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowKeyTyped(2, Observer);
         Observer.Expect('new row, first set 0 -> 5', 'base F2 (CurrPage.Update(true)) rec=5 xrec=0 xno=N1; ext F2 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -494,6 +475,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowKeyTyped(3, Observer);
         Observer.Expect('new row, first set 0 -> 5', 'base F3 (CurrPage.Update(false)) rec=5 xrec=0 xno=N1; ext F3 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '0');
@@ -507,6 +489,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowKeyTyped(4, Observer);
         Observer.Expect('new row, first set 0 -> 5', 'base F4 (CurrPage.SaveRecord()) rec=5 xrec=0 xno=N1; ext F4 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -520,6 +503,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowKeyTyped(5, Observer);
         Observer.Expect('new row, first set 0 -> 5', 'base F5 (SaveRecord then Update(false)) rec=5 xrec=0 xno=N1; ext F5 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -533,6 +517,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowFieldFirst(0, Observer);
         Observer.Expect('new row with a blank key, first set 0 -> 5', 'base F0 (no call) rec=5 xrec=0 xno=; ext F0 rec=5 xrec=0 xno= equal=No; ');
         Observer.Expect('stored after the first set', 'no row');
@@ -546,6 +531,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowFieldFirst(1, Observer);
         Observer.Expect('new row with a blank key, first set 0 -> 5', 'base F1 (CurrPage.Update()) rec=5 xrec=0 xno=; ext F1 rec=5 xrec=0 xno= equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -559,6 +545,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowFieldFirst(2, Observer);
         Observer.Expect('new row with a blank key, first set 0 -> 5', 'base F2 (CurrPage.Update(true)) rec=5 xrec=0 xno=; ext F2 rec=5 xrec=0 xno= equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -572,6 +559,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowFieldFirst(3, Observer);
         Observer.Expect('new row with a blank key, first set 0 -> 5', 'base F3 (CurrPage.Update(false)) rec=5 xrec=0 xno=; ext F3 rec=5 xrec=0 xno= equal=No; ');
         Observer.Expect('stored after the first set', 'no row');
@@ -585,6 +573,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowFieldFirst(4, Observer);
         Observer.Expect('new row with a blank key, first set 0 -> 5', 'base F4 (CurrPage.SaveRecord()) rec=5 xrec=0 xno=; ext F4 rec=5 xrec=0 xno= equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -598,6 +587,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ListNewRowFieldFirst(5, Observer);
         Observer.Expect('new row with a blank key, first set 0 -> 5', 'base F5 (SaveRecord then Update(false)) rec=5 xrec=0 xno=; ext F5 rec=5 xrec=0 xno= equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -611,6 +601,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         CardOpenNewKeyTyped(0, Observer);
         Observer.Expect('new card, first set 0 -> 5', 'base F0 (no call) rec=5 xrec=0 xno=N1; ext F0 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '0');
@@ -624,6 +615,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         CardOpenNewKeyTyped(1, Observer);
         Observer.Expect('new card, first set 0 -> 5', 'base F1 (CurrPage.Update()) rec=5 xrec=0 xno=N1; ext F1 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -637,6 +629,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         CardOpenNewKeyTyped(2, Observer);
         Observer.Expect('new card, first set 0 -> 5', 'base F2 (CurrPage.Update(true)) rec=5 xrec=0 xno=N1; ext F2 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -650,6 +643,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         CardOpenNewKeyTyped(3, Observer);
         Observer.Expect('new card, first set 0 -> 5', 'base F3 (CurrPage.Update(false)) rec=5 xrec=0 xno=N1; ext F3 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '0');
@@ -663,6 +657,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         CardOpenNewKeyTyped(4, Observer);
         Observer.Expect('new card, first set 0 -> 5', 'base F4 (CurrPage.SaveRecord()) rec=5 xrec=0 xno=N1; ext F4 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');
@@ -676,6 +671,7 @@ codeunit 61836 "PAG XRec New Row Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         CardOpenNewKeyTyped(5, Observer);
         Observer.Expect('new card, first set 0 -> 5', 'base F5 (SaveRecord then Update(false)) rec=5 xrec=0 xno=N1; ext F5 rec=5 xrec=0 xno=N1 equal=No; ');
         Observer.Expect('stored after the first set', '5');

@@ -1,34 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-triggers-and-events
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 74976, 74977 and 74981, log 74978, subscriber 74979, test codeunit 74980
+// Fixtures used: Probe Observer (codeunit 69160); own tables 74976, 74977 and 74981, log 74978, subscriber 74979, test codeunit 74980; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts (every write runs with RunTrigger true, because Insert(), Modify() and Delete() without it do not ask): how often Global Triggers.GetDatabaseTableTriggerSetup is asked for an own table, with the CompanyName() at each call: for the first write, further writes of the same table, a second table, a record variable moved with ChangeCompany to the same company, and a Modify and Delete. Only the calls for the two own tables are logged. A second company is not created (creating one takes minutes), so the setup per company is not covered.
 // BC versions: 29 (27 and 28 by CI)
-
-table 74976 "LT TS Row A"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
-table 74977 "LT TS Row B"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 table 74981 "LT TS Row C"
 {
@@ -42,40 +17,18 @@ table 74981 "LT TS Row C"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 74978 "LT TS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 74979 "LT TS Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Setup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
     var
-        L: Codeunit "LT TS Log";
+        L: Codeunit "SH Trace";
         Name: Text;
     begin
-        if TableId = Database::"LT TS Row A" then
+        if TableId = Database::"LT P137 Other" then
             Name := 'A'
         else
-            if TableId = Database::"LT TS Row B" then
+            if TableId = Database::"LT SLR Row" then
                 Name := 'B'
             else
                 if TableId = Database::"LT TS Row C" then
@@ -93,8 +46,8 @@ codeunit 74980 "LT Table Trigger Setup Calls"
 
     local procedure Clean()
     var
-        A: Record "LT TS Row A";
-        B: Record "LT TS Row B";
+        A: Record "LT P137 Other";
+        B: Record "LT SLR Row";
     begin
         A.DeleteAll();
         B.DeleteAll();
@@ -105,10 +58,11 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_AskedPerWrite()
     var
-        A: Record "LT TS Row A";
-        L: Codeunit "LT TS Log";
+        A: Record "LT P137 Other";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         L.Take();
         Clean();
         Observer.Observe('clean', L.Take());
@@ -132,11 +86,12 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_AskedPerTable()
     var
-        A: Record "LT TS Row A";
-        B: Record "LT TS Row B";
-        L: Codeunit "LT TS Log";
+        A: Record "LT P137 Other";
+        B: Record "LT SLR Row";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         L.Take();
         Clean();
         Observer.Observe('clean', L.Take());
@@ -156,10 +111,11 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_ReadsDoNotAskAndTriggerFlagIsFalse()
     var
-        A: Record "LT TS Row A";
-        L: Codeunit "LT TS Log";
+        A: Record "LT P137 Other";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Clean();
         A.Id := 1; A.Insert(true);
         L.Take();
@@ -180,11 +136,12 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     [Test]
     procedure Setup_AfterChangeCompanyToSameCompany()
     var
-        A: Record "LT TS Row A";
-        Moved: Record "LT TS Row A";
-        L: Codeunit "LT TS Log";
+        A: Record "LT P137 Other";
+        Moved: Record "LT P137 Other";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Clean();
         A.Id := 1; A.Insert(true);
         L.Take();
@@ -208,9 +165,10 @@ codeunit 74980 "LT Table Trigger Setup Calls"
     procedure Setup_FirstTouchOfATableIsAnInsertWithTrigger()
     var
         C: Record "LT TS Row C";
-        L: Codeunit "LT TS Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         L.Take();
         C.Id := 1;
         C.Insert(true);

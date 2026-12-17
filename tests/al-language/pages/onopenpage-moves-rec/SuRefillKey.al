@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: own objects 89650 - 89655 (writer SU); Probe Observer (69160); tests in this file (codeunit 89655); writer TW adds 90144 - 90147 and the TW_ tests; writer UD adds 90300 - 90301 and the UD_ tests (al-runner issue 6115: the same pages with a ListPart)
+// Fixtures used: own objects 89650 - 89655 (writer SU); Probe Observer (69160); tests in this file (codeunit 89655); writer TW adds 90144 - 90147 and the TW_ tests; writer UD adds 90300 - 90301 and the UD_ tests (al-runner issue 6115: the same pages with a ListPart); SH Trace (codeunit 53001)
 // Probe: al-runner issues 6008 and 5871 (reporter's real-BC measurements on 29.0); own objects, own rows. A Worksheet over a table with the
 //   key ByName (Name) next to its primary key (Id). Page "LT SU Name Ws" calls Rec.SetCurrentKey(Name) in OnOpenPage; page "LT SU Id Ws" is the
 //   same page in the primary key (control). A header field's OnDrillDown marks the flagged rows (MarkedOnly(false), ClearMarks, a copy of Rec
@@ -30,25 +30,6 @@ table 89650 "LT SU Row"
         key(PK; Id) { Clustered = true; }
         key(ByName; Name) { }
     }
-}
-
-codeunit 89651 "LT SU Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 codeunit 89652 "LT SU Marks"
@@ -149,7 +130,7 @@ page 89653 "LT SU Name Ws"
     end;
 
     var
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
         Marks: Codeunit "LT SU Marks";
         Tile: Integer;
 }
@@ -227,7 +208,7 @@ page 89654 "LT SU Id Ws"
     end;
 
     var
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
         Marks: Codeunit "LT SU Marks";
         Tile: Integer;
 }
@@ -239,7 +220,7 @@ codeunit 89655 "LT SU Refill Key Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -271,6 +252,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Name Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -301,6 +283,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Name Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -329,6 +312,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Name Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -355,6 +339,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Name Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -381,6 +366,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Id Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -411,6 +397,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Id Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -439,6 +426,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Id Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -465,6 +453,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         Row: Record "LT SU Row";
         P: TestPage "LT SU Id Ws";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -521,6 +510,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT TW Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         TwSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -544,6 +534,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT TW Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         TwSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -565,6 +556,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT TW Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         TwSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -588,6 +580,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT TW Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         TwSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value() + ':' + Log.Take());
@@ -633,6 +626,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT UD Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         UdSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value());
@@ -664,6 +658,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT UD Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         UdSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value());
@@ -695,6 +690,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT UD Name Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         UdSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value());
@@ -725,6 +721,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT UD Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         UdSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value());
@@ -756,6 +753,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT UD Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         UdSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value());
@@ -787,6 +785,7 @@ codeunit 89655 "LT SU Refill Key Tests"
         P: TestPage "LT UD Id Ws Part";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         UdSeed();
         P.OpenView();
         Obs.Observe('open', P.Id.Value());
@@ -911,7 +910,7 @@ page 90146 "LT TW Name Ws Part"
     end;
 
     var
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
         Marks: Codeunit "LT SU Marks";
         Tile: Integer;
 }
@@ -968,7 +967,7 @@ page 90147 "LT TW Id Ws Part"
     end;
 
     var
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
         Marks: Codeunit "LT SU Marks";
         Tile: Integer;
 }
@@ -1048,7 +1047,7 @@ page 90300 "LT UD Name Ws Part"
     end;
 
     var
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
         Marks: Codeunit "LT SU Marks";
         Tile: Integer;
 }
@@ -1122,7 +1121,7 @@ page 90301 "LT UD Id Ws Part"
     end;
 
     var
-        Log: Codeunit "LT SU Log";
+        Log: Codeunit "SH Trace";
         Marks: Codeunit "LT SU Marks";
         Tile: Integer;
 }
