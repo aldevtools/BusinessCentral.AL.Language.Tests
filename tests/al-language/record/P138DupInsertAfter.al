@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: self-contained table 74501, codeunits 74502, 74504, 74505, tableextension 74503
+// Fixtures used: self-contained table 74501, codeunits 74502, 74504, 74505, tableextension 74503; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 //
@@ -23,40 +23,18 @@ table 74501 "LT P138 Dup Row"
     }
 }
 
-codeunit 74502 "LT P138 Dup Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 tableextension 74503 "LT P138 Dup Row Ext" extends "LT P138 Dup Row"
 {
     trigger OnBeforeInsert()
     var
-        Log: Codeunit "LT P138 Dup Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ExtBefore(' + Name + ')');
     end;
 
     trigger OnAfterInsert()
     var
-        Log: Codeunit "LT P138 Dup Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ExtAfter(' + Name + ')');
     end;
@@ -67,7 +45,7 @@ codeunit 74504 "LT P138 Dup Subscribers"
     [EventSubscriber(ObjectType::Table, Database::"LT P138 Dup Row", 'OnBeforeInsertEvent', '', false, false)]
     local procedure OnBeforeInsert(var Rec: Record "LT P138 Dup Row"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT P138 Dup Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('EvBefore(' + Rec.Name + ',' + Format(RunTrigger) + ')');
     end;
@@ -75,7 +53,7 @@ codeunit 74504 "LT P138 Dup Subscribers"
     [EventSubscriber(ObjectType::Table, Database::"LT P138 Dup Row", 'OnAfterInsertEvent', '', false, false)]
     local procedure OnAfterInsert(var Rec: Record "LT P138 Dup Row"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT P138 Dup Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('EvAfter(' + Rec.Name + ',' + Format(RunTrigger) + ')');
     end;
@@ -87,7 +65,7 @@ codeunit 74505 "LT P138 Dup Insert Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT P138 Dup Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Prepare()
     var
@@ -103,6 +81,7 @@ codeunit 74505 "LT P138 Dup Insert Tests"
         Row: Record "LT P138 Dup Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Prepare();
         Row.Id := 1;
         Row.Name := 'first';
@@ -126,6 +105,7 @@ codeunit 74505 "LT P138 Dup Insert Tests"
         Ok: Boolean;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Prepare();
         Row.Id := 1;
         Row.Name := 'first';
@@ -156,6 +136,7 @@ codeunit 74505 "LT P138 Dup Insert Tests"
         Row: Record "LT P138 Dup Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Prepare();
         Row.Id := 1;
         Row.Name := 'first';
@@ -182,6 +163,7 @@ codeunit 74505 "LT P138 Dup Insert Tests"
         Ok: Boolean;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Prepare();
         Row.Id := 1;
         Row.Name := 'first';
@@ -211,6 +193,7 @@ codeunit 74505 "LT P138 Dup Insert Tests"
         Ok: Boolean;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Prepare();
         Row.Id := 1;
         Row.Name := 'first';

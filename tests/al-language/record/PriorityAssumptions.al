@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 74467 and 74468, logs 74469, workers 74470 and 74471, test codeunit 74472
+// Fixtures used: Probe Observer (codeunit 69160); own tables 74467 and 74468, logs 74469, workers 74470 and 74471, test codeunit 74472; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: (1) two record variables read the same row; one Modify() with no field changed and a Commit, then the other variable changes a field and Modifies: accepted or the RecordChanged error (text and code), and the same after a Modify that changes a field; (3) ClearAll() on a codeunit with a global temporary record that holds a row and a filter: Count and GetFilters afterwards, called directly and through Codeunit.Run; (4) SetLoadFields and AddLoadFields with a FlowField and with a normal field, then FindFirst and AreFieldsLoaded.
 // BC versions: 29 (27 and 28 by CI)
@@ -37,28 +37,6 @@ table 74468 "LT PA Child"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 74469 "LT PA Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 74470 "LT PA Clear Worker"
 {
     trigger OnRun()
@@ -89,7 +67,7 @@ codeunit 74470 "LT PA Clear Worker"
 
     procedure Report()
     var
-        L: Codeunit "LT PA Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('count=' + Format(Tmp.Count()) + ' filters=[' + Tmp.GetFilters() + '] temporary=' + Format(Tmp.IsTemporary()));
     end;
@@ -108,7 +86,7 @@ codeunit 74471 "LT PA Clear Run Worker"
 
     var
         Tmp: Record "LT PA Row" temporary;
-        L: Codeunit "LT PA Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 74472 "LT Priority Assumptions"
@@ -248,9 +226,10 @@ codeunit 74472 "LT Priority Assumptions"
     procedure ClearAll_TemporaryGlobalRecord_DirectCall()
     var
         W: Codeunit "LT PA Clear Worker";
-        L: Codeunit "LT PA Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         L.Take();
         W.Fill();
         W.Report();
@@ -266,9 +245,10 @@ codeunit 74472 "LT Priority Assumptions"
     [Test]
     procedure ClearAll_TemporaryGlobalRecord_ThroughCodeunitRun()
     var
-        L: Codeunit "LT PA Log";
+        L: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         L.Take();
         Codeunit.Run(Codeunit::"LT PA Clear Worker");
         Observer.Observe('run_worker', L.Take());
