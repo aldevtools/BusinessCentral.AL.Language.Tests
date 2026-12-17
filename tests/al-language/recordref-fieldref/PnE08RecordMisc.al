@@ -18,21 +18,8 @@ table 72562 "LT PnE Misc Rec"
         field(4; Cnt; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT PnE Misc Line" where(OwnerId = field(Id)));
+            CalcFormula = count("LT P166 Key Line" where(OwnerId = field(Id)));
         }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 72563 "LT PnE Misc Line"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; OwnerId; Integer) { }
     }
     keys
     {
@@ -52,7 +39,7 @@ table 72564 "LT PnE Flow Fmt"
         field(3; Cnt; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT PnE Misc Line" where(OwnerId = field(Id)));
+            CalcFormula = count("LT P166 Key Line" where(OwnerId = field(Id)));
         }
         field(4; FltB; Integer)
         {
@@ -74,7 +61,7 @@ codeunit 72561 "LT PnE Record Misc"
     local procedure Clean()
     var
         R: Record "LT PnE Misc Rec";
-        L: Record "LT PnE Misc Line";
+        L: Record "LT P166 Key Line";
         F: Record "LT PnE Flow Fmt";
     begin
         R.DeleteAll();
@@ -296,7 +283,7 @@ codeunit 72561 "LT PnE Record Misc"
     var
         Observer: Codeunit "Probe Observer";
         F: Record "LT PnE Flow Fmt";
-        L: Record "LT PnE Misc Line";
+        L: Record "LT P166 Key Line";
     begin
         Clean();
         F.Id := 1;
