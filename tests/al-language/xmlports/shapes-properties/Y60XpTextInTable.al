@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 93230-93233, xmlports 93230-93234, codeunits 93230-93232.
+// Fixtures used: Probe Observer (codeunit 69160); own tables 93230-93233, xmlports 93230-93234, codeunits 93230-93232; SH Trace (codeunit 53001)
 // Probe (gap cycle 6, G6-11): a text element with content inside a table element. Import: a temporary table element below a text
 // element below a temporary table element (MaxOccurs = Once), whose field elements include a field of the OUTER table element; a text
 // element with a text attribute and leaf text elements (one with its own text attribute) inside a table element. Export: a table element
@@ -84,28 +84,6 @@ table 93233 "LT Y60 TT Job"
     }
 }
 
-codeunit 93230 "LT Y60 TT Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 xmlport 93230 "LT Y60 TT Wrap Temp Import"
 {
     Direction = Import;
@@ -186,7 +164,7 @@ xmlport 93230 "LT Y60 TT Wrap Temp Import"
     end;
 
     var
-        Log: Codeunit "LT Y60 TT Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 93234 "LT Y60 TT Wrap Once Import"
@@ -238,7 +216,7 @@ xmlport 93234 "LT Y60 TT Wrap Once Import"
     end;
 
     var
-        Log: Codeunit "LT Y60 TT Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 93231 "LT Y60 TT Ticket Import"
@@ -306,7 +284,7 @@ xmlport 93231 "LT Y60 TT Ticket Import"
     }
 
     var
-        Log: Codeunit "LT Y60 TT Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 93232 "LT Y60 TT Wrap Export"
@@ -371,7 +349,7 @@ xmlport 93232 "LT Y60 TT Wrap Export"
     }
 
     var
-        Log: Codeunit "LT Y60 TT Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 93233 "LT Y60 TT Info Export"
@@ -470,7 +448,7 @@ xmlport 93233 "LT Y60 TT Info Export"
     end;
 
     var
-        Log: Codeunit "LT Y60 TT Log";
+        Log: Codeunit "SH Trace";
         GlobalB: Text;
 }
 
@@ -494,7 +472,7 @@ codeunit 93232 "LT Y60 TT Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y60 TT Log";
+        Log: Codeunit "SH Trace";
 
     local procedure RunImport(XmlportId: Integer; Content: Text): Boolean
     var
@@ -600,6 +578,7 @@ codeunit 93232 "LT Y60 TT Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ObserveImport(Observer, 'two inner', Xmlport::"LT Y60 TT Wrap Temp Import",
             '<Root><Outer><No>H1</No><Wrap><Inner><LineNo>1</LineNo><Item>a</Item><Name>n1</Name></Inner>' +
             '<Inner><LineNo>2</LineNo><Item>b</Item><Name>n2</Name></Inner></Wrap></Outer></Root>');
@@ -630,6 +609,7 @@ codeunit 93232 "LT Y60 TT Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ObserveImport(Observer, 'full', Xmlport::"LT Y60 TT Ticket Import",
             '<Root><Row><Ticket kind="k"><Code>c</Code><Title lang="en">t</Title></Ticket></Row></Root>');
         ObserveImport(Observer, 'title missing', Xmlport::"LT Y60 TT Ticket Import",
@@ -660,6 +640,7 @@ codeunit 93232 "LT Y60 TT Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Clean();
         AddHdr('H1', 'one');
         AddHdr('H2', 'two');
@@ -679,6 +660,7 @@ codeunit 93232 "LT Y60 TT Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Clean();
         AddHdr('H1', 'one');
         Observer.Observe('no lines xml', ExportText(Xmlport::"LT Y60 TT Wrap Export"));
@@ -706,6 +688,7 @@ codeunit 93232 "LT Y60 TT Tests"
         Line: Text;
         Result: Text;
     begin
+        Log.Reset();
         Clean();
         TempHdr."No." := 'H1';
         TempHdr.Name := 'one';

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: ALT Universal (60000), ALT Parent (60004), ALT Child (60005), ALTFixtureCleanup (60019),
+// Fixtures used: ALT Universal (60000), ALT Parent (60004), ALT Child (60005), ALTFixtureCleanup (60019),; SH Trace (codeunit 53001)
 //                shared Assert (60021); self-contained xmlports 68200..68204, log codeunit 68206, tests 68205
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -15,28 +15,6 @@
 // fields the second and later child rows under one parent keep, inside and outside the child's primary key, with fieldattribute and
 // fieldelement, and a later row whose document carries the link field itself.
 // BC versions: 27.5
-
-codeunit 68206 "Probe XmlPort Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 
 xmlport 68200 "Probe XP Trig"
 {
@@ -95,7 +73,7 @@ xmlport 68200 "Probe XP Trig"
     }
 
     var
-        XmlLog: Codeunit "Probe XmlPort Log";
+        XmlLog: Codeunit "SH Trace";
 }
 
 xmlport 68201 "Probe XP Replace"
@@ -270,7 +248,7 @@ xmlport 88066 "LT RJ XP Attr Link"
 
                         trigger OnBeforeInsertRecord()
                         var
-                            XmlLog: Codeunit "Probe XmlPort Log";
+                            XmlLog: Codeunit "SH Trace";
                         begin
                             XmlLog.Add('L ' + L.GCode + '/' + L.HCode + '/' + Format(L.LineNo) + '/' + L.HRef);
                         end;
@@ -278,7 +256,7 @@ xmlport 88066 "LT RJ XP Attr Link"
 
                     trigger OnBeforeInsertRecord()
                     var
-                        XmlLog: Codeunit "Probe XmlPort Log";
+                        XmlLog: Codeunit "SH Trace";
                     begin
                         XmlLog.Add('H ' + H.GCode + '/' + H.Code + '/' + H.GRef);
                     end;
@@ -313,7 +291,7 @@ xmlport 88067 "LT RJ XP Elem Link"
 
                     trigger OnBeforeInsertRecord()
                     var
-                        XmlLog: Codeunit "Probe XmlPort Log";
+                        XmlLog: Codeunit "SH Trace";
                     begin
                         XmlLog.Add('L ' + L.GCode + '/' + L.HCode + '/' + Format(L.LineNo) + '/' + L.HRef);
                     end;
@@ -331,7 +309,7 @@ codeunit 68205 "Probe XmlPort More"
     var
         Assert: Codeunit Assert;
         Cleanup: Codeunit ALTFixtureCleanup;
-        XmlLog: Codeunit "Probe XmlPort Log";
+        XmlLog: Codeunit "SH Trace";
 
     local procedure Initialize()
     begin
@@ -372,6 +350,7 @@ codeunit 68205 "Probe XmlPort More"
         InStr: InStream;
         ALTUniversal: Record "ALT Universal";
     begin
+        XmlLog.Reset();
         Initialize();
         Feed('<Root><U Attr="a"><EntryNo>1</EntryNo><Txt>t1</Txt><Intg>5</Intg></U><U Attr="b"><EntryNo>2</EntryNo></U></Root>', TempBlob);
         TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
@@ -395,6 +374,7 @@ codeunit 68205 "Probe XmlPort More"
         InStr: InStream;
         ALTUniversal: Record "ALT Universal";
     begin
+        XmlLog.Reset();
         Initialize();
         ALTUniversal.Init();
         ALTUniversal."Entry No." := 1;
@@ -419,6 +399,7 @@ codeunit 68205 "Probe XmlPort More"
         ALTUniversal: Record "ALT Universal";
         OldSystemId: Guid;
     begin
+        XmlLog.Reset();
         Initialize();
         ALTUniversal.Init();
         ALTUniversal."Entry No." := 1;
@@ -452,6 +433,7 @@ codeunit 68205 "Probe XmlPort More"
         ALTUniversal: Record "ALT Universal";
         OldSystemId: Guid;
     begin
+        XmlLog.Reset();
         Initialize();
         ALTUniversal.Init();
         ALTUniversal."Entry No." := 1;
@@ -484,6 +466,7 @@ codeunit 68205 "Probe XmlPort More"
         OutStr: OutStream;
         ALTUniversal: Record "ALT Universal";
     begin
+        XmlLog.Reset();
         Initialize();
         ALTUniversal.Init();
         ALTUniversal."Entry No." := 30;
@@ -527,6 +510,7 @@ codeunit 68205 "Probe XmlPort More"
         Content: Text;
         Line: Text;
     begin
+        XmlLog.Reset();
         Initialize();
         ALTUniversal.Init();
         ALTUniversal."Entry No." := 1;
@@ -565,6 +549,7 @@ codeunit 68205 "Probe XmlPort More"
         Content: Text;
         Children: Text;
     begin
+        XmlLog.Reset();
         Initialize();
         ALTParent.Init();
         ALTParent."Entry No." := 1;
@@ -653,6 +638,7 @@ codeunit 68205 "Probe XmlPort More"
         ElemLink: XmlPort "LT RJ XP Elem Link";
         InStr: InStream;
     begin
+        XmlLog.Reset();
         RjClear();
         Feed('<root><G Code="D1"><H Code="L1"><L LineNo="1" Descr="a"/><L LineNo="2" Descr="b"/><L LineNo="3" Descr="c"/></H>' +
           '<H Code="L2"><L LineNo="1" Descr="d"/><L LineNo="2" Descr="e"/></H></G><G Code="D2"><H Code="L3"><L LineNo="5" Descr="f"/></H></G></root>', TempBlob);

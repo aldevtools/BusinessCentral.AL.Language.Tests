@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-request-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 92727 is used only by test codeunit 92731
+// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 92727 is used only by test codeunit 92731; SH Trace (codeunit 53001)
 // Writer Y40 (2026-10-31): an xmlport whose request page has content (a field bound to a global of the xmlport, OnOpenPage and
 // OnQueryClosePage triggers), the shape of the e-document xmlports Microsoft's tests export from code. Export and Import from code
 // (static and instance, does the page open, what the global holds), Xmlport.Run with and without the request window and the
@@ -24,28 +24,6 @@ table 92726 "LT Y40 XRP Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 92727 "LT Y40 XRP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 xmlport 92728 "LT Y40 XRP Export"
@@ -125,7 +103,7 @@ xmlport 92728 "LT Y40 XRP Export"
     end;
 
     var
-        Log: Codeunit "LT Y40 XRP Log";
+        Log: Codeunit "SH Trace";
         OnlyId: Integer;
 
     procedure SetOnlyId(NewOnlyId: Integer)
@@ -188,7 +166,7 @@ xmlport 92729 "LT Y40 XRP Import"
     end;
 
     var
-        Log: Codeunit "LT Y40 XRP Log";
+        Log: Codeunit "SH Trace";
         DefaultName: Text[30];
 
     procedure SetDefaultName(NewName: Text[30])
@@ -203,7 +181,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y40 XRP Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -285,6 +263,7 @@ codeunit 92731 "LT Y40 XRP Tests"
         Xml: Text;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         ClearLastError();
         Observer.Observe('only2', Outcome(TryExportInstance(2, Xml), Xml));
@@ -305,6 +284,7 @@ codeunit 92731 "LT Y40 XRP Tests"
         Xml: Text;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         ClearLastError();
         Observer.Observe('static', Outcome(TryExportStatic(Xml), Xml));
@@ -339,6 +319,7 @@ codeunit 92731 "LT Y40 XRP Tests"
         R: Record "LT Y40 XRP Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         R.DeleteAll();
         Log.Take();
         ClearLastError();
@@ -382,6 +363,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         ClearLastError();
         Observer.Observe('run', Outcome(TryRunStatic(false), ''));
@@ -396,6 +378,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         ClearLastError();
         Observer.Observe('run', Outcome(TryRunStatic(true), ''));
@@ -410,6 +393,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         ClearLastError();
         Observer.Observe('run', Outcome(TryRunInstance(1), ''));
@@ -424,6 +408,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         ClearLastError();
         asserterror Xmlport.Run(Xmlport::"LT Y40 XRP Export", true, false);

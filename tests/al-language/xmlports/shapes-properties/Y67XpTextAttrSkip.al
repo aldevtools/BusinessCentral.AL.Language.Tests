@@ -1,34 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/xmlport/devenv-onbeforepassvariable-xmlport-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); xmlports 93615-93616, codeunits 93617-93618 (writer Y67, gap cycle 6 follow-up)
+// Fixtures used: Probe Observer (codeunit 69160); xmlports 93615-93616, codeunits 93617-93618 (writer Y67, gap cycle 6 follow-up); SH Trace (codeunit 53001)
 // Probe: a text element that has text attributes (and its own text), with OnBeforePassVariable and Skip, below container text elements
 //   that are NOT inside a table element (the shape of an e-document EndpointID element): export with no Skip, Skip in the element, Skip
 //   in one of its attributes, Skip in the containers, the element one, two and three levels below the root, an empty element with
 //   attributes, a changed value; the order of the triggers; import of the same document (the order of OnAfterAssignVariable).
 //   Y60 (xmlport/lt-y60-xmlport-container-skip/Y60XpContainerSkip.al) pins Skip two levels below a TABLE element.
 // BC versions: 27, 28, 29
-
-codeunit 93617 "LT Y67 TA Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-}
 
 xmlport 93615 "LT Y67 TA Skip Export"
 {
@@ -165,7 +143,7 @@ xmlport 93615 "LT Y67 TA Skip Export"
     }
 
     var
-        Log: Codeunit "LT Y67 TA Log";
+        Log: Codeunit "SH Trace";
         Mode: Integer;
 
     procedure SetMode(NewMode: Integer)
@@ -239,7 +217,7 @@ xmlport 93616 "LT Y67 TA Skip Import"
     }
 
     var
-        Log: Codeunit "LT Y67 TA Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 93618 "LT Y67 TA Tests"
@@ -248,7 +226,7 @@ codeunit 93618 "LT Y67 TA Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y67 TA Log";
+        Log: Codeunit "SH Trace";
 
     local procedure ExportText(Mode: Integer): Text
     var
@@ -299,6 +277,7 @@ codeunit 93618 "LT Y67 TA Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         One(Observer, 0);
         One(Observer, 1);
         One(Observer, 2);
@@ -316,6 +295,7 @@ codeunit 93618 "LT Y67 TA Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         One(Observer, 3);
         One(Observer, 8);
         One(Observer, 4);
@@ -333,6 +313,7 @@ codeunit 93618 "LT Y67 TA Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         One(Observer, 5);
         One(Observer, 6);
         One(Observer, 7);
@@ -353,6 +334,7 @@ codeunit 93618 "LT Y67 TA Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('full ok', ImportText('<Root><Cont1><Cont2><EP scheme="0088" sid="S1">v</EP></Cont2></Cont1><After>z</After></Root>'));
         Observer.Observe('full log', Log.Take());

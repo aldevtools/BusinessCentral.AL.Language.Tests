@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 94830-94831, codeunits 94832-94835 (log, helper, import runner, run runner)
+// Fixtures used: Probe Observer (codeunit 69160); own table 94830-94831, codeunits 94832-94835 (log, helper, import runner, run runner); SH Trace (codeunit 53001)
 // Probe: writer Y91. Shared fixtures of the XmlPort probes in this folder (ports in Y91XpPorts.al, tests in Y91XpTests.al): an item table, an input table for the
 // import runner (a failed import is run through Codeunit.Run so the database stays as BC leaves it), exports into a stream, row listing.
 // BC versions: 27-29
@@ -41,29 +41,6 @@ table 94831 "LT Y91 Input"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-// Hit log of the Xmlport.Run probes. SingleInstance: used by the one test codeunit "LT Y91 Run Tests" only.
-codeunit 94832 "LT Y91 Run Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 codeunit 94833 "LT Y91 Helper"
