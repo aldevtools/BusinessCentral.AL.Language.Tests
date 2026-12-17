@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of XRecTvExtCountObjects.al (62861-62886).
+// Fixtures used: Probe Observer (69160); the objects of XRecTvExtCountObjects.al (62861-62885 and codeunit 62853).
 // local object: see XRecTvExtCountObjects.al (the tables' own OnDelete and the number of their field-only extensions are under test).
 // Probe (al-runner issue 10441): on DeleteAll(true) under the caller's SetRange 1..2 (caller's Note CALL), the own OnDelete sets Note
 //   to TRIG and changes Rec's view by Mode before the Validate of Aux: SetRange("Entry No.", 1) (RANGE), SetFilter 1..9 (FILTER), or
@@ -17,7 +17,7 @@
 //   app, extensions with delete triggers (DeleteAllRowViewTests.al has one with OnBeforeDelete and OnAfterDelete).
 // BC versions: 27, 28, 29
 
-codeunit 62887 "LT DRV TV Tests"
+codeunit 62854 "LT DRV TV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

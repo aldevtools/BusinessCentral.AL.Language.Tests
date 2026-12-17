@@ -3,7 +3,7 @@
 // Fixtures used: none (the test codeunit is in XRecTvExtCountTests.al).
 // Objects of XRecTvExtCountTests.al (al-runner issue 10441): "LT DRV TV2" to "LT DRV TV6" (62861-62865), each with 2, 3, 4, 5 and 6
 // table extensions of this app that add one field only (62866-62885), whose own OnDelete changes Rec's view by Mode before and
-// between Validates of Aux; "LT DRV TV Log" (62886, SingleInstance, used by test codeunit 62887 only).
+// between Validates of Aux; "LT DRV TV Log" (62853, SingleInstance, used by test codeunit 62854 only).
 // local object: the tables' own OnDelete, the number of their field-only extensions and the OnValidate that reads xRec and Rec's
 // filters are the thing under test, so the tables and extensions are own objects; the log records them inside the OnValidate.
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup); the facts are in XRecTvExtCountTests.al.
@@ -389,7 +389,7 @@ tableextension 62885 "LT DRV TV6 E6" extends "LT DRV TV6"
     }
 }
 
-codeunit 62886 "LT DRV TV Log"
+codeunit 62853 "LT DRV TV Log"
 {
     SingleInstance = true;
 
