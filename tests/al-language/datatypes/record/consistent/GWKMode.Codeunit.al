@@ -107,16 +107,8 @@
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
 
-enum 78314 "GWK Kind"
-{
-    Extensible = false;
-
-    value(0; Quote) { }
-    value(1; Order) { }
-    value(2; Invoice) { }
-}
-
 // The preview state table: startx marks it from a local; the preview codeunit lifts it after the run.
+
 table 78315 "GWK X"
 {
     DataClassification = SystemMetadata;
@@ -139,7 +131,7 @@ table 78316 "GWK D"
 
     fields
     {
-        field(1; "Doc Kind"; Enum "GWK Kind") { }
+        field(1; "Doc Kind"; Enum "GRA Kind") { }
         field(2; "No."; Code[20]) { }
         field(3; Name; Text[30]) { }
         field(4; "Date Filter"; Date) { FieldClass = FlowFilter; }
@@ -1614,7 +1606,7 @@ codeunit 78327 "GWK Tests"
         Mode.Set(Steps);
     end;
 
-    local procedure InsertD(DocKind: Enum "GWK Kind"; No: Code[20]; NewName: Text[30])
+    local procedure InsertD(DocKind: Enum "GRA Kind"; No: Code[20]; NewName: Text[30])
     var
         D: Record "GWK D";
     begin

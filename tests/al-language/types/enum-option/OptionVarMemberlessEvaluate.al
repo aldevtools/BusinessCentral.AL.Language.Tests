@@ -384,7 +384,7 @@ codeunit 75249 "OVM Memberless Eval Tests"
     procedure MemberlessVar_EvaluateResult_RecordField()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVM Row";
+        Row: Record "OVH Row";
     begin
         Row.Opt := Row.Opt::Third;
         ClearLastError();
@@ -417,7 +417,7 @@ codeunit 75249 "OVM Memberless Eval Tests"
     procedure MemberlessVar_EvaluateStatement_RecordField()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVM Row";
+        Row: Record "OVH Row";
     begin
         Row.Opt := Row.Opt::Third;
         EvalStatement(Row.Opt, 'Second');
