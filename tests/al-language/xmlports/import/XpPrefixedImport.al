@@ -178,22 +178,6 @@ xmlport 71784 "LT XpP Attribute"
     }
 }
 
-table 71792 "LT XpP Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 71791 "LT XpP Helper"
 {
     procedure Wipe()
@@ -246,7 +230,7 @@ codeunit 71791 "LT XpP Helper"
     procedure ExportText(PortId: Integer): Text
     var
         Item: Record "LT XpP Item";
-        TB: Record "LT XpP Blob" temporary;
+        TB: Record "LT Y71 Blob Row" temporary;
         OS: OutStream;
         InS: InStream;
         Line: Text;
