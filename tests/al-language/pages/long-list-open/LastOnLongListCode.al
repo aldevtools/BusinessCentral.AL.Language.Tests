@@ -22,7 +22,11 @@
 //   OnAfterGetRecord and OnAfterGetCurrRecord, as runs (R20..61 means R20, R21, ... R61), with the number of entries in front.
 //   Already pinned: LastOnLongList.al (a page with only OnAfterGetRecord), ReadTriggerLongListCells.al (61 rows with OnAfterGetRecord
 //   and OnAfterGetCurrRecord, no part). Not pinned: the cells above.
-// Result: predicted; measuring (Observer.Finish): each cell lists its observations.
+// Result (measured, identical on 27.5, 28.5 and 29.0): Last() past the first window of 20 rows reads every row from row 20 to the
+//   last one (OnAfterGetRecord, and the extension's OnAfterGetRecord right after each one), then the last row once more and its
+//   OnAfterGetCurrRecord; the FactBox part follows to the last row (P and Q). Closing with OK runs no trigger; GetRecord and
+//   CurrPage.SetSelectionFilter give only the last row (one row, filter Id: <last>). Part, page extension, Editable(false), the
+//   open form and the row count change nothing else.
 // Not measured: a part on another table, a page extension of another app, a filtered or sorted view, Previous() after Last().
 // BC versions: 27, 28, 29
 
@@ -524,237 +528,589 @@ codeunit 63499 "PNL Last On Long List Code"
         ObserveSelection(Selected);
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord.
     [Test]
     procedure NoPart_OpenView_41Rows_Last()
     begin
         Initialize(41);
         OpenView_NoPart();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('log of Last', '24: R20..41 R41 C41');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord.
+    // Same shape as WithCurrRecord_61Rows_OpenView_Last in ReadTriggerLongListCells.al; kept as the control of this matrix.
     [Test]
     procedure NoPart_OpenView_61Rows_Last()
     begin
         Initialize(61);
         OpenView_NoPart();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('log of Last', '44: R20..61 R61 C61');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord.
     [Test]
     procedure NoPart_OpenView_100Rows_Last()
     begin
         Initialize(100);
         OpenView_NoPart();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('log of Last', '83: R20..100 R100 C100');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_NoPart')]
     procedure NoPart_LookupVar_41Rows_Last()
     begin
         Initialize(41);
         Lookup_NoPart(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('log of Last', '24: R20..41 R41 C41');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '41');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 41');
+        Observer.Expect('selection first', '41');
+        Observer.Expect('selection last', '41');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_NoPart')]
     procedure NoPart_LookupVar_61Rows_Last()
     begin
         Initialize(61);
         Lookup_NoPart(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('log of Last', '44: R20..61 R61 C61');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '61');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 61');
+        Observer.Expect('selection first', '61');
+        Observer.Expect('selection last', '61');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_NoPart')]
     procedure NoPart_LookupVar_100Rows_Last()
     begin
         Initialize(100);
         Lookup_NoPart(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('log of Last', '83: R20..100 R100 C100');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '100');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 100');
+        Observer.Expect('selection first', '100');
+        Observer.Expect('selection last', '100');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_NoPart')]
     procedure NoPart_LookupVarNotEditable_41Rows_Last()
     begin
         Initialize(41);
         Lookup_NoPart(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('log of Last', '24: R20..41 R41 C41');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '41');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 41');
+        Observer.Expect('selection first', '41');
+        Observer.Expect('selection last', '41');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_NoPart')]
     procedure NoPart_LookupVarNotEditable_61Rows_Last()
     begin
         Initialize(61);
         Lookup_NoPart(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('log of Last', '44: R20..61 R61 C61');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '61');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 61');
+        Observer.Expect('selection first', '61');
+        Observer.Expect('selection last', '61');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_NoPart')]
     procedure NoPart_LookupVarNotEditable_100Rows_Last()
     begin
         Initialize(100);
         Lookup_NoPart(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '23: R1..20 R1 R1 C1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('log of Last', '83: R20..100 R100 C100');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '100');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 100');
+        Observer.Expect('selection first', '100');
+        Observer.Expect('selection last', '100');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows.
     [Test]
     procedure Part_OpenView_41Rows_Last()
     begin
         Initialize(41);
         OpenView_Part();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('part after Last', '41');
+        Observer.Expect('log of Last', '26: R20..41 R41 C41 P41 Q41');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows.
     [Test]
     procedure Part_OpenView_61Rows_Last()
     begin
         Initialize(61);
         OpenView_Part();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('part after Last', '61');
+        Observer.Expect('log of Last', '46: R20..61 R61 C61 P61 Q61');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows.
     [Test]
     procedure Part_OpenView_100Rows_Last()
     begin
         Initialize(100);
         OpenView_Part();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('part after Last', '100');
+        Observer.Expect('log of Last', '85: R20..100 R100 C100 P100 Q100');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_Part')]
     procedure Part_LookupVar_41Rows_Last()
     begin
         Initialize(41);
         Lookup_Part(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('part after Last', '41');
+        Observer.Expect('log of Last', '26: R20..41 R41 C41 P41 Q41');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '41');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 41');
+        Observer.Expect('selection first', '41');
+        Observer.Expect('selection last', '41');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_Part')]
     procedure Part_LookupVar_61Rows_Last()
     begin
         Initialize(61);
         Lookup_Part(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('part after Last', '61');
+        Observer.Expect('log of Last', '46: R20..61 R61 C61 P61 Q61');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '61');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 61');
+        Observer.Expect('selection first', '61');
+        Observer.Expect('selection last', '61');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_Part')]
     procedure Part_LookupVar_100Rows_Last()
     begin
         Initialize(100);
         Lookup_Part(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('part after Last', '100');
+        Observer.Expect('log of Last', '85: R20..100 R100 C100 P100 Q100');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '100');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 100');
+        Observer.Expect('selection first', '100');
+        Observer.Expect('selection last', '100');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_Part')]
     procedure Part_LookupVarNotEditable_41Rows_Last()
     begin
         Initialize(41);
         Lookup_Part(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('part after Last', '41');
+        Observer.Expect('log of Last', '26: R20..41 R41 C41 P41 Q41');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '41');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 41');
+        Observer.Expect('selection first', '41');
+        Observer.Expect('selection last', '41');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_Part')]
     procedure Part_LookupVarNotEditable_61Rows_Last()
     begin
         Initialize(61);
         Lookup_Part(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('part after Last', '61');
+        Observer.Expect('log of Last', '46: R20..61 R61 C61 P61 Q61');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '61');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 61');
+        Observer.Expect('selection first', '61');
+        Observer.Expect('selection last', '61');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_Part')]
     procedure Part_LookupVarNotEditable_100Rows_Last()
     begin
         Initialize(100);
         Lookup_Part(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '25: R1..20 R1 R1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('part after Last', '100');
+        Observer.Expect('log of Last', '85: R20..100 R100 C100 P100 Q100');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '100');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 100');
+        Observer.Expect('selection first', '100');
+        Observer.Expect('selection last', '100');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows.
     [Test]
     procedure PartExt_OpenView_41Rows_Last()
     begin
         Initialize(41);
         OpenView_PartExt();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('part after Last', '41');
+        Observer.Expect('log of Last', '49: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R41 E41 C41 P41 Q41');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows.
     [Test]
     procedure PartExt_OpenView_61Rows_Last()
     begin
         Initialize(61);
         OpenView_PartExt();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('part after Last', '61');
+        Observer.Expect('log of Last', '89: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R42 E42 R43 E43 R44 E44 R45 E45 R46 E46 R47 E47 R48 E48 R49 E49 R50 E50 R51 E51 R52 E52 R53 E53 R54 E54 R55 E55 R56 E56 R57 E57 R58 E58 R59 E59 R60 E60 R61 E61 R61 E61 C61 P61 Q61');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows.
     [Test]
     procedure PartExt_OpenView_100Rows_Last()
     begin
         Initialize(100);
         OpenView_PartExt();
-        Observer.Finish();
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('part after Last', '100');
+        Observer.Expect('log of Last', '167: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R42 E42 R43 E43 R44 E44 R45 E45 R46 E46 R47 E47 R48 E48 R49 E49 R50 E50 R51 E51 R52 E52 R53 E53 R54 E54 R55 E55 R56 E56 R57 E57 R58 E58 R59 E59 R60 E60 R61 E61 R62 E62 R63 E63 R64 E64 R65 E65 R66 E66 R67 E67 R68 E68 R69 E69 R70 E70 R71 E71 R72 E72 R73 E73 R74 E74 R75 E75 R76 E76 R77 E77 R78 E78 R79 E79 R80 E80 R81 E81 R82 E82 R83 E83 R84 E84 R85 E85 R86 E86 R87 E87 R88 E88 R89 E89 R90 E90 R91 E91 R92 E92 R93 E93 R94 E94 R95 E95 R96 E96 R97 E97 R98 E98 R99 E99 R100 E100 R100 E100 C100 P100 Q100');
+        Observer.Expect('log of Close', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_PartExt')]
     procedure PartExt_LookupVar_41Rows_Last()
     begin
         Initialize(41);
         Lookup_PartExt(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('part after Last', '41');
+        Observer.Expect('log of Last', '49: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R41 E41 C41 P41 Q41');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '41');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 41');
+        Observer.Expect('selection first', '41');
+        Observer.Expect('selection last', '41');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_PartExt')]
     procedure PartExt_LookupVar_61Rows_Last()
     begin
         Initialize(61);
         Lookup_PartExt(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('part after Last', '61');
+        Observer.Expect('log of Last', '89: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R42 E42 R43 E43 R44 E44 R45 E45 R46 E46 R47 E47 R48 E48 R49 E49 R50 E50 R51 E51 R52 E52 R53 E53 R54 E54 R55 E55 R56 E56 R57 E57 R58 E58 R59 E59 R60 E60 R61 E61 R61 E61 C61 P61 Q61');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '61');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 61');
+        Observer.Expect('selection first', '61');
+        Observer.Expect('selection last', '61');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_PartExt')]
     procedure PartExt_LookupVar_100Rows_Last()
     begin
         Initialize(100);
         Lookup_PartExt(false);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('part after Last', '100');
+        Observer.Expect('log of Last', '167: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R42 E42 R43 E43 R44 E44 R45 E45 R46 E46 R47 E47 R48 E48 R49 E49 R50 E50 R51 E51 R52 E52 R53 E53 R54 E54 R55 E55 R56 E56 R57 E57 R58 E58 R59 E59 R60 E60 R61 E61 R62 E62 R63 E63 R64 E64 R65 E65 R66 E66 R67 E67 R68 E68 R69 E69 R70 E70 R71 E71 R72 E72 R73 E73 R74 E74 R75 E75 R76 E76 R77 E77 R78 E78 R79 E79 R80 E80 R81 E81 R82 E82 R83 E83 R84 E84 R85 E85 R86 E86 R87 E87 R88 E88 R89 E89 R90 E90 R91 E91 R92 E92 R93 E93 R94 E94 R95 E95 R96 E96 R97 E97 R98 E98 R99 E99 R100 E100 R100 E100 C100 P100 Q100');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '100');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 100');
+        Observer.Expect('selection first', '100');
+        Observer.Expect('selection last', '100');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_PartExt')]
     procedure PartExt_LookupVarNotEditable_41Rows_Last()
     begin
         Initialize(41);
         Lookup_PartExt(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '41');
+        Observer.Expect('part after Last', '41');
+        Observer.Expect('log of Last', '49: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R41 E41 C41 P41 Q41');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '41');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 41');
+        Observer.Expect('selection first', '41');
+        Observer.Expect('selection last', '41');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_PartExt')]
     procedure PartExt_LookupVarNotEditable_61Rows_Last()
     begin
         Initialize(61);
         Lookup_PartExt(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '61');
+        Observer.Expect('part after Last', '61');
+        Observer.Expect('log of Last', '89: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R42 E42 R43 E43 R44 E44 R45 E45 R46 E46 R47 E47 R48 E48 R49 E49 R50 E50 R51 E51 R52 E52 R53 E53 R54 E54 R55 E55 R56 E56 R57 E57 R58 E58 R59 E59 R60 E60 R61 E61 R61 E61 C61 P61 Q61');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '61');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 61');
+        Observer.Expect('selection first', '61');
+        Observer.Expect('selection last', '61');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 
+    // CLAIM: Last() reads the rows from the window end to the last row, then the last row again and its OnAfterGetCurrRecord, and the part follows; OK runs no trigger, GetRecord and SetSelectionFilter give only the last row.
     [Test]
     [HandlerFunctions('LastThenOk_PartExt')]
     procedure PartExt_LookupVarNotEditable_100Rows_Last()
     begin
         Initialize(100);
         Lookup_PartExt(true);
-        Observer.Finish();
+        Observer.Expect('editable', 'No');
+        Observer.Expect('opened on', '1');
+        Observer.Expect('log of the open', '47: R1 E1 R2 E2 R3 E3 R4 E4 R5 E5 R6 E6 R7 E7 R8 E8 R9 E9 R10 E10 R11 E11 R12 E12 R13 E13 R14 E14 R15 E15 R16 E16 R17 E17 R18 E18 R19 E19 R20 E20 R1 E1 R1 E1 C1 P1 Q1');
+        Observer.Expect('Last', 'Yes');
+        Observer.Expect('shown after Last', '100');
+        Observer.Expect('part after Last', '100');
+        Observer.Expect('log of Last', '167: R20 E20 R21 E21 R22 E22 R23 E23 R24 E24 R25 E25 R26 E26 R27 E27 R28 E28 R29 E29 R30 E30 R31 E31 R32 E32 R33 E33 R34 E34 R35 E35 R36 E36 R37 E37 R38 E38 R39 E39 R40 E40 R41 E41 R42 E42 R43 E43 R44 E44 R45 E45 R46 E46 R47 E47 R48 E48 R49 E49 R50 E50 R51 E51 R52 E52 R53 E53 R54 E54 R55 E55 R56 E56 R57 E57 R58 E58 R59 E59 R60 E60 R61 E61 R62 E62 R63 E63 R64 E64 R65 E65 R66 E66 R67 E67 R68 E68 R69 E69 R70 E70 R71 E71 R72 E72 R73 E73 R74 E74 R75 E75 R76 E76 R77 E77 R78 E78 R79 E79 R80 E80 R81 E81 R82 E82 R83 E83 R84 E84 R85 E85 R86 E86 R87 E87 R88 E88 R89 E89 R90 E90 R91 E91 R92 E92 R93 E93 R94 E94 R95 E95 R96 E96 R97 E97 R98 E98 R99 E99 R100 E100 R100 E100 C100 P100 Q100');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after OK', '0:');
+        Observer.Expect('GetRecord', '100');
+        Observer.Expect('selection count', '1');
+        Observer.Expect('selection filter', 'Id: 100');
+        Observer.Expect('selection first', '100');
+        Observer.Expect('selection last', '100');
+        Observer.Expect('log of the selection', '0:');
+        Observer.Verify();
     end;
 }
