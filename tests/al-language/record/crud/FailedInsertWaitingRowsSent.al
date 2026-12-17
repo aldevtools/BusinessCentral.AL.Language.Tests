@@ -628,6 +628,7 @@ codeunit 65420 "REC FailSnd C1"
 
     [Test]
     procedure FailedInsertSend_C1_Control_TargetLast()
+    // CLAIM: C1, the steps S/10000 T/10000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -652,6 +653,7 @@ codeunit 65421 "REC FailSnd C2"
 
     [Test]
     procedure FailedInsertSend_C2_Control_RowAfter()
+    // CLAIM: C2, the steps S/10000 T/10000 T/20000 findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -676,6 +678,7 @@ codeunit 65422 "REC FailSnd C3"
 
     [Test]
     procedure FailedInsertSend_C3_Control_ReadBetween()
+    // CLAIM: C3, the steps S/10000 T/10000 read:all T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -700,6 +703,7 @@ codeunit 65423 "REC FailSnd N1"
 
     [Test]
     procedure FailedInsertSend_N1_IsEmptyOfNoRow_Between()
+    // CLAIM: N1, the steps S/10000 T/10000 read:isemptynone T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -724,6 +728,7 @@ codeunit 65424 "REC FailSnd N1a"
 
     [Test]
     procedure FailedInsertSend_N1a_IsEmptyOfNoRow_After()
+    // CLAIM: N1a, the steps S/10000 T/10000 T/20000 read:isemptynone findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -748,6 +753,7 @@ codeunit 65425 "REC FailSnd N2"
 
     [Test]
     procedure FailedInsertSend_N2_CountOfNoRow_Between()
+    // CLAIM: N2, the steps S/10000 T/10000 read:countnone T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -772,6 +778,7 @@ codeunit 65426 "REC FailSnd N2a"
 
     [Test]
     procedure FailedInsertSend_N2a_CountOfNoRow_After()
+    // CLAIM: N2a, the steps S/10000 T/10000 T/20000 read:countnone findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -796,6 +803,7 @@ codeunit 65427 "REC FailSnd N3"
 
     [Test]
     procedure FailedInsertSend_N3_ModifyAllOfNoRow_Between()
+    // CLAIM: N3, the steps S/10000 T/10000 read:modifyallnone T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -820,6 +828,7 @@ codeunit 65428 "REC FailSnd N3a"
 
     [Test]
     procedure FailedInsertSend_N3a_ModifyAllOfNoRow_After()
+    // CLAIM: N3a, the steps S/10000 T/10000 T/20000 read:modifyallnone findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -844,6 +853,7 @@ codeunit 65429 "REC FailSnd N4"
 
     [Test]
     procedure FailedInsertSend_N4_DeleteAllOfNoRow_Between()
+    // CLAIM: N4, the steps S/10000 T/10000 read:deleteallnone T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -868,6 +878,7 @@ codeunit 65430 "REC FailSnd N4a"
 
     [Test]
     procedure FailedInsertSend_N4a_DeleteAllOfNoRow_After()
+    // CLAIM: N4a, the steps S/10000 T/10000 T/20000 read:deleteallnone findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -892,6 +903,7 @@ codeunit 65431 "REC FailSnd N5"
 
     [Test]
     procedure FailedInsertSend_N5_GetBySystemIdOfNoRow_Between()
+    // CLAIM: N5, the steps S/10000 T/10000 read:systemidnone T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -916,6 +928,7 @@ codeunit 65432 "REC FailSnd N5a"
 
     [Test]
     procedure FailedInsertSend_N5a_GetBySystemIdOfNoRow_After()
+    // CLAIM: N5a, the steps S/10000 T/10000 T/20000 read:systemidnone findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -940,6 +953,7 @@ codeunit 65433 "REC FailSnd N6"
 
     [Test]
     procedure FailedInsertSend_N6_RecordRefGetBySystemIdOfNoRow_Between()
+    // CLAIM: N6, the steps S/10000 T/10000 read:refsystemidnone T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -964,6 +978,7 @@ codeunit 65434 "REC FailSnd N6a"
 
     [Test]
     procedure FailedInsertSend_N6a_RecordRefGetBySystemIdOfNoRow_After()
+    // CLAIM: N6a, the steps S/10000 T/10000 T/20000 read:refsystemidnone findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -988,6 +1003,7 @@ codeunit 65435 "REC FailSnd H1"
 
     [Test]
     procedure FailedInsertSend_H1_GetBySystemId_Between()
+    // CLAIM: H1, the steps S/10000 T/10000 read:systemid T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1012,6 +1028,7 @@ codeunit 65436 "REC FailSnd H1a"
 
     [Test]
     procedure FailedInsertSend_H1a_GetBySystemId_After()
+    // CLAIM: H1a, the steps S/10000 T/10000 T/20000 read:systemid findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1036,6 +1053,7 @@ codeunit 65437 "REC FailSnd H2"
 
     [Test]
     procedure FailedInsertSend_H2_RecordRefGetBySystemId_Between()
+    // CLAIM: H2, the steps S/10000 T/10000 read:refsystemid T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1060,6 +1078,7 @@ codeunit 65438 "REC FailSnd H2a"
 
     [Test]
     procedure FailedInsertSend_H2a_RecordRefGetBySystemId_After()
+    // CLAIM: H2a, the steps S/10000 T/10000 T/20000 read:refsystemid findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1084,6 +1103,7 @@ codeunit 65439 "REC FailSnd H3"
 
     [Test]
     procedure FailedInsertSend_H3_CountApprox_Between()
+    // CLAIM: H3, the steps S/10000 T/10000 read:countapprox T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1108,6 +1128,7 @@ codeunit 65440 "REC FailSnd H3a"
 
     [Test]
     procedure FailedInsertSend_H3a_CountApprox_After()
+    // CLAIM: H3a, the steps S/10000 T/10000 T/20000 read:countapprox findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1132,6 +1153,7 @@ codeunit 65441 "REC FailSnd H4"
 
     [Test]
     procedure FailedInsertSend_H4_FlowField_Between()
+    // CLAIM: H4, the steps S/10000 T/10000 read:flowfield T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1156,6 +1178,7 @@ codeunit 65442 "REC FailSnd H4a"
 
     [Test]
     procedure FailedInsertSend_H4a_FlowField_After()
+    // CLAIM: H4a, the steps S/10000 T/10000 T/20000 read:flowfield findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1180,6 +1203,7 @@ codeunit 65443 "REC FailSnd H5"
 
     [Test]
     procedure FailedInsertSend_H5_Query_Between()
+    // CLAIM: H5, the steps S/10000 T/10000 read:query T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1204,6 +1228,7 @@ codeunit 65444 "REC FailSnd H5a"
 
     [Test]
     procedure FailedInsertSend_H5a_Query_After()
+    // CLAIM: H5a, the steps S/10000 T/10000 T/20000 read:query findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1228,6 +1253,7 @@ codeunit 65445 "REC FailSnd H6"
 
     [Test]
     procedure FailedInsertSend_H6_FindSetDescending_Between()
+    // CLAIM: H6, the steps S/10000 T/10000 read:descending T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1252,6 +1278,7 @@ codeunit 65446 "REC FailSnd H6a"
 
     [Test]
     procedure FailedInsertSend_H6a_FindSetDescending_After()
+    // CLAIM: H6a, the steps S/10000 T/10000 T/20000 read:descending findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1276,6 +1303,7 @@ codeunit 65447 "REC FailSnd H7"
 
     [Test]
     procedure FailedInsertSend_H7_FindSetMarkedOnly_Between()
+    // CLAIM: H7, the steps S/10000 T/10000 read:marked T/20000 findset insert(true) transfer modify(true): the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1300,6 +1328,7 @@ codeunit 65448 "REC FailSnd H7a"
 
     [Test]
     procedure FailedInsertSend_H7a_FindSetMarkedOnly_After()
+    // CLAIM: H7a, the steps S/10000 T/10000 T/20000 read:marked findset insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1324,6 +1353,7 @@ codeunit 65449 "REC FailSnd V1"
 
     [Test]
     procedure FailedInsertSend_V1_SourceDescending()
+    // CLAIM: V1, the steps S/10000 T/10000 T/20000 read:all source:descending insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1348,6 +1378,7 @@ codeunit 65450 "REC FailSnd V2"
 
     [Test]
     procedure FailedInsertSend_V2_SourceMarkedOnly()
+    // CLAIM: V2, the steps S/10000 T/10000 T/20000 read:all source:marked insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1372,6 +1403,7 @@ codeunit 65451 "REC FailSnd V3"
 
     [Test]
     procedure FailedInsertSend_V3_SourceGetBySystemId()
+    // CLAIM: V3, the steps S/10000 T/10000 T/20000 read:all source:systemid insert(true) transfer modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1396,6 +1428,7 @@ codeunit 65452 "REC FailSnd F1"
 
     [Test]
     procedure FailedInsertSend_F1_FieldsOfOtherRow_After()
+    // CLAIM: F1, the steps S/10000 T/10000 T/20000 findset insert(true) transfer:row modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1420,6 +1453,7 @@ codeunit 65453 "REC FailSnd F2"
 
     [Test]
     procedure FailedInsertSend_F2_FieldsOfOtherTable_After()
+    // CLAIM: F2, the steps twin S/10000 T/10000 T/20000 findset insert(true) transfer:twin modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1444,6 +1478,7 @@ codeunit 65454 "REC FailSnd F3"
 
     [Test]
     procedure FailedInsertSend_F3_FieldsOfOtherRow_Before()
+    // CLAIM: F3, the steps S/10000 T/10000 T/20000 findset transfer:row insert(true) modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1468,6 +1503,7 @@ codeunit 65455 "REC FailSnd F4"
 
     [Test]
     procedure FailedInsertSend_F4_FieldsOfOtherTable_Before()
+    // CLAIM: F4, the steps twin S/10000 T/10000 T/20000 findset transfer:twin insert(true) modify(true): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1492,6 +1528,7 @@ codeunit 65456 "REC FailSnd F5"
 
     [Test]
     procedure FailedInsertSend_F5_FieldsOfOtherRow_LockTable()
+    // CLAIM: F5, the steps S/10000 T/10000 T/20000 locktable findset insert(true) transfer:row modify(true): the Modify(true) writes the row and stores the Body 'T/20000'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1516,6 +1553,7 @@ codeunit 65457 "REC FailSnd F6"
 
     [Test]
     procedure FailedInsertSend_F6_FieldsOfOtherTable_LockTable()
+    // CLAIM: F6, the steps twin S/10000 T/10000 T/20000 locktable findset insert(true) transfer:twin modify(true): the Modify(true) writes the row and stores the Body 'twin'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Cells";
@@ -1540,6 +1578,7 @@ codeunit 65458 "REC FailSnd T0"
 
     [Test]
     procedure FailedInsertSend_T0_Triggers_Control()
+    // CLAIM: T0, the T cell where no trigger writes (control): the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
@@ -1561,6 +1600,7 @@ codeunit 65459 "REC FailSnd T1"
 
     [Test]
     procedure FailedInsertSend_T1_OnInsertWritesOtherTable()
+    // CLAIM: T1, the T cell where OnInsert inserts a row of another table: the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
@@ -1582,6 +1622,7 @@ codeunit 65460 "REC FailSnd T2"
 
     [Test]
     procedure FailedInsertSend_T2_OnInsertWritesOtherRow()
+    // CLAIM: T2, the T cell where OnInsert modifies T/20000: the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
@@ -1603,6 +1644,7 @@ codeunit 65461 "REC FailSnd T3"
 
     [Test]
     procedure FailedInsertSend_T3_OnInsertWritesTarget()
+    // CLAIM: T3, the T cell where OnInsert modifies T/10000: the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
@@ -1624,6 +1666,7 @@ codeunit 65462 "REC FailSnd T4"
 
     [Test]
     procedure FailedInsertSend_T4_OnModifyWritesOtherTable()
+    // CLAIM: T4, the T cell where OnModify inserts a row of another table: the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
@@ -1645,6 +1688,7 @@ codeunit 65463 "REC FailSnd T5"
 
     [Test]
     procedure FailedInsertSend_T5_OnModifyWritesOtherRow()
+    // CLAIM: T5, the T cell where OnModify modifies T/20000: the Modify(true) raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
@@ -1666,6 +1710,7 @@ codeunit 65464 "REC FailSnd T6"
 
     [Test]
     procedure FailedInsertSend_T6_OnModifyWritesTarget()
+    // CLAIM: T6, the T cell where OnModify modifies T/10000: the Modify(true) writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC FailSnd Trig Cells";
