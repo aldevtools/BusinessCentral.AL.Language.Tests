@@ -19,7 +19,8 @@
 //   - AsInteger() of a column reads 0 and inserts the host on the three hosts;
 //   - on the traced ListPlus host, Editable(), First(), Last() of the part and Visible(), Value(), Editable() of a column
 //     give `[P.OnInsertRecord:;H.OnInsert:/;]` (Last() then also runs the part's OnNewRecord and OnAfterGetCurrRecord
-//     twice); with two parts without a link the first Visible() inserts and the second runs nothing; a host with
+//     twice); the trace and Editable() of the part are the new claim, the insert at the other calls is pinned by
+//     NewHostUnlinkedPartShapes.al (corpus PR 2048); with two parts without a link the first Visible() inserts and the second runs nothing; a host with
 //     OnModifyRecord or OnQueryClosePage inserts the same way (OnQueryClosePage runs at Close).
 //   - a row New() started after OpenView, with a stored host and on an empty table, on the three hosts: Visible() of the
 //     part inserts nothing (`[]`, the host rows as before, nothing at Close);
@@ -669,6 +670,9 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- routes other than OpenNew to a new host row ----
 
+    // CLAIM: on a ListPlus, a Card and a Document host, the first Visible() of a part without a link inserts the row
+    //  New() started after OpenEdit (with a stored host or on an empty table) or after OpenNew ([H.OnInsert:/;], one
+    //  more host row), and Close stores nothing more; OpenEdit on an empty table without New() inserts nothing.
     [Test]
     procedure Route_ListPlus_OpenEdit_HostRow_New_PartVisible()
     var
@@ -995,6 +999,8 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- the host page's OnInsertRecord answers false ----
 
+    // CLAIM: when the host page's OnInsertRecord answers false, Visible() of the part runs only it
+    //  ([P.OnInsertRecord;]), stores nothing, and Close stores nothing.
     [Test]
     procedure Veto_ListPlus_PartVisible()
     var
@@ -1043,6 +1049,8 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- the host table's OnInsert raises an error ----
 
+    // CLAIM: when the host table's OnInsert raises an error at Visible() of the part, Visible() answers true, no error
+    //  reaches the test, nothing is stored, and Close stores nothing.
     [Test]
     procedure Error_ListPlus_PartVisible()
     var
@@ -1114,6 +1122,8 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- the host table's OnInsert inserts a row of the part's table ----
 
+    // CLAIM: when the host table's OnInsert inserts a row of the part's table, the part shows that row right after
+    //  Visible().
     [Test]
     procedure Seed_ListPlus_PartVisible()
     var
@@ -1203,6 +1213,8 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- AsInteger() of a column ----
 
+    // CLAIM: AsInteger() of a part column as the first call reads 0 and inserts the host, on a ListPlus, a Card and a
+    //  Document host.
     [Test]
     procedure AsInteger_ListPlus_Column()
     var
@@ -1274,6 +1286,10 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- the traced ListPlus host: the other first calls ----
 
+    // CLAIM: the new claim of these cells is the trace of the page triggers ([P.OnInsertRecord:;H.OnInsert:/;], and
+    //  after Last() the part's OnNewRecord and OnAfterGetCurrRecord twice) and Editable() of the part; that First(),
+    //  Last() and the column's Visible(), Value() and Editable() insert the host is pinned by NewHostUnlinkedPartShapes.al
+    //  NewHostUnlinkedPart_ListPlus_PartFirst, _PartLast, _ColumnVisible, _ColumnValue and _ColumnEditable.
     [Test]
     procedure Traced_ListPlus_PartEditable()
     var
@@ -1414,6 +1430,8 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- more host shapes ----
 
+    // CLAIM: with two parts without a link the first Visible() inserts the host and the second runs nothing; a host
+    //  page with OnModifyRecord or OnQueryClosePage inserts the same way (OnQueryClosePage runs at Close).
     [Test]
     procedure TwoParts_ListPlus_PartVisible()
     var
@@ -1489,6 +1507,8 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- a row New() started after OpenView ----
 
+    // CLAIM: on a row New() started after OpenView, with a stored host or on an empty table, Visible() of the part
+    //  inserts nothing ([], the host rows as before, nothing at Close), on a ListPlus, a Card and a Document host.
     [Test]
     procedure Route_ListPlus_OpenView_HostRow_New_PartVisible()
     var
@@ -1662,6 +1682,9 @@ codeunit 78193 "LT NHR Route Tests"
 
     // ---- an Error() raised by the host page's OnInsertRecord ----
 
+    // CLAIM: an Error() raised by the host page's OnInsertRecord or by an OnBeforeInsertEvent subscriber of the host
+    //  table at Visible() of the part is swallowed as the table OnInsert's error is (read = true, the log up to the
+    //  error, nothing stored, nothing at Close).
     [Test]
     procedure PageError_ListPlus_PartVisible()
     var
@@ -1831,6 +1854,9 @@ codeunit 78193 "LT NHR Route Tests"
         Error('LT NHR unknown call %1', Call);
     end;
 
+    // CLAIM: on the ListPlus host, every first call other than Visible() of the part inserts the row New() started
+    //  after OpenNew or OpenEdit ([H.OnInsert:/;], nothing at Close), and none inserts after OpenView; the answers are
+    //  as each cell expects.
     [Test]
     procedure RouteCall_ListPlus_OpenNew_New_PartEditable()
     begin
@@ -2371,6 +2397,9 @@ codeunit 78193 "LT NHR Route Tests"
         exit(Result);
     end;
 
+    // CLAIM: when the host table's OnInsert assigns the key 'K1', Visible() inserts the row with K1 and the page shows
+    //  K1; a key typed afterwards is not kept, and a name typed afterwards is shown and saved at Close
+    //  ([H.OnModify:K1/N1;]).
     [Test]
     procedure KeyAssigned_ListPlus_PartVisible_ThenKeyTyped()
     var
