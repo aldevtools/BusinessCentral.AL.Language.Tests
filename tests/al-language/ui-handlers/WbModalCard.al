@@ -2,8 +2,8 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
 // Fixtures used: LT WB Modal Part (page 90603), LT WB Close Trace (codeunit 90602)
-// local object: the Card twin of LT WB Modal Worksheet (page 90604), so the non-lookup close cells of WbModalNonLookupCloseTests.al
-//   cross the page type; same part, same OnQueryClosePage trace, same error action.
+// local object: the Card twin of LT WB Modal Worksheet (page 90604) with the part kind TempRow, so the non-lookup close cells of
+//   WbModalHandlerCloseTests.al cross the page type and the part kind; same OnQueryClosePage trace, same error action.
 
 page 90610 "LT WB Modal Card"
 {

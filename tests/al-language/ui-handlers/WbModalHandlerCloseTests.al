@@ -1,21 +1,27 @@
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, non-lookup cells); own objects 90610-90611 (LT WB Modal Card, LT WB Modal List)
+// Fixtures used: Probe Observer (codeunit 69160, non-lookup cells); own objects 90610-90615 (LT WB Modal Card, LT WB Modal List, LT WB Modal Card NoRow,
+//   LT WB Modal Card Stored, LT WB Modal Part NoRow, LT WB Modal Part Stored)
 // Probe (non-lookup cells): al-runner issue 6924 (a partner suite). A system application page (a Card with a ListPart, run by a Page
 //   variable and RunModal without LookupMode) has a ModalPageHandler that invokes an action whose code raises an error; the page stays open
-//   and RunModal raises that error. The first five cells pin that close only in lookup mode (LookupMode(true), page type Worksheet). Outside
-//   lookup mode nothing was measured.
+//   and RunModal raises that error. The first five cells pin that close only in lookup mode (LookupMode(true), page type Worksheet, part
+//   with a temporary source table and a row inserted in OnOpenPage, RunModal read through exit()). Corpus PR 2352 measured a refused close
+//   outside lookup mode as FormCloseNotAllowed; these cells settle what separates the two: the lookup mode, the call form, the part.
 // Area (non-lookup cells): a ModalPageHandler (or the page action it invokes) raises an error and leaves the modal page with a ListPart
-//   open; the platform still closes it. Matrix (3 x 3 x 2 x 2 = 36 cells, <Form>_<PageType>_<ErrorSource>_<Close>):
-//   - Form, how the page is run: VarNoLookup (Page variable, RunModal), VarLookupFalse (LookupMode(false) first), StaticId
-//     (Page.RunModal(Page::...));
-//   - PageType: Worksheet (page 90604), Card (90610), List (90611), each with the same ListPart and the same OnQueryClosePage;
+//   open; the platform still closes it. Cells <Form>_<PageType>_<PartKind>_<Call>_<ErrorSource>_<Close>, 88 in all:
+//   - Form, how the page is run: VarNoLookup (Page variable, RunModal), VarLookupFalse (LookupMode(false) first), VarLookupTrue
+//     (LookupMode(true) first, the mode of the first five cells), StaticId (Page.RunModal(Page::...));
+//   - PageType: Worksheet (page 90604), Card (90610, 90612, 90613), List (90611), each with a ListPart and the same OnQueryClosePage;
+//   - PartKind: TempRow (page 90603: temporary source table and a row inserted in OnOpenPage), TempNoRow (90614: temporary source table, no
+//     OnOpenPage), Stored (90615: stored source table, no OnOpenPage);
+//   - Call: Exit (RunModal read through exit() in a local procedure), Stmt (RunModal as a statement);
 //   - ErrorSource: HandlerError (Error in the handler), ActionError (the handler invokes an action whose code raises);
 //   - Close: Allowed (the page and part OnQueryClosePage return true), Refused (both return false).
-//   Each cell reads the error RunModal raised (text and code) and the close trace (the part and page OnQueryClosePage calls with the
-//   CloseAction each received).
+//   The first group (PartKind TempRow, Call Exit) crosses Form x PageType (4 x 3); the second group crosses PartKind x Call on a Card for
+//   VarNoLookup and VarLookupTrue. Each cell reads the error RunModal raised (text and code) and the close trace (the part and page
+//   OnQueryClosePage calls with the CloseAction each received).
 // Result: predicted; measuring (Observer.Finish): each cell lists its observations.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
-//   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised.
+//   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
 codeunit 90605 "LT WB Modal Close Tests"
 {
@@ -161,495 +167,1171 @@ codeunit 90605 "LT WB Modal Close Tests"
 
     // Non-lookup cells
     [Test]
-    [HandlerFunctions('H_Worksheet_HandlerError')]
-    procedure VarNoLookup_Worksheet_HandlerError_Allowed()
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure VarNoLookup_Worksheet_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarNoLookup_Worksheet();
+        asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_HandlerError')]
-    procedure VarNoLookup_Worksheet_HandlerError_Refused()
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure VarNoLookup_Worksheet_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarNoLookup_Worksheet();
+        asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_ActionError')]
-    procedure VarNoLookup_Worksheet_ActionError_Allowed()
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure VarNoLookup_Worksheet_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarNoLookup_Worksheet();
+        asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_ActionError')]
-    procedure VarNoLookup_Worksheet_ActionError_Refused()
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure VarNoLookup_Worksheet_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarNoLookup_Worksheet();
+        asserterror Run_VarNoLookup_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_HandlerError')]
-    procedure VarNoLookup_Card_HandlerError_Allowed()
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarNoLookup_Card_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarNoLookup_Card();
+        asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_HandlerError')]
-    procedure VarNoLookup_Card_HandlerError_Refused()
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarNoLookup_Card_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarNoLookup_Card();
+        asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_ActionError')]
-    procedure VarNoLookup_Card_ActionError_Allowed()
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarNoLookup_Card_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarNoLookup_Card();
+        asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_ActionError')]
-    procedure VarNoLookup_Card_ActionError_Refused()
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarNoLookup_Card_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarNoLookup_Card();
+        asserterror Run_VarNoLookup_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_HandlerError')]
-    procedure VarNoLookup_List_HandlerError_Allowed()
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure VarNoLookup_List_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarNoLookup_List();
+        asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_HandlerError')]
-    procedure VarNoLookup_List_HandlerError_Refused()
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure VarNoLookup_List_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarNoLookup_List();
+        asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_ActionError')]
-    procedure VarNoLookup_List_ActionError_Allowed()
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure VarNoLookup_List_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarNoLookup_List();
+        asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_ActionError')]
-    procedure VarNoLookup_List_ActionError_Refused()
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure VarNoLookup_List_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarNoLookup_List();
+        asserterror Run_VarNoLookup_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_HandlerError')]
-    procedure VarLookupFalse_Worksheet_HandlerError_Allowed()
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure VarLookupFalse_Worksheet_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarLookupFalse_Worksheet();
+        asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_HandlerError')]
-    procedure VarLookupFalse_Worksheet_HandlerError_Refused()
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure VarLookupFalse_Worksheet_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarLookupFalse_Worksheet();
+        asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_ActionError')]
-    procedure VarLookupFalse_Worksheet_ActionError_Allowed()
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure VarLookupFalse_Worksheet_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarLookupFalse_Worksheet();
+        asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_ActionError')]
-    procedure VarLookupFalse_Worksheet_ActionError_Refused()
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure VarLookupFalse_Worksheet_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarLookupFalse_Worksheet();
+        asserterror Run_VarLookupFalse_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_HandlerError')]
-    procedure VarLookupFalse_Card_HandlerError_Allowed()
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarLookupFalse_Card_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarLookupFalse_Card();
+        asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_HandlerError')]
-    procedure VarLookupFalse_Card_HandlerError_Refused()
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarLookupFalse_Card_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarLookupFalse_Card();
+        asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_ActionError')]
-    procedure VarLookupFalse_Card_ActionError_Allowed()
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarLookupFalse_Card_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarLookupFalse_Card();
+        asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_ActionError')]
-    procedure VarLookupFalse_Card_ActionError_Refused()
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarLookupFalse_Card_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarLookupFalse_Card();
+        asserterror Run_VarLookupFalse_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_HandlerError')]
-    procedure VarLookupFalse_List_HandlerError_Allowed()
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure VarLookupFalse_List_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarLookupFalse_List();
+        asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_HandlerError')]
-    procedure VarLookupFalse_List_HandlerError_Refused()
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure VarLookupFalse_List_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarLookupFalse_List();
+        asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_ActionError')]
-    procedure VarLookupFalse_List_ActionError_Allowed()
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure VarLookupFalse_List_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_VarLookupFalse_List();
+        asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_ActionError')]
-    procedure VarLookupFalse_List_ActionError_Refused()
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure VarLookupFalse_List_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_VarLookupFalse_List();
+        asserterror Run_VarLookupFalse_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_HandlerError')]
-    procedure StaticId_Worksheet_HandlerError_Allowed()
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure StaticId_Worksheet_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_StaticId_Worksheet();
+        asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_HandlerError')]
-    procedure StaticId_Worksheet_HandlerError_Refused()
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure StaticId_Worksheet_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_StaticId_Worksheet();
+        asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_ActionError')]
-    procedure StaticId_Worksheet_ActionError_Allowed()
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure StaticId_Worksheet_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_StaticId_Worksheet();
+        asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Worksheet_ActionError')]
-    procedure StaticId_Worksheet_ActionError_Refused()
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure StaticId_Worksheet_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_StaticId_Worksheet();
+        asserterror Run_StaticId_Worksheet_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_HandlerError')]
-    procedure StaticId_Card_HandlerError_Allowed()
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure StaticId_Card_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_StaticId_Card();
+        asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_HandlerError')]
-    procedure StaticId_Card_HandlerError_Refused()
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure StaticId_Card_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_StaticId_Card();
+        asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_ActionError')]
-    procedure StaticId_Card_ActionError_Allowed()
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure StaticId_Card_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_StaticId_Card();
+        asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_Card_ActionError')]
-    procedure StaticId_Card_ActionError_Refused()
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure StaticId_Card_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_StaticId_Card();
+        asserterror Run_StaticId_Card_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_HandlerError')]
-    procedure StaticId_List_HandlerError_Allowed()
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure StaticId_List_TempRow_Exit_HandlerError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_StaticId_List();
+        asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_HandlerError')]
-    procedure StaticId_List_HandlerError_Refused()
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure StaticId_List_TempRow_Exit_HandlerError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_StaticId_List();
+        asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_ActionError')]
-    procedure StaticId_List_ActionError_Allowed()
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure StaticId_List_TempRow_Exit_ActionError_Allowed()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(true);
-        asserterror Run_StaticId_List();
+        asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('H_List_ActionError')]
-    procedure StaticId_List_ActionError_Refused()
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure StaticId_List_TempRow_Exit_ActionError_Refused()
     var
         Observer: Codeunit "Probe Observer";
     begin
         CloseTrace.Reset(false);
-        asserterror Run_StaticId_List();
+        asserterror Run_StaticId_List_TempRow_Exit();
         Observer.ObserveError('run');
         Observer.Observe('trace', CloseTrace.GetTrace());
         Observer.Finish();
     end;
 
-    local procedure Run_VarNoLookup_Worksheet(): Action
+    [Test]
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure VarLookupTrue_Worksheet_TempRow_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Worksheet_TempRow_HandlerError')]
+    procedure VarLookupTrue_Worksheet_TempRow_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure VarLookupTrue_Worksheet_TempRow_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Worksheet_TempRow_ActionError')]
+    procedure VarLookupTrue_Worksheet_TempRow_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Worksheet_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempRow_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempRow_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarLookupTrue_Card_TempRow_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarLookupTrue_Card_TempRow_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure VarLookupTrue_List_TempRow_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_List_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_List_TempRow_HandlerError')]
+    procedure VarLookupTrue_List_TempRow_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_List_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure VarLookupTrue_List_TempRow_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_List_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_List_TempRow_ActionError')]
+    procedure VarLookupTrue_List_TempRow_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_List_TempRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarNoLookup_Card_TempRow_Stmt_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarNoLookup_Card_TempRow_Stmt_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarNoLookup_Card_TempRow_Stmt_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarNoLookup_Card_TempRow_Stmt_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarNoLookup_Card_TempNoRow_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarNoLookup_Card_TempNoRow_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarNoLookup_Card_TempNoRow_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarNoLookup_Card_TempNoRow_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarNoLookup_Card_TempNoRow_Stmt_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarNoLookup_Card_TempNoRow_Stmt_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarNoLookup_Card_TempNoRow_Stmt_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarNoLookup_Card_TempNoRow_Stmt_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarNoLookup_Card_Stored_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarNoLookup_Card_Stored_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarNoLookup_Card_Stored_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarNoLookup_Card_Stored_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarNoLookup_Card_Stored_Stmt_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarNoLookup_Card_Stored_Stmt_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarNoLookup_Card_Stored_Stmt_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarNoLookup_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarNoLookup_Card_Stored_Stmt_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarNoLookup_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempRow_Stmt_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempRow_Stmt_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarLookupTrue_Card_TempRow_Stmt_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempRow_ActionError')]
+    procedure VarLookupTrue_Card_TempRow_Stmt_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempNoRow_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempNoRow_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarLookupTrue_Card_TempNoRow_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarLookupTrue_Card_TempNoRow_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempNoRow_Stmt_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_HandlerError')]
+    procedure VarLookupTrue_Card_TempNoRow_Stmt_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarLookupTrue_Card_TempNoRow_Stmt_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_TempNoRow_ActionError')]
+    procedure VarLookupTrue_Card_TempNoRow_Stmt_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_TempNoRow_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarLookupTrue_Card_Stored_Exit_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarLookupTrue_Card_Stored_Exit_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarLookupTrue_Card_Stored_Exit_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarLookupTrue_Card_Stored_Exit_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_Stored_Exit();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarLookupTrue_Card_Stored_Stmt_HandlerError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_HandlerError')]
+    procedure VarLookupTrue_Card_Stored_Stmt_HandlerError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarLookupTrue_Card_Stored_Stmt_ActionError_Allowed()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(true);
+        asserterror Run_VarLookupTrue_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Card_Stored_ActionError')]
+    procedure VarLookupTrue_Card_Stored_Stmt_ActionError_Refused()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CloseTrace.Reset(false);
+        asserterror Run_VarLookupTrue_Card_Stored_Stmt();
+        Observer.ObserveError('run');
+        Observer.Observe('trace', CloseTrace.GetTrace());
+        Observer.Finish();
+    end;
+
+    local procedure Run_VarNoLookup_Worksheet_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal Worksheet";
     begin
         exit(Modal.RunModal());
     end;
 
-    local procedure Run_VarNoLookup_Card(): Action
+    local procedure Run_VarNoLookup_Card_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal Card";
     begin
         exit(Modal.RunModal());
     end;
 
-    local procedure Run_VarNoLookup_List(): Action
+    local procedure Run_VarNoLookup_List_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal List";
     begin
         exit(Modal.RunModal());
     end;
 
-    local procedure Run_VarLookupFalse_Worksheet(): Action
+    local procedure Run_VarLookupFalse_Worksheet_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal Worksheet";
     begin
@@ -657,7 +1339,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         exit(Modal.RunModal());
     end;
 
-    local procedure Run_VarLookupFalse_Card(): Action
+    local procedure Run_VarLookupFalse_Card_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal Card";
     begin
@@ -665,7 +1347,7 @@ codeunit 90605 "LT WB Modal Close Tests"
         exit(Modal.RunModal());
     end;
 
-    local procedure Run_VarLookupFalse_List(): Action
+    local procedure Run_VarLookupFalse_List_TempRow_Exit(): Action
     var
         Modal: Page "LT WB Modal List";
     begin
@@ -673,53 +1355,176 @@ codeunit 90605 "LT WB Modal Close Tests"
         exit(Modal.RunModal());
     end;
 
-    local procedure Run_StaticId_Worksheet(): Action
+    local procedure Run_StaticId_Worksheet_TempRow_Exit(): Action
     begin
         exit(Page.RunModal(Page::"LT WB Modal Worksheet"));
     end;
 
-    local procedure Run_StaticId_Card(): Action
+    local procedure Run_StaticId_Card_TempRow_Exit(): Action
     begin
         exit(Page.RunModal(Page::"LT WB Modal Card"));
     end;
 
-    local procedure Run_StaticId_List(): Action
+    local procedure Run_StaticId_List_TempRow_Exit(): Action
     begin
         exit(Page.RunModal(Page::"LT WB Modal List"));
     end;
 
+    local procedure Run_VarLookupTrue_Worksheet_TempRow_Exit(): Action
+    var
+        Modal: Page "LT WB Modal Worksheet";
+    begin
+        Modal.LookupMode(true);
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarLookupTrue_Card_TempRow_Exit(): Action
+    var
+        Modal: Page "LT WB Modal Card";
+    begin
+        Modal.LookupMode(true);
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarLookupTrue_List_TempRow_Exit(): Action
+    var
+        Modal: Page "LT WB Modal List";
+    begin
+        Modal.LookupMode(true);
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarNoLookup_Card_TempRow_Stmt()
+    var
+        Modal: Page "LT WB Modal Card";
+    begin
+        Modal.RunModal();
+    end;
+
+    local procedure Run_VarNoLookup_Card_TempNoRow_Exit(): Action
+    var
+        Modal: Page "LT WB Modal Card NoRow";
+    begin
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarNoLookup_Card_TempNoRow_Stmt()
+    var
+        Modal: Page "LT WB Modal Card NoRow";
+    begin
+        Modal.RunModal();
+    end;
+
+    local procedure Run_VarNoLookup_Card_Stored_Exit(): Action
+    var
+        Modal: Page "LT WB Modal Card Stored";
+    begin
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarNoLookup_Card_Stored_Stmt()
+    var
+        Modal: Page "LT WB Modal Card Stored";
+    begin
+        Modal.RunModal();
+    end;
+
+    local procedure Run_VarLookupTrue_Card_TempRow_Stmt()
+    var
+        Modal: Page "LT WB Modal Card";
+    begin
+        Modal.LookupMode(true);
+        Modal.RunModal();
+    end;
+
+    local procedure Run_VarLookupTrue_Card_TempNoRow_Exit(): Action
+    var
+        Modal: Page "LT WB Modal Card NoRow";
+    begin
+        Modal.LookupMode(true);
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarLookupTrue_Card_TempNoRow_Stmt()
+    var
+        Modal: Page "LT WB Modal Card NoRow";
+    begin
+        Modal.LookupMode(true);
+        Modal.RunModal();
+    end;
+
+    local procedure Run_VarLookupTrue_Card_Stored_Exit(): Action
+    var
+        Modal: Page "LT WB Modal Card Stored";
+    begin
+        Modal.LookupMode(true);
+        exit(Modal.RunModal());
+    end;
+
+    local procedure Run_VarLookupTrue_Card_Stored_Stmt()
+    var
+        Modal: Page "LT WB Modal Card Stored";
+    begin
+        Modal.LookupMode(true);
+        Modal.RunModal();
+    end;
+
     [ModalPageHandler]
-    procedure H_Worksheet_HandlerError(var Modal: TestPage "LT WB Modal Worksheet")
+    procedure H_Worksheet_TempRow_HandlerError(var Modal: TestPage "LT WB Modal Worksheet")
     begin
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
-    procedure H_Worksheet_ActionError(var Modal: TestPage "LT WB Modal Worksheet")
+    procedure H_Worksheet_TempRow_ActionError(var Modal: TestPage "LT WB Modal Worksheet")
     begin
         Modal.RaisePageError.Invoke();
     end;
 
     [ModalPageHandler]
-    procedure H_Card_HandlerError(var Modal: TestPage "LT WB Modal Card")
+    procedure H_Card_TempRow_HandlerError(var Modal: TestPage "LT WB Modal Card")
     begin
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
-    procedure H_Card_ActionError(var Modal: TestPage "LT WB Modal Card")
+    procedure H_Card_TempRow_ActionError(var Modal: TestPage "LT WB Modal Card")
     begin
         Modal.RaisePageError.Invoke();
     end;
 
     [ModalPageHandler]
-    procedure H_List_HandlerError(var Modal: TestPage "LT WB Modal List")
+    procedure H_List_TempRow_HandlerError(var Modal: TestPage "LT WB Modal List")
     begin
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
-    procedure H_List_ActionError(var Modal: TestPage "LT WB Modal List")
+    procedure H_List_TempRow_ActionError(var Modal: TestPage "LT WB Modal List")
+    begin
+        Modal.RaisePageError.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Card_TempNoRow_HandlerError(var Modal: TestPage "LT WB Modal Card NoRow")
+    begin
+        Error('Handler failure');
+    end;
+
+    [ModalPageHandler]
+    procedure H_Card_TempNoRow_ActionError(var Modal: TestPage "LT WB Modal Card NoRow")
+    begin
+        Modal.RaisePageError.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure H_Card_Stored_HandlerError(var Modal: TestPage "LT WB Modal Card Stored")
+    begin
+        Error('Handler failure');
+    end;
+
+    [ModalPageHandler]
+    procedure H_Card_Stored_ActionError(var Modal: TestPage "LT WB Modal Card Stored")
     begin
         Modal.RaisePageError.Invoke();
     end;
