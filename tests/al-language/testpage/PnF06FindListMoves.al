@@ -50,14 +50,14 @@
 //     (..._RunModal_StoredWrite_AtClose_{Ok,ByCancel,ByHandlerError}): whether asserterror rolls it back;
 //   - a statement IsolatedStorage.Get of a missing key (effect 27) at the close read and after each exit of the modal handler
 //     (..._FailedIsolatedStorageGetOnce_AtClose_*).
-//   An observe round (run 48960570342 on 45b8421) recorded these values on BC 27.5, 28.5 and 29.0, the same on each, and the cells
+//   An observe round on commit 45b8421 recorded these values on BC 27.5, 28.5 and 29.0, the same on each, and the cells
 //   assert them. The IsolatedStorage.Get text names the App Id of this test app, as BC writes it (the Probe Observer does not mask it).
 //   Review round 8 (32 cells) measures the sources and close kinds of the database errors at the close read:
 //   - a FindLast, a FindSet, a Find('-') and a Find('+') on a filter that holds no row (effects 28 to 31), at the close read by each
 //     route and after each exit of the modal handler (..._Failed{FindLast,FindSet,FindMinus,FindPlus}Once_AtClose_*);
 //   - a FindFirst that finds nothing and a plain relation check by OK and Cancel of OpenEdit and Trap, the modal handler's Close and
 //     its return (..._Failed{FindFirst,Relation}Once_AtClose_By{OK,Cancel,Close,Return}).
-//   An observe round (run 48989031192 on 460082c6) recorded these values on BC 27.5, 28.5 and 29.0, the same on each, and the cells
+//   An observe round on commit 460082c6 recorded these values on BC 27.5, 28.5 and 29.0, the same on each, and the cells
 //   assert them.
 //   Not measured: the failed calls other than Get, FindFirst and the plain relation by OK, Cancel, Close and the return (the round-6
 //   and round-7 cells measure them at Close, OK and after each exit of the modal handler), and other receivers of the same calls
@@ -6323,7 +6323,7 @@ codeunit 73874 "LT PnF Find List Moves"
     // extension's TestField, FieldError and failed Get once at the close read by OK, Cancel, the modal handler's Close, its return and
     // its own error. Review round 7 also asks the other exit of the modal handler where one was measured (the message and the part's
     // own errors after the handler's error, each failed call after Cancel), and a statement IsolatedStorage.Get of a missing key (27).
-    // Each cell asserts the values BC showed in the observe run 48960570342, the same on BC 27.5, 28.5 and 29.0.
+    // Each cell asserts the values BC showed in the observe round on commit 45b8421, the same on BC 27.5, 28.5 and 29.0.
     [Test]
     procedure WD_DayEffectHost_OpenEdit_TestFieldAtLastBackRow_AtRefill_Close()
     begin
@@ -6858,7 +6858,7 @@ codeunit 73874 "LT PnF Find List Moves"
     // A FindLast, a FindSet, a Find('-') and a Find('+') on a filter that holds no row (28 to 31), once at the close read by each
     // route and after each exit of the modal handler; and a FindFirst that finds nothing
     // (16) and a plain relation check (19) by OK and Cancel of OpenEdit and Trap, the modal handler's Close and its return.
-    // Each cell asserts the values BC showed in the observe run 48989031192, the same on BC 27.5, 28.5 and 29.0.
+    // Each cell asserts the values BC showed in the observe round on commit 460082c6, the same on BC 27.5, 28.5 and 29.0.
     [Test]
     procedure WD_DayEffectHost_OpenEdit_FailedFindLastOnce_AtClose_Close()
     begin
