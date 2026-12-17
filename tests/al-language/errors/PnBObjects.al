@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); this file holds the shared own objects of the PnB probes (tables 70527-70529, report 70530, log codeunits 70572-70574, enum 70532)
+// Fixtures used: Probe Observer (codeunit 69160); this file holds the shared own objects of the PnB probes (tables 70527-70529, report 70530, log codeunits 70572-70574, enum 70532); SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Probes-needed rows: none (fixtures only)
 // BC versions: 29 (27 and 28 by CI)
@@ -47,7 +47,7 @@ table 70527 "LT PnB Row"
     }
 
     var
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
 }
 
 table 70528 "LT PnB Blob"
@@ -218,7 +218,7 @@ report 70530 "LT PnB Rep"
     end;
 
     var
-        LogCu: Codeunit "LT PnB Log 1";
+        LogCu: Codeunit "SH Trace";
         Tag: Text;
         Prefix: Text;
         FlagVar: Boolean;
@@ -230,68 +230,6 @@ report 70530 "LT PnB Rep"
         BreakId: Integer;
         FailPre: Boolean;
         TempInfo: Text;
-}
-
-codeunit 70572 "LT PnB Log 1"
-{
-    SingleInstance = true;
-
-    var
-        Entries: List of [Text];
-
-    procedure Add(Entry: Text)
-    begin
-        Entries.Add(Entry);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Entries);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        E: Text;
-    begin
-        foreach E in Entries do begin
-            if Result <> '' then
-                Result += ',';
-            Result += E;
-        end;
-        exit(Result);
-    end;
-}
-
-codeunit 70573 "LT PnB Log 2"
-{
-    SingleInstance = true;
-
-    var
-        Entries: List of [Text];
-
-    procedure Add(Entry: Text)
-    begin
-        Entries.Add(Entry);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Entries);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        E: Text;
-    begin
-        foreach E in Entries do begin
-            if Result <> '' then
-                Result += ',';
-            Result += E;
-        end;
-        exit(Result);
-    end;
 }
 
 codeunit 70574 "LT PnB Log 3"
