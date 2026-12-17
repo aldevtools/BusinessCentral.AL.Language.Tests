@@ -19,6 +19,7 @@
 //   D6   db modify target           written
 // Readings: insert, side rows (after the Insert), modify|text and modify|code ('none' when it returned), stored (the Body of T/10000), read inside the
 //   asserterror when the Modify returned and after its rollback when it raised. Each cell empties the tables and commits before its first step and at its end.
+//   That is why there is no Initialize(): ObserveCell does its work first, on purpose.
 // MEASURED, the same on 27.5, 28.5 and 29.0 (run 49855188104): every cell as listed above. D1 (its side row is there) and D3 show that the database trigger for Insert runs before the
 //   Insert fails, and D6 that a Modify whose own trigger changes the target writes.
 // Not measured: a database trigger that commits; one for Delete or Rename; one beside another trigger of the table.
@@ -114,6 +115,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D0_Control()
+    // CLAIM: D0, no database trigger writes (control): the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -128,6 +130,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D1_DbInsertSide()
+    // CLAIM: D1, the database trigger for Insert inserts into another table: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -142,6 +145,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D2_DbInsertRow()
+    // CLAIM: D2, the database trigger for Insert modifies T/20000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -156,6 +160,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D3_DbInsertTarget()
+    // CLAIM: D3, the database trigger for Insert modifies the target T/10000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -170,6 +175,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D4_DbModifySide()
+    // CLAIM: D4, the database trigger for Modify inserts into another table: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -184,6 +190,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D5_DbModifyRow()
+    // CLAIM: D5, the database trigger for Modify modifies T/20000: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -198,6 +205,7 @@ codeunit 59276 "REC FailDb Tests"
 
     [Test]
     procedure FailedInsert_D6_DbModifyTarget()
+    // CLAIM: D6, the database trigger for Modify modifies the target T/10000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
