@@ -27,10 +27,10 @@
 //   - an Error() raised by the host page's OnInsertRecord (ListPlus, Document) or by an OnBeforeInsertEvent subscriber of
 //     the host table (ListPlus, Card, Document), at Visible() of the part: swallowed as the table OnInsert's error is
 //     (`read` = true, the log up to the error, nothing stored, nothing at Close). Measured on 27.5 and 28.5 in round 6
-//     (run 48239566463, whose 29.0 legs timed out while publishing the app).
+//     (the CI of commit fcafef48, whose 29.0 legs timed out while publishing the app).
 //   Asserted per cell: the call's answer, the log and the host rows right after it, and again after Close.
-//   Round 8, asserted in round 9 (asked by the third review of al-runner PR 10508; the values of run 48533083198 on 29.0,
-//   whose 27.5 and 28.5 legs were cancelled before this codeunit ran; round 9's run asserts them on all three):
+//   Round 8, asserted in round 9 (asked by the third review of al-runner PR 10508; the values the CI of commit 454661ae
+//   gave on 29.0, whose 27.5 and 28.5 legs were cancelled before this codeunit ran; round 9's CI asserts them on all three):
 //   - RouteCall_*: on the ListPlus host, the first call other than Visible() of the part (Editable(), First(), Last() of
 //     the part; Visible(), Value(), Editable(), AsInteger() of a column) on a row New() started after OpenNew, after
 //     OpenEdit (with a stored host and on an empty table) and after OpenView (the same two). After OpenNew and OpenEdit
