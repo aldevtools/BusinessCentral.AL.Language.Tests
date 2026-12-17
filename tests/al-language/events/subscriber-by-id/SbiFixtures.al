@@ -29,33 +29,10 @@ table 76250 "LT SBI Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-// local object: the Global Triggers setup for this table is answered by the subscriber written by id.
-table 76251 "LT SBI GT Row A"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 // local object: the Global Triggers setup for this table is answered by the subscriber written by name.
-table 76252 "LT SBI GT Row B"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 // local object: rows written by the Extension Triggers subscribers while the app is installed.
+
 table 76253 "LT SBI Install Log"
 {
     DataClassification = SystemMetadata;
@@ -463,11 +440,11 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if TableId = Database::"LT SBI GT Row A" then begin
+        if TableId = Database::"LT SLR Row" then begin
             L.Add('G1_SetupId(A)');
             OnDatabaseInsert := true;
         end;
-        if TableId = Database::"LT SBI GT Row B" then
+        if TableId = Database::"LT TS Row C" then
             L.Add('G1_SetupId(B)');
     end;
 
@@ -476,11 +453,11 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if TableId = Database::"LT SBI GT Row B" then begin
+        if TableId = Database::"LT TS Row C" then begin
             L.Add('G2_SetupName(B)');
             OnDatabaseInsert := true;
         end;
-        if TableId = Database::"LT SBI GT Row A" then
+        if TableId = Database::"LT SLR Row" then
             L.Add('G2_SetupName(A)');
     end;
 
@@ -489,9 +466,9 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if RecRef.Number = Database::"LT SBI GT Row A" then
+        if RecRef.Number = Database::"LT SLR Row" then
             L.Add('G3_InsertId(A)');
-        if RecRef.Number = Database::"LT SBI GT Row B" then
+        if RecRef.Number = Database::"LT TS Row C" then
             L.Add('G3_InsertId(B)');
     end;
 
@@ -500,9 +477,9 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if RecRef.Number = Database::"LT SBI GT Row A" then
+        if RecRef.Number = Database::"LT SLR Row" then
             L.Add('G4_InsertName(A)');
-        if RecRef.Number = Database::"LT SBI GT Row B" then
+        if RecRef.Number = Database::"LT TS Row C" then
             L.Add('G4_InsertName(B)');
     end;
 

@@ -143,8 +143,8 @@ codeunit 76271 "LT SBI Subscriber By Id Tests"
     [Test]
     procedure ById_GlobalTriggers_SetupAndDatabaseInsert()
     var
-        A: Record "LT SBI GT Row A";
-        B: Record "LT SBI GT Row B";
+        A: Record "LT SLR Row";
+        B: Record "LT TS Row C";
         L: Codeunit "LT SBI Log";
         Observer: Codeunit "Probe Observer";
     begin

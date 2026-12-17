@@ -6,22 +6,6 @@
 //   Only equalities and null checks are observed (the GUID values differ between runs). DbtSystemFields.al covers SystemId after a successful Insert, Modify and Get.
 // BC versions: 27-29
 
-table 90324 "LT UF SysId Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 90325 "LT UF Failed Insert SystemId"
 {
     Subtype = Test;
@@ -31,9 +15,9 @@ codeunit 90325 "LT UF Failed Insert SystemId"
     procedure FailedInsert_ThenModify_SystemIdOfVariable()
     var
         Observer: Codeunit "Probe Observer";
-        First: Record "LT UF SysId Row";
-        Entry: Record "LT UF SysId Row";
-        Stored: Record "LT UF SysId Row";
+        First: Record "GUP Row";
+        Entry: Record "GUP Row";
+        Stored: Record "GUP Row";
         NullId: Guid;
     begin
         First.Init();
@@ -70,8 +54,8 @@ codeunit 90325 "LT UF Failed Insert SystemId"
     procedure IfNotInsert_ThenModify_Idiom()
     var
         Observer: Codeunit "Probe Observer";
-        Entry: Record "LT UF SysId Row";
-        Stored: Record "LT UF SysId Row";
+        Entry: Record "GUP Row";
+        Stored: Record "GUP Row";
         Ref: RecordRef;
         NullId: Guid;
         Round: Integer;
@@ -105,10 +89,10 @@ codeunit 90325 "LT UF Failed Insert SystemId"
     procedure FailedInsert_Variants()
     var
         Observer: Codeunit "Probe Observer";
-        First: Record "LT UF SysId Row";
-        Entry: Record "LT UF SysId Row";
-        Explicit: Record "LT UF SysId Row";
-        Stored: Record "LT UF SysId Row";
+        First: Record "GUP Row";
+        Entry: Record "GUP Row";
+        Explicit: Record "GUP Row";
+        Stored: Record "GUP Row";
         Wanted: Guid;
         NullId: Guid;
     begin
@@ -150,7 +134,7 @@ codeunit 90325 "LT UF Failed Insert SystemId"
 
     local procedure CountRows(No: Code[20]): Integer
     var
-        Rows: Record "LT UF SysId Row";
+        Rows: Record "GUP Row";
     begin
         Rows.SetRange("No.", No);
         exit(Rows.Count());
