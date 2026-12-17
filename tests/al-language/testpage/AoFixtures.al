@@ -497,7 +497,7 @@ codeunit 79515 "LT AO Bg Worker"
             'commit':
                 Commit();
             'runok':
-                Codeunit.Run(Codeunit::"LT AO Bg Noop");
+                Codeunit.Run(Codeunit::"NTC Plain Codeunit");
             'runfail':
                 Codeunit.Run(Codeunit::"LT AO Bg Failing");
             'modify':
@@ -515,13 +515,6 @@ codeunit 79515 "LT AO Bg Worker"
         end;
         Results.Add('R', Op + ' ok');
         Page.SetBackgroundTaskResult(Results);
-    end;
-}
-
-codeunit 79516 "LT AO Bg Noop"
-{
-    trigger OnRun()
-    begin
     end;
 }
 

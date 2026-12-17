@@ -6,14 +6,6 @@
 // Integer, Decimal, Date, Time, DateTime, Boolean, Option, Code, Text and Enum fields.
 // BC versions: 29 (27 and 28 by CI)
 
-enum 73324 "LT P129 TP Kind"
-{
-    Extensible = true;
-
-    value(0; None) { }
-    value(1; "Big Kind") { }
-}
-
 table 73303 "LT P129 TP Row"
 {
     DataClassification = SystemMetadata;
@@ -33,7 +25,7 @@ table 73303 "LT P129 TP Row"
         }
         field(10; Cd; Code[10]) { }
         field(11; Txt; Text[30]) { }
-        field(12; Kind; Enum "LT P129 TP Kind") { }
+        field(12; Kind; Enum "LT P129 FR Kind") { }
     }
 
     keys { key(PK; Id) { Clustered = true; } }

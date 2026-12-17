@@ -134,7 +134,7 @@ codeunit 67202 "Test Page BgTask Tx Tests"
         Assert.AreEqual('true', Value, 'a guarded Codeunit.Run inside the worker must be allowed to run');
 
         Assert.IsTrue(Database.IsInWriteTransaction(), 'the caller''s write transaction must still be open after the task');
-        asserterror Ok := Codeunit.Run(Codeunit::"Test Page BgTask TxNoop");
+        asserterror Ok := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
         Assert.ExpectedError('the transaction is stopped');
     end;
 
