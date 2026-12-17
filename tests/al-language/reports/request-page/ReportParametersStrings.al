@@ -64,39 +64,6 @@ report 76400 "LT RPStr Rpt"
         Log: Codeunit "SH Trace";
 }
 
-report 76401 "LT RPStr Exec Rpt"
-{
-    UsageCategory = None;
-    ProcessingOnly = true;
-
-    requestpage
-    {
-        layout
-        {
-            area(Content)
-            {
-                field(StartCtl; StartDate) { ApplicationArea = All; }
-                field(NoteCtl; NoteText) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnInitReport()
-    begin
-        NoteText := 'init';
-    end;
-
-    trigger OnPreReport()
-    begin
-        Log.Add('pre start=[' + Format(StartDate, 0, 9) + '] note=[' + NoteText + ']');
-    end;
-
-    var
-        StartDate: Date;
-        NoteText: Text[30];
-        Log: Codeunit "SH Trace";
-}
-
 codeunit 76403 "LT RPStr Strings"
 {
     Subtype = Test;
@@ -164,7 +131,7 @@ codeunit 76403 "LT RPStr Strings"
     [TryFunction]
     local procedure TryExecute(Parameters: Text)
     begin
-        Report.Execute(Report::"LT RPStr Exec Rpt", Parameters);
+        Report.Execute(Report::"LT RPB Exec Rpt", Parameters);
     end;
 
     [TryFunction]
