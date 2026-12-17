@@ -29,15 +29,6 @@ enum 72613 "LT PnE Dst Enum"
     value(9; Nueve) { }
 }
 
-enum 72614 "LT PnE Plain Enum"
-{
-    Extensible = true;
-
-    value(0; None) { }
-    value(1; Uno) { }
-    value(2; Dos) { }
-}
-
 table 72615 "LT PnE Enum Row"
 {
     fields
@@ -141,7 +132,7 @@ codeunit 72611 "LT PnE Enum Convert"
     procedure Compare_NeitherCompatible()
     var
         Observer: Codeunit "Probe Observer";
-        P: Enum "LT PnE Plain Enum";
+        P: Enum "LT P67 Plain";
         Other: Enum "LT PnE Src Enum";
     begin
         Other := Other::One;

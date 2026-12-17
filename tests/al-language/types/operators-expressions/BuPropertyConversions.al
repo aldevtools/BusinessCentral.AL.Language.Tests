@@ -20,7 +20,7 @@ table 83551 "LT BU Conv Row"
     {
         field(1; Id; Integer) { }
         field(2; Big; BigInteger) { }
-        field(3; En; Enum "LT BU Conv Enum") { }
+        field(3; En; Enum "LT CQ E") { }
         field(4; FltBig; BigInteger) { FieldClass = FlowFilter; }
 #if BC29PLUS
         field(5; CntById; Integer)
@@ -53,13 +53,6 @@ table 83551 "LT BU Conv Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-enum 83552 "LT BU Conv Enum"
-{
-    Extensible = false;
-    value(0; A) { }
-    value(1; B) { }
 }
 
 codeunit 83553 "LT BU Property Conversions"
