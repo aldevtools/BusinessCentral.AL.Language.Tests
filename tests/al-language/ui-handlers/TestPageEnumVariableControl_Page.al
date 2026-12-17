@@ -14,7 +14,7 @@
 page 60719 "Test Page Enum Var Modal"
 {
     PageType = List;
-    SourceTable = "Test Page Enum Var Row";
+    SourceTable = "PXQ Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -29,7 +29,7 @@ page 60719 "Test Page Enum Var Modal"
 
                 trigger OnValidate()
                 var
-                    Echo: Record "Test Page Enum Var Row";
+                    Echo: Record "PXQ Row";
                 begin
                     if not Echo.Get('KIND') then begin
                         Echo.Init();

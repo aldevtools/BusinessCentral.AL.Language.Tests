@@ -19,7 +19,7 @@ codeunit 60720 "Test Page Enum Var Tests"
 
     local procedure Initialize()
     var
-        Row: Record "Test Page Enum Var Row";
+        Row: Record "PXQ Row";
     begin
         Row.DeleteAll();
     end;
@@ -31,7 +31,7 @@ codeunit 60720 "Test Page Enum Var Tests"
     [HandlerFunctions('KindHandler')]
     procedure RunModal_EnumGlobalControl_HandlerSetsValueAndOnValidateSeesIt()
     var
-        Echo: Record "Test Page Enum Var Row";
+        Echo: Record "PXQ Row";
         Modal: Page "Test Page Enum Var Modal";
     begin
         Initialize();
@@ -90,7 +90,7 @@ codeunit 60720 "Test Page Enum Var Tests"
     [HandlerFunctions('KindHandlerRejectsMemberName')]
     procedure RunModal_EnumGlobalControl_SetValueRejectsTheBareMemberName()
     var
-        Echo: Record "Test Page Enum Var Row";
+        Echo: Record "PXQ Row";
         Modal: Page "Test Page Enum Var Modal";
     begin
         Initialize();

@@ -4,27 +4,11 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
-table 73732 "LT P132 PH Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 73733 "LT P132 PH Card"
 {
     PageType = Card;
     ApplicationArea = All;
-    SourceTable = "LT P132 PH Row";
+    SourceTable = "LT THR Row";
 
     layout
     {
@@ -76,7 +60,7 @@ codeunit 73735 "LT P132 Typed PageHandler"
     [PageHandler]
     procedure TypedCardHandler(var P: Page "LT P132 PH Card")
     var
-        Row: Record "LT P132 PH Row";
+        Row: Record "LT THR Row";
     begin
         P.GetRecord(Row);
         Log.Add('handler(rec=' + Format(Row.Id) + ',lookup=' + Format(P.LookupMode()) + ',editable=' + Format(P.Editable()) + ')');
@@ -87,7 +71,7 @@ codeunit 73735 "LT P132 Typed PageHandler"
     procedure P132_TypedPageHandler_PageRun_WithRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P132 PH Row";
+        Row: Record "LT THR Row";
     begin
         Log.Reset();
         Row.DeleteAll();
@@ -106,7 +90,7 @@ codeunit 73735 "LT P132 Typed PageHandler"
     procedure P132_TypedPageHandler_PageRun_NoRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P132 PH Row";
+        Row: Record "LT THR Row";
     begin
         Log.Reset();
         Row.DeleteAll();

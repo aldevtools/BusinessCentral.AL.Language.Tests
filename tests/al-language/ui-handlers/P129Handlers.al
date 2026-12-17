@@ -8,19 +8,6 @@
 // including a second modal page opened from an action that the first handler invokes.
 // BC versions: 29 (27 and 28 by CI)
 
-table 73260 "LT P129 Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 73261 "LT P129 Log"
 {
     SingleInstance = true;
@@ -46,7 +33,7 @@ codeunit 73261 "LT P129 Log"
 page 73262 "LT P129 List"
 {
     PageType = List;
-    SourceTable = "LT P129 Row";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -120,7 +107,7 @@ page 73262 "LT P129 List"
 page 73263 "LT P129 Card"
 {
     PageType = Card;
-    SourceTable = "LT P129 Row";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -183,7 +170,7 @@ codeunit 73264 "LT P129 Handlers"
 
     local procedure Seed()
     var
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -198,7 +185,7 @@ codeunit 73264 "LT P129 Handlers"
     [ModalPageHandler]
     procedure TypedListHandler(var P: Page "LT P129 List"; var Response: Action)
     var
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
     begin
         P.GetRecord(Row);
         L.Add('typed list handler id=' + Format(Row.Id) + ' lookup=' + Format(P.LookupMode()) + ' before=' + Format(Response));
@@ -208,7 +195,7 @@ codeunit 73264 "LT P129 Handlers"
     [ModalPageHandler]
     procedure TypedCardHandler(var P: Page "LT P129 Card"; var Response: Action)
     var
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
     begin
         P.GetRecord(Row);
         L.Add('typed card handler id=' + Format(Row.Id) + ' name=' + Row.Name + ' before=' + Format(Response));
@@ -284,7 +271,7 @@ codeunit 73264 "LT P129 Handlers"
     procedure P129_PageTypedHandler_Card_RunsThePagesTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
         Result: Action;
     begin
         Seed();
@@ -319,7 +306,7 @@ codeunit 73264 "LT P129 Handlers"
     procedure P129_TestPageHandler_Card_RunsThePagesTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
         Result: Action;
     begin
         Seed();
@@ -337,7 +324,7 @@ codeunit 73264 "LT P129 Handlers"
     procedure P129_TwoPageTypedHandlers_DifferentPages_EachBoundToItsPage()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
         ResultCard: Action;
         ResultList: Action;
     begin
@@ -361,7 +348,7 @@ codeunit 73264 "LT P129 Handlers"
     procedure P129_PageTypedAndTestPageHandler_DifferentPages()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 Row";
+        Row: Record "LT P128 PE Row";
         ResultCard: Action;
         ResultList: Action;
     begin

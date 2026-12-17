@@ -7,23 +7,10 @@
 // (triggers OnInit, OnOpenPage, OnAfterGetRecord, OnClosePage that run), and the value it leaves in Response (variant with a Response parameter only).
 // BC versions: 29 (27 and 28 by CI)
 
-table 73310 "LT P129 PHB Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 page 73311 "LT P129 PHB Card"
 {
     PageType = Card;
-    SourceTable = "LT P129 PHB Row";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -74,7 +61,7 @@ codeunit 73313 "LT P129 PHB Test"
     [PageHandler]
     procedure TypedPageHandler(var P: Page "LT P129 PHB Card")
     var
-        Row: Record "LT P129 PHB Row";
+        Row: Record "LT P128 PE Row";
     begin
         P.GetRecord(Row);
         L.Add('handler id=' + Format(Row.Id) + ' name=' + Row.Name);
@@ -86,7 +73,7 @@ codeunit 73313 "LT P129 PHB Test"
     procedure P129_PageHandler_PageTyped_PageRun()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 PHB Row";
+        Row: Record "LT P128 PE Row";
     begin
         L.Reset();
         Row.DeleteAll();
@@ -105,7 +92,7 @@ codeunit 73313 "LT P129 PHB Test"
     procedure P129_PageHandler_PageTyped_PageRun_NoRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P129 PHB Row";
+        Row: Record "LT P128 PE Row";
     begin
         L.Reset();
         Row.DeleteAll();
