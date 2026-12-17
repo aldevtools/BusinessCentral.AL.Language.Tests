@@ -2659,3 +2659,197 @@ codeunit 63397 "LKC Cust Keep"
         IsSaved := false;
     end;
 }
+
+table 64648 "LKC HostK2"
+{
+    fields
+    {
+        field(1; K1; Code[20]) { TableRelation = "LKC Rel b0"."No."; }
+        field(2; K2; Code[20]) { TableRelation = "LKC Rel b11"."No."; }
+        field(3; Note; Text[50]) { }
+    }
+    keys
+    {
+        key(PK; K1, K2) { Clustered = true; }
+    }
+}
+
+page 64649 "LKC HostK2 List"
+{
+    PageType = List;
+    SourceTable = "LKC HostK2";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Group)
+            {
+                field(K1; Rec.K1) { }
+                field(K2; Rec.K2) { }
+                field(Note; Rec.Note) { }
+            }
+        }
+    }
+}
+
+table 64650 "LKC HostF"
+{
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Ref; Code[20]) { TableRelation = "LKC Rel b0"."No."; }
+        field(3; FlowA; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LKC Rel b0".Name where("No." = field("No.")));
+            Editable = false;
+        }
+        field(4; FlowB; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LKC Rel b11".Name where("No." = field("No.")));
+            Editable = false;
+        }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+page 64651 "LKC HostF List"
+{
+    PageType = List;
+    SourceTable = "LKC HostF";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Group)
+            {
+                field("No."; Rec."No.") { }
+                field(Ref; Rec.Ref) { }
+                field(FlowA; Rec.FlowA) { }
+                field(FlowB; Rec.FlowB) { }
+            }
+        }
+    }
+}
+
+table 64652 "LKC HostV"
+{
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; Ref; Code[20]) { TableRelation = "LKC Rel b0"."No."; }
+        field(3; Note; Text[50])
+        {
+            trigger OnValidate()
+            begin
+                Touch();
+            end;
+        }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    var
+        Log: Codeunit "LKC Log";
+
+    local procedure Touch()
+    begin
+        Log.Add('V:note validate');
+    end;
+}
+
+page 64653 "LKC HostV List"
+{
+    PageType = List;
+    SourceTable = "LKC HostV";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Group)
+            {
+                field("No."; Rec."No.") { }
+                field(Ref; Rec.Ref) { }
+                field(Note; Rec.Note) { }
+            }
+        }
+    }
+}
+
+table 64654 "LKC HostAll"
+{
+    fields
+    {
+        field(1; K1; Code[20]) { TableRelation = "LKC Rel a12"."No."; }
+        field(2; K2; Code[20]) { TableRelation = Customer."No."; }
+        field(3; Note; Text[50])
+        {
+            trigger OnValidate()
+            begin
+                Touch();
+            end;
+        }
+        field(4; FlowA; Text[50])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("LKC Rel a12".Name where("No." = field(K1)));
+            Editable = false;
+        }
+        field(5; FlowB; Text[100])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup(Customer.Name where("No." = field(K2)));
+            Editable = false;
+        }
+    }
+    keys
+    {
+        key(PK; K1, K2) { Clustered = true; }
+    }
+
+    var
+        Log: Codeunit "LKC Log";
+
+    local procedure Touch()
+    begin
+        Log.Add('A:note validate');
+    end;
+}
+
+page 64655 "LKC HostAll List"
+{
+    PageType = List;
+    SourceTable = "LKC HostAll";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Group)
+            {
+                field(K1; Rec.K1) { }
+                field(K2; Rec.K2) { }
+                field(Note; Rec.Note) { }
+                field(FlowA; Rec.FlowA) { }
+                field(FlowB; Rec.FlowB) { }
+            }
+        }
+    }
+}

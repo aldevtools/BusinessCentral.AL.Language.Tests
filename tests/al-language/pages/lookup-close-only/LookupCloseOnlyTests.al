@@ -5967,4 +5967,1640 @@ codeunit 63398 "LKC Lookup Close Tests"
     begin
         Keep.Give();
     end;
+
+    // ---- Round 2: the cells added after the first ones (so that no line of an earlier test moves)
+// Facts (BC 29), the Round 2 cells (a new row, Lookup(), a handler that only calls Close(), then List.Close(); the same log and the same stored rows as above). Asked for after the lookup of real pages was compared with the cells above.
+//   Two-field primary key on the host table (K1 related to "b0", K2 related to "b11"; the K2_ cells): Lookup() on K1 or on K2 comes back without an error, changes neither field and stores nothing, in every cell; the lookup page runs as in the cells above (the log of "b11" for K2, none for "b0" on K1). At
+//   List.Close() a new row is stored only when one of the two key fields was typed (K1 typed: C1=, K2 typed: =C1 in the row text key=K2); an untouched new row, with the other key blank, is not stored. A host table with 2 rows behaves the same and keeps its rows.
+//   FlowFields on the host page (two FlowFields through the key field, Editable = false on the table fields, both shown in the repeater; the HF_ cells): they change nothing at Lookup() or at List.Close(); on a stored row both show the value of the related row, on a new row they show nothing until the row is stored.
+//   OnValidate of a non-key field of the host table that is not the looked-up one, calling a local procedure of the table (the HV_ cells): it does not run at Lookup() and not at List.Close(); it runs only when that field is typed (SetValue), before or after the lookup.
+//   Customer Lookup (33) with a page extension of another app that adds one field and has no trigger, and with two table extensions of Customer from two more apps, each with a field and an OnValidate (the CX_ cells; the extensions are in the apps xapp-c, xapp-b and xapp-d, their log is the codeunit "XA LCO Log"): nothing of the extensions runs at Lookup() or at List.Close() (the log of the extensions stays empty, xlog), and every cell of the Customer cells above gives the same value with the extensions present, alone and together, as without. The control of the page extension is a control of page 33 (CX_Control...) and the OnValidate of the extension fields runs when the field is validated, so the extensions are active.
+//   All of the above on one host (K1 related to "a12", K2 related to Customer; FlowFields through K1 and K2; OnValidate of Note; the CXA_ cells): the same as the parts: Lookup() on K1 into "a12" and on K2 into Customer Lookup comes back without an error, changes nothing and stores nothing, no OnValidate runs; a new row is stored at List.Close() only when a key field was typed.
+
+    [TryFunction]
+    local procedure TryLookup_K2_K1(var List: TestPage "LKC HostK2 List")
+    begin
+        List.K1.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_K2_K1(var List: TestPage "LKC HostK2 List"; NewValue: Text)
+    begin
+        List.K1.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_K2_K1(var List: TestPage "LKC HostK2 List"; var Shown: Text)
+    begin
+        Shown := List.K1.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_K2_K2(var List: TestPage "LKC HostK2 List")
+    begin
+        List.K2.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_K2_K2(var List: TestPage "LKC HostK2 List"; NewValue: Text)
+    begin
+        List.K2.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_K2_K2(var List: TestPage "LKC HostK2 List"; var Shown: Text)
+    begin
+        Shown := List.K2.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_K2(var List: TestPage "LKC HostK2 List")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_F_Ref(var List: TestPage "LKC HostF List")
+    begin
+        List.Ref.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_F_Ref(var List: TestPage "LKC HostF List"; NewValue: Text)
+    begin
+        List.Ref.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_F_Ref(var List: TestPage "LKC HostF List"; var Shown: Text)
+    begin
+        Shown := List.Ref.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_F_No(var List: TestPage "LKC HostF List")
+    begin
+        List."No.".Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_F_No(var List: TestPage "LKC HostF List"; NewValue: Text)
+    begin
+        List."No.".SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_F_No(var List: TestPage "LKC HostF List"; var Shown: Text)
+    begin
+        Shown := List."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_F_FlowA(var List: TestPage "LKC HostF List")
+    begin
+        List.FlowA.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_F_FlowA(var List: TestPage "LKC HostF List"; NewValue: Text)
+    begin
+        List.FlowA.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_F_FlowA(var List: TestPage "LKC HostF List"; var Shown: Text)
+    begin
+        Shown := List.FlowA.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_F_FlowB(var List: TestPage "LKC HostF List")
+    begin
+        List.FlowB.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_F_FlowB(var List: TestPage "LKC HostF List"; NewValue: Text)
+    begin
+        List.FlowB.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_F_FlowB(var List: TestPage "LKC HostF List"; var Shown: Text)
+    begin
+        Shown := List.FlowB.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_F(var List: TestPage "LKC HostF List")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_V_Ref(var List: TestPage "LKC HostV List")
+    begin
+        List.Ref.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_V_Ref(var List: TestPage "LKC HostV List"; NewValue: Text)
+    begin
+        List.Ref.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_V_Ref(var List: TestPage "LKC HostV List"; var Shown: Text)
+    begin
+        Shown := List.Ref.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_V_No(var List: TestPage "LKC HostV List")
+    begin
+        List."No.".Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_V_No(var List: TestPage "LKC HostV List"; NewValue: Text)
+    begin
+        List."No.".SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_V_No(var List: TestPage "LKC HostV List"; var Shown: Text)
+    begin
+        Shown := List."No.".Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_V_Note(var List: TestPage "LKC HostV List")
+    begin
+        List.Note.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_V_Note(var List: TestPage "LKC HostV List"; NewValue: Text)
+    begin
+        List.Note.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_V_Note(var List: TestPage "LKC HostV List"; var Shown: Text)
+    begin
+        Shown := List.Note.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_V(var List: TestPage "LKC HostV List")
+    begin
+        List.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_AL_K1(var List: TestPage "LKC HostAll List")
+    begin
+        List.K1.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_AL_K1(var List: TestPage "LKC HostAll List"; NewValue: Text)
+    begin
+        List.K1.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_AL_K1(var List: TestPage "LKC HostAll List"; var Shown: Text)
+    begin
+        Shown := List.K1.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_AL_K2(var List: TestPage "LKC HostAll List")
+    begin
+        List.K2.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_AL_K2(var List: TestPage "LKC HostAll List"; NewValue: Text)
+    begin
+        List.K2.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_AL_K2(var List: TestPage "LKC HostAll List"; var Shown: Text)
+    begin
+        Shown := List.K2.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_AL_Note(var List: TestPage "LKC HostAll List")
+    begin
+        List.Note.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_AL_Note(var List: TestPage "LKC HostAll List"; NewValue: Text)
+    begin
+        List.Note.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_AL_Note(var List: TestPage "LKC HostAll List"; var Shown: Text)
+    begin
+        Shown := List.Note.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_AL_FlowA(var List: TestPage "LKC HostAll List")
+    begin
+        List.FlowA.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_AL_FlowA(var List: TestPage "LKC HostAll List"; NewValue: Text)
+    begin
+        List.FlowA.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_AL_FlowA(var List: TestPage "LKC HostAll List"; var Shown: Text)
+    begin
+        Shown := List.FlowA.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_AL_FlowB(var List: TestPage "LKC HostAll List")
+    begin
+        List.FlowB.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TrySet_AL_FlowB(var List: TestPage "LKC HostAll List"; NewValue: Text)
+    begin
+        List.FlowB.SetValue(NewValue);
+    end;
+
+    [TryFunction]
+    local procedure TryVal_AL_FlowB(var List: TestPage "LKC HostAll List"; var Shown: Text)
+    begin
+        Shown := List.FlowB.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryClose_AL(var List: TestPage "LKC HostAll List")
+    begin
+        List.Close();
+    end;
+
+    local procedure ResetR2()
+    var
+        K2Host: Record "LKC HostK2";
+        FlowHost: Record "LKC HostF";
+        NoteHost: Record "LKC HostV";
+        AllHost: Record "LKC HostAll";
+    begin
+        K2Host.DeleteAll();
+        FlowHost.DeleteAll();
+        NoteHost.DeleteAll();
+        AllHost.DeleteAll();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure K2_LookupK1_OtherBlank_HostEmpty()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure K2_LookupK1_OtherBlank_HostRows2()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Setup.SeedHost(Database::"LKC HostK2", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostK2", 'X2', 2, 'Y2');
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'X1=Y1,X2=Y2,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure K2_LookupK1_OtherTyped_HostEmpty()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('other set', Outcome(TrySet_K2_K2(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', '=C1,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure K2_LookupK1_OtherTyped_HostRows2()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Setup.SeedHost(Database::"LKC HostK2", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostK2", 'X2', 2, 'Y2');
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Observer.Observe('other set', Outcome(TrySet_K2_K2(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', '=C1,X1=Y1,X2=Y2,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b11')]
+    procedure K2_LookupK2_OtherBlank_HostEmpty()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;L:init;L:open;L:getrec C1;H:start;L:query LookupOK;L:close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b11')]
+    procedure K2_LookupK2_OtherBlank_HostRows2()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Setup.SeedHost(Database::"LKC HostK2", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostK2", 'X2', 2, 'Y2');
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;L:init;L:open;L:getrec C1;H:start;L:query LookupOK;L:close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'X1=Y1,X2=Y2,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b11')]
+    procedure K2_LookupK2_OtherTyped_HostEmpty()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('other set', Outcome(TrySet_K2_K1(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;L:init;L:open;L:getrec C1;H:start;L:query LookupOK;L:close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'C1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b11')]
+    procedure K2_LookupK2_OtherTyped_HostRows2()
+    var
+        List: TestPage "LKC HostK2 List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Setup.SeedHost(Database::"LKC HostK2", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostK2", 'X2', 2, 'Y2');
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Observer.Observe('other set', Outcome(TrySet_K2_K1(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_K2_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_K2_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_K2(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostK2", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;L:init;L:open;L:getrec C1;H:start;L:query LookupOK;L:close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'C1=,X1=Y1,X2=Y2,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HF_FlowFields_NewUntouched()
+    var
+        List: TestPage "LKC HostF List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_F_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_F_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostF", 2));
+        Observer.Observe('flowA', Shown(TryVal_F_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_F_FlowB(List, Value), Value));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_F(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostF", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HF_FlowFields_NewTypedKeyWithRows()
+    var
+        List: TestPage "LKC HostF List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySet_F_No(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_F_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_F_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostF", 2));
+        Observer.Observe('flowA', Shown(TryVal_F_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_F_FlowB(List, Value), Value));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_F(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostF", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('key set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'C1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HF_FlowFields_Existing()
+    var
+        List: TestPage "LKC HostF List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedRel(Database::"LKC Rel b11", 1);
+        Setup.SeedHost(Database::"LKC HostF", 'C1', 0, '');
+        Log.Clear();
+        List.OpenEdit();
+        List.GoToKey('C1');
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_F_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_F_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostF", 2));
+        Observer.Observe('flowA', Shown(TryVal_F_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_F_FlowB(List, Value), Value));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_F(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostF", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'C1=,');
+        Observer.Expect('flowA', 'Name 1');
+        Observer.Expect('flowB', 'Name 1');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'C1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HV_NoteValidate_NewUntouched()
+    var
+        List: TestPage "LKC HostV List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_V_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_V_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_V(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HV_NoteValidate_NewTypedKey()
+    var
+        List: TestPage "LKC HostV List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySet_V_No(List, 'N1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_V_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_V_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_V(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('key set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'N1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HV_NoteValidate_Existing()
+    var
+        List: TestPage "LKC HostV List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Setup.SeedHost(Database::"LKC HostV", 'H1', 0, '');
+        Log.Clear();
+        List.OpenEdit();
+        List.GoToKey('H1');
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_V_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_V_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_V(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'H1=,');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'H1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HV_NoteValidate_NoteTypedBeforeLookup()
+    var
+        List: TestPage "LKC HostV List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySet_V_No(List, 'N1')));
+        Observer.Observe('note set', Outcome(TrySet_V_Note(List, 'x')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_V_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_V_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_V(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('key set', 'none');
+        Observer.Expect('note set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'V:note validate;M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'N1=,');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'N1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_b0')]
+    procedure HV_NoteValidate_NoteTypedAfterLookup()
+    var
+        List: TestPage "LKC HostV List";
+        Value: Text;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel b0", 1);
+        ResetR2();
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySet_V_No(List, 'N1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_V_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_V_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('note set', Outcome(TrySet_V_Note(List, 'y')));
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Observe('close', Outcome(TryClose_V(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostV", 2));
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel b0")));
+        Observer.Expect('key set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('note set', 'none');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', 'V:note validate;');
+        Observer.Expect('host2', 'N1=,');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CX_Rows0_Blank_NewUntouched()
+    var
+        List: TestPage "LKC HostC List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(0);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_C_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_C_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust', Format(Customer.Count()));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('close', Outcome(TryClose_C(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust2', Format(Customer.Count()));
+        Observer.Observe('xlog2', XaLog.Take());
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('cust', '0');
+        Observer.Expect('xlog', '');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('cust2', '0');
+        Observer.Expect('xlog2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CX_Rows1_Blank_NewUntouched()
+    var
+        List: TestPage "LKC HostC List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_C_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_C_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust', Format(Customer.Count()));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('close', Outcome(TryClose_C(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust2', Format(Customer.Count()));
+        Observer.Observe('xlog2', XaLog.Take());
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('cust', '1');
+        Observer.Expect('xlog', '');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('cust2', '1');
+        Observer.Expect('xlog2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CX_Rows3_Blank_NewUntouched()
+    var
+        List: TestPage "LKC HostC List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(3);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_C_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_C_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust', Format(Customer.Count()));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('close', Outcome(TryClose_C(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust2', Format(Customer.Count()));
+        Observer.Observe('xlog2', XaLog.Take());
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;S:lk getrec;S:lk getrec;H:start;S:lk getrec;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('cust', '3');
+        Observer.Expect('xlog', '');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('cust2', '3');
+        Observer.Expect('xlog2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CX_Rows1_Valid_NewTypedKey()
+    var
+        List: TestPage "LKC HostC List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('key set', Outcome(TrySet_C_No(List, 'N1')));
+        Observer.Observe('set', Outcome(TrySet_C_Ref(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_C_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_C_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust', Format(Customer.Count()));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('close', Outcome(TryClose_C(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust2', Format(Customer.Count()));
+        Observer.Observe('xlog2', XaLog.Take());
+        Keep.Give();
+        Observer.Expect('key set', 'none');
+        Observer.Expect('set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', 'C1');
+        Observer.Expect('host', 'N1=,');
+        Observer.Expect('cust', '1');
+        Observer.Expect('xlog', '');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'N1=C1,');
+        Observer.Expect('cust2', '1');
+        Observer.Expect('xlog2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CX_Rows1_Blank_Existing()
+    var
+        List: TestPage "LKC HostC List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Setup.SeedHost(Database::"LKC HostC", 'H1', 0, '');
+        Log.Clear();
+        List.OpenEdit();
+        List.GoToKey('H1');
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_C_Ref(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_C_Ref(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust', Format(Customer.Count()));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('close', Outcome(TryClose_C(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostC", 2));
+        Observer.Observe('cust2', Format(Customer.Count()));
+        Observer.Observe('xlog2', XaLog.Take());
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'H1=,');
+        Observer.Expect('cust', '1');
+        Observer.Expect('xlog', '');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'H1=,');
+        Observer.Expect('cust2', '1');
+        Observer.Expect('xlog2', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CX_Control_ValidateExtensionFields()
+    var
+        Ref: RecordRef;
+        Controls: Record "All Control Fields";
+        XaLog: Codeunit "XA LCO Log";
+    begin
+        Setup.Reset();
+        Controls.SetRange("Object Type", Controls."Object Type"::Page);
+        Controls.SetRange("Object ID", Page::"Customer Lookup");
+        Controls.SetRange("Control Name", 'XC LCO E-Mail');
+        Observer.Observe('page extension control', Format(Controls.Count()));
+        XaLog.Clear();
+        Ref.Open(Database::Customer);
+        Observer.Observe('field B', Format(Ref.FieldExist(61389)));
+        Observer.Observe('field D', Format(Ref.FieldExist(61399)));
+        Ref.Init();
+        if Ref.FieldExist(61389) then
+            Ref.Field(61389).Validate('x');
+        if Ref.FieldExist(61399) then
+            Ref.Field(61399).Validate('x');
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Expect('page extension control', '1');
+        Observer.Expect('field B', 'Yes');
+        Observer.Expect('field D', 'Yes');
+        Observer.Expect('xlog', 'B:mark validate;D:mark validate;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_a12')]
+    procedure CXA_LookupK1_OtherBlank_HostEmpty()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_a12')]
+    procedure CXA_LookupK1_OtherBlank_HostRows2()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Setup.SeedHost(Database::"LKC HostAll", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostAll", 'X2', 2, 'Y2');
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'X1=Y1,X2=Y2,');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_a12')]
+    procedure CXA_LookupK1_OtherTyped_HostEmpty()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('other set', Outcome(TrySet_AL_K2(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', '=C1,');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_a12')]
+    procedure CXA_LookupK1_OtherTyped_HostRows2()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Setup.SeedHost(Database::"LKC HostAll", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostAll", 'X2', 2, 'Y2');
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Observer.Observe('other set', Outcome(TrySet_AL_K2(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K1(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K1(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;H:start;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', '=C1,X1=Y1,X2=Y2,');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CXA_LookupK2_OtherBlank_HostEmpty()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'none');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CXA_LookupK2_OtherBlank_HostRows2()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Setup.SeedHost(Database::"LKC HostAll", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostAll", 'X2', 2, 'Y2');
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'X1=Y1,X2=Y2,');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CXA_LookupK2_OtherTyped_HostEmpty()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        Observer.Observe('other set', Outcome(TrySet_AL_K1(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'none');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'C1=,');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_cust')]
+    procedure CXA_LookupK2_OtherTyped_HostRows2()
+    var
+        List: TestPage "LKC HostAll List";
+        Value: Text;
+        Subs: Codeunit "LKC Cust Subs";
+        Keep: Codeunit "LKC Cust Keep";
+        XaLog: Codeunit "XA LCO Log";
+        Customer: Record Customer;
+    begin
+        Setup.Reset();
+        Setup.SeedRel(Database::"LKC Rel a12", 1);
+        ResetR2();
+        Keep.Take();
+        SeedCustomers(1);
+        BindSubscription(Subs);
+        XaLog.Clear();
+        Setup.SeedHost(Database::"LKC HostAll", 'X1', 2, 'Y1');
+        Setup.SeedHost(Database::"LKC HostAll", 'X2', 2, 'Y2');
+        Log.Clear();
+        Log.Clear();
+        List.OpenEdit();
+        List.New();
+        Observer.Observe('other set', Outcome(TrySet_AL_K1(List, 'C1')));
+        Log.Add('M:before');
+        Observer.Observe('lookup', Outcome(TryLookup_AL_K2(List)));
+        Log.Add('M:after');
+        Observer.Observe('log', Log.Take());
+        Observer.Observe('field', Shown(TryVal_AL_K2(List, Value), Value));
+        Observer.Observe('host', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('flowA', Shown(TryVal_AL_FlowA(List, Value), Value));
+        Observer.Observe('flowB', Shown(TryVal_AL_FlowB(List, Value), Value));
+        Observer.Observe('xlog', XaLog.Take());
+        Observer.Observe('rel', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Observer.Observe('close', Outcome(TryClose_AL(List)));
+        Observer.Observe('log2', Log.Take());
+        Observer.Observe('host2', Setup.RowsText(Database::"LKC HostAll", 2));
+        Observer.Observe('xlog2', XaLog.Take());
+        Observer.Observe('rel2', Format(Setup.RelCount(Database::"LKC Rel a12")));
+        Keep.Give();
+        Observer.Expect('other set', 'none');
+        Observer.Expect('lookup', 'none');
+        Observer.Expect('log', 'M:before;S:lk open;S:lk getrec;H:start;S:lk close;H:end;M:after;');
+        Observer.Expect('field', '');
+        Observer.Expect('host', 'X1=Y1,X2=Y2,');
+        Observer.Expect('flowA', '');
+        Observer.Expect('flowB', '');
+        Observer.Expect('xlog', '');
+        Observer.Expect('rel', '1');
+        Observer.Expect('close', 'none');
+        Observer.Expect('log2', '');
+        Observer.Expect('host2', 'C1=,X1=Y1,X2=Y2,');
+        Observer.Expect('xlog2', '');
+        Observer.Expect('rel2', '1');
+        Observer.Verify();
+    end;
 }
