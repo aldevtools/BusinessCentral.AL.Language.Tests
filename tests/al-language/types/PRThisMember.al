@@ -5,7 +5,7 @@
 // `this.Member` / `this.Procedure()` inside a report (trigger and data item trigger), a page, an xmlport (field trigger) and a query (trigger and procedures) read and write the
 // object's OWN variables and call its own local procedures: the counters below count 10, 11, 12 (report), 3, 4 (page), 20, 21, 22 (xmlport) and 30, 31, 32 (query).
 // A query procedure called from outside sees the same instance (Describe after Bump reads 32).
-// Fixtures used: self-contained table 69540, codeunit 69541 (log), report 69540, page 69541, xmlport 69540, query 69540, codeunit 69542 (tests)
+// Fixtures used: self-contained table 69540, codeunit 69541 (log), report 69540, page 69541, xmlport 69540, query 69540, codeunit 69542 (tests); SH Trace (codeunit 53001)
 // BC versions: 27.5
 
 table 69540 "PR This Row"
@@ -23,28 +23,6 @@ table 69540 "PR This Row"
     }
 }
 
-codeunit 69541 "PR This Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 69540 "PR This Report"
 {
     ProcessingOnly = true;
@@ -56,7 +34,7 @@ report 69540 "PR This Report"
         {
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "PR This Log";
+                Log: Codeunit "SH Trace";
             begin
                 this.Counter += 1;
                 Log.Add('row' + Format(this.Counter) + ':' + this.Describe());
@@ -69,7 +47,7 @@ report 69540 "PR This Report"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
     begin
         this.Counter := 10;
         Log.Add('pre:' + this.Describe() + ':' + Format(this.Counter));
@@ -100,7 +78,7 @@ page 69541 "PR This Page"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
     begin
         this.Counter := 3;
         Log.Add('open:' + this.Describe() + ':' + Format(this.Counter));
@@ -108,7 +86,7 @@ page 69541 "PR This Page"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
     begin
         this.Counter += 1;
         Log.Add('row:' + this.Describe());
@@ -135,7 +113,7 @@ xmlport 69540 "PR This XmlPort"
                 {
                     trigger OnBeforePassField()
                     var
-                        Log: Codeunit "PR This Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         this.Counter += 1;
                         Log.Add('field' + Format(this.Counter) + ':' + this.Describe());
@@ -150,7 +128,7 @@ xmlport 69540 "PR This XmlPort"
 
     trigger OnPreXmlPort()
     var
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
     begin
         this.Counter := 20;
         Log.Add('pre:' + this.Describe() + ':' + Format(this.Counter));
@@ -177,7 +155,7 @@ query 69540 "PR This Query"
 
     trigger OnBeforeOpen()
     var
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
     begin
         this.Counter := 30;
         Log.Add('beforeopen:' + this.Describe() + ':' + Format(this.Counter));
@@ -215,10 +193,11 @@ codeunit 69542 "PR This Probe"
     procedure This_InReportTriggers()
     var
         Rpt: Report "PR This Report";
-        Log: Codeunit "PR This Log";
-        Observer: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
+        Observer: Codeunit "SH Trace";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Rpt.UseRequestPage(false);
@@ -232,9 +211,10 @@ codeunit 69542 "PR This Probe"
     procedure This_InPageTriggers()
     var
         Pg: TestPage "PR This Page";
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Pg.OpenView();
@@ -250,9 +230,10 @@ codeunit 69542 "PR This Probe"
         XmlPort: XmlPort "PR This XmlPort";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         TempBlob.CreateOutStream(OutS);
@@ -267,9 +248,10 @@ codeunit 69542 "PR This Probe"
     procedure This_InQueryProceduresAndTriggers()
     var
         Q: Query "PR This Query";
-        Log: Codeunit "PR This Log";
+        Log: Codeunit "SH Trace";
         Obs: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Q.Open();
