@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: none; self-contained tables 79700-79701, reports 79710-79726 and report extensions 79740-79742; log codeunits 79702-79705; SH Trace 2 (codeunit 53002)
+// Fixtures used: none; self-contained tables 79700-79701, reports 79710-79726 and report extensions 79740-79742; log codeunits 79702-79705; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // Probe: the objects of the probes in AqTests.al (corpus issue 646).
 // BC versions: 27-29
 
@@ -613,46 +613,13 @@ report 79724 "LT AQ Req Page"
     }
 
     var
-        Log: Codeunit "LT AQ Log Req Page";
+        Log: Codeunit "SH Trace 3";
         IntVal: Integer;
         OptVal: Option Alpha,Beta,Gamma;
 }
 
 // One single-instance log per test codeunit (79702: LT AQ Report Tests, 79703: LT AQ Req Page Tests, 79704: LT AQ Saved Ext Tests, 79705: LT AQ Filter Tests).
 codeunit 79702 "LT AQ Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-        CurrentMode: Integer;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-
-    procedure SetMode(NewMode: Integer)
-    begin
-        CurrentMode := NewMode;
-    end;
-
-    procedure Mode(): Integer
-    begin
-        exit(CurrentMode);
-    end;
-}
-
-codeunit 79703 "LT AQ Log Req Page"
 {
     SingleInstance = true;
 
