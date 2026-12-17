@@ -35,8 +35,8 @@ codeunit 80709 "LT AZ Event Tests"
     procedure GlobalTriggerSetup_SecondCompany()
     var
         Company: Record Company;
-        Row: Record "LT AZ Ev Row";
-        Other: Record "LT AZ Ev Row";
+        Row: Record "LT P128 PE Row";
+        Other: Record "LT P128 PE Row";
         OtherName: Text;
     begin
         Company.SetFilter(Name, '<>%1', CompanyName());

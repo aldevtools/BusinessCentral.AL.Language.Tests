@@ -440,7 +440,7 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if TableId = Database::"LT SLR Row" then begin
+        if TableId = Database::"LT UJ Bg Row" then begin
             L.Add('G1_SetupId(A)');
             OnDatabaseInsert := true;
         end;
@@ -457,7 +457,7 @@ codeunit 76266 "LT SBI Platform Subs"
             L.Add('G2_SetupName(B)');
             OnDatabaseInsert := true;
         end;
-        if TableId = Database::"LT SLR Row" then
+        if TableId = Database::"LT UJ Bg Row" then
             L.Add('G2_SetupName(A)');
     end;
 
@@ -466,7 +466,7 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if RecRef.Number = Database::"LT SLR Row" then
+        if RecRef.Number = Database::"LT UJ Bg Row" then
             L.Add('G3_InsertId(A)');
         if RecRef.Number = Database::"LT TS Row C" then
             L.Add('G3_InsertId(B)');
@@ -477,7 +477,7 @@ codeunit 76266 "LT SBI Platform Subs"
     var
         L: Codeunit "LT SBI Log";
     begin
-        if RecRef.Number = Database::"LT SLR Row" then
+        if RecRef.Number = Database::"LT UJ Bg Row" then
             L.Add('G4_InsertName(A)');
         if RecRef.Number = Database::"LT TS Row C" then
             L.Add('G4_InsertName(B)');

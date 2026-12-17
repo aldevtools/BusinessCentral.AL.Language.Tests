@@ -4,26 +4,10 @@
 // A subscriber to a page element that is NOT a control name does not compile (AL0270: "The control 'Name' is not found in the target"): the element is the CONTROL name.
 // Observe-only.
 
-table 67335 "W6 ES Table"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 67336 "W6 ES Card"
 {
     PageType = Card;
-    SourceTable = "W6 ES Table";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -49,7 +33,7 @@ codeunit 67337 "W6 ES Subscribers"
     begin
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"W6 ES Table", 'OnAfterValidateEvent', 'Name', false, false)]
+    [EventSubscriber(ObjectType::Table, Database::"LT P128 PE Row", 'OnAfterValidateEvent', 'Name', false, false)]
     local procedure TableFieldValidate()
     begin
     end;
@@ -73,7 +57,7 @@ codeunit 67338 "W6 Page Event Subscription"
         Observer.Observe(Prefix + '_event_type', Format(Sub."Event Type"));
         Observer.Observe(Prefix + '_event_type_ordinal', Format(Sub."Event Type", 0, 2));
         Observer.Observe(Prefix + '_publisher_object_type', Format(Sub."Publisher Object Type"));
-        Observer.Observe(Prefix + '_publisher_object_id_is_the_publisher', Format((Sub."Publisher Object ID" = Page::"W6 ES Card") or (Sub."Publisher Object ID" = Database::"W6 ES Table")));
+        Observer.Observe(Prefix + '_publisher_object_id_is_the_publisher', Format((Sub."Publisher Object ID" = Page::"W6 ES Card") or (Sub."Publisher Object ID" = Database::"LT P128 PE Row")));
         Observer.Observe(Prefix + '_active', Format(Sub.Active));
         Observer.Observe(Prefix + '_number_of_calls', Format(Sub."Number of Calls"));
     end;

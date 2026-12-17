@@ -360,7 +360,7 @@ codeunit 84790 "LT CL Event Leads"
     [Test]
     procedure GlobalTriggerManagement_RegisteredTables()
     var
-        Reg: Record "LT CL GT Reg";
+        Reg: Record "LT P170 Flow Item";
         Msk: Record "LT CL GT Mask";
         Non: Record "LT CL GT None";
         GtSubs: Codeunit "LT CL GT Subs";

@@ -28,22 +28,6 @@ codeunit 80700 "LT AZ Ev Log"
     end;
 }
 
-table 80701 "LT AZ Ev Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 80702 "LT AZ Ev Global Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
@@ -51,7 +35,7 @@ codeunit 80702 "LT AZ Ev Global Subs"
     var
         Log: Codeunit "LT AZ Ev Log";
     begin
-        if TableId <> Database::"LT AZ Ev Row" then
+        if TableId <> Database::"LT P128 PE Row" then
             exit;
         Log.Add('setup company=' + CompanyName());
         OnDatabaseInsert := true;
@@ -62,7 +46,7 @@ codeunit 80702 "LT AZ Ev Global Subs"
     var
         Log: Codeunit "LT AZ Ev Log";
     begin
-        if RecRef.Number <> Database::"LT AZ Ev Row" then
+        if RecRef.Number <> Database::"LT P128 PE Row" then
             exit;
         Log.Add('oninsert id=' + Format(RecRef.Field(1).Value) + ' recrefcompany=' + RecRef.CurrentCompany() + ' company=' + CompanyName());
     end;
@@ -230,7 +214,7 @@ report 80706 "LT AZ Ev Report"
 
     dataset
     {
-        dataitem(Row; "LT AZ Ev Row") { }
+        dataitem(Row; "LT P128 PE Row") { }
     }
 
     var
