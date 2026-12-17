@@ -35,21 +35,6 @@
 //   too.
 // BC versions: 27, 28, 29 by CI
 
-table 97400 "REC BVPage Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 97401 "REC BVPage Row"
 {
     DataClassification = SystemMetadata;
@@ -293,7 +278,7 @@ codeunit 97403 "REC BVPage Callee"
 page 97404 "REC BVPage Head Card"
 {
     PageType = Document;
-    SourceTable = "REC BVPage Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -537,7 +522,7 @@ codeunit 97409 "REC BVPage Tests"
 
     local procedure Initialize()
     var
-        Head: Record "REC BVPage Head";
+        Head: Record "LT SPNB Header";
         Row: Record "REC BVPage Row";
     begin
         Log.Reset();
@@ -566,7 +551,7 @@ codeunit 97409 "REC BVPage Tests"
 
     local procedure OpenHostOnH1(var HeadCard: TestPage "REC BVPage Head Card")
     var
-        Head: Record "REC BVPage Head";
+        Head: Record "LT SPNB Header";
     begin
         Head.Get('H1');
         HeadCard.OpenEdit();
@@ -662,7 +647,7 @@ codeunit 97409 "REC BVPage Tests"
     procedure ByValue_HostRunModal_SetTableView_CardPart()
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "REC BVPage Head";
+        Head: Record "LT SPNB Header";
         HostPage: Page "REC BVPage Head Card";
     begin
         Initialize();

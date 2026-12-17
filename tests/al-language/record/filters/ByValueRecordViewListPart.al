@@ -26,21 +26,6 @@
 //     on the part calling a codeunit procedure, and for the control with the group 4 filter set from code.
 // BC versions: 27, 28, 29
 
-table 97070 "LT BVP Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 97071 "LT BVP Row"
 {
     DataClassification = SystemMetadata;
@@ -171,7 +156,7 @@ codeunit 97073 "LT BVP Callee"
 page 97074 "LT BVP Head Card"
 {
     PageType = Document;
-    SourceTable = "LT BVP Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -233,7 +218,7 @@ codeunit 97076 "LT BVP Tests"
 
     local procedure Initialize()
     var
-        Head: Record "LT BVP Head";
+        Head: Record "LT SPNB Header";
         Row: Record "LT BVP Row";
     begin
         Head.DeleteAll();
@@ -262,7 +247,7 @@ codeunit 97076 "LT BVP Tests"
 
     local procedure OpenOnFirstRow(var HeadCard: TestPage "LT BVP Head Card")
     var
-        Head: Record "LT BVP Head";
+        Head: Record "LT SPNB Header";
         Row: Record "LT BVP Row";
     begin
         Head.Get('H1');

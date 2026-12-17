@@ -9,7 +9,7 @@
 
 codeunit 74887 "LT TRV Callee"
 {
-    procedure ByValue(R: Record "LT GT Int Key"; var Observer: Codeunit "Probe Observer"; NewId: Integer)
+    procedure ByValue(R: Record "LT THR Row"; var Observer: Codeunit "Probe Observer"; NewId: Integer)
     begin
         Observer.Observe('byValue.isTemporary', Format(R.IsTemporary()));
         Observer.Observe('byValue.countSeen', Format(R.Count()));
@@ -20,7 +20,7 @@ codeunit 74887 "LT TRV Callee"
         Observer.Observe('byValue.isTemporaryAfter', Format(R.IsTemporary()));
     end;
 
-    procedure ByVar(var R: Record "LT GT Int Key"; var Observer: Codeunit "Probe Observer"; NewId: Integer)
+    procedure ByVar(var R: Record "LT THR Row"; var Observer: Codeunit "Probe Observer"; NewId: Integer)
     begin
         Observer.Observe('byVar.isTemporary', Format(R.IsTemporary()));
         Observer.Observe('byVar.countSeen', Format(R.Count()));
@@ -30,7 +30,7 @@ codeunit 74887 "LT TRV Callee"
         Observer.Observe('byVar.countAfterInsert', Format(R.Count()));
     end;
 
-    procedure ByValueTemporary(var Observer: Codeunit "Probe Observer"; NewId: Integer; var R: Record "LT GT Int Key" temporary)
+    procedure ByValueTemporary(var Observer: Codeunit "Probe Observer"; NewId: Integer; var R: Record "LT THR Row" temporary)
     begin
         Observer.Observe('byVarTemp.isTemporary', Format(R.IsTemporary()));
         Observer.Observe('byVarTemp.countSeen', Format(R.Count()));
@@ -39,7 +39,7 @@ codeunit 74887 "LT TRV Callee"
         R.Insert();
     end;
 
-    procedure ByValueModify(R: Record "LT GT Int Key"; var Observer: Codeunit "Probe Observer")
+    procedure ByValueModify(R: Record "LT THR Row"; var Observer: Codeunit "Probe Observer")
     begin
         R.FindFirst();
         R.Name := 'changed';
@@ -47,7 +47,7 @@ codeunit 74887 "LT TRV Callee"
         Observer.Observe('modify.firstName', R.Name);
     end;
 
-    procedure ByValueDeleteAll(R: Record "LT GT Int Key"; var Observer: Codeunit "Probe Observer")
+    procedure ByValueDeleteAll(R: Record "LT THR Row"; var Observer: Codeunit "Probe Observer")
     begin
         R.DeleteAll();
         Observer.Observe('deleteAll.countInCallee', Format(R.Count()));
@@ -59,9 +59,9 @@ codeunit 74886 "LT TRV Tests"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Seed(var Temp: Record "LT GT Int Key" temporary)
+    local procedure Seed(var Temp: Record "LT THR Row" temporary)
     var
-        Stored: Record "LT GT Int Key";
+        Stored: Record "LT THR Row";
     begin
         Stored.DeleteAll();
         Stored.Id := 100;
@@ -76,9 +76,9 @@ codeunit 74886 "LT TRV Tests"
         Temp.Insert();
     end;
 
-    local procedure Report(var Observer: Codeunit "Probe Observer"; var Temp: Record "LT GT Int Key" temporary)
+    local procedure Report(var Observer: Codeunit "Probe Observer"; var Temp: Record "LT THR Row" temporary)
     var
-        Stored: Record "LT GT Int Key";
+        Stored: Record "LT THR Row";
         Names: Text;
     begin
         Observer.Observe('caller.tempCount', Format(Temp.Count()));
@@ -101,7 +101,7 @@ codeunit 74886 "LT TRV Tests"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT TRV Callee";
-        Temp: Record "LT GT Int Key" temporary;
+        Temp: Record "LT THR Row" temporary;
     begin
         Seed(Temp);
         Callee.ByValue(Temp, Observer, 50);
@@ -122,7 +122,7 @@ codeunit 74886 "LT TRV Tests"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT TRV Callee";
-        Temp: Record "LT GT Int Key" temporary;
+        Temp: Record "LT THR Row" temporary;
     begin
         Seed(Temp);
         Callee.ByVar(Temp, Observer, 50);
@@ -142,7 +142,7 @@ codeunit 74886 "LT TRV Tests"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT TRV Callee";
-        Temp: Record "LT GT Int Key" temporary;
+        Temp: Record "LT THR Row" temporary;
     begin
         Seed(Temp);
         Callee.ByValueTemporary(Observer, 50, Temp);
@@ -161,7 +161,7 @@ codeunit 74886 "LT TRV Tests"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT TRV Callee";
-        Temp: Record "LT GT Int Key" temporary;
+        Temp: Record "LT THR Row" temporary;
     begin
         Seed(Temp);
         Callee.ByValueModify(Temp, Observer);
@@ -186,8 +186,8 @@ codeunit 74886 "LT TRV Tests"
     var
         Observer: Codeunit "Probe Observer";
         Callee: Codeunit "LT TRV Callee";
-        Temp: Record "LT GT Int Key" temporary;
-        Stored: Record "LT GT Int Key";
+        Temp: Record "LT THR Row" temporary;
+        Stored: Record "LT THR Row";
     begin
         Seed(Temp);
         Callee.ByValue(Stored, Observer, 60);
@@ -209,7 +209,7 @@ codeunit 74886 "LT TRV Tests"
     [Test]
     procedure TempRecord_ByValue_ToEventSubscriber_BQ()
     var
-        Temp: Record "LT GT Int Key" temporary;
+        Temp: Record "LT THR Row" temporary;
         Pub: Codeunit "LT BQ TRV Pub";
         Sub: Codeunit "LT BQ TRV Sub";
         Log: Codeunit "SH Trace";

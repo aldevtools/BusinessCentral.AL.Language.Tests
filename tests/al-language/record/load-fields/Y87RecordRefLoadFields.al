@@ -22,12 +22,12 @@ table 94653 "LT Y87 LF Row"
         field(4; Cnt; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT Y87 LF Line" where("Row Id" = field(Id)));
+            CalcFormula = count("LT Y67 LF Line" where("Row Id" = field(Id)));
         }
         field(5; Tot; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("LT Y87 LF Line".Amount where("Row Id" = field(Id), "Day" = field(Flt)));
+            CalcFormula = sum("LT Y67 LF Line".Amount where("Row Id" = field(Id), "Day" = field(Flt)));
         }
         field(6; Flt; Integer) { FieldClass = FlowFilter; }
     }
@@ -35,24 +35,6 @@ table 94653 "LT Y87 LF Row"
     keys
     {
         key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 94654 "LT Y87 LF Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Row Id"; Integer) { }
-        field(2; "Line No."; Integer) { }
-        field(3; Amount; Decimal) { }
-        field(4; "Day"; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "Row Id", "Line No.") { Clustered = true; }
     }
 }
 
@@ -64,7 +46,7 @@ codeunit 94655 "LT Y87 RecordRef LoadFields"
     local procedure Seed()
     var
         Row: Record "LT Y87 LF Row";
-        Line: Record "LT Y87 LF Line";
+        Line: Record "LT Y67 LF Line";
     begin
         Row.DeleteAll();
         Line.DeleteAll();

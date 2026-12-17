@@ -48,21 +48,6 @@ table 82030 "BTS Line"
     }
 }
 
-table 82031 "BTS Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 82032 "BTS Poster"
 {
     procedure Run(Shape: Text; AdHoc: Boolean)
@@ -96,13 +81,13 @@ codeunit 82032 "BTS Poster"
 
     local procedure PostLine(var Line: Record "BTS Line"; Shape: Text)
     var
-        Head: Record "BTS Head";
+        Head: Record "LT SPNB Header";
     begin
         Head."No." := 'H1';
         PostTracking(Head, Line, Shape);
     end;
 
-    local procedure PostTracking(Head: Record "BTS Head"; Line: Record "BTS Line"; Shape: Text)
+    local procedure PostTracking(Head: Record "LT SPNB Header"; Line: Record "BTS Line"; Shape: Text)
     var
         TempOther: Record "BTS Line" temporary;
         Log: Codeunit "BTS Log";
@@ -133,7 +118,7 @@ codeunit 82032 "BTS Poster"
     end;
 
     [IntegrationEvent(true, false)]
-    local procedure OnTen(Head: Record "BTS Head"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "BTS Head"; Head3: Record "BTS Head")
+    local procedure OnTen(Head: Record "LT SPNB Header"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "LT SPNB Header"; Head3: Record "LT SPNB Header")
     begin
     end;
 }
@@ -157,7 +142,7 @@ codeunit 82033 "BTS Subscriber"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BTS Poster", 'OnTen', '', true, true)]
-    local procedure HandleTen(var Sender: Codeunit "BTS Poster"; Head: Record "BTS Head"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "BTS Head"; Head3: Record "BTS Head")
+    local procedure HandleTen(var Sender: Codeunit "BTS Poster"; Head: Record "LT SPNB Header"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "LT SPNB Header"; Head3: Record "LT SPNB Header")
     var
         Log: Codeunit "BTS Log";
     begin
