@@ -371,7 +371,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, 21, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('notstored 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('temp 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('opentemp 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f1QAMg%3d%3d');
+        Observer.Expect('opentemp false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f1QAMg%3d%3d');
+        Observer.Expect('opentemp true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -379,7 +391,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, 21, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk true', 'ok|<base>/?company=My<sp>Company&page=21&filter=%27No.%27<sp>IS<sp>%27A1%27');
+        Observer.Expect('filtname 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname true', 'ok|<base>/?company=My<sp>Company&page=21&filter=%27Name%27<sp>IS<sp>%27x%27');
+        Observer.Expect('marked 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -387,7 +408,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, 21, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('markedonly nomarks 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly nomarks false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly nomarks true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -395,7 +422,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, 21, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('notstored 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('temp 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -403,7 +439,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, 21, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk true', 'ok|<base>/?company=My<sp>Company&page=21&filter=%27No.%27<sp>IS<sp>%27A1%27');
+        Observer.Expect('filtname 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname true', 'ok|<base>/?company=My<sp>Company&page=21&filter=%27Name%27<sp>IS<sp>%27x%27');
+        Observer.Expect('marked 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -411,7 +456,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, 21, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -419,7 +467,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -427,7 +487,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -435,7 +504,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -443,7 +518,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +535,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -459,7 +552,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -467,7 +563,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -475,7 +583,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -483,7 +600,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Page, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -491,7 +614,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -499,7 +631,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -507,7 +648,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Page, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -515,7 +659,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, 6, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -523,7 +679,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, 6, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -531,7 +696,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, 6, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -539,7 +710,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, 6, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -547,7 +727,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, 6, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -555,7 +744,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, 6, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -563,7 +755,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -571,7 +775,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -579,7 +792,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -587,7 +806,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -595,7 +823,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -603,7 +840,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -611,7 +851,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -619,7 +871,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -627,7 +888,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Report, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -635,7 +902,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -643,7 +919,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -651,7 +936,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Report, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -659,7 +947,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, 18, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -667,7 +967,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, 18, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -675,7 +984,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, 18, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -683,7 +998,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, 18, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -691,7 +1015,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, 18, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -699,7 +1032,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, 18, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -707,7 +1043,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -715,7 +1063,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -723,7 +1080,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -731,7 +1094,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -739,7 +1111,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -747,7 +1128,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -755,7 +1139,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -763,7 +1159,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -771,7 +1176,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Table, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -779,7 +1190,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -787,7 +1207,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -795,7 +1224,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Table, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -803,7 +1235,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, 80, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -811,7 +1255,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, 80, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -819,7 +1272,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, 80, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -827,7 +1286,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, 80, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -835,7 +1303,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, 80, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -843,7 +1320,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, 80, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -851,7 +1331,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -859,7 +1351,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -867,7 +1368,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -875,7 +1382,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -883,7 +1399,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -891,7 +1416,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -899,7 +1427,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -907,7 +1447,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -915,7 +1464,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Codeunit, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -923,7 +1478,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -931,7 +1495,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -939,7 +1512,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Codeunit, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -947,7 +1523,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, 9150, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -955,7 +1543,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, 9150, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -963,7 +1560,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, 9150, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -971,7 +1574,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, 9150, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -979,7 +1591,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, 9150, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -987,7 +1608,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, 9150, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -995,7 +1619,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1003,7 +1639,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1011,7 +1656,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1019,7 +1670,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1027,7 +1687,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1035,7 +1704,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1043,7 +1715,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1051,7 +1735,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1059,7 +1752,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::Query, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1067,7 +1766,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1075,7 +1783,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1083,7 +1800,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::Query, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1091,7 +1811,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, 1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,7 +1831,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, 1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1107,7 +1848,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, 1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1115,7 +1862,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, 1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1123,7 +1879,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, 1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1131,7 +1896,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, 1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1139,7 +1907,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1147,7 +1927,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,7 +1944,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1163,7 +1958,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1171,7 +1975,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1179,7 +1992,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1187,7 +2003,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1195,7 +2023,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1203,7 +2040,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Web, ObjectType::XMLport, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1211,7 +2054,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1219,7 +2071,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1227,7 +2088,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Web, ObjectType::XMLport, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1235,7 +2099,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, 21, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('notstored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('temp 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('opentemp 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMg%3d%3d');
+        Observer.Expect('opentemp false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMg%3d%3d');
+        Observer.Expect('opentemp true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1243,7 +2119,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, 21, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27No.%27<sp>IS<sp>%27A1%27');
+        Observer.Expect('filtname 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27Name%27<sp>IS<sp>%27x%27');
+        Observer.Expect('marked 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1251,7 +2136,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, 21, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('markedonly nomarks 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly nomarks false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly nomarks true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1259,7 +2150,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, 21, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('notstored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('temp 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1267,7 +2167,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, 21, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27No.%27<sp>IS<sp>%27A1%27');
+        Observer.Expect('filtname 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27Name%27<sp>IS<sp>%27x%27');
+        Observer.Expect('marked 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1275,7 +2184,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, 21, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1283,7 +2195,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1291,7 +2215,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1299,7 +2232,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1307,7 +2246,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1315,7 +2263,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1323,7 +2280,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1331,7 +2291,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1339,7 +2311,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1347,7 +2328,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Page, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1355,7 +2342,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1363,7 +2359,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1371,7 +2376,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Page, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1379,7 +2387,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, 6, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1387,7 +2407,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, 6, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1395,7 +2424,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, 6, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1403,7 +2438,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, 6, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1411,7 +2455,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, 6, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1419,7 +2472,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, 6, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1427,7 +2483,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1435,7 +2503,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1443,7 +2520,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1451,7 +2534,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1459,7 +2551,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1467,7 +2568,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1475,7 +2579,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1483,7 +2599,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1491,7 +2616,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Report, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1499,7 +2630,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1507,7 +2647,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1515,7 +2664,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Report, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1523,7 +2675,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, 18, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1531,7 +2695,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, 18, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1539,7 +2712,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, 18, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1547,7 +2726,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, 18, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1555,7 +2743,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, 18, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1563,7 +2760,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, 18, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1571,7 +2771,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1579,7 +2791,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1587,7 +2808,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1595,7 +2822,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1603,7 +2839,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1611,7 +2856,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1619,7 +2867,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1627,7 +2887,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1635,7 +2904,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Table, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1643,7 +2918,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1651,7 +2935,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1659,7 +2952,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Table, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1667,7 +2963,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, 80, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1675,7 +2983,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, 80, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1683,7 +3000,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, 80, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1691,7 +3014,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, 80, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1699,7 +3031,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, 80, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1707,7 +3048,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, 80, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1715,7 +3059,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1723,7 +3079,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1731,7 +3096,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1739,7 +3110,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1747,7 +3127,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1755,7 +3144,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1763,7 +3155,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1771,7 +3175,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1779,7 +3192,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Codeunit, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1787,7 +3206,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1795,7 +3223,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1803,7 +3240,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Codeunit, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1811,7 +3251,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, 9150, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1819,7 +3271,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, 9150, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1827,7 +3288,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, 9150, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1835,7 +3302,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, 9150, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1843,7 +3319,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, 9150, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1851,7 +3336,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, 9150, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1859,7 +3347,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1867,7 +3367,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1875,7 +3384,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1883,7 +3398,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1891,7 +3415,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1899,7 +3432,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1907,7 +3443,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1915,7 +3463,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1923,7 +3480,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::Query, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1931,7 +3494,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1939,7 +3511,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1947,7 +3528,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::Query, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1955,7 +3539,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, 1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1963,7 +3559,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, 1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1971,7 +3576,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, 1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1979,7 +3590,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, 1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1987,7 +3607,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, 1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1995,7 +3624,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, 1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2003,7 +3635,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2011,7 +3655,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2019,7 +3672,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2027,7 +3686,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2035,7 +3703,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2043,7 +3720,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2051,7 +3731,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2059,7 +3751,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2067,7 +3768,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Windows, ObjectType::XMLport, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2075,7 +3782,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2083,7 +3799,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2091,7 +3816,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Windows, ObjectType::XMLport, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2099,7 +3827,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, 21, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('notstored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('temp 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('opentemp 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMg%3d%3d');
+        Observer.Expect('opentemp false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMg%3d%3d');
+        Observer.Expect('opentemp true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2107,7 +3847,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, 21, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27No.%27<sp>IS<sp>%27A1%27');
+        Observer.Expect('filtname 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27Name%27<sp>IS<sp>%27x%27');
+        Observer.Expect('marked 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2115,7 +3864,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, 21, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('markedonly nomarks 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly nomarks false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly nomarks true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2123,7 +3878,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, 21, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('stored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('notstored 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f04AMQ%3d%3d');
+        Observer.Expect('notstored true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('temp 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f1QAMQ%3d%3d');
+        Observer.Expect('temp true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2131,7 +3895,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, 21, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtpk true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27No.%27<sp>IS<sp>%27A1%27');
+        Observer.Expect('filtname 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('filtname true', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27Name%27<sp>IS<sp>%27x%27');
+        Observer.Expect('marked 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('marked true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2139,7 +3912,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, 21, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3buEYBAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('markedonly true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2147,7 +3923,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2155,7 +3943,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2163,7 +3960,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2171,7 +3974,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2179,7 +3991,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2187,7 +4008,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2195,7 +4019,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2203,7 +4039,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2211,7 +4056,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Page, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2219,7 +4070,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2227,7 +4087,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2235,7 +4104,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Page, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2243,7 +4115,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, 6, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2251,7 +4135,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, 6, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2259,7 +4152,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, 6, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2267,7 +4166,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, 6, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2275,7 +4183,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, 6, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2283,7 +4200,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, 6, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2291,7 +4211,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2299,7 +4231,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2307,7 +4248,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2315,7 +4262,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2323,7 +4279,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2331,7 +4296,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2339,7 +4307,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2347,7 +4327,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2355,7 +4344,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Report, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2363,7 +4358,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2371,7 +4375,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2379,7 +4392,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Report, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2387,7 +4403,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, 18, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2395,7 +4423,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, 18, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2403,7 +4440,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, 18, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2411,7 +4454,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, 18, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2419,7 +4471,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, 18, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2427,7 +4488,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, 18, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2435,7 +4499,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2443,7 +4519,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2451,7 +4536,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2459,7 +4550,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2467,7 +4567,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2475,7 +4584,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2483,7 +4595,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2491,7 +4615,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2499,7 +4632,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Table, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2507,7 +4646,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2515,7 +4663,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2523,7 +4680,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Table, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2531,7 +4691,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, 80, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2539,7 +4711,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, 80, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2547,7 +4728,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, 80, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2555,7 +4742,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, 80, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2563,7 +4759,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, 80, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2571,7 +4776,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, 80, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2579,7 +4787,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2587,7 +4807,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2595,7 +4824,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2603,7 +4838,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2611,7 +4855,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2619,7 +4872,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2627,7 +4883,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2635,7 +4903,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2643,7 +4920,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Codeunit, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2651,7 +4934,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2659,7 +4951,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2667,7 +4968,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Codeunit, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2675,7 +4979,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, 9150, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2683,7 +4999,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, 9150, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2691,7 +5016,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, 9150, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2699,7 +5030,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, 9150, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2707,7 +5047,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, 9150, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2715,7 +5064,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, 9150, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2723,7 +5075,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2731,7 +5095,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2739,7 +5112,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2747,7 +5126,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2755,7 +5143,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2763,7 +5160,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2771,7 +5171,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2779,7 +5191,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2787,7 +5208,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::Query, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2795,7 +5222,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2803,7 +5239,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2811,7 +5256,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::Query, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2819,7 +5267,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, 1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2827,7 +5287,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, 1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2835,7 +5304,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, 1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2843,7 +5318,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, 1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2851,7 +5335,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, 1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2859,7 +5352,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, 1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2867,7 +5363,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2875,7 +5383,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2883,7 +5400,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2891,7 +5414,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, 0, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2899,7 +5431,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, 0, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2907,7 +5448,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, 0, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2915,7 +5459,19 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Expect('opentemp 5', 'ok|<empty>');
+        Observer.Expect('opentemp false', 'ok|<empty>');
+        Observer.Expect('opentemp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2923,7 +5479,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2931,7 +5496,13 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRef(ClientType::Default, ObjectType::XMLport, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks 5', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks false', 'ok|<empty>');
+        Observer.Expect('markedonly nomarks true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2939,7 +5510,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, -1, 1);
-        Observer.Finish();
+        Observer.Expect('stored 5', 'ok|<empty>');
+        Observer.Expect('stored false', 'ok|<empty>');
+        Observer.Expect('stored true', 'ok|<empty>');
+        Observer.Expect('notstored 5', 'ok|<empty>');
+        Observer.Expect('notstored false', 'ok|<empty>');
+        Observer.Expect('notstored true', 'ok|<empty>');
+        Observer.Expect('temp 5', 'ok|<empty>');
+        Observer.Expect('temp false', 'ok|<empty>');
+        Observer.Expect('temp true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2947,7 +5527,16 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, -1, 2);
-        Observer.Finish();
+        Observer.Expect('filtpk 5', 'ok|<empty>');
+        Observer.Expect('filtpk false', 'ok|<empty>');
+        Observer.Expect('filtpk true', 'ok|<empty>');
+        Observer.Expect('filtname 5', 'ok|<empty>');
+        Observer.Expect('filtname false', 'ok|<empty>');
+        Observer.Expect('filtname true', 'ok|<empty>');
+        Observer.Expect('marked 5', 'ok|<empty>');
+        Observer.Expect('marked false', 'ok|<empty>');
+        Observer.Expect('marked true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2955,7 +5544,10 @@ codeunit 83660 "GUR GetUrl Matrix"
     begin
         Clear(Observer);
         RunRec(ClientType::Default, ObjectType::XMLport, -1, 3);
-        Observer.Finish();
+        Observer.Expect('markedonly 5', 'ok|<empty>');
+        Observer.Expect('markedonly false', 'ok|<empty>');
+        Observer.Expect('markedonly true', 'ok|<empty>');
+        Observer.Verify();
     end;
 
 }

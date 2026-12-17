@@ -7,8 +7,8 @@
 //   A-1, 'A 1', ' A', 'A ', A&B, A=B, A+B, A/B, A%B, a value with an umlaut, A;B and a value of the full length of the field; ClientType::Web, Windows and Default, and the
 //   forms 5 arguments, UseFilters false and true. A typed Record gets three Code values and the full length value for the Guid {01020304-...}. Each result is shown after
 //   the base address of the same client type ('<base>'), with %20 written as <sp>.
-// Results: a Code next to a Guid is written like a Code in any other key: after the Guid bytes (Guid first) or before them (Code first); Code first with a Guid:
-//   see the values. The Code is in upper case (a1 gives the bookmark of A1) and without leading and trailing spaces (' A' and 'A ' give the bookmark of A); a space inside
+// Results: a Code next to a Guid is written like a Code in any other key: after the Guid bytes (Guid first) or before them (Code first); with Code first each Code character takes two bytes (A is 41 00) and two zero bytes end the Code
+//   before the Guid bytes (the exact text is in the values). The Code is in upper case (a1 gives the bookmark of A1) and without leading and trailing spaces (' A' and 'A ' give the bookmark of A); a space inside
 //   and the characters & = + / % ; and an umlaut are written as the bytes of the characters, not as text; the length of the Code field is part of the key header and not of the
 //   value. Web, Windows and Default give the same bookmark, the 5 argument form and UseFilters false give the same text and UseFilters true gives no bookmark; a typed
 //   Record gives the same text as the RecordRef.
@@ -666,7 +666,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -674,7 +683,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -682,7 +700,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -690,7 +717,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -698,7 +734,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -706,7 +751,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full10 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('g1 full10 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('g1 full10 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -714,7 +768,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -722,7 +785,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -730,7 +802,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -738,7 +819,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -746,7 +836,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null full10 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('null full10 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('null full10 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -754,7 +850,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -762,7 +867,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -770,7 +884,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -778,7 +901,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -786,7 +918,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -794,7 +935,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('g1 full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('g1 full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -802,7 +952,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,7 +969,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -818,7 +986,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -826,7 +1003,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -834,7 +1020,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('null full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('null full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -842,7 +1034,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -850,7 +1051,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -858,7 +1068,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -866,7 +1085,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -874,7 +1102,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -882,7 +1119,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('g1 full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('g1 full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -890,7 +1136,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -898,7 +1153,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -906,7 +1170,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -914,7 +1187,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -922,7 +1204,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC10(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('null full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bw0YBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Expect('null full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunCG10(Client: ClientType; Chunk: Integer)
@@ -1226,7 +1514,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bx0YBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bx0YBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1234,7 +1531,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1242,7 +1548,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1250,7 +1565,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1258,7 +1582,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1266,7 +1599,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full10 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 full10 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 full10 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bx0YBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bx0YBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1274,7 +1616,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1282,7 +1633,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1290,7 +1650,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1298,7 +1667,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1306,7 +1684,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null full10 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Expect('null full10 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Expect('null full10 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1314,7 +1698,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1322,7 +1715,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1330,7 +1732,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1338,7 +1749,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1346,7 +1766,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1354,7 +1783,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1362,7 +1800,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1370,7 +1817,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1378,7 +1834,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1386,7 +1851,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1394,7 +1868,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Expect('null full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Expect('null full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1402,7 +1882,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1410,7 +1899,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1418,7 +1916,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1426,7 +1933,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1434,7 +1950,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1442,7 +1967,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bx0YBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1450,7 +1984,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1458,7 +2001,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bx0YBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1466,7 +2018,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1474,7 +2035,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bx0YBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1482,7 +2052,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG10(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bx0YBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full10 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Expect('null full10 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=49%3bx0YBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Expect('null full10 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunGC20(Client: ClientType; Chunk: Integer)
@@ -1786,7 +2362,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1794,7 +2379,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1802,7 +2396,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1810,7 +2413,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1818,7 +2430,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1826,7 +2447,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full20 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full20 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full20 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1834,7 +2464,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1842,7 +2481,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1850,7 +2498,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1858,7 +2515,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1866,7 +2532,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null full20 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full20 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full20 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1874,7 +2546,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1882,7 +2563,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1890,7 +2580,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1898,7 +2597,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1906,7 +2614,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1914,7 +2631,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1922,7 +2648,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1930,7 +2665,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1938,7 +2682,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1946,7 +2699,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1954,7 +2716,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1962,7 +2730,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1970,7 +2747,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1978,7 +2764,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1986,7 +2781,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1994,7 +2798,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2002,7 +2815,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2010,7 +2832,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2018,7 +2849,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2026,7 +2866,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2034,7 +2883,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2042,7 +2900,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC20(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3bxEYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunCG20(Client: ClientType; Chunk: Integer)
@@ -2346,7 +3210,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byEYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byEYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2354,7 +3227,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2362,7 +3244,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2370,7 +3261,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2378,7 +3278,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2386,7 +3295,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full20 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full20 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full20 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byEYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byEYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2394,7 +3312,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2402,7 +3329,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2410,7 +3346,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2418,7 +3363,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2426,7 +3380,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null full20 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full20 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full20 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2434,7 +3394,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2442,7 +3411,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2450,7 +3428,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2458,7 +3445,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2466,7 +3462,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2474,7 +3479,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2482,7 +3496,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2490,7 +3513,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2498,7 +3530,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2506,7 +3547,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2514,7 +3564,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2522,7 +3578,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2530,7 +3595,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2538,7 +3612,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2546,7 +3629,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2554,7 +3646,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2562,7 +3663,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byEYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2570,7 +3680,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2578,7 +3697,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byEYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2586,7 +3714,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2594,7 +3731,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byEYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2602,7 +3748,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG20(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byEYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full20 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full20 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=69%3byEYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full20 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunGC50(Client: ClientType; Chunk: Integer)
@@ -2906,7 +4058,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2914,7 +4075,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2922,7 +4092,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2930,7 +4109,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2938,7 +4126,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2946,7 +4143,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full50 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full50 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full50 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2954,7 +4160,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2962,7 +4177,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2970,7 +4194,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2978,7 +4211,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2986,7 +4228,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null full50 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full50 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full50 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2994,7 +4242,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3002,7 +4259,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3010,7 +4276,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3018,7 +4293,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3026,7 +4310,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3034,7 +4327,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3042,7 +4344,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3050,7 +4361,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3058,7 +4378,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3066,7 +4395,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3074,7 +4412,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3082,7 +4426,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3090,7 +4443,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3098,7 +4460,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3106,7 +4477,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3114,7 +4494,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3122,7 +4511,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('g1 full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3130,7 +4528,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3138,7 +4545,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3146,7 +4562,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3154,7 +4579,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3162,7 +4596,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC50(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3bxUYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWg%3d%3d');
+        Observer.Expect('null full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunCG50(Client: ClientType; Chunk: Integer)
@@ -3466,7 +4906,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byUYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byUYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3474,7 +4923,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3482,7 +4940,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3490,7 +4957,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3498,7 +4974,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3506,7 +4991,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full50 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full50 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full50 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byUYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3byUYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3514,7 +5008,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3522,7 +5025,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3530,7 +5042,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3538,7 +5059,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3546,7 +5076,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Expect('null full50 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full50 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full50 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3554,7 +5090,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3562,7 +5107,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3570,7 +5124,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3578,7 +5141,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3586,7 +5158,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3594,7 +5175,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3602,7 +5192,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3610,7 +5209,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3618,7 +5226,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3626,7 +5243,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3634,7 +5260,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3642,7 +5274,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3650,7 +5291,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3658,7 +5308,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3666,7 +5325,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3674,7 +5342,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3682,7 +5359,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3byUYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3690,7 +5376,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3698,7 +5393,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3byUYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3706,7 +5410,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3714,7 +5427,16 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3byUYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3722,7 +5444,13 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG50(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3byUYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Expect('null full50 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full50 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=129%3byUYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgAAAACR');
+        Observer.Expect('null full50 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunGC250(Client: ClientType; Chunk: Integer)
@@ -4062,7 +5790,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4070,7 +5801,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4078,7 +5812,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4086,7 +5823,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4094,7 +5834,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4102,7 +5845,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4110,7 +5856,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4118,7 +5867,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4126,7 +5878,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4134,7 +5889,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4142,7 +5900,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4150,7 +5911,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 12);
-        Observer.Finish();
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4158,7 +5922,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 13);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4166,7 +5933,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 14);
-        Observer.Finish();
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4174,7 +5944,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 15);
-        Observer.Finish();
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4182,7 +5955,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 16);
-        Observer.Finish();
+        Observer.Expect('g1 full250 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4190,7 +5964,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 17);
-        Observer.Finish();
+        Observer.Expect('g1 full250 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4198,7 +5973,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 18);
-        Observer.Finish();
+        Observer.Expect('g1 full250 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4206,7 +5982,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 19);
-        Observer.Finish();
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4214,7 +5993,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 20);
-        Observer.Finish();
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4222,7 +6004,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 21);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4230,7 +6015,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 22);
-        Observer.Finish();
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4238,7 +6026,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 23);
-        Observer.Finish();
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4246,7 +6037,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 24);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4254,7 +6048,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 25);
-        Observer.Finish();
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4262,7 +6059,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 26);
-        Observer.Finish();
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4270,7 +6070,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 27);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4278,7 +6081,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 28);
-        Observer.Finish();
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4286,7 +6092,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 29);
-        Observer.Finish();
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4294,7 +6103,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 30);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4302,7 +6114,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 31);
-        Observer.Finish();
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4310,7 +6125,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 32);
-        Observer.Finish();
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4318,7 +6136,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 33);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4326,7 +6147,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 34);
-        Observer.Finish();
+        Observer.Expect('null full250 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4334,7 +6156,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 35);
-        Observer.Finish();
+        Observer.Expect('null full250 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4342,7 +6165,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Web, 36);
-        Observer.Finish();
+        Observer.Expect('null full250 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4350,7 +6174,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4358,7 +6185,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4366,7 +6196,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4374,7 +6207,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4382,7 +6218,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4390,7 +6229,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4398,7 +6240,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4406,7 +6251,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4414,7 +6262,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4422,7 +6273,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4430,7 +6284,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4438,7 +6295,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 12);
-        Observer.Finish();
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4446,7 +6306,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 13);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4454,7 +6317,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 14);
-        Observer.Finish();
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4462,7 +6328,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 15);
-        Observer.Finish();
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4470,7 +6339,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 16);
-        Observer.Finish();
+        Observer.Expect('g1 full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4478,7 +6348,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 17);
-        Observer.Finish();
+        Observer.Expect('g1 full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4486,7 +6357,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 18);
-        Observer.Finish();
+        Observer.Expect('g1 full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4494,7 +6366,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 19);
-        Observer.Finish();
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4502,7 +6377,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 20);
-        Observer.Finish();
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4510,7 +6388,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 21);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4518,7 +6399,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 22);
-        Observer.Finish();
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4526,7 +6410,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 23);
-        Observer.Finish();
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4534,7 +6421,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 24);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4542,7 +6432,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 25);
-        Observer.Finish();
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4550,7 +6443,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 26);
-        Observer.Finish();
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4558,7 +6454,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 27);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4566,7 +6465,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 28);
-        Observer.Finish();
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4574,7 +6476,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 29);
-        Observer.Finish();
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4582,7 +6487,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 30);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4590,7 +6498,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 31);
-        Observer.Finish();
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4598,7 +6509,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 32);
-        Observer.Finish();
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4606,7 +6520,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 33);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4614,7 +6531,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 34);
-        Observer.Finish();
+        Observer.Expect('null full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4622,7 +6540,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 35);
-        Observer.Finish();
+        Observer.Expect('null full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4630,7 +6549,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Windows, 36);
-        Observer.Finish();
+        Observer.Expect('null full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4638,7 +6558,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4646,7 +6569,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4654,7 +6580,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4662,7 +6591,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4670,7 +6602,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALQAx');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4678,7 +6613,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAIAAx');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4686,7 +6624,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4694,7 +6635,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0E%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4702,7 +6646,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJgBC');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4710,7 +6657,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAPQBC');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4718,7 +6668,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAKwBC');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4726,7 +6679,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 12);
-        Observer.Finish();
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EALwBC');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4734,7 +6690,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 13);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAJQBC');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4742,7 +6701,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 14);
-        Observer.Finish();
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4750,7 +6712,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 15);
-        Observer.Finish();
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f0EAOwBC');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4758,7 +6723,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 16);
-        Observer.Finish();
+        Observer.Expect('g1 full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4766,7 +6732,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 17);
-        Observer.Finish();
+        Observer.Expect('g1 full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRBAMCAQYFCAcJCgsMDQ4PEAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4774,7 +6741,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 18);
-        Observer.Finish();
+        Observer.Expect('g1 full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4782,7 +6750,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 19);
-        Observer.Finish();
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4790,7 +6761,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 20);
-        Observer.Finish();
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4798,7 +6772,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 21);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4806,7 +6783,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 22);
-        Observer.Finish();
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4814,7 +6794,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 23);
-        Observer.Finish();
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALQAx');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4822,7 +6805,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 24);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAIAAx');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4830,7 +6816,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 25);
-        Observer.Finish();
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4838,7 +6827,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 26);
-        Observer.Finish();
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0E%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4846,7 +6838,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 27);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJgBC');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4854,7 +6849,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 28);
-        Observer.Finish();
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAPQBC');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4862,7 +6860,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 29);
-        Observer.Finish();
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAKwBC');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4870,7 +6871,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 30);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EALwBC');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4878,7 +6882,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 31);
-        Observer.Finish();
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAJQBC');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4886,7 +6893,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 32);
-        Observer.Finish();
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f8QAMQ%3d%3d');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4894,7 +6904,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 33);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f0EAOwBC');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4902,7 +6915,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 34);
-        Observer.Finish();
+        Observer.Expect('null full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4910,7 +6924,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 35);
-        Observer.Finish();
+        Observer.Expect('null full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bxkYBAACRAAAAAAAAAAAAAAAAAAAAAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFo%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4918,7 +6933,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunGC250(ClientType::Default, 36);
-        Observer.Finish();
+        Observer.Expect('null full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     local procedure RunCG250(Client: ClientType; Chunk: Integer)
@@ -5258,7 +7274,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bykYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bykYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5266,7 +7285,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 2);
-        Observer.Finish();
+        Observer.Expect('g1 A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5274,7 +7296,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 3);
-        Observer.Finish();
+        Observer.Expect('g1 A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5282,7 +7307,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 4);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5290,7 +7318,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5298,7 +7329,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 6);
-        Observer.Finish();
+        Observer.Expect('g1 A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5306,7 +7340,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 7);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5314,7 +7351,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 8);
-        Observer.Finish();
+        Observer.Expect('g1 A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5322,7 +7362,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 9);
-        Observer.Finish();
+        Observer.Expect('g1 A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5330,7 +7373,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 10);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5338,7 +7384,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 11);
-        Observer.Finish();
+        Observer.Expect('g1 A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5346,7 +7395,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 12);
-        Observer.Finish();
+        Observer.Expect('g1 A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5354,7 +7406,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 13);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5362,7 +7417,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 14);
-        Observer.Finish();
+        Observer.Expect('g1 Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5370,7 +7428,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 15);
-        Observer.Finish();
+        Observer.Expect('g1 A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5378,7 +7439,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 16);
-        Observer.Finish();
+        Observer.Expect('g1 full250 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5386,7 +7448,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 17);
-        Observer.Finish();
+        Observer.Expect('g1 full250 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5394,7 +7457,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 18);
-        Observer.Finish();
+        Observer.Expect('g1 full250 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5402,7 +7466,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 19);
-        Observer.Finish();
+        Observer.Expect('null  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bykYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=29%3bykYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5410,7 +7477,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 20);
-        Observer.Finish();
+        Observer.Expect('null A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5418,7 +7488,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 21);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5426,7 +7499,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 22);
-        Observer.Finish();
+        Observer.Expect('null a1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5434,7 +7510,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 23);
-        Observer.Finish();
+        Observer.Expect('null A-1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5442,7 +7521,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 24);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5450,7 +7532,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 25);
-        Observer.Finish();
+        Observer.Expect('null  A 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5458,7 +7543,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 26);
-        Observer.Finish();
+        Observer.Expect('null A  5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5466,7 +7554,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 27);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5474,7 +7565,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 28);
-        Observer.Finish();
+        Observer.Expect('null A=B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5482,7 +7576,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 29);
-        Observer.Finish();
+        Observer.Expect('null A+B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5490,7 +7587,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 30);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5498,7 +7598,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 31);
-        Observer.Finish();
+        Observer.Expect('null A%B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5506,7 +7609,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 32);
-        Observer.Finish();
+        Observer.Expect('null Ä1 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5514,7 +7620,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 33);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5522,7 +7631,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 34);
-        Observer.Finish();
+        Observer.Expect('null full250 5', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5530,7 +7640,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 35);
-        Observer.Finish();
+        Observer.Expect('null full250 false', 'ok|<base>/?company=My<sp>Company&page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5538,7 +7649,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Web, 36);
-        Observer.Finish();
+        Observer.Expect('null full250 true', 'ok|<base>/?company=My<sp>Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5546,7 +7658,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5554,7 +7669,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 2);
-        Observer.Finish();
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5562,7 +7680,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 3);
-        Observer.Finish();
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5570,7 +7691,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 4);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5578,7 +7702,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5586,7 +7713,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 6);
-        Observer.Finish();
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5594,7 +7724,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 7);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5602,7 +7735,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 8);
-        Observer.Finish();
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5610,7 +7746,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 9);
-        Observer.Finish();
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5618,7 +7757,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 10);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5626,7 +7768,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 11);
-        Observer.Finish();
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5634,7 +7779,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 12);
-        Observer.Finish();
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5642,7 +7790,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 13);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5650,7 +7801,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 14);
-        Observer.Finish();
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5658,7 +7812,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 15);
-        Observer.Finish();
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5666,7 +7823,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 16);
-        Observer.Finish();
+        Observer.Expect('g1 full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5674,7 +7832,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 17);
-        Observer.Finish();
+        Observer.Expect('g1 full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5682,7 +7841,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 18);
-        Observer.Finish();
+        Observer.Expect('g1 full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5690,7 +7850,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 19);
-        Observer.Finish();
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5698,7 +7861,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 20);
-        Observer.Finish();
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5706,7 +7872,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 21);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5714,7 +7883,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 22);
-        Observer.Finish();
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5722,7 +7894,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 23);
-        Observer.Finish();
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5730,7 +7905,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 24);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5738,7 +7916,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 25);
-        Observer.Finish();
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5746,7 +7927,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 26);
-        Observer.Finish();
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5754,7 +7938,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 27);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5762,7 +7949,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 28);
-        Observer.Finish();
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5770,7 +7960,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 29);
-        Observer.Finish();
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5778,7 +7971,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 30);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5786,7 +7982,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 31);
-        Observer.Finish();
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5794,7 +7993,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 32);
-        Observer.Finish();
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5802,7 +8004,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 33);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5810,7 +8015,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 34);
-        Observer.Finish();
+        Observer.Expect('null full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5818,7 +8024,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 35);
-        Observer.Finish();
+        Observer.Expect('null full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5826,7 +8033,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Windows, 36);
-        Observer.Finish();
+        Observer.Expect('null full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5834,7 +8042,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 1);
-        Observer.Finish();
+        Observer.Expect('g1  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5842,7 +8053,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 2);
-        Observer.Finish();
+        Observer.Expect('g1 A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5850,7 +8064,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 3);
-        Observer.Finish();
+        Observer.Expect('g1 A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5858,7 +8075,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 4);
-        Observer.Finish();
+        Observer.Expect('g1 a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5866,7 +8086,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 5);
-        Observer.Finish();
+        Observer.Expect('g1 A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5874,7 +8097,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 6);
-        Observer.Finish();
+        Observer.Expect('g1 A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5882,7 +8108,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 7);
-        Observer.Finish();
+        Observer.Expect('g1  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5890,7 +8119,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 8);
-        Observer.Finish();
+        Observer.Expect('g1 A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Expect('g1 A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5898,7 +8130,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 9);
-        Observer.Finish();
+        Observer.Expect('g1 A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5906,7 +8141,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 10);
-        Observer.Finish();
+        Observer.Expect('g1 A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5914,7 +8152,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 11);
-        Observer.Finish();
+        Observer.Expect('g1 A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5922,7 +8163,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 12);
-        Observer.Finish();
+        Observer.Expect('g1 A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5930,7 +8174,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 13);
-        Observer.Finish();
+        Observer.Expect('g1 A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5938,7 +8185,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 14);
-        Observer.Finish();
+        Observer.Expect('g1 Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACRBAMCAQYFCAcJCgsMDQ4PEA%3d%3d');
+        Observer.Expect('g1 Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5946,7 +8196,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 15);
-        Observer.Finish();
+        Observer.Expect('g1 A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJEEAwIBBgUIBwkKCwwNDg8Q');
+        Observer.Expect('g1 A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5954,7 +8207,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 16);
-        Observer.Finish();
+        Observer.Expect('g1 full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5962,7 +8216,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 17);
-        Observer.Finish();
+        Observer.Expect('g1 full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQQDAgEGBQgHCQoLDA0ODxA%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5970,7 +8225,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 18);
-        Observer.Finish();
+        Observer.Expect('g1 full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5978,7 +8234,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 19);
-        Observer.Finish();
+        Observer.Expect('null  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=29%3bykYBAAJ7AAAAAJE%3d');
+        Observer.Expect('null  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5986,7 +8245,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 20);
-        Observer.Finish();
+        Observer.Expect('null A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -5994,7 +8256,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 21);
-        Observer.Finish();
+        Observer.Expect('null A1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null A1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6002,7 +8267,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 22);
-        Observer.Finish();
+        Observer.Expect('null a1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f0EAMQAAAACR');
+        Observer.Expect('null a1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6010,7 +8278,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 23);
-        Observer.Finish();
+        Observer.Expect('null A-1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALQAxAAAAAJE%3d');
+        Observer.Expect('null A-1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6018,7 +8289,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 24);
-        Observer.Finish();
+        Observer.Expect('null A 1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAIAAxAAAAAJE%3d');
+        Observer.Expect('null A 1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6026,7 +8300,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 25);
-        Observer.Finish();
+        Observer.Expect('null  A 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null  A true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6034,7 +8311,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 26);
-        Observer.Finish();
+        Observer.Expect('null A  5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=31%3bykYBAAJ7%2f0EAAAAAkQ%3d%3d');
+        Observer.Expect('null A  true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6042,7 +8322,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 27);
-        Observer.Finish();
+        Observer.Expect('null A&B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJgBCAAAAAJE%3d');
+        Observer.Expect('null A&B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6050,7 +8333,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 28);
-        Observer.Finish();
+        Observer.Expect('null A=B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAPQBCAAAAAJE%3d');
+        Observer.Expect('null A=B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6058,7 +8344,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 29);
-        Observer.Finish();
+        Observer.Expect('null A+B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAKwBCAAAAAJE%3d');
+        Observer.Expect('null A+B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6066,7 +8355,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 30);
-        Observer.Finish();
+        Observer.Expect('null A/B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EALwBCAAAAAJE%3d');
+        Observer.Expect('null A/B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6074,7 +8366,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 31);
-        Observer.Finish();
+        Observer.Expect('null A%B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAJQBCAAAAAJE%3d');
+        Observer.Expect('null A%B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6082,7 +8377,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 32);
-        Observer.Finish();
+        Observer.Expect('null Ä1 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=33%3bykYBAAJ7%2f8QAMQAAAACR');
+        Observer.Expect('null Ä1 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6090,7 +8388,10 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 33);
-        Observer.Finish();
+        Observer.Expect('null A;B 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=35%3bykYBAAJ7%2f0EAOwBCAAAAAJE%3d');
+        Observer.Expect('null A;B true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6098,7 +8399,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 34);
-        Observer.Finish();
+        Observer.Expect('null full250 5', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6106,7 +8408,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 35);
-        Observer.Finish();
+        Observer.Expect('null full250 false', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=529%3bykYBAAJ7%2f1oAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAAAAAkQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6114,7 +8417,8 @@ codeunit 83661 "GUV GetUrl Guid Code"
     begin
         Clear(Observer);
         RunCG250(ClientType::Default, 36);
-        Observer.Finish();
+        Observer.Expect('null full250 true', 'ok|<base>My<sp>Company/runpage?page=21');
+        Observer.Verify();
     end;
 
 }
