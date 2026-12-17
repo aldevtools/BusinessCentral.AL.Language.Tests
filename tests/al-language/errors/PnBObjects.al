@@ -232,37 +232,6 @@ report 70530 "LT PnB Rep"
         TempInfo: Text;
 }
 
-codeunit 70574 "LT PnB Log 3"
-{
-    SingleInstance = true;
-
-    var
-        Entries: List of [Text];
-
-    procedure Add(Entry: Text)
-    begin
-        Entries.Add(Entry);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Entries);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        E: Text;
-    begin
-        foreach E in Entries do begin
-            if Result <> '' then
-                Result += ',';
-            Result += E;
-        end;
-        exit(Result);
-    end;
-}
-
 enum 70532 "LT PnB Enum"
 {
     Extensible = true;
