@@ -16,6 +16,10 @@
 //   The read-only List after OpenNew stands on the rows of its view as after OpenView, with rows and with none, quiet or raising: First (Yes,
 //   Id 1; No and no Id with none), Next (Yes, Id 2), a field read (Id 1), GoToRecord (Yes, its row) answer as on OpenView, a second OpenNew
 //   raises "The TestPage is already open." and a second Close "The TestPage is not open.".
+//   Further calls on that page after OpenNew, with rows and with none, quiet: Previous right after the open (No, Id 1; No and no Id with none),
+//   Last (Yes, Id 2; No and no Id), Last then Previous (Yes, Yes, Id 1; No, No, no Id), SetValue on the Name field (accepted, Name reads back
+//   "Changed"; with none: "The row does not exist on the TestPage."), Invoke of an action (its OnAction runs), a page filter Id = 2 then First
+//   (Yes, Id 2, also with none, where the filter replaces the page's own range).
 
 table 91170 "NRE Row"
 {
@@ -809,12 +813,17 @@ codeunit 91178 "NRE Open Tests"
     // The read-only List never runs OnNewRecord at OpenNew, so the open leaves the page on the view's own rows.
     local procedure RoNewMode(Mode: Text; Raise: Boolean; Trail: Text; NoRowsTrail: Text; Err: Text)
     begin
+        RoNewModeErrs(Mode, Raise, Trail, NoRowsTrail, Err, Err);
+    end;
+
+    local procedure RoNewModeErrs(Mode: Text; Raise: Boolean; Trail: Text; NoRowsTrail: Text; Err: Text; NoRowsErr: Text)
+    begin
         Observer.Observe('rows', Summary(Mode, false, Raise));
         ClearLastError();
         Observer.Observe('norows', Summary(Mode, true, Raise));
         ClearLastError();
         Observer.Expect('rows', StrSubstNo('ran=%1 trail=%2 newrecord=0 err=%3', Format(Err = ''), Trail, Err));
-        Observer.Expect('norows', StrSubstNo('ran=%1 trail=%2 newrecord=0 err=%3', Format(Err = ''), NoRowsTrail, Err));
+        Observer.Expect('norows', StrSubstNo('ran=%1 trail=%2 newrecord=0 err=%3', Format(NoRowsErr = ''), NoRowsTrail, NoRowsErr));
         Observer.Verify();
     end;
 
@@ -875,7 +884,7 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_ThenSetValue()
     begin
-        RoNewMode('SetValue', false, 'OnOpenPage;open;set;name=Changed;closed;', 'OnOpenPage;open;set;name=Changed;closed;', '');
+        RoNewModeErrs('SetValue', false, 'OnOpenPage;open;set;name=Changed;closed;', 'OnOpenPage;open;', '', 'The row does not exist on the TestPage.');
     end;
 
     [Test]
@@ -887,7 +896,7 @@ codeunit 91178 "NRE Open Tests"
     [Test]
     procedure ListRO_OpenNew_ThenFilter()
     begin
-        RoNewMode('Filter', false, 'OnOpenPage;open;first=Yes;id=2;closed;', 'OnOpenPage;open;first=No;id=;closed;', '');
+        RoNewMode('Filter', false, 'OnOpenPage;open;first=Yes;id=2;closed;', 'OnOpenPage;open;first=Yes;id=2;closed;', '');
     end;
 
     [Test]
