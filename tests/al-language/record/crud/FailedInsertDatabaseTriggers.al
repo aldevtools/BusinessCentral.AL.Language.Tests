@@ -19,8 +19,8 @@
 //   D6   db modify target           written
 // Readings: insert, side rows (after the Insert), modify|text and modify|code ('none' when it returned), stored (the Body of T/10000), read inside the
 //   asserterror when the Modify returned and after its rollback when it raised. Each cell empties the tables and commits before its first step and at its end.
-// PREDICTED, not measured yet. Weak: the cells with insert (whether the database trigger runs before the Insert fails) and D6 (the trigger of the Modify
-//   itself changes the target).
+// MEASURED, the same on 27.5, 28.5 and 29.0 (run 49855188104): every cell as listed above. D1 (its side row is there) and D3 show that the database trigger for Insert runs before the
+//   Insert fails, and D6 that a Modify whose own trigger changes the target writes.
 // Not measured: a database trigger that commits; one for Delete or Rename; one beside another trigger of the table.
 // BC versions: 27, 28, 29 by CI
 
