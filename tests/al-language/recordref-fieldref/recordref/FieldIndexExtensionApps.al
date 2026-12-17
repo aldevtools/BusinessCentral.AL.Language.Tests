@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); "FIX XA Host BC", "BD", "DC" and "BDCM" (93970 to 93973, XApp A) and their table extensions
-//   93987 to 93989 (XApp B), 54152 to 54154 (XApp C) and 54172 to 54174 (XApp D). Own objects 59258 and 59259.
+// Fixtures used: Probe Observer (codeunit 69160, support app); "FIX XA Host BC", "BD", "DC", "BDCM", "BB" and "AAB" (93970 to 93973, 93976
+//   and 93977, XApp A) and their table extensions 93974 and 93975 (XApp A), 93987 to 93989 and 54135 to 54137 (XApp B), 54152 to 54154
+//   (XApp C) and 54172 to 54174 (XApp D). Own objects 59258 and 59259.
 // local object: which apps extend the table is what the tests measure.
 // Probe (AL Runner issue 10886): in which order does RecordRef.FieldIndex(n) list the fields of a table that table extensions of two or more apps extend? A companion
 //   of FieldIndexKeyOrder.al of corpus pull request 2321: there all extensions of a table are in one app.
@@ -19,7 +20,11 @@
 //   Where the fields go by number, the lower one of an app comes first.
 // PREDICTED, not confirmed by a green run: 3, 5, 1 (the key, then the declared order), then the extensions in dependency order, each with its higher number first.
 //   For XApp B and XApp D there is no ground; the prediction is XApp B.
-// Not measured: two extensions of one app beside one of another app, Flow fields, a table extended by two apps that this app does not see.
+// Two more cells (al-runner pull request 10899, review round 1): BB, a table of XApp A with two extensions of XApp B in one file, the
+//   higher id first with the higher field number (by place: 54139, 54138; by number or id: 54138, 54139); AAB, a table of XApp A with two
+//   such extensions of XApp A (93979, 93978) and one of XApp B that adds no field. PREDICTED: by place in the file, as within one app.
+// Not measured: two extensions of one app beside one of another app that adds fields, Flow fields, a table extended by two apps that this
+//   app does not see.
 // BC versions: 27, 28, 29 by CI
 
 tableextension 59258 "FIX Main Ext BDCM" extends "FIX XA Host BDCM"
@@ -75,6 +80,22 @@ codeunit 59259 "FIX Extension Apps Tests"
     procedure Order_DC()
     begin
         CheckOrder(Database::"FIX XA Host DC", '7', '3,5,1,54179,54178,54159,54158');
+    end;
+
+    // Two extensions of XApp B on a table of XApp A.
+    [Test]
+    procedure Order_BB()
+    // CLAIM: the two extensions of XApp B go by their place in the file, after the fields of the table.
+    begin
+        CheckOrder(Database::"FIX XA Host BB", '5', '3,5,1,54139,54138');
+    end;
+
+    // Two extensions of XApp A and one of XApp B that adds no field.
+    [Test]
+    procedure Order_AAB()
+    // CLAIM: an extension of another app that adds no field does not change the order of the other two.
+    begin
+        CheckOrder(Database::"FIX XA Host AAB", '5', '3,5,1,93979,93978');
     end;
 
     // All three and this app, which depends on XApp B and XApp C.
