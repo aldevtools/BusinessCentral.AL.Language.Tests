@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own tables 55706 and 55707, XMLport 55706, page 55706, codeunit 55706
 // local object: the cells need tables that nothing else reads or writes, because any access may send waiting rows
 // Probe (AL Runner issue 10598): which rows BC sends in one insert batch, and what a failed Insert after it gives. The shapes that corpus pull request 2327
-//   (FailedInsertOtherBuffers.al) does not have.
+//   (FailedInsertOtherBuffers.al, not merged yet) does not have.
 // Each cell inserts S/10000, commits, and runs its steps. Then the key of the buffer is moved to the target, which exists, its guarded Insert fails, its Body is
 //   set and Modify(true) runs without a Find. When the target was sent in one insert batch with a later row and was not modified since, the Modify raises
 //   DB:RecordChanged; otherwise it writes (FailedInsertTargetNotLast.al). A batch ends with its fifth row. The target is T/10000 where the cell names none.
@@ -115,6 +115,8 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_N1_ImportOfSixRows_First()
+    // CLAIM: N1, an import inserts T/10000 to T/60000 and nothing else does; the target is T/10000: the Modify(true) after the failed Insert raises
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -128,6 +130,7 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_N2_ImportOfSixRows_Fifth()
+    // CLAIM: N2, as N1, the target is T/50000, the fifth row: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -141,6 +144,7 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_N3_ImportOfSixRows_Last()
+    // CLAIM: N3, as N1, the target is T/60000, the last row: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -154,6 +158,8 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_N4_ImportedRowIsFourth_TargetFifth()
+    // CLAIM: N4, AL inserts A/10000, A/20000 and A/30000, an import A/40000, AL T/10000 (the fifth) and T/20000: the Modify(true) after the failed
+    //   Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -167,6 +173,7 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_N5_ImportedRowIsThird_TargetFourth()
+    // CLAIM: N5, as N4 without A/30000: T/10000 is the fourth row: the Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -180,6 +187,8 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_O1_OwnInsertInEarlierBatch()
+    // CLAIM: O1, the buffer inserted A/10000 itself, IsEmpty, then T/10000 and T/20000, all in one transaction: the Modify(true) after the failed
+    //   Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -193,6 +202,7 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_O2_OwnInsertInEarlierBatch_TargetLast()
+    // CLAIM: O2, as O1, without T/20000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -206,6 +216,7 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_P1_PageRowBetween()
+    // CLAIM: P1, T/10000, a page inserts A/20000, then T/20000: the Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -219,6 +230,7 @@ codeunit 55706 "REC FailBt Tests"
 
     [Test]
     procedure FailedInsert_E1_TriggerDeletesTarget()
+    // CLAIM: E1, a table whose OnModify deletes the target: the Modify(true) after the failed Insert raises DB:RecordNotFound.
     var
         Buffer: Record "REC FailBt Delete Row";
         Source: Record "REC FailBt Delete Row";
