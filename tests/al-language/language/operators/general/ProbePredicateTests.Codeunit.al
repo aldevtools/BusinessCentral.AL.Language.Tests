@@ -232,7 +232,6 @@ codeunit 52025 "Probe Predicate Tests"
         Row: Record "LNG Membership Source";
     begin
         Initialize();
-        Row."Target ID" := Database::"LNG Membership First";
         Row.RunPublisherBody();
         if not Row.Visited or not Row.Matched then
             Error('Unexpected PublisherBody predicate result.');
@@ -404,13 +403,13 @@ table 69985 "LNG Membership Source"
     var
         Ref: RecordRef;
     begin
+        Rec."Target ID" := Database::"LNG Membership First";
         OnPublisherBody(Rec, Ref);
     end;
 
     [IntegrationEvent(false, false)]
     local procedure OnPublisherBody(var Row: Record "LNG Membership Source"; var Ref: RecordRef)
     begin
-        Row.Matched := false;
     end;
 
     procedure RunSubscriberBody()
