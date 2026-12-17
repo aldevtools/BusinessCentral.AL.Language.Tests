@@ -106,6 +106,7 @@ codeunit 52025 "Probe Predicate Tests"
         Row."Target ID" := TargetId;
         if UseSelected then
             Row.Choice := Row.Choice::Selected;
+        // Keep the control explicitly grouped. Only the subscriber exercises the ungrouped expression.
         Grouped := (Row."Target ID" in [Database::"LNG Membership First", Database::"LNG Membership Second"]) and (Row.Choice = Row.Choice::" ");
         if Grouped <> Expected then
             Error('Explicit grouping returned %1, expected %2.', Grouped, Expected);
