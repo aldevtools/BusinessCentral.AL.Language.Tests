@@ -37,6 +37,9 @@
 //   page." and names the table, with the code TestWrapped: that is a read of the page itself, not the one of the action.
 // Not measured: a trigger of a page, a page opened by Page.Run, a page extension; a report, a query or an XMLport as the reading object.
 // Object ids 59284 (table), 59282 to 59285 (codeunits), 59281 to 59285 (pages).
+// The probe form differs on purpose: the comment above each test names its cell, and the cell's claim is the MEASURED text above and the
+//   test's Expect lines. No Initialize(): Prepare(), which every read runs first (through RunCell and RunRead), clears the mock assignments,
+//   deletes the rows of the table and stores the cell's rows.
 // BC versions: 27, 28, 29 by CI
 table 59284 "REC DnRt Row"
 {

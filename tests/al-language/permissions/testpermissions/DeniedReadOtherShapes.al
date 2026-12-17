@@ -38,6 +38,9 @@
 // A license that limits a table has no cell: a test cannot give the session another license.
 // Not measured: an indirect Read in the assigned sets, an entitlement; the other reads (FindLast, Find('-'), Count).
 // Object ids 59281 to 59283 (tables), 59281 (codeunit).
+// The probe form differs on purpose: the comment above each test names its cell, and the cell's claim is the MEASURED text above and the
+//   test's Expect lines. No Initialize(): Prepare(), which every read runs first, clears the mock assignments and deletes the rows of the
+//   tables in both companies before it stores the cell's rows.
 // BC versions: 27, 28, 29 by CI
 table 59281 "REC DnRd Row"
 {
