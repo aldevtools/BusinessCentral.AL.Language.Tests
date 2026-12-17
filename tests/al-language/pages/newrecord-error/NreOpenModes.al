@@ -388,6 +388,28 @@ codeunit 91178 "NRE Open Tests"
         Cell('norows_raise', Kind, Mode, true, true);
     end;
 
+    // The first open of a page in a fresh test session can run OnOpenPage twice on 29.0 (a platform warm-up the tests below are not about),
+    // so every page is opened once here, first in declaration order, and nothing is asserted about it.
+    [Test]
+    procedure Warmup_OpenEachPageOnce()
+    var
+        List: TestPage "NRE List";
+        ListRO: TestPage "NRE List RO";
+        Card: TestPage "NRE Card";
+        ListSub: TestPage "NRE List Sub";
+    begin
+        Seed();
+        Log.Start('List', 'Edit', false, false);
+        List.OpenView();
+        List.Close();
+        ListRO.OpenView();
+        ListRO.Close();
+        Card.OpenView();
+        Card.Close();
+        ListSub.OpenView();
+        ListSub.Close();
+    end;
+
     [Test]
     procedure List_OpenEdit()
     begin
