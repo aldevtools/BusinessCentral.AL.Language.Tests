@@ -42,6 +42,14 @@
 //   - Non-extensible enum: a removed enum field into a live and into a removed field of the same enum, a live second enum field as the control.
 //   - Own tables (both tables and the fields of both in one app): the pairs of the earlier cells, in four states.
 //   - A page: Rec of a card in OnAfterGetRecord, and in an action invoked by a TestPage.
+// Round 3, block A (19 more cells, at the end of the codeunit; BC 29.0 local): no cell raises, and the live target field keeps its value in all of them.
+//   - The Rec of a procedure of the source's own table as the source (Target.TransferFields(Rec)): source built or after Get, target after Init seeded or not: Name,
+//     Keep and the key are copied, the live field keeps its value (KEEP or blank).
+//   - The Rec of a codeunit with TableNo as the source (the codeunit builds the target after Init, seeded or not) and as the target (the caller's record after Init, seeded or
+//     not), started with Codeunit.Run(Id, Rec), the source built or read with Get: the same result; the caller's target shows the copy afterwards.
+//   - A card's Rec as the target, in OnAfterGetRecord and in an action invoked by a TestPage, the source read with Get, the stored row seeded or not: Rec holds the copy (key
+//     C1, live field KEEP or blank), the stored row is unchanged (no Modify), no row with the copied key is stored.
+//   - Unseeded runs of the mixed pairs: (stored source, temporary target), (temporary, stored), (temporary, temporary): the live field of the target keeps its value (blank, OLD, blank).
 // Not measured: a removed field with a value (no AL code can write one); a source of another table than the one with the OnInsert trigger.
 // local object: the owner app of each removed field and the state of each record are under test.
 // BC versions: 27, 28, 29 by CI
@@ -4870,6 +4878,612 @@ codeunit 65060 "REC TRS State Tests"
         Observer.Expect('stored AC1', 'tmp=No AC1|Adam|3|');
         Observer.Verify();
     end;
+
+    // ---- Round 3, block A: Rec of a table procedure, of a codeunit with TableNo and of a page as the source or the target, and the unseeded runs of the mixed pairs
+
+    local procedure FrmStoreTgtAt(No: Code[20]; Live: Code[20])
+    var
+        T: Record "REC TRS Frm Tgt";
+    begin
+        T."No." := No;
+        T.Name := 'OLD';
+        T."TRS Prior No." := Live;
+        T.Insert(false);
+    end;
+
+    [TryFunction]
+    local procedure TryPush(var S: Record "REC TRS Frm Src"; var T: Record "REC TRS Frm Tgt")
+    begin
+        S.PushTo(T);
+    end;
+
+    // The procedure of the source table (its Rec is the source): the error code, the target and the facts of the source.
+    local procedure FrmPush(var S: Record "REC TRS Frm Src"; var T: Record "REC TRS Frm Tgt")
+    var
+        Ok: Boolean;
+        Err: Text;
+    begin
+        Ok := TryPush(S, T);
+        if not Ok then
+            Err := GetLastErrorCode();
+        Observer.Observe('error', Err);
+        Observer.Observe('target', FrmSnap(T));
+        FrmSrcFacts(S);
+    end;
+
+    // The codeunit with TableNo of the source table (its Rec is the source), started with Codeunit.Run(Id, Rec): the error code, the target the codeunit built, the facts of the source.
+    local procedure RecSrcRun(var S: Record "REC TRS Frm Src")
+    var
+        Log: Codeunit "REC TRS Real Log";
+        Ok: Boolean;
+        Err: Text;
+    begin
+        Log.Take();
+        Commit();
+        Ok := Codeunit.Run(Codeunit::"REC TRS Rec Src Run", S);
+        if not Ok then
+            Err := GetLastErrorCode();
+        Observer.Observe('error', Err);
+        Observer.Observe('target', Log.Take());
+        FrmSrcFacts(S);
+    end;
+
+    // The codeunit with TableNo of the target table (its Rec is the target), started with Codeunit.Run(Id, Rec): the error code, the caller's target afterwards, whether the source row is stored.
+    local procedure RecTgtRun(var T: Record "REC TRS Frm Tgt"; KeyNo: Code[20])
+    var
+        FrameMode: Codeunit "REC TRS Frame Mode";
+        Chk: Record "REC TRS Frm Src";
+        Ok: Boolean;
+        Err: Text;
+    begin
+        FrameMode.SetAll(32, 0, KeyNo);
+        Commit();
+        Ok := Codeunit.Run(Codeunit::"REC TRS Rec Tgt Run", T);
+        if not Ok then
+            Err := GetLastErrorCode();
+        Observer.Observe('error', Err);
+        Observer.Observe('target', FrmSnap(T));
+        Observer.Observe('source', 'stored=' + Format(Chk.Get('C1')));
+    end;
+
+    // A card whose Rec is the target, in OnAfterGetRecord (frame 23) or in an action invoked by a TestPage (frame 24): the error code, the Rec the page held, the stored rows.
+    local procedure PageTgtRun(Frame: Integer; KeyNo: Code[20])
+    var
+        FrameMode: Codeunit "REC TRS Frame Mode";
+        Runner: Codeunit "REC TRS Tgt Page Runner";
+        Log: Codeunit "REC TRS Real Log";
+        Chk: Record "REC TRS Frm Tgt";
+        Ok: Boolean;
+        Err: Text;
+    begin
+        FrameMode.SetAll(Frame, 0, KeyNo);
+        Log.Take();
+        Commit();
+        Ok := Runner.Run();
+        if not Ok then
+            Err := GetLastErrorCode();
+        Observer.Observe('page error', Err);
+        Observer.Observe('page rec', Log.Take());
+        if Chk.Get('X1') then
+            Observer.Observe('stored X1', FrmSnap(Chk))
+        else
+            Observer.Observe('stored X1', 'no row');
+        Observer.Observe('stored C1', Format(Chk.Get('C1')));
+    end;
+
+    [Test]
+    procedure SourceFrame_Procedure_SourceBuilt_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmFill(FS);
+        FT.Init();
+        FT."TRS Prior No." := 'KEEP';
+        FrmPush(FS, FT);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_Procedure_SourceBuilt_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmFill(FS);
+        FT.Init();
+        FrmPush(FS, FT);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_Procedure_SourceAfterGet_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FS.Get('C1');
+        FT.Init();
+        FT."TRS Prior No." := 'KEEP';
+        FrmPush(FS, FT);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_Procedure_SourceAfterGet_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FS.Get('C1');
+        FT.Init();
+        FrmPush(FS, FT);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_CodeunitTableNo_SourceBuilt_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmFill(FS);
+        FrameMode.SetAll(31, 1, '');
+        RecSrcRun(FS);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_CodeunitTableNo_SourceBuilt_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmFill(FS);
+        FrameMode.SetAll(31, 0, '');
+        RecSrcRun(FS);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|;');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_CodeunitTableNo_SourceAfterGet_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FS.Get('C1');
+        FrameMode.SetAll(31, 1, '');
+        RecSrcRun(FS);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_CodeunitTableNo_SourceAfterGet_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FS.Get('C1');
+        FrameMode.SetAll(31, 0, '');
+        RecSrcRun(FS);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|;');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TargetFrame_CodeunitTableNo_SourceBuilt_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FT.Init();
+        FT."TRS Prior No." := 'KEEP';
+        RecTgtRun(FT, '');
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TargetFrame_CodeunitTableNo_SourceBuilt_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FT.Init();
+        RecTgtRun(FT, '');
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|');
+        Observer.Expect('source', 'stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TargetFrame_CodeunitTableNo_SourceAfterGet_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FT.Init();
+        FT."TRS Prior No." := 'KEEP';
+        RecTgtRun(FT, 'C1');
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TargetFrame_CodeunitTableNo_SourceAfterGet_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FT.Init();
+        RecTgtRun(FT, 'C1');
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|');
+        Observer.Expect('source', 'stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_AfterGetRecord_RecAsTarget_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FrmStoreTgtAt('X1', 'KEEP');
+        PageTgtRun(23, 'C1');
+        Observer.Expect('page error', '');
+        Observer.Expect('page rec', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Expect('stored X1', 'tmp=No X1|OLD|0|KEEP');
+        Observer.Expect('stored C1', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_AfterGetRecord_RecAsTarget_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FrmStoreTgtAt('X1', '');
+        PageTgtRun(23, 'C1');
+        Observer.Expect('page error', '');
+        Observer.Expect('page rec', 'tmp=No C1|Adam|3|;');
+        Observer.Expect('stored X1', 'tmp=No X1|OLD|0|');
+        Observer.Expect('stored C1', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_InvokedAction_RecAsTarget_Seeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FrmStoreTgtAt('X1', 'KEEP');
+        PageTgtRun(24, 'C1');
+        Observer.Expect('page error', '');
+        Observer.Expect('page rec', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Expect('stored X1', 'tmp=No X1|OLD|0|KEEP');
+        Observer.Expect('stored C1', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_InvokedAction_RecAsTarget_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FrmStoreTgtAt('X1', '');
+        PageTgtRun(24, 'C1');
+        Observer.Expect('page error', '');
+        Observer.Expect('page rec', 'tmp=No C1|Adam|3|;');
+        Observer.Expect('stored X1', 'tmp=No X1|OLD|0|');
+        Observer.Expect('stored C1', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Both_SourceStored_TargetTemporary_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        StoreSrc();
+        S.Get('C1');
+        TT."No." := 'X1';
+        TT.Name := 'OLD';
+        TT.Insert(false);
+        TT.Get('X1');
+        RunMain('', TT, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=Yes C1|Adam|3|');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Both_SourceTemporary_TargetStored_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        Fill(ST);
+        ST.Insert();
+        StoreTgt('X1', 'OLD');
+        T.Get('X1');
+        RunMain('', T, ST, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|OLD');
+        Observer.Expect('source', 'temporary=Yes stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Both_SourceTemporary_TargetTemporary_Unseeded()
+    var
+        S: Record "REC TRS Src";
+        O: Record "REC TRS Src";
+        ST: Record "REC TRS Src" temporary;
+        T: Record "REC TRS Main Tgt";
+        TT: Record "REC TRS Main Tgt" temporary;
+        FS: Record "REC TRS Frm Src";
+        FT: Record "REC TRS Frm Tgt";
+        ES: Record "REC TRS Enum Src";
+        OS: Record "REC TRS Own Src";
+        Cust: Record Customer;
+        FrameMode: Codeunit "REC TRS Frame Mode";
+    begin
+        Initialize();
+        Initialize2();
+        Fill(ST);
+        ST.Insert();
+        TT."No." := 'X1';
+        TT.Name := 'OLD';
+        TT.Insert(false);
+        TT.Get('X1');
+        RunMain('', TT, ST, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=Yes C1|Adam|3|');
+        Observer.Expect('source', 'temporary=Yes stored=No');
+        Observer.Verify();
+    end;
 }
 
 // local object: runs the Insert(true) of the source so that the test can read the error and the rows left
@@ -5044,5 +5658,119 @@ codeunit 65265 "REC TRS Real Subscriber"
         Log: Codeunit "REC TRS Real Log";
     begin
         Log.Add('after modify name=' + Contact.Name + ' prior=' + Contact."TRS Prior No." + ' old=' + OldContact.Name + ' city=' + Contact.City);
+    end;
+}
+
+// local object: round 3 block A: the codeunit with TableNo of the source table; its Rec is the source of TransferFields into a target it builds
+codeunit 65280 "REC TRS Rec Src Run"
+{
+    TableNo = "REC TRS Frm Src";
+
+    trigger OnRun()
+    var
+        Mode: Codeunit "REC TRS Frame Mode";
+        Log: Codeunit "REC TRS Real Log";
+        T: Record "REC TRS Frm Tgt";
+    begin
+        T.Init();
+        if Mode.GetOp() = 1 then
+            T."TRS Prior No." := 'KEEP';
+        T.TransferFields(Rec);
+        Log.Add('tmp=' + Format(T.IsTemporary()) + ' ' + T."No." + '|' + T.Name + '|' + Format(T.Keep) + '|' + T."TRS Prior No.");
+    end;
+}
+
+// local object: round 3 block A: the codeunit with TableNo of the target table; its Rec is the target of TransferFields from a source it reads with Get or builds
+codeunit 65281 "REC TRS Rec Tgt Run"
+{
+    TableNo = "REC TRS Frm Tgt";
+
+    trigger OnRun()
+    var
+        Mode: Codeunit "REC TRS Frame Mode";
+        Src: Record "REC TRS Frm Src";
+    begin
+        if Mode.GetKey() <> '' then
+            Src.Get(Mode.GetKey())
+        else begin
+            Src."No." := 'C1';
+            Src.Name := 'Adam';
+            Src.Keep := 3;
+        end;
+        Rec.TransferFields(Src);
+    end;
+}
+
+// local object: round 3 block A: opens the card of the frame target and invokes its action when the frame says so
+codeunit 65282 "REC TRS Tgt Page Runner"
+{
+    trigger OnRun()
+    var
+        Mode: Codeunit "REC TRS Frame Mode";
+        P: TestPage "REC TRS Tgt Card";
+    begin
+        P.OpenEdit();
+        if Mode.GetFrame() = 24 then
+            P.TransferNow.Invoke();
+        P.Close();
+    end;
+}
+
+// local object: round 3 block A: a card whose Rec is the target of TransferFields from a stored source, in OnAfterGetRecord (frame 23) and in an action (frame 24)
+page 65283 "REC TRS Tgt Card"
+{
+    PageType = Card;
+    SourceTable = "REC TRS Frm Tgt";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { ApplicationArea = All; }
+            field(Name; Rec.Name) { ApplicationArea = All; }
+            field(Keep; Rec.Keep) { ApplicationArea = All; }
+            field(Prior; Rec."TRS Prior No.") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(TransferNow)
+            {
+                ApplicationArea = All;
+                Caption = 'Transfer now';
+
+                trigger OnAction()
+                var
+                    Mode: Codeunit "REC TRS Frame Mode";
+                begin
+                    if Mode.GetFrame() = 24 then
+                        PullSource();
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Mode: Codeunit "REC TRS Frame Mode";
+    begin
+        if Mode.GetFrame() = 23 then
+            PullSource();
+    end;
+
+    local procedure PullSource()
+    var
+        Mode: Codeunit "REC TRS Frame Mode";
+        Log: Codeunit "REC TRS Real Log";
+        Src: Record "REC TRS Frm Src";
+    begin
+        Src.Get(Mode.GetKey());
+        Rec.TransferFields(Src);
+        Log.Add('tmp=' + Format(Rec.IsTemporary()) + ' ' + Rec."No." + '|' + Rec.Name + '|' + Format(Rec.Keep) + '|' + Rec."TRS Prior No.");
     end;
 }

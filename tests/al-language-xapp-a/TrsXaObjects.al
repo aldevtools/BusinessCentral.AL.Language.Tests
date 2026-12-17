@@ -547,6 +547,12 @@ table 65223 "REC TRS Frm Src"
 
     keys { key(PK; "No.") { Clustered = true; } }
 
+    // The Rec of this procedure is the source of TransferFields (round 3, block A).
+    procedure PushTo(var Target: Record "REC TRS Frm Tgt")
+    begin
+        Target.TransferFields(Rec);
+    end;
+
     trigger OnInsert()
     var
         Mode: Codeunit "REC TRS Frame Mode";
