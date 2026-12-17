@@ -79,7 +79,7 @@ on:
 # A red full master run can cover several merges. Recovering the per-commit answer costs one workflow_dispatch on a
 # branch pointing at the suspect commit, which the group key above keeps apart from the full master runs. The object-ids
 # job below checks the one cross-PR interaction that per-PR CI cannot see (two PRs declaring the same object id), per
-# PR against every other open PR and again as an advisory sweep in every scheduled run.
+# PR against every other open PR and again as an advisory sweep (the job object-ids-sweep) in every scheduled run.
 #
 # The required checks of the master ruleset are the `BC <version> / test`, `BC OnPrem <version> / test`
 # and `BC OnPrem DotNet <version> / test` legs for 27.5, 28.5 and 29.0, plus the object-id gate and the coverage-facts
@@ -199,13 +199,26 @@ jobs:
           BASE_REF=origin/${{ github.event.pull_request.base.ref }} \
             python3 .github/scripts/check-cross-pr-object-ids.py
 
-      # Every open PR against every other, after master moved. NON-blocking on
-      # purpose: a collision between two open PRs is not this merge commit's
-      # fault, and a red master costs more than the annotation is worth. It runs
-      # here so the collision is visible even when neither PR pushes again.
-      - name: Cross-PR object id collisions (advisory sweep)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
+  object-ids-sweep:
+    # Every open PR against every other, after master moved. NON-blocking on
+    # purpose: a collision between two open PRs is not this merge commit's
+    # fault, and a red master costs more than the annotation is worth. It runs
+    # here so the collision is visible even when neither PR pushes again.
+    # Its own job, and no job needs it: the sweep takes 7 to 8 minutes (measured
+    # in 3 full runs) and used to hold back `prepare` and so the whole matrix.
+    name: Cross-PR object id collisions (advisory sweep)
+    if: github.event_name != 'pull_request'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The detector needs master's history to work out which ids each PR introduces.
+          fetch-depth: 0
+      - name: Cross-PR object id collisions of every open PR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -698,11 +711,7 @@ jobs:
   # rulesets list only "BC <ver> / test" (add them there once the job has run green for a while).
   test-testlibraries:
     name: BC TestLibraries ${{ matrix.bc_version }}
-    # Second wave: starts when the OnPrem legs are done, so that a full run holds fewer BC containers at once
-    # (19 al-language shards + OnPrem + OnPrem DotNet). The organization has 20 concurrent jobs for this repository and
-    # al-runtime-rs together. It runs whatever the OnPrem legs' result.
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -770,9 +779,7 @@ jobs:
   # Not a required status check yet: its checks are named "BC TryWrites <ver> / test".
   test-trywrite-allowed:
     name: BC TryWrites ${{ matrix.bc_version }}
-    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -826,9 +833,7 @@ jobs:
   # "Codeunit <id>", as the other legs). Not a required status check yet: its checks are named "BC WebService <ver>".
   test-webservice:
     name: BC WebService ${{ matrix.bc_version }}
-    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -901,9 +906,7 @@ jobs:
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
     name: BC Install Session ${{ matrix.bc_version }}
-    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -953,9 +956,7 @@ jobs:
   # Not a required status check: its checks are named "BC Login Session <ver> / test".
   test-login-session:
     name: BC Login Session ${{ matrix.bc_version }}
-    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -1011,9 +1012,7 @@ jobs:
   # Not a required status check: its checks are named "BC Implied App <ver> / test".
   test-implied-app:
     name: BC Implied App ${{ matrix.bc_version }}
-    # Second wave, like test-install-session: starts when the OnPrem legs are done (container limit).
-    needs: [prepare, test-onprem]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
