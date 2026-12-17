@@ -160,7 +160,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
     local procedure SaveMain(var Cap: Codeunit "LT Y2 RptMrg Raw Capture"; var Payload: JsonObject)
     var
         Rep: Report "LT RptMrg Report";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Tmp.Data.CreateOutStream(OutS);
@@ -302,7 +302,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
         Cap: Codeunit "LT Y2 RptMrg Raw Capture";
         Rep: Report "LT RptMrg Report";
         Row: Record "LT RptMrg Row";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         Payload: JsonObject;
         OutS: OutStream;
     begin
@@ -328,7 +328,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT RptMrg Helper";
         Cap: Codeunit "LT Y2 RptMrg Raw Capture";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         RecRef: RecordRef;
         Payload: JsonObject;
         OutS: OutStream;
@@ -355,7 +355,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
         Helper: Codeunit "LT RptMrg Helper";
         Cap: Codeunit "LT Y2 RptMrg Raw Capture";
         Rep: Report "LT RptMrg Report";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         Payload: JsonObject;
         OutS: OutStream;
         Params: Text;
@@ -381,7 +381,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
         Helper: Codeunit "LT RptMrg Helper";
         Cap: Codeunit "LT Y2 RptMrg Raw Capture";
         Rep: Report "LT RptMrg Report";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         Payload: JsonObject;
         OutS: OutStream;
         Params: Text;
@@ -407,7 +407,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
         Helper: Codeunit "LT RptMrg Helper";
         Cap: Codeunit "LT Y2 RptMrg Raw Capture";
         Rep: Report "LT Y2 RptMrg View";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         Payload: JsonObject;
         OutS: OutStream;
     begin
@@ -435,7 +435,7 @@ codeunit 90867 "LT Y2 RptMrg Unmasked"
         Helper: Codeunit "LT RptMrg Helper";
         Cap: Codeunit "LT Y2 RptMrg Raw Capture";
         Rep: Report "LT Y2 RptMrg NoCaption";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         Payload: JsonObject;
         OutS: OutStream;
     begin

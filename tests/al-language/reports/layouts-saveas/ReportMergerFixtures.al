@@ -8,19 +8,6 @@
 // written as <datetime>. The keys themselves are never masked. Line breaks of XmlData and LayoutData are written as <NL>.
 // BC versions: 29 (the final facts get added later)
 
-table 70825 "LT RptMrg Blob"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 enum 70882 "LT RptMrg Kind"
 {
     Extensible = true;
@@ -189,7 +176,7 @@ codeunit 70835 "LT RptMrg Helper"
 
     procedure Describe(var InS: InStream; var TextOut: Text; var Info: Text)
     var
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InB: InStream;
         InT: InStream;
@@ -236,7 +223,7 @@ codeunit 70835 "LT RptMrg Helper"
         end;
     end;
 
-    procedure ReadAll(var Tmp: Record "LT RptMrg Blob" temporary): Text
+    procedure ReadAll(var Tmp: Record "LT PnE Stream Rec" temporary): Text
     var
         InT: InStream;
         Line: Text;
@@ -368,7 +355,7 @@ codeunit 70835 "LT RptMrg Helper"
     procedure TrySaveAs(Fmt: ReportFormat; RequestXml: Text; var Output: Text; var Saved: Boolean)
     var
         Rep: Report "LT RptMrg Report";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Output := '';
@@ -384,7 +371,7 @@ codeunit 70835 "LT RptMrg Helper"
     procedure TrySaveAsNoDefault(Fmt: ReportFormat; var Output: Text; var Saved: Boolean)
     var
         Rep: Report "LT RptMrg NoDefault";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Output := '';

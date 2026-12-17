@@ -12,7 +12,7 @@ codeunit 70846 "LT RptMrg Static"
     procedure TrySaveAsStatic(Fmt: ReportFormat; var Output: Text; var Saved: Boolean)
     var
         Helper: Codeunit "LT RptMrg Helper";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Output := '';

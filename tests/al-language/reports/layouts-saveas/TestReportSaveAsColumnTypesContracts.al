@@ -21,14 +21,6 @@
 //    "Dialog", the data item stops at the first error, no bytes.
 // BC versions: 27.5
 
-enum 68370 "Probe Col Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
-
 table 68371 "Probe Col Table"
 {
     DataClassification = SystemMetadata;
@@ -48,7 +40,7 @@ table 68371 "Probe Col Table"
             OptionMembers = Alpha,Beta,Gamma;
             OptionCaption = 'Alpha cap,Beta cap,Gamma cap';
         }
-        field(10; En; Enum "Probe Col Enum") { }
+        field(10; En; Enum "LT TFE Named") { }
         field(11; Big; BigInteger) { }
         field(12; Dur; Duration) { }
         field(13; Gd; Guid) { }
