@@ -58,8 +58,7 @@ on:
       slim_seeds_b64:         {type: string, default: ""}
 
 jobs:
-  # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the full run's commit plus only the
-  # pre_compile_script input (MsDyn365Bc.On.Linux #244), branch pin-89312e8-pre-compile (89312e8 plus only that cherry-pick, commit b8ba7d4).
+  # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the same commit as the full run.
   shard_slim:
     if: ${{ inputs.slim_seeds_b64 != '' && inputs.shards != '[]' }}
     name: slim shard ${{ matrix.shard.n }}
@@ -67,9 +66,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b8ba7d4088c967c94b16df499c03fdcc0fb3a680
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
     with:
-      bc_linux_ref:           "b8ba7d4088c967c94b16df499c03fdcc0fb3a680"
+      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -167,19 +166,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow and scripts pinned to bc-linux 89312e8 = b6579272 (bump of 2026-11-10) plus only the sql_memory_limit_mb input (#269, #270; branch pin-b657927-sql-memory). The runner images in ci.yml stay at b6579272. Workflow, scripts and images at b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
-    # publishes fails (#219, #220); callers can set service-tier settings (#218, #221). Before, workflow and scripts at 79d557f
-    # (images at 65f6b26):
-    # publish limit as an input with a timeout reported as such (#210, #206; the default 1200 s is 1800 s here, #1785); test codeunits run in ID order (#213, #209);
-    # the web client is off by default, so GetUrl builds the URL as on Windows (#215, #214). Before, workflow and scripts for corpus bump 63 at 65f6b26: a write into a missing folder fails with
-    # InvalidPath as on Windows (#189). Bump 62 pin 84291ff before: fr-FR group separator U+00A0 on BC 27/28 as on
-    # Windows (#174); DotNet System.IO sees the files AL File wrote under the user folder and returns paths with '\'
-    # (#175, #181); MediaSet.ImportFile stores the bare file name (#176); Directory/DirectoryInfo listings match patterns
-    # case-insensitively and list in name order (#183). Earlier: #165, #166, #167. The runner images in ci.yml carry
-    # the same commit until 2026-11-03.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@89312e88f04437b9984cb6f1fdfda8bddfb13f3b
+    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch pin-b1d553bd-oom-evidence: the previous pin (branch pin-89312e8-publish-once: the pin before it plus only the prebuilt-database restore #187 and #284) plus only the memory evidence of a failed job, bc-linux #278). The runner image keeps the tag of the previous pin: #278 changes no file the image is built from. shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
     with:
-      bc_linux_ref:           "89312e88f04437b9984cb6f1fdfda8bddfb13f3b"
+      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
