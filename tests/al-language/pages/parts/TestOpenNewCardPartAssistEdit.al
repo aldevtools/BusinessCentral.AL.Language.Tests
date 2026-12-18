@@ -2,7 +2,8 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: local behavior-defining objects
 // BC versions: 27, 28, 29
-// Facts: The linked Code primary key is supplied to AssistEdit, and the next AssistEdit can use the returned row.
+// Matrix: linked Code widths and filter characters, host key and write order, first part control,
+// stored and displayed inputs after each action, and a returned marker or displayed field.
 // Not measured: Other part types, other key shapes, and write paths outside the two AssistEdit calls.
 
 // local object: the saved Document, linked CardPart, row trigger and layout extension are the measured shape.
@@ -197,8 +198,607 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     var
         Header: Record "PAG ON Assist Header";
         Detail: Record "PAG ON Assist Detail Row";
+        KeyHeader: Record "PAG Assist Code Key";
     begin
+        KeyHeader.DeleteAll();
         Detail.DeleteAll();
         Header.DeleteAll();
     end;
+
+    [Test]
+    procedure AssistEdit_FirstCall_ShowsBlankWhileInputIsStored()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] A saved host links to an empty detail.
+        OpenHost(Host, 1, 'DETAIL-A');
+
+        // [WHEN] Insert the detail and assign a different buffer value.
+        Host.Detail.Code.AssistEdit();
+
+        // [THEN] The input is populated in storage while the page still displays a blank.
+        Detail.Get('DETAIL-A');
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        Host.Detail.AssistInput.AssertEquals('');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistEdit_OneLetter_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(1, 'A', 'A');
+    end;
+
+    [Test]
+    procedure AssistEdit_NineteenLetters_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(1, 'ABCDEFGHIJKLMNOPQRS', 'ABCDEFGHIJKLMNOPQRS');
+    end;
+
+    [Test]
+    procedure AssistEdit_FullWidth_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(1, 'ABCDEFGHIJKLMNOPQRST', 'ABCDEFGHIJKLMNOPQRST');
+    end;
+
+    [Test]
+    procedure AssistEdit_LeadingHyphen_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(1, '-DETAIL', '-DETAIL');
+    end;
+
+    [Test]
+    procedure AssistEdit_HyphenOnly_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(1, '-', '-');
+    end;
+
+    [Test]
+    procedure AssistEdit_LowerCaseText_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(1, 'detail-a', 'DETAIL-A');
+    end;
+
+    [Test]
+    procedure AssistEdit_Pipe_PreservesLiteralInput()
+    begin
+        Initialize();
+        CheckFilterInput('A|B');
+    end;
+
+    [Test]
+    procedure AssistEdit_Range_PreservesLiteralInput()
+    begin
+        Initialize();
+        CheckFilterInput('A..B');
+    end;
+
+    [Test]
+    procedure AssistEdit_Intersection_PreservesLiteralInput()
+    begin
+        Initialize();
+        CheckFilterInput('A&B');
+    end;
+
+    [Test]
+    procedure AssistEdit_Comparison_PreservesLiteralInput()
+    begin
+        Initialize();
+        CheckFilterInput('<A');
+    end;
+
+    [Test]
+    procedure AssistEdit_ZeroId_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(0, 'DETAIL-A', 'DETAIL-A');
+    end;
+
+    [Test]
+    procedure AssistEdit_NegativeId_InsertsLinkedKey()
+    begin
+        Initialize();
+        CheckLinkedKey(-1, 'DETAIL-A', 'DETAIL-A');
+    end;
+
+    local procedure CheckFilterInput(Input: Code[20])
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        OpenHost(Host, 1, Input);
+        Host.Detail.Code.AssistEdit();
+
+        // The trigger inserts the filter text but saves the Code it received separately.
+        Detail.FindFirst();
+        Detail.TestField("Before Assist", Input);
+        if Detail.Code = Input then
+            Error('The filter text and the input were both %1.', Input);
+        Host.Close();
+    end;
+
+    local procedure CheckLinkedKey(HeaderId: Integer; Input: Text; Expected: Code[20])
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Host.OpenNew();
+        Host.Id.SetValue(HeaderId);
+        Host."Detail Code".SetValue(Input);
+        Host.Detail.Code.AssistEdit();
+
+        Detail.Get(Expected);
+        Detail.TestField("Before Assist", Expected);
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryMarker(var Host: TestPage "PAG ON Assist Document")
+    begin
+        Host.Detail.Marker.AssistEdit();
+    end;
+
+    [Test]
+    procedure AssistEdit_AfterFailedMarker_InsertsLinkedKey()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        OpenHost(Host, 1, 'DETAIL-A');
+        if TryMarker(Host) then
+            Error('The empty part unexpectedly accepted Marker AssistEdit.');
+        Host.Detail.Code.AssistEdit();
+
+        Detail.Get('DETAIL-A');
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryAssistInput(var Host: TestPage "PAG ON Assist Document")
+    begin
+        Host.Detail.AssistInput.AssistEdit();
+    end;
+
+    [Test]
+    procedure AssistEdit_AfterFailedAssistInput_InsertsLinkedKey()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        OpenHost(Host, 1, 'DETAIL-A');
+        if TryAssistInput(Host) then
+            Error('The empty part unexpectedly accepted AssistInput AssistEdit.');
+        Host.Detail.Code.AssistEdit();
+
+        Detail.Get('DETAIL-A');
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistEdit_SecondCall_PreservesStoredInput()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] The first action inserts DETAIL-B and returns a buffer with LOCAL.
+        OpenHost(Host, 2, 'DETAIL-B');
+        Host.Detail.Code.AssistEdit();
+
+        // [WHEN] The marker action modifies the returned detail.
+        Host.Detail.Marker.AssistEdit();
+
+        // [THEN] The stored row retains the inserted input.
+        Detail.Get('DETAIL-B');
+        Detail.TestField("Before Assist", 'DETAIL-B');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistEdit_SecondCall_DisplaysStoredInput()
+    var
+        Host: TestPage "PAG ON Assist Document";
+    begin
+        Initialize();
+        // [GIVEN] The first action inserts DETAIL-B and returns a buffer with LOCAL.
+        OpenHost(Host, 2, 'DETAIL-B');
+        Host.Detail.Code.AssistEdit();
+
+        // [WHEN] The marker action modifies the returned detail.
+        Host.Detail.Marker.AssistEdit();
+
+        // [THEN] The page displays the stored input.
+        Host.Detail.AssistInput.AssertEquals('DETAIL-B');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistUsesLinkTypedBeforeId()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] The link was set before the key.
+        Host.OpenNew();
+        Host."Detail Code".SetValue('DETAIL-A');
+        Host.Id.SetValue(1);
+
+        // [WHEN] The user invokes the key action on the part.
+        Host.Detail.Code.AssistEdit();
+
+        // [THEN] The inserted detail records the current linked key.
+        Detail.Get('DETAIL-A');
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistUsesLastOfTwoLinkWrites()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] A second value replaces the initial link.
+        Host.OpenNew();
+        Host.Id.SetValue(1);
+        Host."Detail Code".SetValue('DETAIL-A');
+        Host."Detail Code".SetValue('DETAIL-B');
+
+        // [WHEN] The user invokes the key action on the part.
+        Host.Detail.Code.AssistEdit();
+
+        // [THEN] The inserted detail records the current linked key.
+        Detail.Get('DETAIL-B');
+        Detail.TestField("Before Assist", 'DETAIL-B');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistUsesLinkAfterAnEmptyWrite()
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] An empty link was followed by a nonempty one.
+        Host.OpenNew();
+        Host.Id.SetValue(1);
+        Host."Detail Code".SetValue('');
+        Host."Detail Code".SetValue('DETAIL-A');
+
+        // [WHEN] The user invokes the key action on the part.
+        Host.Detail.Code.AssistEdit();
+
+        // [THEN] The inserted detail records the current linked key.
+        Detail.Get('DETAIL-A');
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure AssistUsesLinkedHeaderPrimaryKey()
+    var
+        Host: TestPage "PAG Assist Key Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] The detail is linked to the header key.
+        Host.OpenNew();
+        Host.Id.SetValue('DETAIL-A');
+        Host."Detail Code".SetValue('OTHER');
+
+        // [WHEN] The user invokes the key action on the part.
+        Host.Detail.Code.AssistEdit();
+
+        // [THEN] The inserted detail records the current linked key.
+        Detail.Get('DETAIL-A');
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure SecondAssistIncrementsStoredMarker()
+    var
+        Host: TestPage "PAG Assist Marker Host";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        // [GIVEN] The returned marker is 10 while the stored marker is 1.
+        Host.OpenNew();
+        Host.Id.SetValue(1);
+        Host."Detail Code".SetValue('DETAIL-A');
+        Host.Detail.Code.AssistEdit();
+
+        // [WHEN] The marker action modifies the returned detail.
+        Host.Detail.Marker.AssistEdit();
+
+        // [THEN] The increment starts at the stored marker.
+        Detail.Get('DETAIL-A');
+        Detail.TestField(Marker, 2);
+        Host.Close();
+    end;
+
+    [Test]
+    procedure SecondAssistShowsStoredFieldOnPart()
+    var
+        Host: TestPage "PAG Assist Display Host";
+    begin
+        Initialize();
+        // [GIVEN] The part itself also displays the changed field.
+        Host.OpenNew();
+        Host.Id.SetValue(1);
+        Host."Detail Code".SetValue('DETAIL-A');
+        Host.Detail.Code.AssistEdit();
+
+        // [WHEN] The marker action modifies the returned detail.
+        Host.Detail.Marker.AssistEdit();
+
+        // [THEN] The field on the part shows the stored value.
+        Host.Detail.Displayed.AssertEquals('DETAIL-A');
+        Host.Close();
+    end;
+}
+
+// local object: The header key must be Code to link the part directly to that key.
+table 69977 "PAG Assist Code Key"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; Id; Code[20]) { }
+        field(2; "Detail Code"; Code[20]) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// local object: The link targets the primary key rather than a second header field.
+page 69978 "PAG Assist Key Document"
+{
+    PageType = Document;
+    SourceTable = "PAG Assist Code Key";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { }
+                field("Detail Code"; Rec."Detail Code") { }
+            }
+            part(Detail; "PAG ON Assist Detail")
+            {
+                SubPageLink = Code = field(Id);
+                UpdatePropagation = Both;
+            }
+        }
+    }
+}
+
+// local object: The action changes the returned marker only.
+page 69979 "PAG Assist Marker Part"
+{
+    PageType = CardPart;
+    SourceTable = "PAG ON Assist Detail Row";
+    ApplicationArea = All;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code)
+                {
+                    Editable = false;
+                    trigger OnAssistEdit()
+                    var
+                        Detail: Record "PAG ON Assist Detail Row";
+                        FilterGroup: Integer;
+                        DetailCode: Text;
+                    begin
+                        if Rec.Code = '' then
+                            exit;
+                        FilterGroup := Rec.FilterGroup();
+                        Rec.FilterGroup(4);
+                        DetailCode := Rec.GetFilter(Code);
+                        Rec.FilterGroup(FilterGroup);
+
+                        Detail.Code := CopyStr(DetailCode, 1, MaxStrLen(Detail.Code));
+                        Detail."Before Assist" := Rec.Code;
+                        Detail.Marker := 1;
+                        Detail.Insert(true);
+                        Rec := Detail;
+                        Rec.Marker := 10;
+                    end;
+                }
+                field(Marker; Rec.Marker)
+                {
+                    trigger OnAssistEdit()
+                    begin
+                        Rec.Marker += 1;
+                        Rec.Modify();
+                        CurrPage.Update(false);
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        DisplayMarker := Rec.Marker;
+    end;
+
+    var
+        DisplayMarker: Integer;
+}
+
+// local object: Keep the same extra field and row trigger on the variant part.
+pageextension 69988 "PAG Assist Marker Layout" extends "PAG Assist Marker Part"
+{
+    layout
+    {
+        addlast(General)
+        {
+            field(AssistInput; Rec."Before Assist") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LastCode := Rec.Code;
+    end;
+
+    var
+        LastCode: Code[20];
+}
+
+// local object: Only the linked CardPart changes in this Document.
+page 69989 "PAG Assist Marker Host"
+{
+    PageType = Document;
+    SourceTable = "PAG ON Assist Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { }
+                field("Detail Code"; Rec."Detail Code") { }
+            }
+            part(Detail; "PAG Assist Marker Part")
+            {
+                SubPageLink = Code = field("Detail Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
+}
+
+// local object: The part itself displays the field changed after insertion.
+page 69991 "PAG Assist Display Part"
+{
+    PageType = CardPart;
+    SourceTable = "PAG ON Assist Detail Row";
+    ApplicationArea = All;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code)
+                {
+                    Editable = false;
+                    trigger OnAssistEdit()
+                    var
+                        Detail: Record "PAG ON Assist Detail Row";
+                        FilterGroup: Integer;
+                        DetailCode: Text;
+                    begin
+                        if Rec.Code = '' then
+                            exit;
+                        FilterGroup := Rec.FilterGroup();
+                        Rec.FilterGroup(4);
+                        DetailCode := Rec.GetFilter(Code);
+                        Rec.FilterGroup(FilterGroup);
+
+                        Detail.Code := CopyStr(DetailCode, 1, MaxStrLen(Detail.Code));
+                        Detail."Before Assist" := Rec.Code;
+                        Detail.Marker := 1;
+                        Detail.Insert(true);
+                        Rec := Detail;
+                        Rec."Before Assist" := 'LOCAL';
+                    end;
+                }
+                field(Displayed; Rec."Before Assist") { ApplicationArea = All; }
+                field(Marker; Rec.Marker)
+                {
+                    trigger OnAssistEdit()
+                    begin
+                        Rec.Marker += 1;
+                        Rec.Modify();
+                        CurrPage.Update(false);
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        DisplayMarker := Rec.Marker;
+    end;
+
+    var
+        DisplayMarker: Integer;
+}
+
+// local object: Keep the same extra field and row trigger on the variant part.
+pageextension 69995 "PAG Assist Display Layout" extends "PAG Assist Display Part"
+{
+    layout
+    {
+        addlast(General)
+        {
+            field(AssistInput; Rec."Before Assist") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        LastCode := Rec.Code;
+    end;
+
+    var
+        LastCode: Code[20];
+}
+
+// local object: Only the linked CardPart changes in this Document.
+page 69999 "PAG Assist Display Host"
+{
+    PageType = Document;
+    SourceTable = "PAG ON Assist Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { }
+                field("Detail Code"; Rec."Detail Code") { }
+            }
+            part(Detail; "PAG Assist Display Part")
+            {
+                SubPageLink = Code = field("Detail Code");
+                UpdatePropagation = Both;
+            }
+        }
+    }
 }
