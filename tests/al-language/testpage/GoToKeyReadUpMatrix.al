@@ -1995,4 +1995,684 @@ codeunit 75575 "GTK Modal GoToKey Tests"
         Observer.Expect('picked', 'D59');
         Observer.Verify();
     end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_ToFirst()
+    begin
+        Pick(2, 'D02', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_ToFirst_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_ToFirst_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_ToLast()
+    begin
+        Pick(2, 'D01', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_ToLast_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_ToLast_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_ToMissing()
+    begin
+        Pick(2, 'Z999', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_ToMissing_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_ToMissing_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_Last_Then_First()
+    begin
+        Pick(2, 'D01', 'D02', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_Last_Then_First_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_Last_Then_First_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_First_Then_Last()
+    begin
+        Pick(2, 'D02', 'D01', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_First_Then_Last_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_First_Then_Last_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_Last_Then_Next()
+    begin
+        Pick(2, 'D01', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_Last_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_Last_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows2_First_Then_Next()
+    begin
+        Pick(2, 'D02', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_First_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows2_First_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_ToFirst()
+    begin
+        Pick(3, 'D03', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToFirst_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToFirst_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_ToLast()
+    begin
+        Pick(3, 'D01', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToLast_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToLast_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_ToMid()
+    begin
+        Pick(3, 'D02', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToMid_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToMid_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_ToMissing()
+    begin
+        Pick(3, 'Z999', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToMissing_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_ToMissing_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_Last_Then_First()
+    begin
+        Pick(3, 'D01', 'D03', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_Last_Then_First_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_Last_Then_First_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_First_Then_Last()
+    begin
+        Pick(3, 'D03', 'D01', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_First_Then_Last_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_First_Then_Last_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_Last_Then_Next()
+    begin
+        Pick(3, 'D01', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_Last_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_Last_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_Mid_Then_Next()
+    begin
+        Pick(3, 'D02', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_Mid_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_Mid_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows3_First_Then_Next()
+    begin
+        Pick(3, 'D03', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_First_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows3_First_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_ToFirst()
+    begin
+        Pick(6, 'D06', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToFirst_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToFirst_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_ToLast()
+    begin
+        Pick(6, 'D01', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToLast_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToLast_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_ToMid()
+    begin
+        Pick(6, 'D04', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToMid_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToMid_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_ToMissing()
+    begin
+        Pick(6, 'Z999', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToMissing_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_ToMissing_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_Last_Then_First()
+    begin
+        Pick(6, 'D01', 'D06', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_Last_Then_First_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_Last_Then_First_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_First_Then_Last()
+    begin
+        Pick(6, 'D06', 'D01', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_First_Then_Last_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_First_Then_Last_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_Last_Then_Next()
+    begin
+        Pick(6, 'D01', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_Last_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_Last_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_Mid_Then_Next()
+    begin
+        Pick(6, 'D04', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_Mid_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_Mid_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows6_First_Then_Next()
+    begin
+        Pick(6, 'D06', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_First_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows6_First_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_ToFirst()
+    begin
+        Pick(19, 'D19', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToFirst_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToFirst_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_ToLast()
+    begin
+        Pick(19, 'D01', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToLast_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToLast_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_ToMid()
+    begin
+        Pick(19, 'D10', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToMid_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToMid_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_ToMissing()
+    begin
+        Pick(19, 'Z999', '', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToMissing_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_ToMissing_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_Last_Then_First()
+    begin
+        Pick(19, 'D01', 'D19', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_Last_Then_First_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_Last_Then_First_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_First_Then_Last()
+    begin
+        Pick(19, 'D19', 'D01', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_First_Then_Last_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_First_Then_Last_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_Last_Then_Next()
+    begin
+        Pick(19, 'D01', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_Last_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_Last_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_Mid_Then_Next()
+    begin
+        Pick(19, 'D10', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_Mid_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_Mid_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('PickHandler')]
+    procedure RunModalGoToKey_Rows19_First_Then_Next()
+    begin
+        Pick(19, 'D19', '', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_First_Then_Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModalGoToKey_Rows19_First_Then_Next_More2()
+    begin
+        Observer.More();
+    end;
 }
