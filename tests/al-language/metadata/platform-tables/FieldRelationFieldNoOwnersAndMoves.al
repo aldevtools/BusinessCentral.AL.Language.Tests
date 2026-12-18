@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); "LT LM XA Setup" and "LT BW XA Base" (XApp A). Own objects 57150..57159 and 57211.
+// Fixtures used: Probe Observer (codeunit 69160, support app); "LT LM XA Setup" and "LT BW XA Base" (XApp A). Own objects 57150..57154, 57156..57159 and 57211.
 // local object: the source fields, their TableRelation, the app that declares them, and the Access and ObsoleteState of the tables are what the
 //   tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287,
@@ -20,7 +20,9 @@
 //   Move      the related table or the source table has ObsoleteState PendingMove or Moved, with a Code[20] and a MediaSet source field.
 //             Predicted: the related table and 0. Ground: Pending and Removed tables (FieldRelationFieldNoMoreShapes.al).
 // The obsolete tables are named by number in the code, so that only their declarations meet the obsolete checks.
-// A cell whose objects do not compile is named here after the compile, with its diagnostic, and taken out.
+// A cell whose objects do not compile is named here after the compile, with its diagnostic, and taken out: a TableRelation onto a table
+//   with ObsoleteState = Moved does not compile (AL0797 "Table '...' is moved", AL 18 on BC 27, 28 and 29), so the Code[20] and MediaSet
+//   source fields onto a Moved table are not here. Onto a PendingMove table the compiler warns (AL0801) and the cells stay.
 // Nothing is written and no row is read but those of the Field table.
 // Not measured: an Internal table of another app (it cannot be named); a modify() by another app; a where() in these shapes.
 // BC versions: 27, 28, 29 by CI
@@ -86,9 +88,7 @@ table 57153 "MD RelOwn Base"
         field(11; OtherThenConditional; Code[20]) { TableRelation = "MD RelOwn Target".Aisle; }
         field(12; TableThenConditional; Code[20]) { TableRelation = "MD RelOwn Target"; }
         field(20; ToPendingMove; Code[20]) { TableRelation = "MD RelOwn Pending Move"; }
-        field(21; ToMoved; Code[20]) { TableRelation = "MD RelOwn Moved"; }
         field(22; MediaToPendingMove; MediaSet) { TableRelation = "MD RelOwn Pending Move"; }
-        field(23; MediaToMoved; MediaSet) { TableRelation = "MD RelOwn Moved"; }
     }
 
     keys
@@ -117,25 +117,6 @@ table 57154 "MD RelOwn Pending Move"
     }
 }
 
-table 57155 "MD RelOwn Moved"
-{
-    DataClassification = SystemMetadata;
-    ObsoleteState = Moved;
-    ObsoleteReason = 'Moved to another app.';
-    ObsoleteTag = '1.0';
-    MovedTo = '5c6d7e8f-1a2b-4c3d-9e0f-a1b2c3d4e5f8';
-
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-        field(2; Aisle; Code[20]) { }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
 
 table 57156 "MD RelOwn Pending Move Source"
 {
@@ -324,19 +305,6 @@ codeunit 57211 "MD RelOwn Tests"
         Observer.Verify();
     end;
 
-    // Code[20] onto a Moved table of this app.
-    [Test]
-    procedure FieldTable_Move_CodeToMoved()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "MD RelOwn Base";
-    begin
-        ObserveRelation(Observer, 'move_codetomoved', Database::"MD RelOwn Base", Row.FieldNo(ToMoved), 57155);
-        Observer.Expect('move_codetomoved_reltable', Format(57155));
-        Observer.Expect('move_codetomoved_relfield', '0');
-        Observer.Expect('move_codetomoved_database', Format(57155));
-        Observer.Verify();
-    end;
 
     // MediaSet onto a PendingMove table of this app.
     [Test]
@@ -352,19 +320,6 @@ codeunit 57211 "MD RelOwn Tests"
         Observer.Verify();
     end;
 
-    // MediaSet onto a Moved table of this app.
-    [Test]
-    procedure FieldTable_Move_MediaSetToMoved()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "MD RelOwn Base";
-    begin
-        ObserveRelation(Observer, 'move_mediasettomoved', Database::"MD RelOwn Base", Row.FieldNo(MediaToMoved), 57155);
-        Observer.Expect('move_mediasettomoved_reltable', Format(57155));
-        Observer.Expect('move_mediasettomoved_relfield', '0');
-        Observer.Expect('move_mediasettomoved_database', Format(57155));
-        Observer.Verify();
-    end;
 
     // Code[20] of a PendingMove source table onto a live table.
     [Test]
