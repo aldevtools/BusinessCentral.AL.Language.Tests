@@ -207,6 +207,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_FirstCall_ShowsBlankWhileInputIsStored()
+    // CLAIM: The insert stores the linked key while the displayed input remains blank.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -227,6 +228,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_OneLetter_InsertsLinkedKey()
+    // CLAIM: A one-letter link supplies the key.
     begin
         Initialize();
         CheckLinkedKey(1, 'A', 'A');
@@ -234,6 +236,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_NineteenLetters_InsertsLinkedKey()
+    // CLAIM: A 19-character link supplies the full key.
     begin
         Initialize();
         CheckLinkedKey(1, 'ABCDEFGHIJKLMNOPQRS', 'ABCDEFGHIJKLMNOPQRS');
@@ -241,6 +244,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_FullWidth_InsertsLinkedKey()
+    // CLAIM: A 20-character link supplies the full key.
     begin
         Initialize();
         CheckLinkedKey(1, 'ABCDEFGHIJKLMNOPQRST', 'ABCDEFGHIJKLMNOPQRST');
@@ -248,6 +252,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_LeadingHyphen_InsertsLinkedKey()
+    // CLAIM: The leading hyphen survives in the linked key.
     begin
         Initialize();
         CheckLinkedKey(1, '-DETAIL', '-DETAIL');
@@ -255,6 +260,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HyphenOnly_InsertsLinkedKey()
+    // CLAIM: A single hyphen supplies the linked key.
     begin
         Initialize();
         CheckLinkedKey(1, '-', '-');
@@ -262,6 +268,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_LowerCaseText_InsertsLinkedKey()
+    // CLAIM: A lowercase link becomes an uppercase Code key.
     begin
         Initialize();
         CheckLinkedKey(1, 'detail-a', 'DETAIL-A');
@@ -269,34 +276,39 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_Pipe_PreservesLiteralInput()
+    // CLAIM: The pipe input is stored literally while the inserted key contains its quoted filter text.
     begin
         Initialize();
-        CheckFilterInput('A|B');
+        CheckFilterInput('A|B', '''A|B''');
     end;
 
     [Test]
     procedure AssistEdit_Range_PreservesLiteralInput()
+    // CLAIM: The range input is stored literally while the inserted key contains its quoted filter text.
     begin
         Initialize();
-        CheckFilterInput('A..B');
+        CheckFilterInput('A..B', '''A..B''');
     end;
 
     [Test]
     procedure AssistEdit_Intersection_PreservesLiteralInput()
+    // CLAIM: The intersection input is stored literally while the inserted key contains its quoted filter text.
     begin
         Initialize();
-        CheckFilterInput('A&B');
+        CheckFilterInput('A&B', '''A&B''');
     end;
 
     [Test]
     procedure AssistEdit_Comparison_PreservesLiteralInput()
+    // CLAIM: The comparison input is stored literally while the inserted key contains its quoted filter text.
     begin
         Initialize();
-        CheckFilterInput('<A');
+        CheckFilterInput('<A', '''<A''');
     end;
 
     [Test]
     procedure AssistEdit_ZeroId_InsertsLinkedKey()
+    // CLAIM: A zero header Id still supplies the linked detail key.
     begin
         Initialize();
         CheckLinkedKey(0, 'DETAIL-A', 'DETAIL-A');
@@ -304,12 +316,13 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_NegativeId_InsertsLinkedKey()
+    // CLAIM: A negative header Id still supplies the linked detail key.
     begin
         Initialize();
         CheckLinkedKey(-1, 'DETAIL-A', 'DETAIL-A');
     end;
 
-    local procedure CheckFilterInput(Input: Code[20])
+    local procedure CheckFilterInput(Input: Code[20]; Expected: Code[20])
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -320,8 +333,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         // The trigger inserts the filter text but saves the Code it received separately.
         Detail.FindFirst();
         Detail.TestField("Before Assist", Input);
-        if Detail.Code = Input then
-            Error('The filter text and the input were both %1.', Input);
+        Detail.TestField(Code, Expected);
         Host.Close();
     end;
 
@@ -349,14 +361,20 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_AfterFailedMarker_InsertsLinkedKey()
+    // CLAIM: The empty Marker action reports a missing detail and the key action can still insert it.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
+        MessageText: Text;
     begin
         Initialize();
         OpenHost(Host, 1, 'DETAIL-A');
+        ClearLastError();
         if TryMarker(Host) then
             Error('The empty part unexpectedly accepted Marker AssistEdit.');
+        MessageText := GetLastErrorText();
+        if MessageText <> 'The PAG ON Assist Detail Row does not exist. Identification fields and values: Code=''DETAIL-A''' then
+            Error('Unexpected Marker error [%1].', MessageText);
         Host.Detail.Code.AssistEdit();
 
         Detail.Get('DETAIL-A');
@@ -372,14 +390,20 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_AfterFailedAssistInput_InsertsLinkedKey()
+    // CLAIM: The field without a trigger rejects AssistEdit and the key action still inserts the detail.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
+        MessageText: Text;
     begin
         Initialize();
         OpenHost(Host, 1, 'DETAIL-A');
+        ClearLastError();
         if TryAssistInput(Host) then
             Error('The empty part unexpectedly accepted AssistInput AssistEdit.');
+        MessageText := GetLastErrorText();
+        if MessageText <> 'The NavAssistEditAction method is not supported.' then
+            Error('Unexpected AssistInput error [%1].', MessageText);
         Host.Detail.Code.AssistEdit();
 
         Detail.Get('DETAIL-A');
@@ -389,6 +413,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_SecondCall_PreservesStoredInput()
+    // CLAIM: After the marker update storage retains DETAIL-B.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -409,6 +434,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_SecondCall_DisplaysStoredInput()
+    // CLAIM: After the marker update the part displays the stored input DETAIL-B.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -426,7 +452,8 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
-    procedure AssistUsesLinkTypedBeforeId()
+    procedure TestPage_AssistEdit_LinkBeforeId_InsertsLinkedKey()
+    // CLAIM: Writing the link before the header key still supplies DETAIL-A.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -447,7 +474,8 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
-    procedure AssistUsesLastOfTwoLinkWrites()
+    procedure TestPage_AssistEdit_TwoLinkWrites_UsesLastLink()
+    // CLAIM: The final link supplies DETAIL-B.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -469,7 +497,8 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
-    procedure AssistUsesLinkAfterAnEmptyWrite()
+    procedure TestPage_AssistEdit_EmptyThenNonempty_UsesNonemptyLink()
+    // CLAIM: The nonempty write after an empty link supplies DETAIL-A.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -491,7 +520,8 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
-    procedure AssistUsesLinkedHeaderPrimaryKey()
+    procedure TestPage_AssistEdit_HeaderPrimaryKey_InsertsLinkedKey()
+    // CLAIM: Linking to the header key supplies the same Code to the part.
     var
         Host: TestPage "PAG Assist Key Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -512,7 +542,8 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
-    procedure SecondAssistIncrementsStoredMarker()
+    procedure TestPage_AssistEdit_ChangedBuffer_IncrementsStoredMarker()
+    // CLAIM: The next action increments the stored marker from 1 to 2 despite the changed buffer.
     var
         Host: TestPage "PAG Assist Marker Host";
         Detail: Record "PAG ON Assist Detail Row";
@@ -534,7 +565,8 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
-    procedure SecondAssistShowsStoredFieldOnPart()
+    procedure TestPage_AssistEdit_ExtraField_ShowsStoredValue()
+    // CLAIM: The extra control displays the stored input after the second action.
     var
         Host: TestPage "PAG Assist Display Host";
     begin
@@ -555,6 +587,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ImmediateCodeRead_ThenMarker()
+    // CLAIM: Reading the blank Code control leaves Marker on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
         Shown: Text;
@@ -567,6 +600,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ImmediateMarkerRead_ThenMarker()
+    // CLAIM: Reading the blank Marker control leaves Marker on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
         Shown: Text;
@@ -579,6 +613,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ImmediateInputRead_ThenMarker()
+    // CLAIM: Reading the blank AssistInput control leaves Marker on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
         Shown: Text;
@@ -591,6 +626,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_AssertCode_ThenMarker()
+    // CLAIM: Asserting the blank Code control leaves Marker on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -602,6 +638,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_AssertMarker_ThenMarker()
+    // CLAIM: Asserting the blank Marker control leaves Marker on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -613,6 +650,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_AssertAssistInput_ThenMarker()
+    // CLAIM: Asserting the blank AssistInput control leaves Marker on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -624,6 +662,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_MixedReads_ThenMarker()
+    // CLAIM: Mixed reads preserve the link for the marker action.
     var
         Host: TestPage "PAG ON Assist Document";
         Index: Integer;
@@ -640,6 +679,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_SecondKey_PreservesInsertedRow()
+    // CLAIM: The second key action reports a duplicate and preserves the inserted row.
     var
         Host: TestPage "PAG ON Assist Document";
         Detail: Record "PAG ON Assist Detail Row";
@@ -699,6 +739,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HostIdRead_ThenMarker()
+    // CLAIM: Reading the host Id preserves the marker action on the linked row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -711,6 +752,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HostIdAssertion_ThenMarker()
+    // CLAIM: Asserting the host Id preserves the marker action on the linked row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -722,6 +764,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HostLinkRead_ThenMarker()
+    // CLAIM: Reading the host link preserves the marker action on the linked row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -734,6 +777,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HostLinkAssertion_ThenMarker()
+    // CLAIM: Asserting the host link preserves the marker action on the linked row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -745,6 +789,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_Visible_ThenMarker()
+    // CLAIM: Reading Code.Visible keeps the marker action on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -757,6 +802,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_Enabled_ThenMarker()
+    // CLAIM: Reading Marker.Enabled keeps the marker action on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -769,6 +815,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_Editable_ThenMarker()
+    // CLAIM: Reading Code.Editable keeps the marker action on the inserted detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -781,6 +828,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_TypedMarker_ThenMarker()
+    // CLAIM: The typed read gives zero and Marker still acts on the stored row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -793,6 +841,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HostFirst_ThenMarker()
+    // CLAIM: First selects the only header and Marker increments the linked detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -805,6 +854,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_HostNext_ThenMarker()
+    // CLAIM: Next finds no other header and Marker still increments the detail.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -817,6 +867,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ThirdKey_ReportsDuplicate()
+    // CLAIM: Both repeated key actions report a duplicate and show the stored row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -831,6 +882,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_FailedKey_ThenMarker()
+    // CLAIM: Marker can increment the stored row after the duplicate.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -842,6 +894,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ReadsAfterFailedKey_ThenMarker()
+    // CLAIM: Reading all three controls after a duplicate leaves Marker on the stored row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -854,6 +907,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_MixedReads_ThenThirdKey()
+    // CLAIM: Mixed reads preserve the link for each repeated duplicate.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -905,6 +959,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_Modify_ThenMarker()
+    // CLAIM: Marker increments the external value to 6 and preserves the original input.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -915,6 +970,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ReadThenModify_ThenMarker()
+    // CLAIM: After a part read, Marker increments the external value to 6 and preserves the original input.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -926,6 +982,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ModifyBothFields_ThenMarker()
+    // CLAIM: Marker increments the external value to 6 and preserves the changed input.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -936,6 +993,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ReadThenModifyBothFields_ThenMarker()
+    // CLAIM: After a part read, Marker increments the external value to 6 and preserves the changed input.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -947,6 +1005,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_Delete_ThenMarker()
+    // CLAIM: Delete leaves Marker with a missing-key error and no replacement row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -957,6 +1016,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ReadThenDelete_ThenMarker()
+    // CLAIM: After a part read, Delete leaves Marker with a missing-key error and no replacement row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -968,6 +1028,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_DeleteAll_ThenMarker()
+    // CLAIM: DeleteAll leaves Marker with a missing-key error and no replacement row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
@@ -978,6 +1039,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
 
     [Test]
     procedure AssistEdit_ReadThenDeleteAll_ThenMarker()
+    // CLAIM: After a part read, DeleteAll leaves Marker with a missing-key error and no replacement row.
     var
         Host: TestPage "PAG ON Assist Document";
     begin
