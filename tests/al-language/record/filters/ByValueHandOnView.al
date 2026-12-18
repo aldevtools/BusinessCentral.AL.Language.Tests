@@ -51,8 +51,8 @@
 //     GetTable has no filters and the row of the by-value record.
 //   - D: a global record after Copy, SetAutoCalcFields and ReadIsolation: the copy is view-less with ReadIsolation Default whatever the
 //     global's isolation (UpdLock, ReadCommitted, none); the global keeps its isolation and group-0 view; the FlowField is 0 with or
-//     without SetAutoCalcFields(Total).
-// BC versions: values observed on BC 29.0; 27.5 and 28.5 come from the CI of corpus pull request 2060
+//     without SetAutoCalcFields(Total). Claim: the name of each test and its Observer.Expect lines are its claim; the tests carry no separate CLAIM line.
+// BC versions: 27.5, 28.5, 29.0
 
 table 89840 "BVH Row"
 {
