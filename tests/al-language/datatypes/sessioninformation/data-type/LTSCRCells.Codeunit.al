@@ -28,8 +28,12 @@
 //   own (1/1); after an Insert that is still buffered, the read also sends the Insert (2/1).
 // - Across tests: in the same codeunit on routes W and H the cache survives (Get 0/0, Count 0/0), with or without a Commit. With
 //   Function isolation (route F) on BC 28.5 and 29.0 the rows of the earlier test are rolled back: Get(1) finds nothing and gives
-//   3/1, Count 1/1. On BC 27.5 route F behaves like routes W and H (rows kept, Get 0/0, Count 0/0): guarded with BC28PLUS.
+//   1/0, Count 1/1. On BC 27.5 route F behaves like routes W and H (rows kept, Get 0/0, Count 0/0): guarded with BC28PLUS.
 //   In the next codeunit ("LT SCR Y W2") the rows are rolled back too: Get(1) finds nothing and gives 1/0, Count 1/1.
+// - The first Get and the first Count after a rollback also carry 2 statements and 1 row of BC's own (a Get that finds nothing
+//   then reads 3/1, a Count 3/2). That extra is not fixed: BC 29.0 sometimes left it out of the Get and put it into the Count
+//   (corpus issue 1920). The measured cells of routes F and "Y W2" therefore first call Cells.Settle() (reads of the other table
+//   and a Count with another filter, not asserted) and assert the cost of the measured reads after it.
 // - A Get of a missing row on its own gives 1/0 (cell N1); the same Get again gives 0/0 (cell N2).
 // BC versions: 27+
 
@@ -85,6 +89,25 @@ codeunit 78042 "LT SCR Cells"
         U.Name := 'other';
         U.Insert();
         Commit();
+    end;
+
+    // Absorbs the reads that BC adds to the first reads after a rollback (Function isolation, end of a codeunit), so that the next
+    // window starts from a steady state. The first Get and the first Count after a rollback cost 2 statements and 1 row more than
+    // on their own, and BC does not do so every time (corpus issue 1920: 3/1 or 1/0 for the same Get, 1/1 or 3/2 for the same
+    // Count). The reads touch other rows and another filter, not what a measured window reads. The cost of this call is not
+    // asserted.
+    procedure Settle()
+    var
+        Row: Record "LT SCR Row";
+        U: Record "LT SCR Other";
+        I: Integer;
+        N: Integer;
+        Found: Boolean;
+    begin
+        for I := 1 to 3 do
+            Found := U.Get(I);
+        Row.SetRange(Id, 1000);
+        N := Row.Count();
     end;
 
     procedure D(S0: BigInteger; R0: BigInteger; S1: BigInteger; R1: BigInteger): Text
@@ -1673,6 +1696,7 @@ codeunit 78049 "LT SCR X F"
         R2: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        Cells.Settle();
         S0 := SessionInformation.SqlStatementsExecuted();
         R0 := SessionInformation.SqlRowsRead();
         Found := Row.Get(1);
@@ -1684,7 +1708,7 @@ codeunit 78049 "LT SCR X F"
         Res := 'found=' + Format(Found) + ' count=' + Format(N) + ' get=' + Cells.D(S0, R0, S1, R1) + ' count=' + Cells.D(S1, R1, S2, R2);
         Observer.Observe('XF', Res);
 #if BC28PLUS
-        Observer.Expect('XF', 'found=No count=0 get=3/1 count=1/1');
+        Observer.Expect('XF', 'found=No count=0 get=1/0 count=1/1');
 #else
         Observer.Expect('XF', 'found=Yes count=3 get=0/0 count=0/0');
 #endif
@@ -1731,6 +1755,7 @@ codeunit 78050 "LT SCR X FC"
         R2: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        Cells.Settle();
         S0 := SessionInformation.SqlStatementsExecuted();
         R0 := SessionInformation.SqlRowsRead();
         Found := Row.Get(1);
@@ -1742,7 +1767,7 @@ codeunit 78050 "LT SCR X FC"
         Res := 'found=' + Format(Found) + ' count=' + Format(N) + ' get=' + Cells.D(S0, R0, S1, R1) + ' count=' + Cells.D(S1, R1, S2, R2);
         Observer.Observe('XFC', Res);
 #if BC28PLUS
-        Observer.Expect('XFC', 'found=No count=0 get=3/1 count=1/1');
+        Observer.Expect('XFC', 'found=No count=0 get=1/0 count=1/1');
 #else
         Observer.Expect('XFC', 'found=Yes count=3 get=0/0 count=0/0');
 #endif
@@ -1794,6 +1819,7 @@ codeunit 78052 "LT SCR Y W2"
         R2: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        Cells.Settle();
         S0 := SessionInformation.SqlStatementsExecuted();
         R0 := SessionInformation.SqlRowsRead();
         Found := Row.Get(1);
