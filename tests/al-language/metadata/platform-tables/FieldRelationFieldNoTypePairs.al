@@ -6,9 +6,14 @@
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287
 //   and 2291 do not have. A companion of the FieldRelationFieldNo*.al files in this folder.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// MEASURED in run 49773946017 (head 42c75fba) on BC 27.5, 28.5 and 29.0, the same on the three, as predicted: the related table and 0 for a relation that names no field, the number of the field for one that names one,
+// MEASURED on BC 27.5, 28.5 and 29.0 (the run is cited in the pull request), the same on the three, as predicted, for every cell but the five controls: the related table and 0 for a relation that names no field, the number of the field for one that names one,
 //   0/0 for a conditional relation, and for a relation that modify() adds to another one the values of the first.
-// Cells (334), by the name of the test FieldTable_<Group>; each <cell> is the name of the field, after the group:
+// PREDICTED, not measured yet: the five control cells, which read a field with a plain relation beside the 0/0 cells: flowfilter_control,
+//   constbranch_control and branchwhere_control (field 10, 59240/0), extensionfilter_own_control and extensionfilter_baseapp_control (23/0).
+//   They show that the 0/0 of their test is the relation's and not that of a field without one.
+// Controls: the same-type cells of Type_<type> (Code[20] onto Code[20], and so on), and Vendor, are the ground already measured by corpus
+//   pull request 2287; the other type pairs are the cells.
+// Cells (339), by the name of the test FieldTable_<Group>; each <cell> is the name of the field, after the group:
 //   Type_<type>      17 source types, each onto the same 16 primary keys: one field of 13 types, two and three Code fields, and Integer
 //                    and Code. 272 cells. Ground: the same type, and Vendor, for 12 of the types (2287); none for the other pairs and for MediaSet.
 //   Where            where() with four, five and six conditions; one that names the field, and one onto Vendor.
@@ -1676,6 +1681,12 @@ tableextension 59241 "MD RelPair Shapes Ext" extends "MD RelPair Shapes"
             DataClassification = SystemMetadata;
             TableRelation = if (Kind = const(A)) Vendor;
         }
+        // Control of FieldTable_ExtensionFilter: a plain relation in the same table extension.
+        field(59243; ExtOwn_Control; Code[20])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = Vendor;
+        }
     }
 }
 
@@ -1707,6 +1718,12 @@ tableextension 59242 "MD RelPair Item Category Ext" extends "Item Category"
         {
             DataClassification = SystemMetadata;
             TableRelation = if (Description = filter('A*')) "MD RelPair Target" where("Group Code" = field(Code));
+        }
+        // Control of FieldTable_ExtensionFilter: a plain relation in the same table extension.
+        field(59255; "MD RelPair Control"; Code[20])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = Vendor;
         }
     }
 }
@@ -2630,10 +2647,13 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'flowfilter_named', Database::"MD RelPair Shapes", 17);
         ObserveRelation(Observer, 'flowfilter_else', Database::"MD RelPair Shapes", 18);
         ObserveRelation(Observer, 'flowfilter_oneconst', Database::"MD RelPair Shapes", 19);
+        // Control: a field of the same table with a relation reads non-zero here (where_four, FieldTable_Where).
+        ObserveRelation(Observer, 'flowfilter_control', Database::"MD RelPair Shapes", 10);
         Observer.Expect('flowfilter_plain', '0/0');
         Observer.Expect('flowfilter_named', '0/0');
         Observer.Expect('flowfilter_else', '0/0');
         Observer.Expect('flowfilter_oneconst', '0/0');
+        Observer.Expect('flowfilter_control', '59240/0');
         Observer.Verify();
     end;
 
@@ -2647,10 +2667,13 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'constbranch_blanksecondnamed', Database::"MD RelPair Shapes", 28);
         ObserveRelation(Observer, 'constbranch_blanksecondwhere', Database::"MD RelPair Shapes", 29);
         ObserveRelation(Observer, 'constbranch_datetime', Database::"MD RelPair Shapes", 30);
+        // Control: a field of the same table with a relation reads non-zero here (where_four, FieldTable_Where).
+        ObserveRelation(Observer, 'constbranch_control', Database::"MD RelPair Shapes", 10);
         Observer.Expect('constbranch_blanksecond', '0/0');
         Observer.Expect('constbranch_blanksecondnamed', '0/0');
         Observer.Expect('constbranch_blanksecondwhere', '0/0');
         Observer.Expect('constbranch_datetime', '0/0');
+        Observer.Expect('constbranch_control', '59240/0');
         Observer.Verify();
     end;
 
@@ -2667,6 +2690,8 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'branchwhere_wherenamed', Database::"MD RelPair Shapes", 24);
         ObserveRelation(Observer, 'branchwhere_whereelse', Database::"MD RelPair Shapes", 25);
         ObserveRelation(Observer, 'branchwhere_constwherefilter', Database::"MD RelPair Shapes", 26);
+        // Control: a field of the same table with a relation reads non-zero here (where_four, FieldTable_Where).
+        ObserveRelation(Observer, 'branchwhere_control', Database::"MD RelPair Shapes", 10);
         Observer.Expect('branchwhere_whereconst', '0/0');
         Observer.Expect('branchwhere_wherefilter', '0/0');
         Observer.Expect('branchwhere_wherefield', '0/0');
@@ -2674,6 +2699,7 @@ codeunit 59249 "MD RelPair Shape Tests"
         Observer.Expect('branchwhere_wherenamed', '0/0');
         Observer.Expect('branchwhere_whereelse', '0/0');
         Observer.Expect('branchwhere_constwherefilter', '0/0');
+        Observer.Expect('branchwhere_control', '59240/0');
         Observer.Verify();
     end;
 
@@ -2740,6 +2766,9 @@ codeunit 59249 "MD RelPair Shape Tests"
         ObserveRelation(Observer, 'extensionfilter_baseapp_else', Database::"Item Category", 59252);
         ObserveRelation(Observer, 'extensionfilter_baseapp_oneconst', Database::"Item Category", 59253);
         ObserveRelation(Observer, 'extensionfilter_baseapp_where', Database::"Item Category", 59254);
+        // Controls: a plain relation in each of the two table extensions reads non-zero.
+        ObserveRelation(Observer, 'extensionfilter_own_control', Database::"MD RelPair Shapes", 59243);
+        ObserveRelation(Observer, 'extensionfilter_baseapp_control', Database::"Item Category", 59255);
         Observer.Expect('extensionfilter_own_plain', '0/0');
         Observer.Expect('extensionfilter_own_named', '0/0');
         Observer.Expect('extensionfilter_own_else', '0/0');
@@ -2749,6 +2778,8 @@ codeunit 59249 "MD RelPair Shape Tests"
         Observer.Expect('extensionfilter_baseapp_else', '0/0');
         Observer.Expect('extensionfilter_baseapp_oneconst', '0/0');
         Observer.Expect('extensionfilter_baseapp_where', '0/0');
+        Observer.Expect('extensionfilter_own_control', '23/0');
+        Observer.Expect('extensionfilter_baseapp_control', '23/0');
         Observer.Verify();
     end;
 
