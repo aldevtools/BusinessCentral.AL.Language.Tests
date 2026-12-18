@@ -1,0 +1,110 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-onnewrecord
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own objects: this folder (tables of Data.al, log, pages, test codeunits)
+// local object: the pages and the SingleInstance log of the blank-row matrix (second part); each test codeunit opens one page shape
+// Probe: al-runner issue 6924; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
+// Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
+//   OnNewRecord logs or raises. Axes: page type (Card, Document, List, Worksheet, ListPlus), open route, page and repeater Editable, InsertAllowed,
+//   SourceTableTemporary, OnFindRecord, error shape (Error text, empty, TestField, ErrorInfo), and the calls after the landing (First, Next, Previous,
+//   Last, New, GoToRecord, filter, insert and delete of the last row, Value and SetValue on a row control and on a page variable, Close).
+page 54311 "BRX D_CurrEd"
+{
+    PageType = Document;
+    SourceTable = "BRW Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(PV; PVar) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Del)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Delete();
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.Step('Init');
+    end;
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.Step('Open');
+        CurrPage.Editable(false);
+        if Log.Hide() then begin Rec.FilterGroup(2); Rec.SetRange(Id, 100, 200); Rec.FilterGroup(0); end;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.NewRec(Rec);
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.StepRec('AGR', Rec);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.StepRec('AGCR', Rec);
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.Step('Ins');
+        exit(true);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.StepRec('QClose', Rec);
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "BRX Log";
+    begin
+        Log.StepRec('Close', Rec);
+    end;
+
+    var
+        Gate: Integer;
+        PVar: Text[20];
+}
