@@ -5487,3 +5487,2662 @@ codeunit 90220 "LT RIT T10 Factory"
     end;
 }
 
+
+// local object: round 10, family G211; twin without Inherent properties
+report 90221 "LT RIT T10 G211 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90221.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211; InherentPermissions = X
+report 90222 "LT RIT T10 G211 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90222.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211; InherentEntitlements = X
+report 90223 "LT RIT T10 G211 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90223.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211; both properties
+report 90224 "LT RIT T10 G211 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90224.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211RN; twin without Inherent properties
+report 90225 "LT RIT T10 G211RN N"
+{
+    UsageCategory = None;
+    DefaultRenderingLayout = LtRitRdlc;
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitT10R90225.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211RN; InherentPermissions = X
+report 90226 "LT RIT T10 G211RN X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    DefaultRenderingLayout = LtRitRdlc;
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitT10R90226.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211RN; InherentEntitlements = X
+report 90227 "LT RIT T10 G211RN E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    DefaultRenderingLayout = LtRitRdlc;
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitT10R90227.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211RN; both properties
+report 90228 "LT RIT T10 G211RN B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    DefaultRenderingLayout = LtRitRdlc;
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    rendering
+    {
+        layout(LtRitRdlc)
+        {
+            Type = RDLC;
+            LayoutFile = './reports/LtRitT10R90228.rdlc';
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        WriteDirect();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211a; twin without Inherent properties
+report 90229 "LT RIT T10 G211a N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90229.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Commit();
+        Log.Add('committed');
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211a; InherentPermissions = X
+report 90230 "LT RIT T10 G211a X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90230.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Commit();
+        Log.Add('committed');
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211a; InherentEntitlements = X
+report 90231 "LT RIT T10 G211a E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90231.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Commit();
+        Log.Add('committed');
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211a; both properties
+report 90232 "LT RIT T10 G211a B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90232.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Commit();
+        Log.Add('committed');
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        MaybeFail();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b1; twin without Inherent properties
+report 90233 "LT RIT T10 G211b1 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90233.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Worker.Touch();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b1; InherentPermissions = X
+report 90234 "LT RIT T10 G211b1 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90234.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Worker.Touch();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b1; InherentEntitlements = X
+report 90235 "LT RIT T10 G211b1 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90235.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Worker.Touch();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b1; both properties
+report 90236 "LT RIT T10 G211b1 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90236.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Worker.Touch();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b2; twin without Inherent properties
+report 90237 "LT RIT T10 G211b2 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90237.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadOther();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b2; InherentPermissions = X
+report 90238 "LT RIT T10 G211b2 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90238.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadOther();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b2; InherentEntitlements = X
+report 90239 "LT RIT T10 G211b2 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90239.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadOther();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b2; both properties
+report 90244 "LT RIT T10 G211b2 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90244.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadOther();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b3; twin without Inherent properties
+report 90245 "LT RIT T10 G211b3 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90245.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        WriteDirect();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b3; InherentPermissions = X
+report 90246 "LT RIT T10 G211b3 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90246.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        WriteDirect();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b3; InherentEntitlements = X
+report 90247 "LT RIT T10 G211b3 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90247.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        WriteDirect();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b3; both properties
+report 90248 "LT RIT T10 G211b3 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90248.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        WriteDirect();
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b4; twin without Inherent properties
+report 90249 "LT RIT T10 G211b4 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90249.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Error('LT RIT T10 boom');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b4; InherentPermissions = X
+report 90257 "LT RIT T10 G211b4 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90257.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Error('LT RIT T10 boom');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b4; InherentEntitlements = X
+report 90258 "LT RIT T10 G211b4 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90258.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Error('LT RIT T10 boom');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211b4; both properties
+report 90259 "LT RIT T10 G211b4 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90259.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Error('LT RIT T10 boom');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211c; twin without Inherent properties
+report 90260 "LT RIT T10 G211c N"
+{
+    UsageCategory = None;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90260.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(Opt; Opt)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAssistEdit()
+                    begin
+                        Log.Add('assist');
+                        WriteDirect();
+                        ReadOther();
+                        Worker.Touch();
+                    end;
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Log.Add('open');
+            Wr.Init();
+            Wr."No." := 90;
+            Wr.Txt := 'open';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            Log.Add('close');
+            Wr.Init();
+            Wr."No." := 91;
+            Wr.Txt := 'close';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211c; InherentPermissions = X
+report 90261 "LT RIT T10 G211c X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90261.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(Opt; Opt)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAssistEdit()
+                    begin
+                        Log.Add('assist');
+                        WriteDirect();
+                        ReadOther();
+                        Worker.Touch();
+                    end;
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Log.Add('open');
+            Wr.Init();
+            Wr."No." := 90;
+            Wr.Txt := 'open';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            Log.Add('close');
+            Wr.Init();
+            Wr."No." := 91;
+            Wr.Txt := 'close';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211c; InherentEntitlements = X
+report 90262 "LT RIT T10 G211c E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90262.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(Opt; Opt)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAssistEdit()
+                    begin
+                        Log.Add('assist');
+                        WriteDirect();
+                        ReadOther();
+                        Worker.Touch();
+                    end;
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Log.Add('open');
+            Wr.Init();
+            Wr."No." := 90;
+            Wr.Txt := 'open';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            Log.Add('close');
+            Wr.Init();
+            Wr."No." := 91;
+            Wr.Txt := 'close';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211c; both properties
+report 90263 "LT RIT T10 G211c B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90263.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(Opt; Opt)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAssistEdit()
+                    begin
+                        Log.Add('assist');
+                        WriteDirect();
+                        ReadOther();
+                        Worker.Touch();
+                    end;
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Log.Add('open');
+            Wr.Init();
+            Wr."No." := 90;
+            Wr.Txt := 'open';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            Log.Add('close');
+            Wr.Init();
+            Wr."No." := 91;
+            Wr.Txt := 'close';
+            Wr.Insert();
+            ReadOther();
+            Worker.Touch();
+        end;
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+    end;
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211d; twin without Inherent properties
+report 90264 "LT RIT T10 G211d N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90264.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G211d; InherentPermissions = X
+report 90265 "LT RIT T10 G211d X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90265.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G211d; InherentEntitlements = X
+report 90266 "LT RIT T10 G211d E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90266.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G211d; both properties
+report 90267 "LT RIT T10 G211d B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90267.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, cell 11d: the extension of the report N with OnPreReport that calls a codeunit, reads and writes
+reportextension 90268 "LT RIT T10 G211d Ext N" extends "LT RIT T10 G211d N"
+{
+    trigger OnPreReport()
+    begin
+        Log.Add('extpre');
+        Worker.Touch();
+        Log.Add('read ' + Format(Oth.Count()));
+        Wr.Init();
+        Wr."No." := 50;
+        Wr.Txt := 'ext';
+        Wr.Insert();
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+}
+
+// local object: round 10, cell 11d: the extension of the report X with OnPreReport that calls a codeunit, reads and writes
+reportextension 90269 "LT RIT T10 G211d Ext X" extends "LT RIT T10 G211d X"
+{
+    trigger OnPreReport()
+    begin
+        Log.Add('extpre');
+        Worker.Touch();
+        Log.Add('read ' + Format(Oth.Count()));
+        Wr.Init();
+        Wr."No." := 50;
+        Wr.Txt := 'ext';
+        Wr.Insert();
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+}
+
+// local object: round 10, cell 11d: the extension of the report E with OnPreReport that calls a codeunit, reads and writes
+reportextension 90276 "LT RIT T10 G211d Ext E" extends "LT RIT T10 G211d E"
+{
+    trigger OnPreReport()
+    begin
+        Log.Add('extpre');
+        Worker.Touch();
+        Log.Add('read ' + Format(Oth.Count()));
+        Wr.Init();
+        Wr."No." := 50;
+        Wr.Txt := 'ext';
+        Wr.Insert();
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+}
+
+// local object: round 10, cell 11d: the extension of the report B with OnPreReport that calls a codeunit, reads and writes
+reportextension 90277 "LT RIT T10 G211d Ext B" extends "LT RIT T10 G211d B"
+{
+    trigger OnPreReport()
+    begin
+        Log.Add('extpre');
+        Worker.Touch();
+        Log.Add('read ' + Format(Oth.Count()));
+        Wr.Init();
+        Wr."No." := 50;
+        Wr.Txt := 'ext';
+        Wr.Insert();
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+}
+
+
+// local object: round 10, family G211e; twin without Inherent properties
+report 90278 "LT RIT T10 G211e N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90278.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predi');
+                Wr.Init();
+                Wr."No." := 11;
+                Wr.Txt := 'pre';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(P."No."));
+                Wr.Init();
+                Wr."No." := 100 + P."No.";
+                Wr.Txt := 'rec';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+                Wr.Get(1);
+                Wr.Txt := 'post';
+                Wr.Modify();
+                ReadOther();
+                MaybeFail();
+            end;
+        }
+    }
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211e; InherentPermissions = X
+report 90279 "LT RIT T10 G211e X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90279.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predi');
+                Wr.Init();
+                Wr."No." := 11;
+                Wr.Txt := 'pre';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(P."No."));
+                Wr.Init();
+                Wr."No." := 100 + P."No.";
+                Wr.Txt := 'rec';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+                Wr.Get(1);
+                Wr.Txt := 'post';
+                Wr.Modify();
+                ReadOther();
+                MaybeFail();
+            end;
+        }
+    }
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211e; InherentEntitlements = X
+report 90280 "LT RIT T10 G211e E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90280.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predi');
+                Wr.Init();
+                Wr."No." := 11;
+                Wr.Txt := 'pre';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(P."No."));
+                Wr.Init();
+                Wr."No." := 100 + P."No.";
+                Wr.Txt := 'rec';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+                Wr.Get(1);
+                Wr.Txt := 'post';
+                Wr.Modify();
+                ReadOther();
+                MaybeFail();
+            end;
+        }
+    }
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, family G211e; both properties
+report 90281 "LT RIT T10 G211e B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90281.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            trigger OnPreDataItem()
+            begin
+                Log.Add('predi');
+                Wr.Init();
+                Wr."No." := 11;
+                Wr.Txt := 'pre';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(P."No."));
+                Wr.Init();
+                Wr."No." := 100 + P."No.";
+                Wr.Txt := 'rec';
+                Wr.Insert();
+                ReadOther();
+            end;
+
+            trigger OnPostDataItem()
+            begin
+                Log.Add('postdi');
+                Wr.Get(1);
+                Wr.Txt := 'post';
+                Wr.Modify();
+                ReadOther();
+                MaybeFail();
+            end;
+        }
+    }
+
+    local procedure WriteDirect()
+    begin
+        Wr.Init();
+        Wr."No." := 10;
+        Wr.Txt := 'ins';
+        Wr.Insert();
+        Wr.Get(1);
+        Wr.Txt := 'mod';
+        Wr.Modify();
+        Wr.Get(2);
+        Wr.Delete();
+    end;
+
+    local procedure ReadOther()
+    begin
+        Log.Add('read ' + Format(Oth.Count()));
+    end;
+
+    local procedure MaybeFail()
+    begin
+        if Switch.Fail() then
+            Error('LT RIT T10 boom');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
+        Wr: Record "LT RIT T10 Wr";
+        Oth: Record "LT RIT T10 Oth";
+        Worker: Codeunit "LT RIT T10 Worker";
+        Opt: Text;
+}
+
+// local object: round 10, group 2: the table the bodies write
+table 90282 "LT RIT T10 Wr"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Txt; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+// local object: round 10, group 2: the table the bodies read
+table 90283 "LT RIT T10 Oth"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; Txt; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+// local object: round 10, group 2: a codeunit call from a body, writes one row
+codeunit 90284 "LT RIT T10 Worker"
+{
+    procedure Touch()
+    var
+        Wr: Record "LT RIT T10 Wr";
+        Log: Codeunit "LT RIT T10 Log";
+        Next: Integer;
+    begin
+        Log.Add('worker');
+        Wr.SetFilter("No.", '30..80');
+        if Wr.FindLast() then
+            Next := Wr."No." + 1
+        else
+            Next := 30;
+        Wr.Reset();
+        Wr.Init();
+        Wr."No." := Next;
+        Wr.Txt := 'cu';
+        Wr.Insert();
+    end;
+}
+
