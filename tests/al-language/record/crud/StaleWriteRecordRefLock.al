@@ -22,7 +22,7 @@
 //           ThenCount, ThenFindSet (with Next to the end), ThenModifyOtherRow (row 2), ThenModifyTheRow (row 1, by another variable).
 //   Trigger: the same on a table with an OnModify and an OnDelete of its own. trigger runs: how often one ran, read from the buffer after the write.
 //   OtherCompanyBuffer: the rows, the buffer and the other variable are in another company; the lock is in that company or in the one of the session.
-// MEASURED, all 64 tests, the same on 27.5, 28.5 and 29.0 (run 49887043495). Every cell with a RecordRef lock reads as its control with a Record lock. With a
+// MEASURED, the first 64 tests, the same on 27.5, 28.5 and 29.0 (the run is named in the pull request). Every cell with a RecordRef lock reads as its control with a Record lock. With a
 //   lock of the table the write passes, whatever the other lock, the order of the two or the read beside them is.
 //   Without a lock, with a lock of another table only, also with a Get of the row after it, and after the Commit it raises DB:RecordChanged. Through a GetBuffer it raises under a lock of the table too (RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al has that with a Get under the lock).
