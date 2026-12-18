@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); "LT LM XA Setup" and "LT BW XA Base" (XApp A). Own objects 57150..57160.
+// Fixtures used: Probe Observer (codeunit 69160, support app); "LT LM XA Setup" and "LT BW XA Base" (XApp A). Own objects 57150..57159 and 57211.
 // local object: the source fields, their TableRelation, the app that declares them, and the Access and ObsoleteState of the tables are what the
 //   tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287,
@@ -211,7 +211,7 @@ tableextension 57159 "MD RelOwn XApp A Ext" extends "LT LM XA Setup"
     }
 }
 
-codeunit 57160 "MD RelOwn Tests"
+codeunit 57211 "MD RelOwn Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
