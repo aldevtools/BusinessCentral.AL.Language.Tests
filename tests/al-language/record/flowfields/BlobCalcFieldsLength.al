@@ -5,6 +5,22 @@
 // Facts: CalcFields on a Blob field and then HasValue / Length / CreateInStream, with and without content (issue #184 item 23): a fresh row, a row after Get (is the blob loaded without CalcFields), after CalcFields, content written to an OutStream and not yet modified, after Modify, after Clear of the field, FieldRef.CalcField on the blob.
 // BC versions: 29 (27 and 28 by CI)
 
+table 74450 "LT BlobCalc Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Data; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
 codeunit 74451 "LT BlobCalc"
 {
     Subtype = Test;
@@ -12,7 +28,7 @@ codeunit 74451 "LT BlobCalc"
 
     local procedure Store(Id: Integer; Content: Text)
     var
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
         OutS: OutStream;
     begin
         Row.Init();
@@ -24,7 +40,7 @@ codeunit 74451 "LT BlobCalc"
         Row.Insert();
     end;
 
-    local procedure ReadBack(var Row: Record "LT Y71 Blob Row"): Text
+    local procedure ReadBack(var Row: Record "LT BlobCalc Row"): Text
     var
         InS: InStream;
         Result: Text;
@@ -38,7 +54,7 @@ codeunit 74451 "LT BlobCalc"
     procedure BlobCalcFields_WithContent_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
     begin
         Row.DeleteAll();
         Store(1, 'hello');
@@ -61,7 +77,7 @@ codeunit 74451 "LT BlobCalc"
     procedure BlobCalcFields_WithoutContent_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
     begin
         Row.DeleteAll();
         Store(2, '');
@@ -82,7 +98,7 @@ codeunit 74451 "LT BlobCalc"
     procedure BlobCalcFields_UnsavedContent_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
         OutS: OutStream;
     begin
         Row.DeleteAll();
@@ -104,8 +120,8 @@ codeunit 74451 "LT BlobCalc"
     procedure BlobCalcFields_AfterModifyAndClear_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
-        Other: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
+        Other: Record "LT BlobCalc Row";
         OutS: OutStream;
     begin
         Row.DeleteAll();
@@ -137,13 +153,13 @@ codeunit 74451 "LT BlobCalc"
     procedure BlobCalcFields_FieldRefCalcField_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
         Store(5, 'refdata');
-        RecRef.Open(Database::"LT Y71 Blob Row");
+        RecRef.Open(Database::"LT BlobCalc Row");
         RecRef.Field(1).SetRange(5);
         RecRef.FindFirst();
         FldRef := RecRef.Field(2);
@@ -151,7 +167,7 @@ codeunit 74451 "LT BlobCalc"
         Observer.Observe('calc_result', Format(FldRef.CalcField()));
         Observer.Observe('type', Format(FldRef.Type));
         RecRef.Close();
-        RecRef.Open(Database::"LT Y71 Blob Row");
+        RecRef.Open(Database::"LT BlobCalc Row");
         RecRef.Field(1).SetRange(5);
         RecRef.FindFirst();
         FldRef := RecRef.Field(2);
@@ -177,7 +193,7 @@ codeunit 74451 "LT BlobCalc"
     // stored (compressed) size, not the content length.
     local procedure RfShown(Id: Integer): Text
     var
-        Fresh: Record "LT Y71 Blob Row";
+        Fresh: Record "LT BlobCalc Row";
         Base64: Codeunit "Base64 Convert";
         InS: InStream;
         Txt: Text;
@@ -189,12 +205,12 @@ codeunit 74451 "LT BlobCalc"
         exit(StrSubstNo('has=%1|len=%2|b64=%3', Fresh.Data.HasValue(), Fresh.Data.Length(), Txt));
     end;
 
-    local procedure RfState(var Row: Record "LT Y71 Blob Row"): Text
+    local procedure RfState(var Row: Record "LT BlobCalc Row"): Text
     begin
         exit(StrSubstNo('has=%1|len=%2', Row.Data.HasValue(), Row.Data.Length()));
     end;
 
-    local procedure RfWrite(var Row: Record "LT Y71 Blob Row"; Content: Text)
+    local procedure RfWrite(var Row: Record "LT BlobCalc Row"; Content: Text)
     var
         OutS: OutStream;
     begin
@@ -206,7 +222,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_GetWithoutCalcFields_ShorterWrite_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
     begin
         Row.DeleteAll();
         Store(20, 'a long stored value');
@@ -234,7 +250,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_GetWithoutCalcFields_LongerWrite_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
     begin
         Row.DeleteAll();
         Store(21, 'ab');
@@ -254,7 +270,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_GetWithoutCalcFields_EmptyStoredBlob_Write_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
     begin
         Row.DeleteAll();
         Store(22, '');
@@ -274,7 +290,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_CalcFieldsBeforeWrite_ShorterWrite_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
     begin
         Row.DeleteAll();
         Store(23, 'a long stored value');
@@ -297,7 +313,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_GetWithoutCalcFields_TwoWrites()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
         OutS: OutStream;
     begin
         Row.DeleteAll();
@@ -334,7 +350,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_GetWithoutCalcFields_OutStreamNotWritten_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
         OutS: OutStream;
     begin
         Row.DeleteAll();
@@ -353,7 +369,7 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_GetWithoutCalcFields_TempBlobToRecord_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT Y71 Blob Row";
+        Row: Record "LT BlobCalc Row";
         TempBlob: Codeunit "Temp Blob";
         Source: Codeunit "Temp Blob";
         RecRef: RecordRef;
@@ -388,8 +404,8 @@ codeunit 74451 "LT BlobCalc"
     procedure RF_AssignFromUnloadedBlob_Modify()
     var
         Observer: Codeunit "Probe Observer";
-        Source: Record "LT Y71 Blob Row";
-        Target: Record "LT Y71 Blob Row";
+        Source: Record "LT BlobCalc Row";
+        Target: Record "LT BlobCalc Row";
     begin
         Source.DeleteAll();
         Store(27, 'source value');

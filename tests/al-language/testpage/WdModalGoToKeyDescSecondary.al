@@ -112,8 +112,11 @@ codeunit 90799 "LT WD Modal GoToKey Desc"
     local procedure Seed(Rows: Integer)
     var
         Doc: Record "LT WD Doc";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Doc.DeleteAll();
         for i := 1 to Rows do begin
             Doc."No." := 'D' + Format(i, 2, '<Integer,2><Filler Character,0>');

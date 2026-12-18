@@ -278,7 +278,7 @@ codeunit 68718 "W2 Page Props Tests"
         Pg: Page "W2 Prompt Page";
         Ok: Boolean;
     begin
-        Log.Take();
+        Log.Reset();
         Pg.SetMode(Mode);
         Ok := RunPromptPage(Pg);
         Observer.Observe('run|ok', Format(Ok));

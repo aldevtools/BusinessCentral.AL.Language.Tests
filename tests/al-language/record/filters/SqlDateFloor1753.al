@@ -288,7 +288,7 @@ codeunit 70039 "LT SD Floor 1753"
         DateKey.Insert();
         DtKey.Dtk := Old;
         DtKey.Insert();
-        Log.Clear();
+        Log.Reset();
         Commit();
     end;
 
@@ -773,7 +773,7 @@ codeunit 70039 "LT SD Floor 1753"
         DateKey.Insert();
         DtKey.Dtk := Old;
         DtKey.Insert();
-        Log.Clear();
+        Log.Reset();
         Commit();
     end;
 

@@ -6930,6 +6930,16 @@ page 86533 "LT QD FL FindOnly"
     end;
 }
 
+// Writer QV (AL Runner issue 5682): lists over a descending SourceTableView whose WHERE part filters a non-key enum field (Kind = A keeps
+// the odd Ids of 1..6), with OnFindRecord only (the reporter's page) and with OnFindRecord plus one more trigger each, to see which trigger
+// makes BC ask the page on a move.
+enum 87462 "LT QV FL Kind"
+{
+    Extensible = false;
+    value(0; A) { }
+    value(1; B) { }
+}
+
 table 87461 "LT QV FL Row"
 {
     DataClassification = SystemMetadata;
@@ -6937,7 +6947,7 @@ table 87461 "LT QV FL Row"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; Kind; Enum "CKK Color") { }
+        field(2; Kind; Enum "LT QV FL Kind") { }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
