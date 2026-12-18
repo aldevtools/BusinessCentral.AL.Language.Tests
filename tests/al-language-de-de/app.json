@@ -1,0 +1,45 @@
+{
+  "id": "2b960b97-cb2f-5d8b-be51-ac3e5d73da78",
+  "name": "AL Language Coverage Tests (de-DE)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Tests that need a de-DE session: session language and format region 1031.",
+  "description": "The main coverage app runs in en-US sessions. This app runs in its own CI job (BC de-DE). Its install codeunit sets Language ID and Locale ID of every User Personalization row to 1031 when the app is published, so the test run that starts afterwards is a de-DE session. Only this job publishes this app.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62900,
+      "to": 62949
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

@@ -38,6 +38,9 @@ ALLOWED = {
     # CI job "BC TryWrites" publishes this app. Every write outside the TryFunctions is `if Insert() then;` or `if Modify() then;` into DataPerCompany =
     # false tables, and each TryFunction call is used by `Log(..)`, so nothing the install code does can fail the publish. (TryWriteInstall.al)
     'tests/al-language-trywrite-allowed codeunit 81703',  # "LT TW Install"
+    # de-DE leg (CI job "BC de-DE"): sets Language ID and Locale ID of the User Personalization rows to 1031 (DataPerCompany = false) with ModifyAll, and
+    # `if Insert() then;` for the publishing user; only that job publishes the app, so a failure cannot reach another leg. (DeDeInstall.al)
+    'tests/al-language-de-de codeunit 62900',  # "LT DE Install"
     # corpus issue 661 (writer BF): writes only `if Insert() then;` into a DataPerCompany = false log; reads that can fail run in a TryFunction.
     # (BfInstallFixtures.al)
     'tests/al-language codeunit 81254',  # "LT BF Install Late"
