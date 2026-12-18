@@ -2001,678 +2001,599 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Rows2_ToFirst()
     begin
         Pick(2, 'D02', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02');
+        Observer.Expect('current', 'D02');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D02');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_ToFirst_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_ToFirst_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows2_ToLast()
     begin
         Pick(2, 'D01', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_ToLast_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_ToLast_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows2_ToMissing()
     begin
         Pick(2, 'Z999', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_ToMissing_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_ToMissing_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows2_Last_Then_First()
     begin
         Pick(2, 'D01', 'D02', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D02*3,C:D02');
+        Observer.Expect('current2', 'D02');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D02');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_Last_Then_First_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_Last_Then_First_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows2_First_Then_Last()
     begin
         Pick(2, 'D02', 'D01', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02');
+        Observer.Expect('current', 'D02');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D01*3,C:D01');
+        Observer.Expect('current2', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_First_Then_Last_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_First_Then_Last_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows2_Last_Then_Next()
     begin
         Pick(2, 'D01', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Next log', '');
+        Observer.Expect('current3', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_Last_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_Last_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows2_First_Then_Next()
     begin
         Pick(2, 'D02', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D02*3,C:D02');
+        Observer.Expect('current', 'D02');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D01*3,C:D01');
+        Observer.Expect('current3', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_First_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows2_First_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_ToFirst()
     begin
         Pick(3, 'D03', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03');
+        Observer.Expect('current', 'D03');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D03');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToFirst_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToFirst_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_ToLast()
     begin
         Pick(3, 'D01', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToLast_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToLast_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_ToMid()
     begin
         Pick(3, 'D02', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03,R:D02*3,C:D02');
+        Observer.Expect('current', 'D02');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D02');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToMid_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToMid_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_ToMissing()
     begin
         Pick(3, 'Z999', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToMissing_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_ToMissing_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_Last_Then_First()
     begin
         Pick(3, 'D01', 'D03', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D03*3,C:D03');
+        Observer.Expect('current2', 'D03');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D03');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_Last_Then_First_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_Last_Then_First_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_First_Then_Last()
     begin
         Pick(3, 'D03', 'D01', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03');
+        Observer.Expect('current', 'D03');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current2', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_First_Then_Last_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_First_Then_Last_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_Last_Then_Next()
     begin
         Pick(3, 'D01', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Next log', '');
+        Observer.Expect('current3', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_Last_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_Last_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_Mid_Then_Next()
     begin
         Pick(3, 'D02', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03,R:D02*3,C:D02');
+        Observer.Expect('current', 'D02');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D01*3,C:D01');
+        Observer.Expect('current3', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_Mid_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_Mid_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows3_First_Then_Next()
     begin
         Pick(3, 'D03', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D03*3,C:D03');
+        Observer.Expect('current', 'D03');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D02*3,C:D02');
+        Observer.Expect('current3', 'D02');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D02');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_First_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows3_First_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_ToFirst()
     begin
         Pick(6, 'D06', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06');
+        Observer.Expect('current', 'D06');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D06');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToFirst_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToFirst_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_ToLast()
     begin
         Pick(6, 'D01', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToLast_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToLast_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_ToMid()
     begin
         Pick(6, 'D04', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04');
+        Observer.Expect('current', 'D04');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D04');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToMid_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToMid_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_ToMissing()
     begin
         Pick(6, 'Z999', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToMissing_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_ToMissing_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_Last_Then_First()
     begin
         Pick(6, 'D01', 'D06', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D06*3,C:D06');
+        Observer.Expect('current2', 'D06');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D06');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_Last_Then_First_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_Last_Then_First_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_First_Then_Last()
     begin
         Pick(6, 'D06', 'D01', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06');
+        Observer.Expect('current', 'D06');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current2', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_First_Then_Last_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_First_Then_Last_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_Last_Then_Next()
     begin
         Pick(6, 'D01', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Next log', '');
+        Observer.Expect('current3', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_Last_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_Last_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_Mid_Then_Next()
     begin
         Pick(6, 'D04', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04');
+        Observer.Expect('current', 'D04');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D03*3,C:D03');
+        Observer.Expect('current3', 'D03');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D03');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_Mid_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_Mid_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows6_First_Then_Next()
     begin
         Pick(6, 'D06', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D06*3,C:D06');
+        Observer.Expect('current', 'D06');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D05*3,C:D05');
+        Observer.Expect('current3', 'D05');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D05');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_First_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows6_First_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_ToFirst()
     begin
         Pick(19, 'D19', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19');
+        Observer.Expect('current', 'D19');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D19');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToFirst_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToFirst_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_ToLast()
     begin
         Pick(19, 'D01', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToLast_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToLast_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_ToMid()
     begin
         Pick(19, 'D10', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10');
+        Observer.Expect('current', 'D10');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D10');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToMid_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToMid_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_ToMissing()
     begin
         Pick(19, 'Z999', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToMissing_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_ToMissing_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_Last_Then_First()
     begin
         Pick(19, 'D01', 'D19', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D19*3,C:D19');
+        Observer.Expect('current2', 'D19');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D19');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_Last_Then_First_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_Last_Then_First_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_First_Then_Last()
     begin
         Pick(19, 'D19', 'D01', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19');
+        Observer.Expect('current', 'D19');
+        Observer.Expect('GoToKey2', 'Yes');
+        Observer.Expect('GoToKey2 log', 'R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current2', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_First_Then_Last_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_First_Then_Last_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_Last_Then_Next()
     begin
         Pick(19, 'D01', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('Next', 'No');
+        Observer.Expect('Next log', '');
+        Observer.Expect('current3', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_Last_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_Last_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_Mid_Then_Next()
     begin
         Pick(19, 'D10', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10');
+        Observer.Expect('current', 'D10');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D09*3,C:D09');
+        Observer.Expect('current3', 'D09');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D09');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_Mid_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_Mid_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 
     [Test]
     [HandlerFunctions('PickHandler')]
     procedure RunModalGoToKey_Rows19_First_Then_Next()
     begin
         Pick(19, 'D19', '', true);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey log', 'R:D19*3,C:D19');
+        Observer.Expect('current', 'D19');
+        Observer.Expect('Next', 'Yes');
+        Observer.Expect('Next log', 'R:D18*3,C:D18');
+        Observer.Expect('current3', 'D18');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D18');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_First_Then_Next_More1()
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure RunModalGoToKey_Rows19_First_Then_Next_More2()
-    begin
-        Observer.More();
-    end;
 }
