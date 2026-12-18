@@ -15,6 +15,7 @@ table 59060 "PAG ON Refresh Header"
         field(2; Description; Text[50]) { }
         field(3; "Package Code"; Code[20]) { }
         field(4; "Scanned Package"; Code[20]) { }
+        field(5; "Last Scan"; Text[50]) { }
     }
     keys { key(PK; "No.") { } }
     trigger OnInsert()
@@ -104,7 +105,7 @@ page 59060 "PAG ON Refresh Document"
     var
         Worker: Codeunit "PAG ON Refresh Worker";
     begin
-        Worker.ApplyScan(Rec);
+        Worker.ApplyScan(Rec, ScanText);
         ScanText := '';
         CurrPage.Update(false);
     end;
@@ -162,8 +163,9 @@ pageextension 59060 "PAG ON Refresh Layout" extends "PAG ON Refresh Document"
 // local object: the saved Document, linked CardPart, layout extension and scan control are the measured shape.
 codeunit 59060 "PAG ON Refresh Worker"
 {
-    procedure ApplyScan(var Header: Record "PAG ON Refresh Header")
+    procedure ApplyScan(var Header: Record "PAG ON Refresh Header"; ScanText: Text)
     begin
+        Header."Last Scan" := CopyStr(ScanText, 1, MaxStrLen(Header."Last Scan"));
         Header."Scanned Package" := Header."Package Code";
         Header.Modify();
     end;
@@ -195,6 +197,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
         // [THEN] The worker uses the newly stored package.
         Header.Get('HOST');
+        Header.TestField("Last Scan", 'ORDER-2');
         Header.TestField("Scanned Package", 'SECOND');
         Document.Close();
     end;
@@ -215,6 +218,8 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
         // [THEN] The worker uses the original package.
         Header.Get('HOST');
+        Header.TestField("Last Scan", 'ORDER-2');
+        Header.TestField("Package Code", 'FIRST');
         Header.TestField("Scanned Package", 'FIRST');
         Document.Close();
     end;
@@ -240,6 +245,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_NoCallBeforeDrilldown_UsesSecondPackage()
+    // CLAIM: Calling drilldown immediately lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -251,6 +257,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_TwoPackageAssertions_UsesSecondPackage()
+    // CLAIM: Asserting PackageCode twice before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -263,6 +270,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_257PackageAssertions_UsesSecondPackage()
+    // CLAIM: Asserting PackageCode 257 times before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
         Index: Integer;
@@ -276,6 +284,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_DescriptionAssertion_UsesSecondPackage()
+    // CLAIM: Asserting Description before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -287,6 +296,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_1ScanReads_UsesSecondPackage()
+    // CLAIM: 1 Scan read leaves the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, true, 1);
@@ -294,6 +304,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen1ScanReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 1 Scan read leaves the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, true, 1);
@@ -301,6 +312,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_2ScanReads_UsesSecondPackage()
+    // CLAIM: 2 Scan reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, true, 2);
@@ -308,6 +320,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen2ScanReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 2 Scan reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, true, 2);
@@ -315,6 +328,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_256ScanReads_UsesSecondPackage()
+    // CLAIM: 256 Scan reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, true, 256);
@@ -322,6 +336,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen256ScanReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 256 Scan reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, true, 256);
@@ -329,6 +344,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_257ScanReads_UsesSecondPackage()
+    // CLAIM: 257 Scan reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, true, 257);
@@ -336,6 +352,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen257ScanReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 257 Scan reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, true, 257);
@@ -343,6 +360,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_1DescriptionReads_UsesSecondPackage()
+    // CLAIM: 1 Description read leaves the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, false, 1);
@@ -350,6 +368,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen1DescriptionReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 1 Description read leaves the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, false, 1);
@@ -357,6 +376,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_2DescriptionReads_UsesSecondPackage()
+    // CLAIM: 2 Description reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, false, 2);
@@ -364,6 +384,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen2DescriptionReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 2 Description reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, false, 2);
@@ -371,6 +392,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_256DescriptionReads_UsesSecondPackage()
+    // CLAIM: 256 Description reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, false, 256);
@@ -378,6 +400,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen256DescriptionReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 256 Description reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, false, 256);
@@ -385,6 +408,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_257DescriptionReads_UsesSecondPackage()
+    // CLAIM: 257 Description reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(false, false, 257);
@@ -392,6 +416,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_AssertThen257DescriptionReads_UsesSecondPackage()
+    // CLAIM: After the package assertion, 257 Description reads leave the second scan on SECOND after drilldown.
     begin
         Initialize();
         CheckFieldReads(true, false, 257);
@@ -399,6 +424,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_DescriptionValueBeforeDrilldown_KeepsFirstPackage()
+    // CLAIM: After Description.Value, drilldown stores SECOND but ORDER-2 uses and stores FIRST.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -406,11 +432,12 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
         StartScan(Document);
         Document.PackageCode.AssertEquals('FIRST');
         Document.Description.Value('CHANGED');
-        CheckScanAfterDrilldown(Document, 'FIRST');
+        CheckScanAfterDescriptionWrite(Document);
     end;
 
     [Test]
     procedure Scan_DescriptionSetValueBeforeDrilldown_KeepsFirstPackage()
+    // CLAIM: After Description.SetValue, drilldown stores SECOND but ORDER-2 uses and stores FIRST.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -418,11 +445,12 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
         StartScan(Document);
         Document.PackageCode.AssertEquals('FIRST');
         Document.Description.SetValue('CHANGED');
-        CheckScanAfterDrilldown(Document, 'FIRST');
+        CheckScanAfterDescriptionWrite(Document);
     end;
 
     [Test]
     procedure Scan_FirstBeforeDrilldown_UsesSecondPackage()
+    // CLAIM: Calling First after the package assertion lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -435,6 +463,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_ReadsWithoutDrilldown_KeepFirstPackage()
+    // CLAIM: Without drilldown, the worker applies ORDER-2 to FIRST after both assertions.
     var
         Document: TestPage "PAG ON Refresh Document";
         Header: Record "PAG ON Refresh Header";
@@ -446,6 +475,8 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
         Document.Scan.Value('ORDER-2');
 
         Header.Get('HOST');
+        Header.TestField("Last Scan", 'ORDER-2');
+        Header.TestField("Package Code", 'FIRST');
         Header.TestField("Scanned Package", 'FIRST');
         Document.Close();
     end;
@@ -479,6 +510,23 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
         CheckScanAfterDrilldown(Document, 'SECOND');
     end;
 
+    local procedure CheckScanAfterDescriptionWrite(var Document: TestPage "PAG ON Refresh Document")
+    var
+        Header: Record "PAG ON Refresh Header";
+    begin
+        Document.PackageActions.NewPackage.DrillDown();
+        Header.Get('HOST');
+        Header.TestField("Package Code", 'SECOND');
+        Header.TestField("Last Scan", 'ORDER-1');
+
+        Document.Scan.Value('ORDER-2');
+        Header.Get('HOST');
+        Header.TestField("Last Scan", 'ORDER-2');
+        Header.TestField("Package Code", 'FIRST');
+        Header.TestField("Scanned Package", 'FIRST');
+        Document.Close();
+    end;
+
     local procedure CheckScanAfterDrilldown(var Document: TestPage "PAG ON Refresh Document"; Expected: Code[20])
     var
         Header: Record "PAG ON Refresh Header";
@@ -487,12 +535,14 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
         Document.Scan.Value('ORDER-2');
 
         Header.Get('HOST');
+        Header.TestField("Last Scan", 'ORDER-2');
         Header.TestField("Scanned Package", Expected);
         Document.Close();
     end;
 
     [Test]
-    procedure Scan_NoRead_UsesSecondPackage()
+    procedure Scan_NoFieldRead_UsesSecondPackage()
+    // CLAIM: Reading the No. field before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -505,6 +555,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_PackageCodeRead_UsesSecondPackage()
+    // CLAIM: Reading PackageCode before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -517,6 +568,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_ScannedPackageRead_UsesSecondPackage()
+    // CLAIM: Reading ScannedPackage before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -528,7 +580,8 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
     end;
 
     [Test]
-    procedure Scan_NoAssertion_UsesSecondPackage()
+    procedure Scan_NoFieldAssertion_UsesSecondPackage()
+    // CLAIM: Asserting the No. field before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -540,6 +593,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_ScannedPackageAssertion_UsesSecondPackage()
+    // CLAIM: Asserting ScannedPackage before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -551,6 +605,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_ScanAssertion_UsesSecondPackage()
+    // CLAIM: Asserting Scan before drilldown lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -562,6 +617,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_FirstAlone_UsesSecondPackage()
+    // CLAIM: Calling First with no preceding assertion lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -573,6 +629,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_DescriptionReadThenFirst_UsesSecondPackage()
+    // CLAIM: Reading Description and then calling First lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -586,6 +643,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_DescriptionAssertionThenFirst_UsesSecondPackage()
+    // CLAIM: Asserting Description and then calling First lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -598,6 +656,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_MixedReadsAndFirst_UsesSecondPackage()
+    // CLAIM: Mixing host reads and First lets ORDER-2 use SECOND.
     var
         Document: TestPage "PAG ON Refresh Document";
     begin
@@ -613,6 +672,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_FirstOf2_KeepsScannedHeader()
+    // CLAIM: With 2 headers, First keeps HOST selected and the worker scans SECOND.
     begin
         Initialize();
         CheckFirstAcrossHeaders(2, false);
@@ -620,6 +680,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_FirstOf2_MovesToEarlierHeader()
+    // CLAIM: With 2 headers, First moves the second scan to EARLIER and leaves HOST on FIRST.
     begin
         Initialize();
         CheckFirstAcrossHeaders(2, true);
@@ -627,6 +688,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_FirstOf257_KeepsScannedHeader()
+    // CLAIM: With 257 headers, First keeps HOST selected and the worker scans SECOND.
     begin
         Initialize();
         CheckFirstAcrossHeaders(257, false);
@@ -634,6 +696,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
 
     [Test]
     procedure Scan_FirstOf257_MovesToEarlierHeader()
+    // CLAIM: With 257 headers, First moves the second scan to EARLIER and leaves HOST on FIRST.
     begin
         Initialize();
         CheckFirstAcrossHeaders(257, true);
@@ -670,10 +733,12 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
         // [THEN] The selected header receives the scan, and the original keeps its first scan if we moved.
         Header.Get(FirstNo);
         Header.TestField("Package Code", 'SECOND');
+        Header.TestField("Last Scan", 'ORDER-2');
         Header.TestField("Scanned Package", 'SECOND');
         if Moves then begin
             Header.Get('HOST');
             Header.TestField("Package Code", 'FIRST');
+            Header.TestField("Last Scan", 'ORDER-1');
             Header.TestField("Scanned Package", 'FIRST');
         end;
         Document.Close();
