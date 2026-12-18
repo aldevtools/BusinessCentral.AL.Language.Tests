@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run matrix of AL implicit conversions: test codeunits for the cells the compile matrix accepts.
 
-usage: gen_run.py --matrix compile-matrix.csv --out DIR [--observed RESULT.json ...]
+usage: gen_run.py --matrix compile-matrix.csv --out DIR [--held-out DIR] [--observed RESULT.json ...]
 
 Without --observed the codeunits are written in the observe form: every test ends with Observer.Finish(), so the test fails with the
 values BC produced (and _MoreN tests carry the rest of a long observation). With --observed (the result JSON of a run of the observe
@@ -33,6 +33,11 @@ SUSPECTS = [('LT Y31 Cv Enum', 'Enum_To_BigInteger'), ('LT Y31 Cv Enum', 'Enum_T
             ('LT Y31 Cd EnumImpl', '*'), ('LT Y31 Ar Byte', 'Byte_BigInteger'), ('LT Y31 Ar Byte', 'Byte_Enum'),
             ('LT Y31 Ar Byte', 'Byte_EnumImpl')]
 FIXTURE_FILE = 'Y31ConvObjects.al'
+# Codeunits written to --held-out (the app tests/al-language-held) and not to --out: the held codeunits for which BC 29.0's server-side
+# C# compile fails ("C# compilation has failed for the application object CodeUnit_<id>": CS1061 'long' has no NavOptionMetadata for
+# the BigInteger <-> Enum cells, CS0266 and CS1503 for Byte; corpus CI container log of master run 48312972707, BC 29.0). The server
+# recompiles the app in several rounds for each such object, so they must not be in the main app. A held codeunit that compiles stays in --out.
+HELD_APP = {'LT Y31 Sus %d' % n for n in (1, 2, 3, 4, 5, 6, 10, 11)} | {'LT Y31 Ar Byte'}
 
 # type -> AL declaration
 DECL = {
@@ -717,6 +722,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--matrix', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--held-out', help='folder for the codeunits of HELD_APP (default: they stay in --out)')
     ap.add_argument('--observed', action='append')
     ap.add_argument('--hold-unobserved', action='store_true',
                     help='final form: a test part without a (matching) observation becomes a non-test procedure Held_<name>')
@@ -766,9 +772,11 @@ def main():
     files = {}
     for u in units:
         fam = u.name.split(' ')[2]
-        files.setdefault('Y31Conv%s.al' % fam, []).append(render(u, observed))
-    for fn, parts in files.items():
-        with open(os.path.join(a.out, fn), 'w') as f:
+        held = bool(a.held_out) and u.name in HELD_APP
+        files.setdefault((a.held_out if held else a.out, 'Y31Conv%s%s.al' % ('Held' if held else '', fam)), []).append(render(u, observed))
+    for (folder, fn), parts in files.items():
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, fn), 'w') as f:
             f.write('\n'.join(parts))
     print('%d codeunits (%d-%d), %d tests' % (len(units), ID_FIRST, cid - 1, sum(len(u.tests) for u in units)), file=sys.stderr)
 

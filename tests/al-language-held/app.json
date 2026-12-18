@@ -1,0 +1,45 @@
+{
+  "id": "3c0b41df-0fb3-4b1f-ab3a-0e64b092e087",
+  "name": "AL Language Coverage Tests (Held Objects)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Objects that compile with the AL compiler but that BC 29.0 cannot compile to C# (held cells, no BC result).",
+  "description": "BC 29.0's server-side C# compile fails for these objects and the server then recompiles the app in several rounds (10 minutes and more for al-language.app). They live in this small app, published in a CI job of its own, so that the main app compiles cleanly. No test depends on them; the one test codeunit only shows that the app is installed.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 92450,
+      "to": 92450
+    },
+    {
+      "from": 92500,
+      "to": 92510
+    },
+    {
+      "from": 94259,
+      "to": 94260
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}

@@ -42,6 +42,9 @@ Enum, the `Is...` kinds of a Variant result) or the error text and code.
 
 ## Held
 
+The held codeunits that BC 29.0's server-side C# compile cannot compile (`HELD_APP` in `gen_run.py`) are written to `--held-out`, the app
+`tests/al-language-held`, which only the CI job `test-held-objects` publishes; the main app holds none of them.
+
 A part of a test without a BC result is written as a procedure `Held_<test>` with no `[Test]` attribute (`--hold-unobserved`); a codeunit
 whose parts are all held is no test codeunit. On the corpus CI (BC 29.0 Linux container, 2026-10-31) these killed the session twice
 ("session killed twice by this codeunit: hub connection closed"), so they are Linux suspects and wait for a Windows check:

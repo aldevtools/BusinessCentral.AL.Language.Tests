@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-ternary-operator
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own test codeunits 94253-94258 (one per way of reading the Variant) and 94259 (not a test)
+// Fixtures used: Probe Observer (codeunit 69160); own test codeunits 94253-94258 (one per way of reading the Variant) and 94259 (not a test, in the held-objects app)
 // Probe (writer Y81): a conditional expression with a Label as one branch (against another Label, a text literal, a Text variable and a Code variable, both orders) that ends
 // in a Variant through different routes: assignment, Variant parameter, return value, Variant array element (List of [Variant] and Dictionary of [Text, Variant]
 // do not compile: AL0408, must-not-compile 2770 and 2771).
@@ -9,7 +9,7 @@
 // Held (platform crash, not an oracle): a conditional Cond ? Label : 'literal' (Label first, text literal second) used directly as the argument of a Variant parameter or as
 // the exit value of a procedure that returns a Variant ends the whole session ("hub connection closed") when its codeunit is loaded, even if the procedure is never called
 // (SaaS BC 29). The reverse order (literal first), Label : Label, an assignment to a Variant variable and a named return value assigned the same expression load and run.
-// The held shapes are in the non-test codeunit 94259; the runtime should refuse them.
+// The held shapes are in the non-test codeunit 94259, in the held-objects app (tests/al-language-held/Y81LabelVariantHeld.al); the runtime should refuse them.
 // Pinned elsewhere: assignment of the pairs and the kind of the Variant: types/lt-y66-ternary-label/Y66TernaryLabel.al, types/TestTernaryContracts.al:568-579.
 // BC versions: 27, 28, 29
 
@@ -1130,27 +1130,5 @@ codeunit 94258 "LT Y81 Label Variant 6"
         Observer.Expect('route 13 true', 'E The length of the string is 7, but it must be less than or equal to 5 characters. Value: Label A|StringLengthExceeded');
         Observer.Expect('route 13 false', 'E The length of the string is 7, but it must be less than or equal to 5 characters. Value: Label B|StringLengthExceeded');
         Observer.Verify();
-    end;
-}
-
-// Not a test codeunit: nothing runs it. Loading it (calling any procedure of it) ends the session on SaaS BC 29.
-codeunit 94259 "LT Y81 Label Variant Held"
-{
-    var
-        LblA: Label 'Label A';
-
-    procedure Suspect_ReturnLabelOrLiteral(Cond: Boolean): Variant
-    begin
-        exit(Cond ? LblA : 'literal');
-    end;
-
-    procedure Suspect_ArgumentLabelOrLiteral(Cond: Boolean): Text
-    begin
-        exit(Describe(Cond ? LblA : 'literal'));
-    end;
-
-    local procedure Describe(V: Variant): Text
-    begin
-        exit(Format(V.IsText()));
     end;
 }
