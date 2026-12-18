@@ -1177,6 +1177,7 @@ codeunit 62214 "TP PF Tests"
     // P: baseline: List, Editable=false, no triggers
     [Test]
     procedure P0_Reads()
+    // CLAIM: on the baseline List (Editable = false, no triggers) a handed filter reads as the stored number (Flag 1 or 0, Opt 1, Flag <> true reads <>1, false..true reads 0..1) and as written on Tag, the page walks the filter's rows, and with no record SetFilter(Shown, 'Yes') reads the word first and 1 on the second call (header facts 1 and 3).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1245,6 +1246,7 @@ codeunit 62214 "TP PF Tests"
     // P: SourceTableView sorting only
     [Test]
     procedure P1_Reads()
+    // CLAIM: a SourceTableView that only sorts changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1309,6 +1311,7 @@ codeunit 62214 "TP PF Tests"
     // P: SourceTableView where() on another field
     [Test]
     procedure P2_Reads()
+    // CLAIM: a SourceTableView where() on another field changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1373,6 +1376,7 @@ codeunit 62214 "TP PF Tests"
     // P: SourceTableView where() on the same Boolean field
     [Test]
     procedure P3_Reads()
+    // CLAIM: a SourceTableView where(Flag = const(true)) on the same field limits only the rows: a handed Flag = true reads 1, a handed Flag = false still reads 0 and the page walks no rows (cell ff), and a page opened with no record reads Flag 1 (header facts 1 and 3).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1437,6 +1441,7 @@ codeunit 62214 "TP PF Tests"
     // P: OnOpenPage Find / FindFirst over Rec
     [Test]
     procedure P4_Reads()
+    // CLAIM: an OnOpenPage that calls Rec.Find / Rec.FindFirst over Rec changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1501,6 +1506,7 @@ codeunit 62214 "TP PF Tests"
     // P: OnOpenPage raises an integration event
     [Test]
     procedure P5_Reads_Subscriber_Noop()
+    // CLAIM: an OnOpenPage that raises an integration event whose subscriber does nothing leaves the handed filters as on the baseline page (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1520,6 +1526,7 @@ codeunit 62214 "TP PF Tests"
     // P: OnOpenPage raises an integration event
     [Test]
     procedure P5_Reads_Subscriber_other()
+    // CLAIM: a subscriber of the OnOpenPage event that sets a filter on another field adds it: Shown reads 1 next to the handed Flag, and the handed filters read as before (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1539,6 +1546,7 @@ codeunit 62214 "TP PF Tests"
     // P: OnOpenPage raises an integration event
     [Test]
     procedure P5_Reads_Subscriber_same()
+    // CLAIM: a subscriber of the OnOpenPage event that sets Flag = true wins over a handed Flag = false: Flag reads 1 and the page shows the rows of true (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1603,6 +1611,7 @@ codeunit 62214 "TP PF Tests"
     // P: field triggers OnDrillDown / OnValidate
     [Test]
     procedure P6_Reads()
+    // CLAIM: field triggers OnDrillDown / OnValidate change nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1667,6 +1676,7 @@ codeunit 62214 "TP PF Tests"
     // P: actions with OnAction
     [Test]
     procedure P7_Reads()
+    // CLAIM: actions with OnAction change nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1731,6 +1741,7 @@ codeunit 62214 "TP PF Tests"
     // P: systemparts Links and Notes
     [Test]
     procedure P8_Reads()
+    // CLAIM: the systemparts Links and Notes change nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1795,6 +1806,7 @@ codeunit 62214 "TP PF Tests"
     // P: DataCaptionExpression and DataCaptionFields
     [Test]
     procedure P9_Reads()
+    // CLAIM: DataCaptionExpression and DataCaptionFields change nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1859,6 +1871,7 @@ codeunit 62214 "TP PF Tests"
     // P: controls that are not Rec fields
     [Test]
     procedure P10_Reads()
+    // CLAIM: controls that are not Rec fields change nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1923,6 +1936,7 @@ codeunit 62214 "TP PF Tests"
     // P: Visible = variable on field controls
     [Test]
     procedure P11_Reads()
+    // CLAIM: hiding the controls of Flag and Opt with a Visible variable that stays false changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1987,6 +2001,7 @@ codeunit 62214 "TP PF Tests"
     // P: OnAfterGetRecord
     [Test]
     procedure P12_Reads()
+    // CLAIM: an OnAfterGetRecord trigger changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2051,6 +2066,7 @@ codeunit 62214 "TP PF Tests"
     // P: OnAfterGetCurrRecord
     [Test]
     procedure P12C_Reads()
+    // CLAIM: an OnAfterGetCurrRecord trigger changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2115,6 +2131,7 @@ codeunit 62214 "TP PF Tests"
     // P: page extension adding Rec fields only
     [Test]
     procedure P13_Reads()
+    // CLAIM: a page extension that adds a Rec field changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2179,6 +2196,7 @@ codeunit 62214 "TP PF Tests"
     // P: page extension with OnOpenPage
     [Test]
     procedure P14_Reads()
+    // CLAIM: a page extension with an OnOpenPage trigger changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2243,6 +2261,7 @@ codeunit 62214 "TP PF Tests"
     // P: page extension with OnAfterGetRecord
     [Test]
     procedure P14R_Reads()
+    // CLAIM: a page extension with an OnAfterGetRecord trigger changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2307,6 +2326,7 @@ codeunit 62214 "TP PF Tests"
     // P: editable List
     [Test]
     procedure P15_Reads()
+    // CLAIM: an editable List changes nothing: a handed filter reads through TestPage.Filter.GetFilter as the stored number on Flag and Opt (Flag = true 1, Flag = false 0, Opt = Order 1) and as written on Tag, and the page walks the rows of the filter (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2371,6 +2391,7 @@ codeunit 62214 "TP PF Tests"
     // P: temporary source table, Editable=false
     [Test]
     procedure PT_Reads()
+    // CLAIM: a page with a temporary source table (PT), run with a database record that carries a filter, reads the handed filter as on the baseline page and walks the database rows of that filter, not its own empty table; opened with no record it walks no rows (header facts 1 and 9).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2439,6 +2460,7 @@ codeunit 62214 "TP PF Tests"
     // P: mirrors Item Ledger Entries: P1 + P4 + P5 + P6 + P7 + P8 + P9 + P11 + P13
     [Test]
     procedure P16_Reads_Subscriber_Noop()
+    // CLAIM: the page that combines the shapes of the issue's list (P16, rows in descending order) reads the handed filters as the baseline page when the OnOpenPage subscriber does nothing (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2458,6 +2480,7 @@ codeunit 62214 "TP PF Tests"
     // P: mirrors Item Ledger Entries: P1 + P4 + P5 + P6 + P7 + P8 + P9 + P11 + P13
     [Test]
     procedure P16_Reads_Subscriber_other()
+    // CLAIM: on P16 a subscriber that sets a filter on another field adds it: Shown reads 1 next to the handed Flag (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2477,6 +2500,7 @@ codeunit 62214 "TP PF Tests"
     // P: mirrors Item Ledger Entries: P1 + P4 + P5 + P6 + P7 + P8 + P9 + P11 + P13
     [Test]
     procedure P16_Reads_Subscriber_same()
+    // CLAIM: on P16 a subscriber that sets Flag = true wins over a handed Flag = false: Flag reads 1 and the page shows the rows of true (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2525,6 +2549,7 @@ codeunit 62214 "TP PF Tests"
 
     [Test]
     procedure OwnerCardAction_TableProcedure_RunsList()
+    // CLAIM: a Card action that calls a table procedure, which runs the list with a filtered record, reads on P0 and on P16 as the static Page.Run does (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2566,6 +2591,7 @@ codeunit 62214 "TP PF Tests"
     [Test]
     [HandlerFunctions('ModalReadsP0')]
     procedure RunModal_PageVariable_SetTableView()
+    // CLAIM: RunModal of a page variable after SetTableView reads the filter of the view as a handed record does (header fact 5).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2582,6 +2608,7 @@ codeunit 62214 "TP PF Tests"
     [Test]
     [HandlerFunctions('ModalReadsP0')]
     procedure RunModal_Static_Handed()
+    // CLAIM: Page.RunModal with a record reads the handed filter as Page.Run does (header fact 5).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP PF Row";
@@ -2602,6 +2629,7 @@ codeunit 62214 "TP PF Tests"
 
     [Test]
     procedure OpenNew_List_FilterSteps()
+    // CLAIM: TestPage.OpenNew on a List opens with no filter and all rows; SetFilter(Flag, 'Yes') reads the word and the same call again reads 1 (header fact 6).
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "TP PF P0";
@@ -2651,6 +2679,7 @@ codeunit 62214 "TP PF Tests"
 
     [Test]
     procedure OpenNew_Card_FilterSteps()
+    // CLAIM: TestPage.OpenNew on a Card shows a new row (Id 0), and the first SetFilter(Flag, 'Yes') moves it to the first row that matches (header fact 6).
     var
         Observer: Codeunit "Probe Observer";
         C: TestPage "TP PF Card";
@@ -2707,6 +2736,7 @@ codeunit 62214 "TP PF Tests"
 
     [Test]
     procedure Card_ActionFiltersItsOwnRowAway()
+    // CLAIM: after a Card action sets Rec.SetRange(Flag, true) on a Card positioned on a row with Flag = false, the Card shows the next row that matches (rows 1 and 2 land on 2, rows 3 and 4 on 4), the order of FindFirst and CurrPage.Update(false) changes nothing, and SetRange(Id, 9) over every row closes the Card (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2734,6 +2764,7 @@ codeunit 62214 "TP PF Tests"
 
     [Test]
     procedure OptionForms_Handed()
+    // CLAIM: on a handed Option filter, SetRange, SetFilter with %1, the member name, the index and the caption (Beta) all read 1, a range reads 0..1 and <> reads <>0 (header fact 8).
     var
         Observer: Codeunit "Probe Observer";
         Cells: Text;
@@ -2772,6 +2803,7 @@ codeunit 62214 "TP PF Tests"
 
     [Test]
     procedure OptionForms_TestPageSetFilter()
+    // CLAIM: TestPage.Filter.SetFilter on an Option field with no filter yet applies the caption or the index and reads the caption (Beta) at once and 1 on the second call, Alpha|Beta, <>Alpha and Alpha..Beta read as in the header, and the member name (Second) is not applied and raises no error (header fact 8).
     var
         Observer: Codeunit "Probe Observer";
         Texts: Text;
@@ -2793,6 +2825,7 @@ codeunit 62214 "TP PF Tests"
     // PT (temporary source table) run with a database record that carries no filter at all.
     [Test]
     procedure PT_Reads_HandedNoFilter()
+    // CLAIM: PT run with a database record that carries no filter walks rows 1 to 4, so it is the handed record, not a filter, that makes the page walk the database rows (header fact 9).
     var
         Observer: Codeunit "Probe Observer";
     begin

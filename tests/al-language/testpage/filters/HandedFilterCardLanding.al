@@ -851,6 +851,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_SetRange()
+    // CLAIM: after the action Rec.SetRange(Flag, true) the Card stays on a row that passes the filter (rows 2 and 4) and lands on the next row that does (rows 1 and 3 land on 2 and 4); Next then moves inside the filtered rows (header facts 1 and 3).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -867,6 +868,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A2_FindFirst()
+    // CLAIM: when the action ends with FindFirst the Card lands on row 2 from every start row (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -883,6 +885,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A3_FindLast()
+    // CLAIM: when the action ends with FindLast the Card lands on row 4 from every start row (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -899,6 +902,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A4_Update()
+    // CLAIM: CurrPage.Update(false) after the SetRange lands as the plain SetRange does (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -915,6 +919,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A5_ModifyTxt()
+    // CLAIM: a Modify of Txt on the shown row shows the new text when the row passes the filter (rows 2 and 4 read M) and lands on the next match when it does not (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -931,6 +936,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A5F_ModifyFlag()
+    // CLAIM: a Modify that sets Flag to true makes the row pass the filter, so rows 1 and 3 stay on themselves (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -947,6 +953,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A6_GetOther()
+    // CLAIM: Rec.Get(2) lands on 2, and Rec.Get(1), a row that does not pass, also lands on 2, from every start row (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -971,6 +978,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A7_Next()
+    // CLAIM: Rec.Next() in the action moves Rec to the next match (1 lands on 2, 2 on 4, 3 on 4) and stays on 4 from the last match (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -987,6 +995,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_SetRange_OpenEdit()
+    // CLAIM: a Card opened with OpenEdit lands after the SetRange action as one opened with OpenView (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1003,6 +1012,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_WithPart()
+    // CLAIM: a Card with a part shows the child rows of the row the Card landed on (k1a,k1b / k2a,k2b / none / k4a), and lands as the others (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1019,6 +1029,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_FieldTriggers()
+    // CLAIM: a Card with field triggers (OnValidate) does not run them when the action filters (the log stays empty), and lands as the others (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1035,6 +1046,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_NotEditable()
+    // CLAIM: a Card with Editable = false, opened with OpenView, lands as the others (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1051,6 +1063,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_AfterGetRecord()
+    // CLAIM: a Card with OnAfterGetRecord and OnAfterGetCurrRecord logs the calls of the step in the order and count the cells give, and lands as the others (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1067,6 +1080,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Card_A1_NotEditable_OpenEdit()
+    // CLAIM: a Card with Editable = false, opened with OpenEdit, lands as the others (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1177,6 +1191,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure EditableList_OptionCells()
+    // CLAIM: an editable List opened by Page.Run(Id, Rec) with an Option filter (alone, or next to a Boolean) walks the matching rows and then one blank line (Id 0), and TestPage.Filter.GetFilter reads the Option and Boolean as numbers (header facts 5 and 6).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1195,6 +1210,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure EditableList_OptionRangeCells()
+    // CLAIM: an editable List with an Option next to an Integer range, a range of two Option members or two Option values walks the matching rows and then the blank line, and the filters read 0..1, 25..45 and Order|Invoice (header facts 5 and 6).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1209,6 +1225,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure EditableList_OtherCells()
+    // CLAIM: an editable List with a Boolean, a Code range or an Integer range alone walks the matching rows and then the blank line, and the filters read as the number or as written (header facts 5 and 6).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1227,6 +1244,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure EditableList_NoFilter()
+    // CLAIM: an editable List opened with an empty record, with no record or with OpenEdit walks all rows and then the blank line, which reads Flag false, the first Option member, Num 0 and an empty Tag (header fact 5).
     var
         Observer: Codeunit "Probe Observer";
     begin

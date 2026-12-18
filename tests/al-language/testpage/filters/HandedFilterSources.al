@@ -986,6 +986,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Handed_Matrix_Equal()
+    // CLAIM: a filter of a single value on a record handed to Page.Run reads, on a Boolean, Option or Enum field, as the stored number (an OR as Rec.GetFilter reads it), and on Integer, Decimal, Date, Code and Text as Rec.GetFilter reads it (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1003,6 +1004,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Handed_Matrix_Range()
+    // CLAIM: a filter of a range a..b on a record handed to Page.Run reads, on a Boolean, Option or Enum field, as the stored number (an OR as Rec.GetFilter reads it), and on Integer, Decimal, Date, Code and Text as Rec.GetFilter reads it (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1020,6 +1022,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Handed_Matrix_NotEqual()
+    // CLAIM: a filter of <>a on a record handed to Page.Run reads, on a Boolean, Option or Enum field, as the stored number (an OR as Rec.GetFilter reads it), and on Integer, Decimal, Date, Code and Text as Rec.GetFilter reads it (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1037,6 +1040,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Handed_Matrix_Or()
+    // CLAIM: a filter of an OR a|b on a record handed to Page.Run reads, on a Boolean, Option or Enum field, as the stored number (an OR as Rec.GetFilter reads it), and on Integer, Decimal, Date, Code and Text as Rec.GetFilter reads it (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1054,6 +1058,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure View_Matrix_Equal()
+    // CLAIM: the same filter of a single value, set by SetTableView on a page variable, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1071,6 +1076,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure View_Matrix_Range()
+    // CLAIM: the same filter of a range a..b, set by SetTableView on a page variable, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1088,6 +1094,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure View_Matrix_NotEqual()
+    // CLAIM: the same filter of <>a, set by SetTableView on a page variable, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1105,6 +1112,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure View_Matrix_Or()
+    // CLAIM: the same filter of an OR a|b, set by SetTableView on a page variable, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1122,6 +1130,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure OnOpenPage_Matrix_Equal()
+    // CLAIM: the same filter of a single value, set by OnOpenPage, reads as the handed one, and Rec.GetFilter in the page reads the Boolean words where the TestPage reads numbers (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1139,6 +1148,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure OnOpenPage_Matrix_Range()
+    // CLAIM: the same filter of a range a..b, set by OnOpenPage, reads as the handed one, and Rec.GetFilter in the page reads the Boolean words where the TestPage reads numbers (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1156,6 +1166,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure OnOpenPage_Matrix_NotEqual()
+    // CLAIM: the same filter of <>a, set by OnOpenPage, reads as the handed one, and Rec.GetFilter in the page reads the Boolean words where the TestPage reads numbers (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1173,6 +1184,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure OnOpenPage_Matrix_Or()
+    // CLAIM: the same filter of an OR a|b, set by OnOpenPage, reads as the handed one, and Rec.GetFilter in the page reads the Boolean words where the TestPage reads numbers (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1190,6 +1202,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Action_Matrix_Equal()
+    // CLAIM: the same filter of a single value, set by an action, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1207,6 +1220,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Action_Matrix_Range()
+    // CLAIM: the same filter of a range a..b, set by an action, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1224,6 +1238,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Action_Matrix_NotEqual()
+    // CLAIM: the same filter of <>a, set by an action, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1241,6 +1256,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Action_Matrix_Or()
+    // CLAIM: the same filter of an OR a|b, set by an action, reads as the handed one (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1258,6 +1274,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Matrix_Equal()
+    // CLAIM: TestPage.Filter.SetFilter of a single value on a field with no filter yet reads as Rec.GetFilter reads it for a value and an OR, and as the number for a range or <> on a Boolean, Option or Enum field (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1275,6 +1292,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Matrix_Range()
+    // CLAIM: TestPage.Filter.SetFilter of a range a..b on a field with no filter yet reads as Rec.GetFilter reads it for a value and an OR, and as the number for a range or <> on a Boolean, Option or Enum field (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1292,6 +1310,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Matrix_NotEqual()
+    // CLAIM: TestPage.Filter.SetFilter of <>a on a field with no filter yet reads as Rec.GetFilter reads it for a value and an OR, and as the number for a range or <> on a Boolean, Option or Enum field (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1309,6 +1328,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Matrix_Or()
+    // CLAIM: TestPage.Filter.SetFilter of an OR a|b on a field with no filter yet reads as Rec.GetFilter reads it for a value and an OR, and as the number for a range or <> on a Boolean, Option or Enum field (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1368,6 +1388,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure OnOpenPage_SetsBooleanOverHandedFilter()
+    // CLAIM: what OnOpenPage leaves in Rec is what the page shows over a handed filter: the last filter on Flag wins, Rec.SetRange(Flag) and Rec.Reset clear it, a filter on another field stays (header fact 2).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP Handed Row";
@@ -1398,6 +1419,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure OnOpenPage_SetsBoolean_NoHandedFilter()
+    // CLAIM: a Boolean filter that OnOpenPage sets reads as 1 or 0 through the TestPage on Page.Run, OpenView and OpenEdit with no handed record (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1421,6 +1443,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Action_SetsBoolean()
+    // CLAIM: a Boolean filter that an action sets (SetRange, SetFilter with %1, with CurrPage.Update, over a handed filter) replaces the earlier one and reads as 1 or 0 (header facts 1 and 2).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP Handed Row";
@@ -1461,6 +1484,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageVariable_RunCloseOpenView()
+    // CLAIM: after P.Close() the same TestPage variable reads no filter after OpenView, OpenEdit, Page.Run without a record, or Page.Run with another record (header fact 6).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP Handed Row";
@@ -1560,6 +1584,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Card_FiltersBySource()
+    // CLAIM: on a Card, a filter from a handed record, SetTableView, OnOpenPage, an action and TestPage.Filter.SetFilter reads as on a List (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1642,6 +1667,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TemporaryList_FiltersBySource()
+    // CLAIM: on a temporary List, a filter from a handed database or temporary record, SetTableView, OnOpenPage, an action and TestPage.Filter.SetFilter reads as on a List (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1699,6 +1725,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_BooleanTexts_NoHandedFilter()
+    // CLAIM: TestPage.Filter.SetFilter on a Boolean with no filter applies Yes, 1, No and 0, and does not apply true, false, yes, TRUE and =1, with no error (header fact 4).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1726,6 +1753,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_BooleanTexts_OverHandedFilter()
+    // CLAIM: over a handed Flag filter, TestPage.Filter.SetFilter with Yes, 1, No or 0 replaces it and every filter of the page reads as a number, while true and false are not applied and the handed filter stays (header facts 4 and 5).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1755,6 +1783,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Sequence_NoHandedFilter()
+    // CLAIM: several TestPage.Filter.SetFilter calls on fields with no filter each read as Rec.GetFilter reads them, until a replace turns every filter of the page into numbers, and a clear does not turn them back (header facts 4 and 5).
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "TP Handed List";
@@ -1789,6 +1818,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Sequence_OverHandedFlag()
+    // CLAIM: over a handed Flag filter, a SetFilter on fields with no filter (Shown, Opt, Id range, Txt) reads as Rec.GetFilter reads it, a SetFilter that replaces a filter (Flag) turns every filter of the page into numbers, and a clear does not turn them back (header facts 4 and 5).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP Handed Row";
@@ -1822,6 +1852,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Sequence_OverHandedId()
+    // CLAIM: after a handed Id range, a SetFilter on Flag and Shown reads the words, and a replacing SetFilter on Id turns every filter into numbers (header facts 4 and 5).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP Handed Row";
@@ -1930,6 +1961,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Steps_Replace()
+    // CLAIM: a TestPage.Filter.SetFilter that replaces a filter the field has, on Boolean, Option, Enum, Integer and Text, makes every filter of the page read as a number, and a clear does not (header fact 5).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1953,6 +1985,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Steps_Fresh()
+    // CLAIM: TestPage.Filter.SetFilter steps on fields with no filter read as Rec.GetFilter reads them; a <> on a Boolean, Option or Enum field or a replacing step turns the other filters of the page into numbers, while a fresh OR, a fresh range on Integer or Decimal, a clear and the texts that are not applied do not (header facts 4 and 5).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1984,6 +2017,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure TestPageSetFilter_Steps_PageTypes()
+    // CLAIM: the steps of several TestPage.Filter.SetFilter calls read the same on a List, a Card, a temporary List and a handed List (header fact 5).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2029,6 +2063,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Handed_FilterGroups_False()
+    // CLAIM: a handed filter in filter group 2, 3 or 4 reads through TestPage.Filter.GetFilter as the stored number, as a group 0 filter does (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2080,6 +2115,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Language_German_BooleanFilterText()
+    // CLAIM: under GlobalLanguage 1031 Rec.GetFilter reads the Boolean in the language's word while the TestPage reads the number 1 (header fact 3).
     var
         Observer: Codeunit "Probe Observer";
         Language: Integer;

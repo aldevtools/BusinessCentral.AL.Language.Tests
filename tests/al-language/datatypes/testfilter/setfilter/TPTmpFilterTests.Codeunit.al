@@ -621,6 +621,7 @@ codeunit 97433 "TP TmpFilter Tests"
 
     [Test]
     procedure Handed_SetRangeBooleans()
+    // CLAIM: SetRange on Boolean fields of a record handed to a database list reads through TestPage.Filter.GetFilter as 1 or 0.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
@@ -642,6 +643,7 @@ codeunit 97433 "TP TmpFilter Tests"
 
     [Test]
     procedure Handed_SetFilterBooleanForms()
+    // CLAIM: a Boolean SetFilter with %1, the word or the digit reads as 1, two values read as the words, <> reads <>1.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
@@ -669,6 +671,7 @@ codeunit 97433 "TP TmpFilter Tests"
 
     [Test]
     procedure Handed_OtherFieldTypes()
+    // CLAIM: an Option, an Integer range and a Text filter of a handed record read as the Option number and as written.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
@@ -687,6 +690,7 @@ codeunit 97433 "TP TmpFilter Tests"
 
     [Test]
     procedure Handed_FilterGroup2()
+    // CLAIM: a handed filter in filter group 2 reads as one in group 0.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
@@ -707,6 +711,7 @@ codeunit 97433 "TP TmpFilter Tests"
     // Same on two runs: Shown reads the Boolean word after the first SetFilter (a field without a filter) and 1 after the second, which replaces the handed field's filter.
     [Test]
     procedure Handed_ThenTestPageSetFilter()
+    // CLAIM: a TestPage SetFilter after the open reads the word on a field without a filter, 1 where it replaces the handed filter, and a clear does not turn the others back.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
@@ -742,6 +747,7 @@ codeunit 97433 "TP TmpFilter Tests"
     [Test]
     [HandlerFunctions('HandedModalHandler')]
     procedure Handed_RunModal()
+    // CLAIM: Page.RunModal with a handed record reads the filters as Page.Run does.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
@@ -758,6 +764,7 @@ codeunit 97433 "TP TmpFilter Tests"
 
     [Test]
     procedure Handed_PageVariableSetTableView()
+    // CLAIM: SetTableView on a page variable reads the filter as a handed record does.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "TP TmpFilter Row";
