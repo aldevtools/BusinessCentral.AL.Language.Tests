@@ -20,7 +20,7 @@
 //   table's OnInsert raising, List.Close() comes back and runs no trigger (no OnQueryClosePage, no OnClosePage) and the test end runs none; with OnInsertRecord exiting false
 //   List.Close() and the test end run OnQueryClosePage and OnClosePage ('Q-listyT OK; C-listyT;'). Nothing is stored in any of them.
 // local object: the lookup pages need switchable code of their own (CemLookupPageCodeFixtures.al, CemLookupBarePageTests.al)
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field: page D with a changed related table and the new row of a bare lookup (al-runner issue 10499).
 
 table 99751 "CEM Row Y T"

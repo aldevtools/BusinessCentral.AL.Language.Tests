@@ -33,7 +33,7 @@
 //   with a MessageHandler the call comes back, the message is shown once and List.Close() stores R9. GoToKey C2 then Cancel.Invoke on a stored row leaves the field blank and
 //   writes nothing, over 2 and 3 rows from OpenEdit and OpenView.
 // local object: none of its own (the origin pages and tables of CemLookupBarePageTests.al and CemFixtures.al)
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field from a new row, with a raising store, close errors and a veto, and GoToKey C2 on an unchanged code table (al-runner issue 10499).
 
 codeunit 99754 "CEM Lookup Matrix NewRow Tests"

@@ -26,7 +26,7 @@
 //   OnInsertRecord already before the call returns. Page D with the field holding D2: Cancel.Invoke adds 'R:D2; C:D2' before OnQueryClosePage,
 //   Close() and a picked row then OK or Close() keep D2.
 // local object: the bare lookup page must not carry any trigger (the shared "CEM Codes" logs OnQueryClosePage and OnClosePage)
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field from a List whose lookup page has no trigger (al-runner issue 10499).
 
 table 99730 "CEM Row Y"

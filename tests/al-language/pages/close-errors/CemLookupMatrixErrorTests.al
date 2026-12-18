@@ -15,7 +15,7 @@
 //   OnClosePage raises, or Confirm is unhandled there: after a return the call comes back and nothing shows an error; after OK.Invoke it ends with
 //   TestWrapped. The same on all ten pages.
 // local object: the lookup pages need switchable code of their own (CemLookupPageCodeFixtures.al)
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field from a List whose lookup page carries page code: handler errors and close errors (al-runner issue 10499).
 
 codeunit 99748 "CEM Lookup Matrix Error Tests"

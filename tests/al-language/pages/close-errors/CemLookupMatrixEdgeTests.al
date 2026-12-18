@@ -18,7 +18,7 @@
 //   comes back). Page D: OK.Invoke then a modify or a delete of D2 before the handler returns changes nothing (the field holds D2, stored at the List close, the log is that of the
 //   unchanged store); a modify before OK the same; a delete before OK ends with TestValidation.
 // local object: none of its own
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field: OnQueryClosePage errors from OpenView, GoToKey after changes to the code table, page D with a change after OK (al-runner issue 10499).
 
 codeunit 99755 "CEM Lookup Matrix Edge Tests"

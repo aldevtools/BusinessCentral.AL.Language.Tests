@@ -18,7 +18,7 @@
 //   'R:Dn; C:Dn' before OnQueryClosePage (G: 'R-extG:G1; C-extG:G1', H: 'R-subH:H1; C-subH:H1'). Page E shows only the rows from E2 on: GoToKey to
 //   the first row (E1) raises TestRowNotFound in all four modes, GoToKey to the second row works as on the other pages.
 // local object: the lookup pages need switchable code of their own (CemLookupPageCodeFixtures.al)
-// BC versions: 27, 28, 29
+// BC versions: measured on 29.0 (two observe runs); 27.5 and 28.5 by CI
 // File: Lookup of a TableRelation field from a List whose lookup page carries page code: GoToKey cells, and the helper codeunit of the matrix files (al-runner issue 10499).
 
 codeunit 99750 "CEM Lookup Matrix Help"
