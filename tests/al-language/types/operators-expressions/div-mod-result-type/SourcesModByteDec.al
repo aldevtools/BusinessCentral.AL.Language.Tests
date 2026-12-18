@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158); LT DMR Src (table 66218)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 84953); LT DMR Src (table 85384)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Linux). The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): the operand SOURCE of the types and states the other Sources files do not cover.
 // Measured on BC 27.5, 28.5 and 29.0, the same on all three: the result type and value of each cell are the ones the same pair gives with local variables (files Div*.al, Mod*.al in this folder); the source never changes them.
 // This file: the source operand is a Byte and the other operand a Decimal local variable. The source is on the left (7, partner 2) and on the right (2, partner 7), from a table field (not for Byte and Char: no table field type, must-not-compile case 5306), a procedure parameter by value, a var parameter, a global variable, a procedure call result and an array element; the Variant V receives the result (type and value).
 // Also per source: the source as a zero divisor on the right (asserterror: text and code of the error), and a non-integral Decimal partner (2.5 on the right of the source, 7.5 on its left).
-codeunit 66251 "LT DMR Src Mod ByteDec"
+codeunit 85416 "LT DMR Src Mod ByteDec"
 {
     Subtype = Test;
     TestPermissions = Disabled;

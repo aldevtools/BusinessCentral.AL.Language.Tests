@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 84953)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): an expression built on D div 2 (D = 6, 7.9, -6 or -7.9), a conditional (Cond ? a : b) and a Decimal literal as the argument of an Integer parameter of CopyStr (the position); the result text in brackets, or the error text and code.

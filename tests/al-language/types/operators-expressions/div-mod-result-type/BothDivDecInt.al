@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158); LT DMR Src (table 66218)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 84953); LT DMR Src (table 85384)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): the result type of div with both operands from sources that are not local variables (Decimal, Integer).

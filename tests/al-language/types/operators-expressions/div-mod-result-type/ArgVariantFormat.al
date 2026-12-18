@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 84953)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): a Variant (a Decimal 3.0, a Decimal 3.5, the quotient of a Decimal 6 div 2, an Integer 3, a BigInteger 3, a Decimal 3000000000.0) as the argument of an Integer parameter of Format (the length, the standard number and the length with a format string); the result text in brackets, or the error text and code.

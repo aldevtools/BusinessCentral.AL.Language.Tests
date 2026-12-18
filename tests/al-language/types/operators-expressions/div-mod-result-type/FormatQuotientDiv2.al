@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-operators-and-expressions
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 66158)
+// Fixtures used: Probe Observer (codeunit 69160); LT DMR Kind (codeunit 84953)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers. The corpus CI matrix confirms.
 // BC versions: 27, 28, 29
 // Probe for al-runner issue 10643 (review of the result type of div and mod): Format of the quotient D div 2 as the only argument and with (, 0, 9), D a Decimal local variable; the quotients 0, 3, -3, 2147483647, 2147483648, -2147483648, -2147483649, 10^15, and the largest Decimal D (999999999999999.99) and, for 0.5, half of it and the largest D (the quotient overflows).
