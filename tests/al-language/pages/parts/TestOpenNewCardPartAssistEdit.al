@@ -824,6 +824,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         InsertLinkedDetail(Host);
         CheckDuplicateKey(Host);
         CheckDuplicateKey(Host);
+        CheckPart(Host, 'DETAIL-A', '1', 'DETAIL-A');
         CheckOriginalDetail();
         Host.Close();
     end;
@@ -847,7 +848,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         Initialize();
         InsertLinkedDetail(Host);
         CheckDuplicateKey(Host);
-        CheckBlankPart(Host);
+        CheckPart(Host, 'DETAIL-A', '1', 'DETAIL-A');
         CheckStoredMarker(Host);
     end;
 
@@ -859,10 +860,11 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         Initialize();
         InsertLinkedDetail(Host);
         Host.Id.AssertEquals(1);
-        CheckBlankPart(Host);
+        CheckPart(Host, '', '', '');
         CheckDuplicateKey(Host);
-        CheckBlankPart(Host);
+        CheckPart(Host, 'DETAIL-A', '1', 'DETAIL-A');
         CheckDuplicateKey(Host);
+        CheckPart(Host, 'DETAIL-A', '1', 'DETAIL-A');
         CheckOriginalDetail();
         Host.Close();
     end;
@@ -888,7 +890,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         Detail.TestField("Before Assist", 'DETAIL-A');
     end;
 
-    local procedure CheckBlankPart(var Host: TestPage "PAG ON Assist Document")
+    local procedure CheckPart(var Host: TestPage "PAG ON Assist Document"; ExpectedCode: Text; ExpectedMarker: Text; ExpectedInput: Text)
     var
         ShownCode: Text;
         ShownMarker: Text;
@@ -897,7 +899,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         ShownCode := Host.Detail.Code.Value();
         ShownMarker := Host.Detail.Marker.Value();
         ShownInput := Host.Detail.AssistInput.Value();
-        if (ShownCode <> '') or (ShownMarker <> '') or (ShownInput <> '') then
+        if (ShownCode <> ExpectedCode) or (ShownMarker <> ExpectedMarker) or (ShownInput <> ExpectedInput) then
             Error('The part shows code "%1", marker "%2", input "%3".', ShownCode, ShownMarker, ShownInput);
     end;
 
