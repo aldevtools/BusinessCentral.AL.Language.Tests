@@ -1772,3 +1772,7 @@ stem	area
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
 4022-codeunit-method-and-global-same-name	language
+5523-tablerelation-onto-moved-table	table-objects
+5524-tableext-tablerelation-onto-moved-table	table-objects
+5525-conditional-tablerelation-one-branch-moved	table-objects
+5526-tablerelation-onto-field-of-moved-table	table-objects
