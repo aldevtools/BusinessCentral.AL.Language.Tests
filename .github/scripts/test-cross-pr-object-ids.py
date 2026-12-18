@@ -101,16 +101,22 @@ def build(root: Path):
     git("add", "-A", cwd=root)
     git("commit", "-qm", "E", cwd=root)
     git("checkout", "-q", "master", cwd=root)
-    # "T" is a train: it merges A (head contained) and adds its own object.
-    git("checkout", "-q", "-B", "T", "A", cwd=root)
-    (root / "T1.al").write_text(obj("codeunit", 61900, "Train Own"))
-    git("add", "-A", cwd=root)
-    git("commit", "-qm", "T", cwd=root)
     # "T" is a train: it contains A's head commit and adds one more of its own.
     git("checkout", "-q", "-B", "T", "A", cwd=root)
     (root / "T1.al").write_text(obj("codeunit", 61900, "Train Own"))
     git("add", "-A", cwd=root)
     git("commit", "-qm", "T", cwd=root)
+    # "P" is a second PR stacked on A, next to the train T: both hold A's
+    # commits, neither holds the other's head.
+    git("checkout", "-q", "-B", "P", "A", cwd=root)
+    (root / "P1.al").write_text(obj("codeunit", 61901, "Stacked Own"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "P", cwd=root)
+    # "Q" is stacked on A too, and takes T's own id: a real clash with T.
+    git("checkout", "-q", "-B", "Q", "A", cwd=root)
+    (root / "Q1.al").write_text(obj("codeunit", 61900, "Stacked Dup"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "Q", cwd=root)
     git("checkout", "-q", "master", cwd=root)
 
 
@@ -195,6 +201,10 @@ def main() -> int:
              {1: "B", 2: "T"}, "2", 1),
             ("train and contained PR are clean in the sweep",
              {1: "A", 2: "T"}, "", 0),
+            ("two PRs that share a third PR's commits do NOT collide",
+             {1: "T", 2: "P"}, "1", 0),
+            ("shared commits do not hide a real clash",
+             {1: "T", 2: "Q"}, "1", 1),
             # label, refs, PR_NUMBER, expected, advisory
             ("advisory sweep reports a real collision but exits 0",
              {1: "A", 2: "B"}, "", 0, True),

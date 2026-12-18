@@ -32,19 +32,20 @@ The comparison runs in whichever PR's CI fires, so the collision is reported on
 the PR itself within seconds of opening, on both PRs, and neither can merge
 until one of them renumbers.
 
-Contained PRs
--------------
-Two PRs do not collide when the head commit of one is an ancestor of the
-other's head. Then the other PR already contains the first (a merge train, a
-stacked PR), so the shared ids are the same objects. The check uses
-`git merge-base --is-ancestor` on the pull/N/head refs it already fetches.
+Shared history
+--------------
+An id that two PRs both claim is not a collision when it is already declared
+at the merge base of the two heads: both got the object from the same commit,
+so it is one object. This covers a PR contained in another (a merge train, a
+stacked PR: the merge base is the contained head) and two PRs that share a
+third PR's commits (a PR stacked on a PR that a train also merges: the merge
+base is that third PR's head). The check uses `git merge-base` on the
+pull/N/head refs it already fetches.
 
 Modes
 -----
   ADVISORY=1      -- report collisions as warnings and exit 0 (the scheduled
                      sweep; a red master run costs more than the annotation).
-  A PR that contains another open PR's head commit (merge-train PRs) does not
-  collide with it.
   PR_NUMBER set   -- compare that PR against every other open PR (the CI case).
   PR_NUMBER unset -- compare every open PR against every other, pairwise. This
                      is what a push to `master` runs, so a collision that only
@@ -193,12 +194,6 @@ def base_decls(base, ref):
     return _base_cache[mb]
 
 
-def contains(a_ref, b_ref):
-    """True when the head commit of `b_ref` is part of the history of `a_ref`."""
-    return run("git", "merge-base", "--is-ancestor", b_ref, a_ref,
-               check=False).returncode == 0
-
-
 def fetch_pr(repo_unused, number, sha):
     ref = f"refs/remotes/xpr/{number}"
     run("git", "fetch", "--no-tags", "--quiet", "origin",
@@ -208,14 +203,6 @@ def fetch_pr(repo_unused, number, sha):
         print(f"::notice::PR #{number} moved while this ran "
               f"(API said {sha[:8]}, fetched {have[:8]}) — using the fetched head")
     return ref
-
-
-def is_contained(ref_a, ref_b):
-    """True when one head commit is an ancestor of (or equal to) the other."""
-    def anc(x, y):
-        return run("git", "merge-base", "--is-ancestor", x, y,
-                   check=False).returncode == 0
-    return anc(ref_a, ref_b) or anc(ref_b, ref_a)
 
 
 def main() -> int:
@@ -264,24 +251,19 @@ def main() -> int:
     else:
         pairs = list(combinations(sorted(claimed), 2))
 
-    # A PR whose head commit is an ancestor of the other PR's head is CONTAINED
-    # in it (a merge train, or a PR stacked on another): the shared ids are the
-    # same objects, not two claims. Real clashes with PRs not contained stay.
-    contained = [(a, b) for a, b in pairs if is_contained(refs[a], refs[b])]
-    for a, b in contained:
-        print(f"  PR #{a} and PR #{b}: one contains the other's head, "
-              f"shared ids are the same objects — skipped")
-    pairs = [p for p in pairs if p not in contained]
-
-    # A PR that carries the head commit of another open PR (a merge-train PR
-    # holds the commits of the PRs it merges) shares those claims by design.
-    # It is the same change, not a second claim of the id.
-    pairs = [(a, b) for a, b in pairs
-             if not (contains(refs[a], refs[b]) or contains(refs[b], refs[a]))]
-
+    # An id both PRs claim that is already declared at the merge base of the two
+    # heads came to both from the same commit: one object, not two claims.
     collisions = []
     for a, b in pairs:
-        for key in sorted(set(claimed[a]) & set(claimed[b])):
+        both = set(claimed[a]) & set(claimed[b])
+        if not both:
+            continue
+        shared = base_decls(refs[a], refs[b])
+        same = both & shared
+        if same:
+            print(f"  PR #{a} and PR #{b}: {len(same)} shared id(s) come from their "
+                  f"common history — the same objects, skipped")
+        for key in sorted(both - shared):
             collisions.append((a, b, key))
 
     if not collisions:
