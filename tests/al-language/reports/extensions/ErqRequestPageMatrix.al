@@ -3814,8 +3814,8 @@ codeunit 88228 "LT ERQ2 Reuse"
         Observer.Expect('ok2', 'Yes');
         Observer.Expect('run2|text', '');
         Observer.Expect('run2|code', '');
-        Observer.Expect('rows', '0');
         Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- clear;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
         Observer.Verify();
     end;
 
@@ -3883,8 +3883,8 @@ codeunit 88228 "LT ERQ2 Reuse"
         Observer.Expect('ok2', 'Yes');
         Observer.Expect('run2|text', '');
         Observer.Expect('run2|code', '');
-        Observer.Expect('rows', '0');
         Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
         Observer.Verify();
     end;
 
