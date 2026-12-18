@@ -372,7 +372,8 @@ codeunit 95454 "LT R6951 Tests"
         Log: Codeunit "SH Trace";
         P: Page "LT R6951 Lines";
     begin
-        Log.Take();
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         P.AddLine(1, 'A..B', Mode);
         Observer.Observe(Mode + '_first_log', '[' + Log.Take() + ']');
         if Lines > 1 then begin

@@ -246,10 +246,18 @@ table 94506 "LT Y84 Trig Tbl 2"
     end;
 }
 
+table 94388 "LT Y84 Sub Tbl"
+{
+    DataClassification = SystemMetadata;
+
+    fields { field(1; Id; Integer) { } }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
 page 94389 "LT Y84 Trig Open"
 {
     PageType = Card;
-    SourceTable = "LT UJ Bg Row";
+    SourceTable = "LT Y84 Sub Tbl";
     UsageCategory = None;
 
     layout
@@ -271,7 +279,7 @@ page 94389 "LT Y84 Trig Open"
 page 94390 "LT Y84 Trig Action"
 {
     PageType = Card;
-    SourceTable = "LT UJ Bg Row";
+    SourceTable = "LT Y84 Sub Tbl";
     UsageCategory = None;
 
     layout
@@ -303,8 +311,8 @@ codeunit 94391 "LT Y84 Subscriber"
 {
     EventSubscriberInstance = Manual;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT UJ Bg Row", 'OnAfterInsertEvent', '', false, false)]
-    local procedure OnAfterInsertSub(var Rec: Record "LT UJ Bg Row"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"LT Y84 Sub Tbl", 'OnAfterInsertEvent', '', false, false)]
+    local procedure OnAfterInsertSub(var Rec: Record "LT Y84 Sub Tbl"; RunTrigger: Boolean)
     var
         Target: Codeunit "LT Y84 Target 5";
     begin
@@ -526,7 +534,7 @@ permissionset 94414 "LT Y84 P Page"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD,
+        tabledata "LT Y84 Sub Tbl" = RIMD,
         page "LT Y84 Trig Open" = X;
 }
 
@@ -534,7 +542,7 @@ permissionset 94415 "LT Y84 P Both"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD,
+        tabledata "LT Y84 Sub Tbl" = RIMD,
         page "LT Y84 Trig Open" = X,
         codeunit "LT Y84 Target 3" = X;
 }
@@ -543,7 +551,7 @@ permissionset 94416 "LT Y84 A Page"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD,
+        tabledata "LT Y84 Sub Tbl" = RIMD,
         page "LT Y84 Trig Action" = X;
 }
 
@@ -551,7 +559,7 @@ permissionset 94417 "LT Y84 A Both"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD,
+        tabledata "LT Y84 Sub Tbl" = RIMD,
         page "LT Y84 Trig Action" = X,
         codeunit "LT Y84 Target 4" = X;
 }
@@ -560,14 +568,14 @@ permissionset 94418 "LT Y84 S Tab"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD;
+        tabledata "LT Y84 Sub Tbl" = RIMD;
 }
 
 permissionset 94419 "LT Y84 S Sub"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD,
+        tabledata "LT Y84 Sub Tbl" = RIMD,
         codeunit "LT Y84 Subscriber" = X;
 }
 
@@ -575,7 +583,7 @@ permissionset 94420 "LT Y84 S Both"
 {
     Assignable = true;
     Permissions =
-        tabledata "LT UJ Bg Row" = RIMD,
+        tabledata "LT Y84 Sub Tbl" = RIMD,
         codeunit "LT Y84 Subscriber" = X,
         codeunit "LT Y84 Target 5" = X;
 }

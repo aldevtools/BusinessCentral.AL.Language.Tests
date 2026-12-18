@@ -830,7 +830,8 @@ codeunit 71504 "LT RcA SetFilter"
         BqSeed: Codeunit "LT BQ Seed";
         Result: Text;
     begin
-        Log.Take();
+        Log.Reset(0);
+        Log.SetSeparator(',', true);
         if BqTrySetFilter(R, FieldNo, FilterText) then
             Result := 'filter=[' + R.GetFilters() + '] ids=' + BqSeed.Ids(R)
         else

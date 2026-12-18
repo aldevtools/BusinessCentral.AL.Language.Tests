@@ -165,7 +165,7 @@ codeunit 89350 "LT CR Close Read After Open"
         Log: Codeunit "SH Trace";
         Walker: Codeunit "LT CR Day Walker";
     begin
-        Log.Take();
+        Log.Reset();
         Walker.SetDays(60, StartDayNo);
     end;
 
