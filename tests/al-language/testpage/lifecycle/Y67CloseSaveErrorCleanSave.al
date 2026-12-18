@@ -6,8 +6,8 @@
 //   OnModifyRecord trigger), OpenEdit + GoToRecord + SetValue of a non-key field + Close(), and OpenEdit + New() + key + value + Close(): whether Close()
 //   raises, whether the page OnModifyRecord and OnInsertRecord and the table OnModify and OnInsert run, what OnQueryClosePage gets as the close action,
 //   and the row as stored. A PromptDialog and a Card: how many times OnNewRecord runs for OpenEdit + New(), OpenNew() and further New() calls.
-//   Moved here from Y67CloseSaveError.al, so that the test codeunits 93677 and 93779 do not share a SingleInstance log; the trigger bodies and the test
-//   code are those of the first measurement, only the object names differ. The failing-save cells are in Y67CloseSaveError.al.
+//   Moved here from datatypes/testpage/close/LTY67CSLog.Codeunit.al, so that the test codeunits 93677 and 93779 do not share a SingleInstance log; the trigger bodies and the test
+//   code are those of the first measurement, only the object names differ. The failing-save cells are in datatypes/testpage/close/LTY67CSLog.Codeunit.al. Claim: the name of each test and its Expect lines are its claim; the tests carry no separate CLAIM line.
 // BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
 
 // local object: own table with an OnInsert and an OnModify error, for the clean-save cells

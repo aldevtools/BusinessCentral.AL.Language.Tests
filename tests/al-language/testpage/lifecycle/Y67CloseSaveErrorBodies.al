@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables 64210 to 64215, codeunits 64216 to 64219, table extension 64220, part page 64221, pages 64223 to 64266, page extensions, test codeunit 64222 (writer Y67)
-// Probe (al-runner NP lane probe R1, round 6): the trigger bodies around a failed save at TestPage.Close(). Y67CloseSaveError.al measures the List
+// Probe (al-runner NP lane probe R1, round 6): the trigger bodies around a failed save at TestPage.Close(). datatypes/testpage/close/LTY67CSLog.Codeunit.al measures the List
 //   and Card with one set of trigger bodies (each trigger only logs; the table's OnModify raises Error). The cells here use the same flow (OpenEdit,
 //   GoToRecord, SetValue of Name to a value that makes the table's OnModify raise, Close(), a field read, a second Close()) and change one fact at a
 //   time, on a List and on a Card: G0 the baseline; G1 the page's OnModifyRecord (absent, exit(true) only, a codeunit procedure that logs, a write to
@@ -15,7 +15,7 @@
 //   Card_Close_AfterEdit_QueryCloseError, List_Close_AfterEdit_ClosePageError, Card_Close_AfterEdit_ClosePageError; the second Close() is new here).
 //   Each test asserts the code and, for an error of this file, the text of the first Close(), the trigger log, the stored row, a field read and the
 //   second Close(). The error text of BC itself (such as TestPageNotOpened) is not asserted, only its code.
-// Results: see the Expect lines of each test.
+// Results: see the Expect lines of each test. Claim: the name of each test and its Expect lines are its claim; the tests carry no separate CLAIM line.
 // BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
 
 // local object: the baseline table, its OnModify raises Error directly

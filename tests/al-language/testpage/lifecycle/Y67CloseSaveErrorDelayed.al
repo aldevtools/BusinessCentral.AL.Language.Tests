@@ -5,7 +5,7 @@
 // Probe (al-runner NP lane probe R1, round 4): TestPage.Close() on a ConfirmationDialog with DelayedInsert = true, with a clean save and with a table
 //   OnModify or OnInsert error: OpenEdit + GoToRecord + SetValue of Name + Close(), and OpenEdit + New() + key + value + Close(); whether Close() raises,
 //   which triggers run, what OnQueryClosePage gets, the row as stored, and whether the page is closed afterwards. The same clean cells on a page without
-//   an OnModifyRecord trigger. The cells without DelayedInsert are in Y67CloseSaveError.al (codeunit 93677) and Y67CloseSaveErrorCleanSave.al.
+//   an OnModifyRecord trigger. The cells without DelayedInsert are in datatypes/testpage/close/LTY67CSLog.Codeunit.al (codeunit 93677) and Y67CloseSaveErrorCleanSave.al. Claim: the name of each test and its Expect lines are its claim; the tests carry no separate CLAIM line.
 // BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
 
 // local object: own table with an OnInsert and an OnModify error, for the DelayedInsert cells
