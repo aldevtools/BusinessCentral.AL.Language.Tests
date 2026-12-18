@@ -43,11 +43,13 @@
 //   FormCloseNotAllowed ("The page cannot be closed at this time."), the part is asked with None, the page is not asked. So the
 //   environment is not what separates the two shapes; the objects are. The 2 x 2 split (SetRecord of the stored row yes or
 //   no, part on the page table or on another table) gives the same in all four corners: refused -> FormCloseNotAllowed, allowed
-//   -> the handler error. So neither SetRecord nor the table of the part decides. What the twin page still has and no grid host
-//   has: a SourceTable (a stored table with a row); and the twin cells call RunModal directly in the test, the grid through a
-//   local procedure. Six more Twin2352_* cells separate these (WorksheetNoSource: page 90623, the twin page without a
-//   SourceTable; EmptyTable: the twin page over an empty table; ViaProc: RunModal as a statement in a local procedure),
-//   observe form until measured.
+//   -> the handler error. So neither SetRecord nor the table of the part decides. Six more Twin2352_* cells (same three
+//   versions, identical) separate the rest. WorksheetNoSource (page 90623, the twin page without a SourceTable) and EmptyTable
+//   (the twin page over an empty table): refused -> FormCloseNotAllowed, allowed -> the handler error, as the twin. So the
+//   SourceTable and the stored row do not decide. ViaProc (the same twin page, RunModal as a statement in a local procedure
+//   that the test calls): refused -> the handler error (Dialog), trace Part:None; allowed -> the handler error, Part:None|Page:OK.
+//   So the call site decides: RunModal called directly in the test method turns a refused close into FormCloseNotAllowed;
+//   RunModal one procedure deeper (every grid cell, and the ViaProc twin) keeps the handler error, the page not asked.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
 //   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
@@ -1920,7 +1922,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     // CLAIM: split of the corpus PR 2352 shape: the twin Worksheet without a SourceTable (page 90623), a row stored in the part table,
@@ -1941,7 +1946,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     // CLAIM: split of the corpus PR 2352 shape: the twin Worksheet over an empty table (no row stored),
@@ -1960,7 +1968,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     // CLAIM: split of the corpus PR 2352 shape: the twin Worksheet over an empty table (no row stored),
@@ -1979,7 +1990,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     // CLAIM: split of the corpus PR 2352 shape: the twin Worksheet, row stored, no SetRecord, RunModal as a statement in a local procedure,
@@ -1999,7 +2013,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror RunTwinViaProc();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Verify();
     end;
 
     // CLAIM: split of the corpus PR 2352 shape: the twin Worksheet, row stored, no SetRecord, RunModal as a statement in a local procedure,
@@ -2019,7 +2036,10 @@ codeunit 90605 "LT WB Modal Close Tests"
         asserterror RunTwinViaProc();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Finish();
+        Observer.Expect('run|text', 'Handler failure');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('trace', 'Part:None');
+        Observer.Verify();
     end;
 
     local procedure Run_VarNoLookup_Worksheet_TempRow_Exit(): Action
