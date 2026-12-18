@@ -174,7 +174,10 @@ codeunit 88242 "LT ERQ XApp"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ XA Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]

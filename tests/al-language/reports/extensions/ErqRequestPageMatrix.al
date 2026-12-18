@@ -365,7 +365,10 @@ codeunit 88220 "LT ERQ1 Query"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -623,7 +626,10 @@ codeunit 88221 "LT ERQ1 Error"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -907,7 +913,10 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -1115,7 +1124,10 @@ codeunit 88223 "LT ERQ1 Reuse"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -1324,7 +1336,10 @@ codeunit 88224 "LT ERQ1 Kinds"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -1891,7 +1906,10 @@ codeunit 88225 "LT ERQ2 Query"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -2223,7 +2241,10 @@ codeunit 88226 "LT ERQ2 Error"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -2678,7 +2699,10 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
@@ -2937,7 +2961,10 @@ codeunit 88228 "LT ERQ2 Reuse"
         Parameters: Text;
     begin
         Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
-        Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
+        if Parameters = '' then
+            Log.Add('parameters=empty')
+        else
+            Log.Add('parameters=' + CopyStr(Parameters, StrPos(Parameters, '<Options>'), StrPos(Parameters, '</Options>') - StrPos(Parameters, '<Options>')));
     end;
 
     [TryFunction]
