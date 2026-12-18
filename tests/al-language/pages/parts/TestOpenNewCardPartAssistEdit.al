@@ -2,9 +2,9 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: local behavior-defining objects
 // BC versions: 27, 28, 29
-// Matrix: linked Code widths and filter characters, host key and write order, first part control,
+// Matrix: Code lengths 1, 8, 19 and 20, hyphens, filter characters, write order and the first part control,
 // stored and displayed inputs after each action, and a returned marker or displayed field.
-// Not measured: Other part types, other key shapes, and write paths outside the two AssistEdit calls.
+// Not measured: Other part types, composite keys and unlinked pages.
 
 // local object: the saved Document, linked CardPart, row trigger and layout extension are the measured shape.
 table 59066 "PAG ON Assist Header"
@@ -340,6 +340,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         Host.Close();
     end;
 
+    // Keep the saved host after the error. An asserterror would roll back the host.
     [TryFunction]
     local procedure TryMarker(var Host: TestPage "PAG ON Assist Document")
     begin
