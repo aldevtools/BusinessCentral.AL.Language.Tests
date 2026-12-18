@@ -71,9 +71,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@dabaab46653ce7ea6c0bcf6596697a9a61db65a5
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7815487209388f43398f22e80a631ed8bddb7576
     with:
-      bc_linux_ref:           "dabaab46653ce7ea6c0bcf6596697a9a61db65a5"
+      bc_linux_ref:           "7815487209388f43398f22e80a631ed8bddb7576"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -99,8 +99,8 @@ jobs:
       # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
       # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
       altool_transport:       hub
-      # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app.
-      pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'true' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
+      # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app and gets more swap for its publish.
+      pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'bash .github/scripts/add-swap.sh' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
   # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
@@ -199,10 +199,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch fix-app-installed-stdin: the merge of bc-linux PR 288 plus only the stdin fix of app-installed-in-db.sh, which ended the skip loop after the first app; the PR 288 pin (b1d553bd plus the prebuilt-database restore and the memory evidence) plus --skip-publish for a test app the restored database already has). The runner image keeps the tag of the previous pin: PR 288 changes no file the image is built from. shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@dabaab46653ce7ea6c0bcf6596697a9a61db65a5
+    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux master commit: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7815487209388f43398f22e80a631ed8bddb7576
     with:
-      bc_linux_ref:           "dabaab46653ce7ea6c0bcf6596697a9a61db65a5"
+      bc_linux_ref:           "7815487209388f43398f22e80a631ed8bddb7576"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -231,6 +231,8 @@ jobs:
       # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
       database_bak_artifact:  ${{ inputs.base_database }}
       skip_publish_app_ids:   ${{ inputs.base_database != '' && needs.base_plan.outputs.ids || '' }}
+      # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
+      pre_compile_script:     bash .github/scripts/add-swap.sh
 
   test:
     needs: [slim_check, drop_slim_results, shard]

@@ -528,12 +528,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@dabaab46653ce7ea6c0bcf6596697a9a61db65a5
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@7815487209388f43398f22e80a631ed8bddb7576
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "dabaab46653ce7ea6c0bcf6596697a9a61db65a5"
+      bc_linux_ref:           "7815487209388f43398f22e80a631ed8bddb7576"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
@@ -563,6 +563,8 @@ jobs:
       bc_artifact_url:        ${{ matrix.bc_artifact_url }}
       sql_image:              "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
       sql_memory_limit_mb:    4096
+      # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
+      pre_compile_script:     bash .github/scripts/add-swap.sh
       timeout_minutes:        100
       publish_timeout:        "2700"
       rdlc_renderer:          true
@@ -978,7 +980,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: dabaab46653ce7ea6c0bcf6596697a9a61db65a5
+          ref: 7815487209388f43398f22e80a631ed8bddb7576
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
