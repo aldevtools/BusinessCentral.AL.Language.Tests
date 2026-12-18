@@ -1,0 +1,440 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-break-method
+// Scope: in-scope
+// Fixtures used: self-contained table 75542, codeunits 75543 (log and settings), 75544 (runner) and 75546 (tests), xmlport 75545; Probe Observer 69160 (support app); Temp Blob of the System Application
+// Probe: written against local BC 27.5, 28.5 and 29.0 service tiers; every literal asserted below is what those tiers produced (all three gave identical values for every test).
+// Facts: XmlPort import (Direction = Import, Format = Xml, one table element with two field elements) where currXMLport.Break() is called from the table element's
+//   OnBeforeInsertRecord (row N of the document) or from OnAfterInsertRecord, and the rows after row N are not clean. Each cell runs the import through
+//   Codeunit.Run, then records the Boolean result, GetLastErrorText, the rows left in the table, and a trigger log (B before, T table OnInsert, A after).
+//   Variants of the bad rows: 1 undeclared attribute, 2 and 3 element name that differs in case or in one letter, 4 foreign namespace prefix on the row,
+//   5 extra child element, 6 missing field element, 7 element nested in a field, 8 text child in the row, 9 clean rows, 10 value too long for the field,
+//   11 empty field element, 12 duplicate key. Break at row 1, 2 and 5 of 3 or 10 rows, and only the last row bad.
+// Results: Break stops the inserts but not the scan of the document. The import keeps reading the rest of the document after Break and validates it against the
+//   schema: a schema error in any later row (variants 1 to 8) raises (result No, the schema message of that row) and rolls back every row of the import, including
+//   the rows inserted before the Break; this holds when only the last row is bad and when Break is called from OnAfterInsertRecord. Without a schema error the
+//   import ends with Yes: with Break from OnBeforeInsertRecord of row N the rows before N are stored, row N is not stored and no later trigger runs; with Break from
+//   OnAfterInsertRecord row N is stored. Errors about the data of a later row (value too long, empty field, duplicate key; variants 10 to 12) do not raise,
+//   because no later row is inserted.
+// BC versions: 27, 28, 29
+
+table 75542 "XP BK Item"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; Code; Code[10]) { }
+        field(2; Name; Text[20]) { }
+    }
+    keys { key(PK; Code) { Clustered = true; } }
+
+    trigger OnInsert()
+    var
+        Cfg: Codeunit "XP BK Cfg";
+    begin
+        Cfg.Log('T:' + Code);
+    end;
+}
+
+codeunit 75543 "XP BK Cfg"
+{
+    SingleInstance = true;
+
+    var
+        Trace: Text;
+        TheDoc: Text;
+        ThePort: Integer;
+        Before: Integer;
+        After: Integer;
+        BreakNo: Integer;
+
+    procedure Reset(NewBefore: Integer; NewAfter: Integer)
+    begin
+        Trace := '';
+        Before := NewBefore;
+        After := NewAfter;
+    end;
+
+    procedure Log(Line: Text)
+    begin
+        Trace += Line + ';';
+    end;
+
+    procedure Dump(): Text
+    begin
+        exit(Trace);
+    end;
+
+    procedure SetBreak(No: Integer)
+    begin
+        BreakNo := No;
+    end;
+
+    procedure BreakAt(): Integer
+    begin
+        exit(BreakNo);
+    end;
+
+    procedure BeforeMode(): Integer
+    begin
+        exit(Before);
+    end;
+
+    procedure AfterMode(): Integer
+    begin
+        exit(After);
+    end;
+
+    procedure Setup(Doc: Text; PortId: Integer)
+    begin
+        TheDoc := Doc;
+        ThePort := PortId;
+    end;
+
+    procedure Doc(): Text
+    begin
+        exit(TheDoc);
+    end;
+
+    procedure PortId(): Integer
+    begin
+        exit(ThePort);
+    end;
+}
+
+codeunit 75544 "XP BK Runner"
+{
+    trigger OnRun()
+    var
+        Cfg: Codeunit "XP BK Cfg";
+        TB: Codeunit "Temp Blob";
+        OS: OutStream;
+        InS: InStream;
+    begin
+        TB.CreateOutStream(OS, TextEncoding::UTF8);
+        OS.WriteText(Cfg.Doc());
+        TB.CreateInStream(InS, TextEncoding::UTF8);
+        Xmlport.Import(Cfg.PortId(), InS);
+    end;
+}
+
+xmlport 75545 "XP BK Port"
+{
+    Format = Xml;
+    Direction = Import;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Items)
+        {
+            tableelement(Item; "XP BK Item")
+            {
+                fieldelement(Code; Item.Code) { }
+                fieldelement(Name; Item.Name) { }
+
+                trigger OnBeforeInsertRecord()
+                var
+                    Cfg: Codeunit "XP BK Cfg";
+                begin
+                    Cfg.Log('B:' + Item.Code);
+                    if (Cfg.BeforeMode() = 2) and (Item.Code = 'C' + Format(Cfg.BreakAt())) then
+                        currXMLport.Break();
+                end;
+
+                trigger OnAfterInsertRecord()
+                var
+                    Cfg: Codeunit "XP BK Cfg";
+                begin
+                    Cfg.Log('A:' + Item.Code);
+                    if (Cfg.AfterMode() = 7) and (Item.Code = 'C' + Format(Cfg.BreakAt())) then
+                        currXMLport.Break();
+                end;
+            }
+        }
+    }
+}
+
+codeunit 75546 "XP BK Tests"
+{
+    Subtype = Test;
+
+    var
+        Observer: Codeunit "Probe Observer";
+
+    // V: 1 undeclared attribute, 2 element name case, 3 element name other letter, 4 foreign namespace prefix on the row,
+    // 5 extra child element, 6 missing field element, 7 nested element in a field, 8 text child in the row, 9 clean, 10 value too long for the field, 11 empty field element, 12 duplicate key.
+    local procedure Row(I: Integer; V: Integer): Text
+    var
+        C: Text;
+        N: Text;
+    begin
+        C := '<Code>C' + Format(I) + '</Code>';
+        N := '<Name>N' + Format(I) + '</Name>';
+        case V of
+            1:
+                exit('<Item foo="1">' + C + N + '</Item>');
+            2:
+                exit('<item>' + C + N + '</item>');
+            3:
+                exit('<Itam>' + C + N + '</Itam>');
+            4:
+                exit('<z:Item xmlns:z="urn:z">' + C + N + '</z:Item>');
+            5:
+                exit('<Item>' + C + N + '<Extra/></Item>');
+            6:
+                exit('<Item>' + C + '</Item>');
+            7:
+                exit('<Item>' + C + '<Name>N' + Format(I) + '<x>1</x></Name></Item>');
+            8:
+                exit('<Item>txt' + C + N + '</Item>');
+            10:
+                exit('<Item><Code>TOOLONGCODE' + Format(I) + '</Code>' + N + '</Item>');
+            11:
+                exit('<Item><Code/>' + N + '</Item>');
+            12:
+                exit('<Item><Code>C1</Code>' + N + '</Item>');
+            else
+                exit('<Item>' + C + N + '</Item>');
+        end;
+    end;
+
+    // Rows 1..BreakNo clean; rows after: variant V (OnlyLast: only the last row carries V, the others in between are clean).
+    local procedure Doc(Rows: Integer; BreakNo: Integer; V: Integer; OnlyLast: Boolean): Text
+    var
+        i: Integer;
+        Result: Text;
+    begin
+        Result := '<Items>';
+        for i := 1 to Rows do
+            if (i <= BreakNo) or (OnlyLast and (i < Rows)) then
+                Result += Row(i, 9)
+            else
+                Result += Row(i, V);
+        exit(Result + '</Items>');
+    end;
+
+    local procedure Cell(Name: Text; Rows: Integer; BreakNo: Integer; V: Integer; OnlyLast: Boolean; Before: Integer; After: Integer)
+    var
+        Item: Record "XP BK Item";
+        Cfg: Codeunit "XP BK Cfg";
+        Ok: Boolean;
+        Err: Text;
+        RowText: Text;
+    begin
+        Item.DeleteAll();
+        Commit();
+        Cfg.Reset(Before, After);
+        Cfg.SetBreak(BreakNo);
+        Cfg.Setup(Doc(Rows, BreakNo, V, OnlyLast), 75545);
+        ClearLastError();
+        Ok := Codeunit.Run(Codeunit::"XP BK Runner");
+        Err := GetLastErrorText();
+        if Item.FindSet() then
+            repeat
+                RowText += Item.Code + ',';
+            until Item.Next() = 0;
+        Observer.Observe(Name, Format(Ok) + '|' + Err + '|rows=' + RowText + '|log=' + Cfg.Dump());
+        Item.DeleteAll();
+        Commit();
+    end;
+
+    local procedure Variant(V: Integer)
+    var
+        N: Text;
+    begin
+        N := 'v' + Format(V);
+        Cell(N + ' 3/1', 3, 1, V, false, 2, 0);
+        Cell(N + ' 3/2', 3, 2, V, false, 2, 0);
+        Cell(N + ' 10/1', 10, 1, V, false, 2, 0);
+        Cell(N + ' 10/2', 10, 2, V, false, 2, 0);
+        Cell(N + ' 10/5', 10, 5, V, false, 2, 0);
+        Cell(N + ' 10/1 last', 10, 1, V, true, 2, 0);
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_UndeclaredAttribute()
+    begin
+        Variant(1);
+        Observer.Expect('v1 3/1', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;');
+        Observer.Expect('v1 3/2', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v1 10/1', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;');
+        Observer.Expect('v1 10/2', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v1 10/5', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v1 10/1 last', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_ElementNameCase()
+    begin
+        Variant(2);
+        Observer.Expect('v2 3/1', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Expect('v2 3/2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v2 10/1', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Expect('v2 10/2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v2 10/5', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v2 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_ElementNameLetter()
+    begin
+        Variant(3);
+        Observer.Expect('v3 3/1', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Itam''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Expect('v3 3/2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Itam''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v3 10/1', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Itam''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Expect('v3 10/2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Itam''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v3 10/5', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Itam''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v3 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Itam''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_ForeignPrefix()
+    begin
+        Variant(4);
+        Observer.Expect('v4 3/1', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Item'' in namespace ''urn:z''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Expect('v4 3/2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Item'' in namespace ''urn:z''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v4 10/1', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Item'' in namespace ''urn:z''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Expect('v4 10/2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Item'' in namespace ''urn:z''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v4 10/5', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Item'' in namespace ''urn:z''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v4 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''Item'' in namespace ''urn:z''. List of possible elements expected: ''Item''.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_ExtraChild()
+    begin
+        Variant(5);
+        Observer.Expect('v5 3/1', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;');
+        Observer.Expect('v5 3/2', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v5 10/1', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;');
+        Observer.Expect('v5 10/2', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v5 10/5', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v5 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_MissingField()
+    begin
+        Variant(6);
+        Observer.Expect('v6 3/1', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;');
+        Observer.Expect('v6 3/2', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v6 10/1', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;');
+        Observer.Expect('v6 10/2', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v6 10/5', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v6 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_NestedInField()
+    begin
+        Variant(7);
+        Observer.Expect('v7 3/1', 'No|Imported XML cannot validate with the schema: The element ''Name'' cannot contain child element ''x'' because the parent element''s content model is text only.|rows=|log=B:C1;');
+        Observer.Expect('v7 3/2', 'No|Imported XML cannot validate with the schema: The element ''Name'' cannot contain child element ''x'' because the parent element''s content model is text only.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v7 10/1', 'No|Imported XML cannot validate with the schema: The element ''Name'' cannot contain child element ''x'' because the parent element''s content model is text only.|rows=|log=B:C1;');
+        Observer.Expect('v7 10/2', 'No|Imported XML cannot validate with the schema: The element ''Name'' cannot contain child element ''x'' because the parent element''s content model is text only.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v7 10/5', 'No|Imported XML cannot validate with the schema: The element ''Name'' cannot contain child element ''x'' because the parent element''s content model is text only.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v7 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Name'' cannot contain child element ''x'' because the parent element''s content model is text only.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_TextChild()
+    begin
+        Variant(8);
+        Observer.Expect('v8 3/1', 'No|Imported XML cannot validate with the schema: The element ''Item'' cannot contain text. List of possible elements expected: ''Code''.|rows=|log=B:C1;');
+        Observer.Expect('v8 3/2', 'No|Imported XML cannot validate with the schema: The element ''Item'' cannot contain text. List of possible elements expected: ''Code''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v8 10/1', 'No|Imported XML cannot validate with the schema: The element ''Item'' cannot contain text. List of possible elements expected: ''Code''.|rows=|log=B:C1;');
+        Observer.Expect('v8 10/2', 'No|Imported XML cannot validate with the schema: The element ''Item'' cannot contain text. List of possible elements expected: ''Code''.|rows=|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v8 10/5', 'No|Imported XML cannot validate with the schema: The element ''Item'' cannot contain text. List of possible elements expected: ''Code''.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v8 10/1 last', 'No|Imported XML cannot validate with the schema: The element ''Item'' cannot contain text. List of possible elements expected: ''Code''.|rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_ValueTooLong()
+    begin
+        Variant(10);
+        Observer.Expect('v10 3/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v10 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v10 10/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v10 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v10 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v10 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_EmptyField()
+    begin
+        Variant(11);
+        Observer.Expect('v11 3/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v11 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v11 10/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v11 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v11 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v11 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_DuplicateKey()
+    begin
+        Variant(12);
+        Observer.Expect('v12 3/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v12 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v12 10/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v12 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v12 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v12 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenSiblings_Clean()
+    begin
+        Variant(9);
+        Cell('v9 3/3 (last row)', 3, 3, 9, false, 2, 0);
+        Cell('v9 10/10 (last row)', 10, 10, 9, false, 2, 0);
+        Cell('v9 no break 3', 3, 99, 9, false, 0, 0);
+        Observer.Expect('v9 3/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v9 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v9 10/1', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v9 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
+        Observer.Expect('v9 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('v9 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v9 3/3 (last row)', 'Yes||rows=C1,C2,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;');
+        Observer.Expect('v9 10/10 (last row)', 'Yes||rows=C1,C2,C3,C4,C5,C6,C7,C8,C9,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;');
+        Observer.Expect('v9 no break 3', 'Yes||rows=C1,C2,C3,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakFromAfterInsert_Siblings()
+    begin
+        Cell('after 3/1', 3, 1, 9, false, 0, 7);
+        Cell('after 3/2', 3, 2, 9, false, 0, 7);
+        Cell('after 3/3', 3, 3, 9, false, 0, 7);
+        Cell('after 10/1', 10, 1, 9, false, 0, 7);
+        Cell('after 10/5', 10, 5, 9, false, 0, 7);
+        Cell('after 10/10', 10, 10, 9, false, 0, 7);
+        Cell('after 3/1 v1', 3, 1, 1, false, 0, 7);
+        Cell('after 3/1 v2', 3, 1, 2, false, 0, 7);
+        Cell('after 3/1 v5', 3, 1, 5, false, 0, 7);
+        Cell('after 3/1 v6', 3, 1, 6, false, 0, 7);
+        Observer.Expect('after 3/1', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('after 3/2', 'Yes||rows=C1,C2,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;');
+        Observer.Expect('after 3/3', 'Yes||rows=C1,C2,C3,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;');
+        Observer.Expect('after 10/1', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('after 10/5', 'Yes||rows=C1,C2,C3,C4,C5,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('after 10/10', 'Yes||rows=C1,C10,C2,C3,C4,C5,C6,C7,C8,C9,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;T:C10;A:C10;');
+        Observer.Expect('after 3/1 v1', 'No|Imported XML cannot validate with the schema: The ''foo'' attribute is not declared.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('after 3/1 v2', 'No|Imported XML cannot validate with the schema: The element ''Items'' has invalid child element ''item''. List of possible elements expected: ''Item''.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('after 3/1 v5', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('after 3/1 v6', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Verify();
+    end;
+}
